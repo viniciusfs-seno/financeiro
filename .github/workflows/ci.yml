@@ -1,4 +1,4 @@
-name: Validação S0 local
+name: Validação Financeiro — S0 e S1-A
 on:
   push:
   pull_request:
@@ -35,3 +35,26 @@ jobs:
       - run: npm run db:advisors
       - if: always()
         run: npm run db:stop
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run web:typecheck
+      - run: npm run web:test
+      - run: npm run web:build
+      - run: npx --no-install playwright install --with-deps chromium webkit
+      - run: npm run web:e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: s1-a-browser-evidence
+          path: |
+            docs/evidencias/s1-a/*.png
+            test-results/
+          if-no-files-found: ignore
