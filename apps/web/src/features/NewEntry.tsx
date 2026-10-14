@@ -60,7 +60,11 @@ export function NewEntry({ accounts, close, restore }: { accounts: AccountView[]
     <Dialog.Content className="dialog-content composer" onPointerDownOutside={event => {
       // Confirmation shrinks the dialog: a second confirm click may land on
       // the overlay. Keep success visible until an explicit dismissal.
-      if (confirmed.current) event.preventDefault();
+      if (confirmed.current) {
+        event.preventDefault();
+        event.detail.originalEvent.preventDefault();
+        stepHeading.current?.focus();
+      }
     }} onOpenAutoFocus={event => {
       opener.current = document.activeElement as HTMLElement | null;
       if (accounts.length) { event.preventDefault(); amountRef.current?.focus(); }
