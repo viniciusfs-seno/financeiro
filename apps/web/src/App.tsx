@@ -33,7 +33,7 @@ function Shell() {
   function openEntry() { navigate('/app/novo-lancamento', { state: { returnTo: path } }); }
   function closeEntry() { if (location.state?.returnTo) navigate(-1); else navigate('/app', { replace: true }); }
   const navigation = (label: string) => <nav aria-label={label}>{destinations.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/app'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon size={20} aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>;
-  return <div className="app-shell"><a href="#main-content" className="skip-link">Pular para o conteúdo</a>
+  return <div className="app-shell"><a href="#main-content" className="skip-link" tabIndex={0}>Pular para o conteúdo</a>
     <aside className="sidebar"><NavLink className="brand" to="/app" aria-label="Financeiro, panorama"><span className="brand-symbol"><Waves size={27} aria-hidden="true" /></span><span>financeiro<span className="brand-dot">.</span></span></NavLink><p className="brand-caption">Seu dinheiro, no seu ritmo.</p>
       <div className="sidebar-nav">{navigation('Navegação principal')}</div>
       <div className="sidebar-note"><span className="soft-icon"><ChartNoAxesColumnIncreasing size={22} aria-hidden="true" /></span><p>Clareza para hoje.<br /><strong>Um passo de cada vez.</strong></p><span className="tiny-label">FUNDAÇÃO VISUAL · S1-A</span></div>
