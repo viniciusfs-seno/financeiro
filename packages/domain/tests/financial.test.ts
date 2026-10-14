@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  parseBRL, formatBRL, splitInstallments, addMonthsClamped, dateInMonth, parseCivilDate,
+  parseBRL, formatBRL, splitInstallments, addMonthsClamped, dateInMonth, parseCivilDate, toCivilDate,
   createEvent, assertBalanced, aggregateBalance, addEventOnce,
   type Account, type JournalEvent,
 } from '../src/index.ts';
@@ -84,4 +84,32 @@ test('T11: mesma chave é idempotente e conflito de payload não passa', () => {
   const once = addEventOnce([], first);
   assert.equal(addEventOnce(once, first).length, 1);
   assert.throws(() => addEventOnce(once, opts('expense', food, bank, 600n, 'evt-1')));
+});
+
+test('Calendário não produz datas fora do contrato 1900–9999', () => {
+  assert.throws(() => addMonthsClamped('9999-12-31', 1));
+  assert.throws(() => addMonthsClamped('1900-01-01', -1));
+  assert.throws(() => toCivilDate(new Date(NaN)));
+  assert.equal(addMonthsClamped('1900-01-31', 0), '1900-01-31');
+});
+
+test('Chave idempotente usa a normalização da RPC (espaço ASCII nas extremidades)', () => {
+  assert.throws(() => opts('expense', food, bank, 1n, '   '));
+  const first = opts('expense', food, bank, 1n, ' evt ');
+  assert.equal(first.idempotencyKey, 'evt');
+  assert.equal(addEventOnce([first], opts('expense', food, bank, 1n, 'evt')).length, 1);
+  assert.equal(opts('expense', food, bank, 1n, '\tevt\t').idempotencyKey, '\tevt\t');
+});
+
+test('Limites monetários e centavos não perdem precisão', () => {
+  const maximum = 900_000_000_000_000n;
+  assert.equal(parseBRL(formatBRL(maximum)), maximum);
+  assert.throws(() => opts('expense', food, bank, maximum + 1n, 'overflow'));
+  for (const total of [1n, 121n, 10000n, maximum]) {
+    const count = total < 120n ? 1 : 120;
+    const parts = splitInstallments(total, count);
+    assert.equal(parts.reduce((a, b) => a + b, 0n), total);
+    assert.ok(parts.every(p => p > 0n));
+    assert.ok(parts[0] - parts.at(-1)! <= 1n);
+  }
 });
