@@ -1,7 +1,9 @@
-name: Testes de domínio S0
+name: Validação S0 local
 on:
   push:
   pull_request:
+permissions:
+  contents: read
 jobs:
   core:
     runs-on: ubuntu-latest
@@ -9,10 +11,27 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version-file: .nvmrc
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm test
-# Type checking with `tsc` is available locally until a pinned dev dependency
-# is added in S1. No hidden preinstalled global compiler is assumed on CI.
-# S0 SQL integration runs separately in an isolated database, never in production.
+      - run: npm run check
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run db:start
+      - run: npm run db:reset
+      - run: npm run test:sql
+      - run: npm run test:db
+      - run: npm run db:lint
+      - run: npm run db:advisors
+      - if: always()
+        run: npm run db:stop

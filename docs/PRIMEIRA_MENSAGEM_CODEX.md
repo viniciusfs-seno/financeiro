@@ -4,16 +4,19 @@ Copie a mensagem abaixo para o Codex **com a pasta raiz `financeiro/` aberta no 
 
 ---
 
-Estou continuando o projeto **Financeiro** a partir da S0 v0.1, sem infraestrutura paga. Este repositório contém todas as especificações e a base de código inicial.
+Estou continuando o projeto **Financeiro** a partir da S0 v0.2, sem infraestrutura paga.
+Consulte `docs/RELATORIO_S0.md` para a validação local e seus limites.
 
 **Antes de implementar qualquer coisa:**
 1. Leia `AGENTS.md`, `README.md`, `docs/ESTADO_ATUAL.md`, `docs/DECISOES_S0.md` e os três documentos `docs/specs/`.
 2. Inspecione `packages/domain`, as migrations e os testes SQL existentes. Diferencie código implementado de funcionalidades apenas planejadas.
 3. Execute os testes que puder no ambiente local e relate resultados exatos.
-4. Audite a migração `supabase/migrations/20261014190000_s0_foundation.sql` e `supabase/tests/01_s0_integration.sql`, priorizando RLS, ownership, autorização de RPC, idempotência, integridade e segurança dos lançamentos.
-5. Proponha um **plano curto e ordenado** para concluir o checkpoint S0 usando Supabase/Postgres de desenvolvimento. Sem acessar produção nem contratar serviços. Se depender de configurações/credenciais indisponíveis, liste exatamente o que preciso configurar; nunca invente chaves.
-6. Não comece S1, Open Finance, importadores ou gamificação antes de confirmarmos a fundação S0 e seus testes.
+4. Inspecione as migrations original e incremental e todas as suítes de `supabase/tests/`, priorizando RLS, ownership, RPC, idempotência, concorrência e integridade.
+5. Use `docs/AMBIENTE_LOCAL_S0.md` e `npm run verify:s0` para reproduzir a validação exclusivamente local. O reset apaga somente o banco descartável do projeto; não execute testes durante a inicialização/reset.
+6. Não acesse Supabase hospedado, produção ou serviços pagos. Não comece S1, Open Finance, importadores ou gamificação sem nova instrução.
 
-Quero mudanças pequenas e verificáveis, acompanhadas de testes, documentação atualizada e sugestões de commits. Não assuma que migrations ou RLS já foram testados: até agora **8 testes TypeScript passaram**, mas os cenários PostgreSQL ainda estão pendentes.
+Quero mudanças pequenas e verificáveis, com testes, documentação e commits organizados.
+Não trate resultados históricos como execução atual; reproduza o que a tarefa exigir.
+O workflow implementado não deve ser descrito como aprovado no GitHub sem evidência.
 
 ---

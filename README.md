@@ -1,6 +1,9 @@
 # Financeiro
 
-> Aplicativo pessoal de organização, planejamento e acompanhamento financeiro.> **Estado atual:** S0 (fundação técnica), **não implantado** e **sem interface utilizável**.
+> Aplicativo pessoal de organização, planejamento e acompanhamento financeiro.
+>
+> **Estado atual:** S0 v0.2, validada em Supabase local descartável, **não implantada**
+> e **sem interface utilizável**. Veja o [relatório técnico](docs/RELATORIO_S0.md).
 
 ## Comece por aqui
 
@@ -16,8 +19,8 @@ financeiro/
 ├── AGENTS.md                    # Contexto/instruções do Codex
 ├── apps/web/                   # Reservado para frontend React/Vite (S1)
 ├── packages/domain/            # Biblioteca financeira TypeScript + testes
-├── supabase/migrations/        # Migração SQL inicial (não validada em banco real)
-├── supabase/tests/             # Integração PostgreSQL (não executada)
+├── supabase/migrations/        # Fundação + correções incrementais validadas localmente
+├── supabase/tests/             # SQL, RLS, RPC, concorrência e Auth/API locais
 ├── docs/specs/                 # Fonte de verdade: PRD, arquitetura, roadmap
 ├── docs/referencia/            # Versões consolidadas de documentação (DOCX/MD)
 ├── docs/DECISOES_S0.md         # Escolhas técnicas materializadas
@@ -28,9 +31,9 @@ financeiro/
 ## Pré-requisitos de desenvolvimento
 
 - VS Code + Git
-- Node.js **>=22.16** e npm (para os testes da fundação)
+- Node.js **24.14.0** (`.nvmrc`) e npm, para reproduzir a validação
 - Conta GitHub apenas quando for publicar o repositório
-- Conta Supabase somente ao executar e verificar a migração em banco de desenvolvimento
+- Runtime compatível com Docker para a stack Supabase exclusivamente local
 
 ## Executar os testes locais
 
@@ -41,9 +44,14 @@ npm ci --ignore-scripts
 npm test
 ```
 
-A verificação `npm run typecheck:domain` requer `tsc` >=5.8 no PATH por enquanto; a dependência local ainda será fixada na S1. `npm run web:dev` **não funciona na S0**: a aplicação web ainda não existe.
+A verificação completa do domínio é `npm run check` (lint, tipagem e testes).
+As ferramentas são dependências locais com versões fixadas.
+`npm run web:dev` **não funciona na S0**: a aplicação web ainda não existe.
 
-Resultado conhecido: **8/8 testes de domínio passando**; tipagem verificada no ambiente de criação. **Testes SQL/RLS pendentes.** Leia [`docs/ESTADO_ATUAL.md`](docs/ESTADO_ATUAL.md).
+Para reproduzir também a validação PostgreSQL, execute `npm run verify:s0` e depois
+`npm run db:stop`. **A validação reinicia e apaga o banco local descartável do projeto.**
+Não aceita destinos remotos. Leia o [guia local](docs/AMBIENTE_LOCAL_S0.md) e os
+[resultados e limites](docs/RELATORIO_S0.md).
 
 ## Segurança
 
@@ -58,4 +66,5 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-Validar a migração e a suíte SQL/RLS no Supabase/PostgreSQL **local ou de desenvolvimento**, corrigir incompatibilidades, registrar os resultados e então abrir a primeira fatia S1 (login, contas, lançamento e dashboard mínimos).
+Revisar as evidências para encerrar a S0. S1 depende de nova instrução; nenhum
+projeto hospedado, implantação ou uso com dados reais está autorizado.

@@ -7,6 +7,8 @@
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | Implementado, testado, pendente e riscos |
+| `RELATORIO_S0.md` | Evidências de execução, critérios de aceite e limites da S0 v0.2 |
+| `AMBIENTE_LOCAL_S0.md` | Ferramentas fixadas e reprodução segura do Supabase local |
 | `GUIA_VSCODE_GIT_CODEX.md` | Extração, VS Code, GitHub e Codex no Windows |
 | `PRIMEIRA_MENSAGEM_CODEX.md` | Prompt para abrir a próxima tarefa com Codex |
 | `TESTES_LOCAIS.txt` | Relatório original das verificações S0 |

@@ -1,6 +1,6 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. Em outubro/2026 está na **S0, fundação não implantada**.
+Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. Em outubro/2026 está na **S0 v0.2, validada localmente e não implantada**.
 
 ## Antes de qualquer tarefa
 
@@ -11,8 +11,8 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1 (S0):** executar a migration em ambiente Supabase/Postgres de desenvolvimento, rodar testes SQL/RLS com usuários distintos e `anon`, corrigir falhas e executar advisors de segurança.
-- **Prioridade 2:** após S0 validada, planejar e implementar S1 em fatias pequenas, com código/testes/UX.
+- **Prioridade 1 (S0):** manter reproduzível a validação local de migrations, SQL/RLS, RPC, concorrência e checks oficiais. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`.
+- **Prioridade 2:** após revisão do encerramento da S0 e nova instrução do proprietário, planejar S1 em fatias pequenas, com código/testes/UX. Não avançar automaticamente.
 - Não pular diretamente para gamificação, Open Finance ou PDF antes dos marcos previstos no roadmap.
 
 ## Convenções e segurança inegociáveis
