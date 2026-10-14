@@ -1,6 +1,6 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. Em outubro/2026 a **S0 v0.2 foi aprovada em CI e incorporada à `main` pelo PR #1; o app não está implantado e não possui interface implementada**. O checkpoint atual é a atualização documental da S1 no PR #2.
+Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. Em outubro/2026 a **S0 v0.2 foi aprovada em CI e incorporada à `main` pelo PR #1**. O PR #2 de planejamento foi incorporado; a S1-A possui interface demonstrativa na branch `feat/s1-a-frontend`, sem implantação, Auth ou persistência financeira. Consulte `docs/RELATORIO_S1_A.md`.
 
 ## Antes de qualquer tarefa
 
@@ -11,8 +11,8 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** atualizar somente documentação no PR #2, branch `docs/s1-planejamento-ux`. Não alterar código/configurações executáveis/testes S0 nem migrations nesta etapa.
-- **Após revisão e merge do PR #2:** implementar exclusivamente S1-A — Fundação Visual e Navegação em branch própria criada da `main` atualizada, conforme autorização já concedida. Ler `docs/S1_PLANO_IMPLEMENTACAO.md` e `docs/S1_UX_E_DESIGN_SYSTEM.md`. Dados fictícios identificados, sem persistência financeira, Auth/API, migrations, categorias persistidas ou compensações.
+- **Prioridade 1:** revisar a entrega S1-A — Fundação Visual e Navegação na branch `feat/s1-a-frontend`, criada após o merge do PR #2. Ler `docs/S1_PLANO_IMPLEMENTACAO.md`, `docs/S1_UX_E_DESIGN_SYSTEM.md` e o relatório da entrega.
+- **Limite da S1-A:** dados fictícios identificados, sem persistência financeira, Auth/API, migrations, categorias persistidas ou compensações. O fluxo de novo lançamento é uma simulação e não altera a amostra.
 - **Preservar S0:** manter sua regressão integral e as decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Não fazer merge automático nem avançar para S1-B. Onboarding transacional é direção para S1-B, sujeita a revisão SQL; contrato/implementação de compensação dependem de aprovação específica em S1-D.
 - Não pular diretamente para gamificação, Open Finance ou PDF antes dos marcos previstos no roadmap.
 
@@ -33,7 +33,7 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 1. Explique o objetivo, o escopo, as dependências e o critério de aceite.
 2. Faça uma alteração pequena por vez, evitando reescritas grandes sem necessidade.
-3. Execute `npm test` e, quando disponível, testes SQL/E2E e `npm run typecheck:domain`.
+3. Execute `npm test` e, quando disponível, testes SQL/E2E e `npm run typecheck:domain`. Para frontend: `npm run web:typecheck`, `npm run web:test`, `npm run web:build` e `npm run web:e2e` (requer navegadores Playwright).
 4. Se um teste não rodar por falta de Supabase, banco ou ferramenta, registre explicitamente a limitação — nunca declare que passou.
 5. Atualize docs relevantes e `docs/ESTADO_ATUAL.md` ao mudar o estado efetivo de uma funcionalidade.
 6. Mostre os arquivos alterados, testes executados e pendências. Prefira commits organizados por etapa.

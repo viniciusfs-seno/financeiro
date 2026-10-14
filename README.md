@@ -3,8 +3,9 @@
 > Aplicativo pessoal de organização, planejamento e acompanhamento financeiro.
 >
 > **Estado atual:** S0 v0.2 aprovada, validada localmente e no CI e incorporada à
-> `main` pelo PR #1. **Não implantada e sem interface utilizável.** Planejamento S1
-> em atualização documental no PR #2. Veja o [relatório técnico](docs/RELATORIO_S0.md).
+> `main` pelo PR #1. S1-A implementada em branch própria, com interface
+> demonstrativa sem persistência. **Não implantada, sem dados reais ou Auth.**
+> Veja os relatórios [S0](docs/RELATORIO_S0.md) e [S1-A](docs/RELATORIO_S1_A.md).
 
 ## Comece por aqui
 
@@ -18,7 +19,7 @@
 ```text
 financeiro/
 ├── AGENTS.md                    # Contexto/instruções do Codex
-├── apps/web/                   # Reservado para frontend React/Vite (S1)
+├── apps/web/                   # React/Vite: interface demonstrativa S1-A
 ├── packages/domain/            # Biblioteca financeira TypeScript + testes
 ├── supabase/migrations/        # Fundação + correções incrementais validadas localmente
 ├── supabase/tests/             # SQL, RLS, RPC, concorrência e Auth/API locais
@@ -47,7 +48,11 @@ npm test
 
 A verificação completa do domínio é `npm run check` (lint, tipagem e testes).
 As ferramentas são dependências locais com versões fixadas.
-`npm run web:dev` **não funciona na S0**: a aplicação web ainda não existe.
+Para explorar a interface demonstrativa, execute `npm run web:dev` e abra
+`http://127.0.0.1:5173/app`. Nenhum banco ou configuração de credenciais é
+necessário. Veja os [comandos e limites do frontend](apps/web/README.md).
+`npm run check:all` inclui a regressão do domínio, tipagem, testes, build web e
+E2E (instale antes os navegadores Playwright conforme o guia).
 
 Para reproduzir também a validação PostgreSQL, execute `npm run verify:s0` e depois
 `npm run db:stop`. **A validação reinicia e apaga o banco local descartável do projeto.**

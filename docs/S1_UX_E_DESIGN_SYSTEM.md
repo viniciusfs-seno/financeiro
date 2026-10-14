@@ -1,9 +1,10 @@
 # S1 — UX, navegação e design system: diretrizes v0.2
 
-**Status:** direção provisória aprovada pelo proprietário; sem telas implementadas,
-sem identidade final aprovada. Atualização documental no PR #2. Complementa
-`S1_PLANO_IMPLEMENTACAO.md`. S1-A só começa após revisão e merge desse PR, em branch
-própria criada da `main` atualizada; não avançar para S1-B automaticamente.
+**Status:** direção provisória aprovada pelo proprietário e planejamento incorporado
+pelo PR #2. Telas demonstrativas S1-A implementadas em branch própria para revisão;
+sem identidade final aprovada. Complementa `S1_PLANO_IMPLEMENTACAO.md`.
+Capturas, decisões e limites em [RELATORIO_S1_A.md](RELATORIO_S1_A.md).
+Não avançar para S1-B automaticamente.
 
 ## 1. Princípio visual e de interação
 

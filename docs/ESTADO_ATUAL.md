@@ -1,9 +1,10 @@
-# Estado atual — S0 encerrada; S1 em preparação documental
+# Estado atual — S0 encerrada; S1-A demonstrativa implementada para revisão
 
 **Referência: 14/10/2026.** S0 v0.2 aprovada, validada em Supabase local descartável
 e no CI do GitHub Actions e incorporada à `main` pelo PR #1. Não implantada, sem
-interface utilizável e sem dados reais. S1-A autorizada condicionalmente ao merge
-do PR #2; nesta etapa há somente atualização de documentação.
+dados reais. O planejamento do PR #2 foi incorporado à `main`. A branch
+`feat/s1-a-frontend` contém a S1-A demonstrativa, sem Auth, API ou persistência
+financeira; aguarda revisão e aceite visual. Não houve implantação.
 
 ## Implementado
 
@@ -31,15 +32,14 @@ do [PR #1](https://github.com/viniciusfs-seno/financeiro/pull/1) foi aprovado em
 11 testes de domínio, 12 cenários de integração e checks oficiais aprovados nos
 ambientes validados. Essa evidência não equivale a teste de produção ou uso real.
 
-## Checkpoint S1 — planejamento aprovado, aplicação ainda não implementada
+## Checkpoint S1 — fundação visual demonstrativa
 
-- PR #2, branch `docs/s1-planejamento-ux`: registrar as decisões aprovadas e os
-  limites de autorização, sem alterar código, configurações executáveis ou banco.
-- Após revisão e merge do PR #2 pelo proprietário: criar branch própria da S1-A
-  a partir da `main` atualizada. Não implementar nesta branch documental.
-- S1-A — Fundação Visual e Navegação: Vite/React, tokens, temas claro/escuro,
+- PR #2 incorporado, implementação em branch própria `feat/s1-a-frontend`.
+- S1-A — Fundação Visual e Navegação: React/TypeScript/Vite, Tailwind, tokens, temas claro/escuro,
   Panorama, Movimentações, Contas, Ajustes e novo lançamento demonstrativo;
-  acessibilidade, testes, build/CI e capturas desktop/mobile.
+  privacidade visual, diálogos acessíveis, filtros locais, estados simulados,
+  testes, build/CI e capturas desktop/mobile. Ver [RELATORIO_S1_A.md](RELATORIO_S1_A.md)
+  para resultados efetivamente executados e limitações.
 - Dados fictícios explicitamente identificados e sem persistência financeira;
   nenhum Auth, API, migration, categoria persistida ou compensação nessa fase.
 - S1-B–E permanecem planejadas, sem autorização de execução automática. Contrato
@@ -47,15 +47,16 @@ ambientes validados. Essa evidência não equivale a teste de produção ou uso 
 
 Fontes do planejamento: [S1_PLANO_IMPLEMENTACAO.md](S1_PLANO_IMPLEMENTACAO.md) e
 [S1_UX_E_DESIGN_SYSTEM.md](S1_UX_E_DESIGN_SYSTEM.md). Aprovação de direção visual ou
-arquitetural não significa funcionalidade entregue.
+arquitetural não significa funcionalidade financeira conectada entregue.
 
 ## Não implementado / não autorizado
 
 - Nenhum projeto Supabase hospedado criado, acessado, alterado ou vinculado.
-- Sem frontend, Google OAuth, onboarding, dashboard, PWA ou sincronização.
+- Sem autenticação (inclusive Google OAuth), onboarding transacional, interface
+  conectada, PWA instalável/offline ou sincronização.
 - Sem importadores, faturas/calendário completos, recorrências, planejamento ou XP.
 - Sem compensação/estorno, exportação/exclusão ou backup/restauração operacional.
 - Sem uso real, publicação, beta ou merge automático na `main`.
 
 **S0 não equivale ao M0 completo nem autoriza beta com dados reais.** O checkpoint
-atual é a revisão/merge do PR #2. Não fazer merge automático nem avançar para S1-B.
+atual é a revisão da S1-A e seu aceite visual. Não fazer merge automático nem avançar para S1-B.
