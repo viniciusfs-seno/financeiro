@@ -57,7 +57,11 @@ export function NewEntry({ accounts, close, restore }: { accounts: AccountView[]
   const destination = accounts.find(a => a.id === draft.destinationId)?.name;
   return <Dialog.Root open onOpenChange={open => { if (!open) close(); }}><Dialog.Portal>
     <Dialog.Overlay className="dialog-overlay" />
-    <Dialog.Content className="dialog-content composer" onOpenAutoFocus={event => {
+    <Dialog.Content className="dialog-content composer" onPointerDownOutside={event => {
+      // Confirmation shrinks the dialog: a second confirm click may land on
+      // the overlay. Keep success visible until an explicit dismissal.
+      if (confirmed.current) event.preventDefault();
+    }} onOpenAutoFocus={event => {
       opener.current = document.activeElement as HTMLElement | null;
       if (accounts.length) { event.preventDefault(); amountRef.current?.focus(); }
     }} onCloseAutoFocus={event => { event.preventDefault();

@@ -41,6 +41,8 @@ test('fluxo completo por teclado, foco, privacidade e memória volátil', async 
     if (!request.url().startsWith('http://127.0.0.1:4173/')) external.push(request.url());
   });
   await page.goto('/app');
+  // React's first render can follow the load event on a cold/slow browser.
+  await expect(page.getByRole('heading',{name:'Panorama',exact:true})).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link',{name:'Pular para o conteúdo'})).toBeFocused();
   await page.keyboard.press('Enter');
@@ -64,6 +66,8 @@ test('fluxo completo por teclado, foco, privacidade e memória volátil', async 
   await dialog.getByRole('button',{name:'Confirmar simulação'}).dblclick();
   await expect(dialog.getByRole('status')).toContainText('Nenhum dado foi gravado.');
   await expect(dialog.getByRole('heading',{name:'Simulação concluída.'})).toBeFocused();
+  await page.mouse.click(10,10);
+  await expect(dialog.getByRole('status')).toContainText('Nenhum dado foi gravado.');
   await accessible(page);
   await dialog.getByRole('button',{name:'Voltar ao meu espaço'}).click();
   await expect(page.getByText('R$ 965,00',{exact:true})).toBeVisible();
