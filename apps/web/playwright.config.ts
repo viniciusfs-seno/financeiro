@@ -11,5 +11,5 @@ export default defineConfig({
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
   ],
   webServer: { command: 'npm --workspace apps/web run preview', cwd: '../..',
-    url: 'http://127.0.0.1:4173', reuseExistingServer: !process.env.CI, timeout: 30000 },
+    url: 'http://127.0.0.1:4173', reuseExistingServer: !process.env.CI, timeout: 120000 },
 });
