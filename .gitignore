@@ -5,6 +5,8 @@ dist/
 !.env.example
 *.log
 coverage/
+test-results/
+playwright-report/
 .DS_Store
 .supabase/
 supabase/.branches/
