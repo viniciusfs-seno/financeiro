@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
@@ -58,6 +58,7 @@ describe('fundação visual', () => {
     expect(dialog.getByText('R$ 1.234,56')).toBeVisible();
     await user.dblClick(dialog.getByRole('button',{name:'Confirmar simulação'}));
     expect(dialog.getByRole('status')).toHaveTextContent('Nenhum dado foi gravado.');
+    await waitFor(() => expect(dialog.getByRole('button',{name:'Voltar ao meu espaço'})).toBeEnabled());
     await user.click(dialog.getByRole('button',{name:'Voltar ao meu espaço'}));
     expect(screen.getByText('R$ 965,00')).toBeVisible();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();

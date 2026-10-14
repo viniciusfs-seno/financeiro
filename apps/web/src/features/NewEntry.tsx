@@ -17,6 +17,7 @@ export function NewEntry({ accounts, close, restore }: { accounts: AccountView[]
   const [errors, setErrors] = useState<Errors>({});
   const [step, setStep] = useState<'form' | 'review' | 'done'>('form');
   const [minor, setMinor] = useState('0');
+  const [canCloseConfirmation, setCanCloseConfirmation] = useState(false);
   const confirmed = useRef(false);
   const amountRef = useRef<HTMLInputElement>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
@@ -24,6 +25,13 @@ export function NewEntry({ accounts, close, restore }: { accounts: AccountView[]
   useEffect(() => {
     if (step === 'form') amountRef.current?.focus();
     else stepHeading.current?.focus();
+  }, [step]);
+  useEffect(() => {
+    if (step !== 'done') return;
+    // The replacement button can occupy the old confirm button's coordinates.
+    // Browsers reset click.detail when the target changes, so detail is unsafe.
+    const timer = window.setTimeout(() => setCanCloseConfirmation(true), 500);
+    return () => window.clearTimeout(timer);
   }, [step]);
   function change<K extends keyof Draft>(key: K, value: Draft[K]) { setDraft(d => ({ ...d, [key]: value })); setErrors(e => ({ ...e, [key]: undefined })); }
   function review(event: FormEvent) {
@@ -71,10 +79,7 @@ export function NewEntry({ accounts, close, restore }: { accounts: AccountView[]
       </form> : step === 'review' ? <div className="review-step"><p className="eyebrow">CONFIRA A SIMULAÇÃO</p><h2 ref={stepHeading} tabIndex={-1}>{draft.description.trim() || `${labels[draft.kind]} de demonstração`}</h2><div className="review-value"><Money minor={minor} /></div>
         <dl className="detail-list"><div><dt>Tipo</dt><dd>{labels[draft.kind]}</dd></div><div><dt>{draft.kind === 'transfer' ? 'Origem' : 'Conta'}</dt><dd>{source}</dd></div>{draft.kind === 'transfer' && <div><dt>Destino</dt><dd>{destination}</dd></div>}<div><dt>Data</dt><dd>{civilLabel(draft.date)}</dd></div></dl>
         <p className="callout">Esta simulação não altera os saldos ou o histórico da amostra.</p><div className="composer-footer"><button className="button secondary" onClick={() => setStep('form')}><ArrowLeft size={16} aria-hidden="true" /> Voltar</button><button className="button primary" onClick={confirm}>Confirmar simulação <Check size={17} aria-hidden="true" /></button></div>
-      </div> : <div className="confirmation-step" role="status"><span className="confirmation-icon"><CheckCheck size={32} aria-hidden="true" /></span><h2 ref={stepHeading} tabIndex={-1}>Simulação concluída.</h2><p>Nenhum dado foi gravado.</p><p className="small-muted">Você conheceu o caminho de um lançamento. Os valores da amostra continuam iguais.</p><button className="button primary" onClick={event => {
-        // A second click from confirming must not hit the replacement action.
-        if (event.detail <= 1) close();
-      }}>Voltar ao meu espaço <ArrowRight size={17} aria-hidden="true" /></button></div>}
+      </div> : <div className="confirmation-step" role="status"><span className="confirmation-icon"><CheckCheck size={32} aria-hidden="true" /></span><h2 ref={stepHeading} tabIndex={-1}>Simulação concluída.</h2><p>Nenhum dado foi gravado.</p><p className="small-muted">Você conheceu o caminho de um lançamento. Os valores da amostra continuam iguais.</p><button className="button primary" disabled={!canCloseConfirmation} onClick={close}>Voltar ao meu espaço <ArrowRight size={17} aria-hidden="true" /></button></div>}
     </Dialog.Content>
   </Dialog.Portal></Dialog.Root>;
 }
