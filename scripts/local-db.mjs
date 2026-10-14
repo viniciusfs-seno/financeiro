@@ -7,6 +7,7 @@ import pg from 'pg';
 
 export const container = 'supabase_db_financeiro-s0-test';
 const root = fileURLToPath(new URL('../', import.meta.url));
+const cliEnvironment = { ...process.env, SUPABASE_TELEMETRY_DISABLED: '1', DO_NOT_TRACK: '1' };
 export function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', ...options });
   if (result.error || result.status !== 0) {
@@ -41,7 +42,7 @@ async function main() {
   const binary = fileURLToPath(new URL('../node_modules/supabase/dist/supabase.js', import.meta.url));
   if (action === 'start') {
     run(process.execPath, [binary, 'start', '-x',
-      'studio,realtime,storage-api,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime,postgres-meta'], { cwd: root });
+      'studio,realtime,storage-api,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime,postgres-meta'], { cwd: root, env: cliEnvironment });
     console.log('Supabase local Financeiro S0 ready (credentials omitted).');
     return;
   }
@@ -50,7 +51,7 @@ async function main() {
   if (action === 'reset' || action === 'lint' || action === 'stop') {
     const args = action === 'reset' ? ['db', 'reset', '--local', '--yes'] : action === 'stop' ? ['stop'] :
       ['db', 'lint', '--local', '--schema', 'public,private', '--level', 'warning', '--fail-on', 'warning'];
-    run(process.execPath, [binary, ...args], { cwd: root });
+    run(process.execPath, [binary, ...args], { cwd: root, env: cliEnvironment });
     console.log(`Supabase local ${action}: passed.`);
   } else if (action === 'sql') {
     console.log(run('docker', ['exec', '-i', container, 'psql', '-U', 'postgres', '-d',

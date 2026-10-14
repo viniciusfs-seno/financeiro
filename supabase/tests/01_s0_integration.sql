@@ -50,8 +50,8 @@ begin
  select balance_minor into v_food from public.account_balances where id='10000000-0000-4000-8000-000000000004';
  select balance_minor into v_salary from public.account_balances where id='10000000-0000-4000-8000-000000000005';
  select balance_minor into v_equity from public.account_balances where id='10000000-0000-4000-8000-000000000006';
- if v_bank <> 271500 or v_reserve <> 10000 or v_card <> 45000 or
-    v_food <> 63500 or v_salary <> 200000 or v_equity <> 100000 then
+ if v_bank is distinct from 271500 or v_reserve is distinct from 10000 or v_card is distinct from 45000 or
+    v_food is distinct from 63500 or v_salary is distinct from 200000 or v_equity is distinct from 100000 then
    raise exception 'S0 accounting mismatch: bank %, reserve %, card %, food %, salary %, equity %',
       v_bank,v_reserve,v_card,v_food,v_salary,v_equity;
  end if;
