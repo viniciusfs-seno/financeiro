@@ -140,7 +140,7 @@ test('capturas desktop e celular das telas principais', async ({page}, testInfo)
     await page.goto('/app/novo-lancamento');
     await page.getByLabel('Valor da despesa').fill('35,00');
     await page.getByLabel(/Descrição/).fill('Almoço de demonstração');
-    await page.screenshot({path:resolve(directory,`novo-lancamento-${label}.png`),fullPage:label === 'desktop'});
+    await page.screenshot({path:resolve(directory,`novo-lancamento-${label}.png`),fullPage:false});
   }
   await page.setViewportSize({width:1440,height:1000}); await page.goto('/app');
   await page.getByRole('button',{name:'Ativar tema escuro'}).click();
