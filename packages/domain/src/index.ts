@@ -56,6 +56,9 @@ export function parseCivilDate(input: string): Date {
   return date;
 }
 export function toCivilDate(date: Date): ISODate {
+  if (!Number.isFinite(date.getTime()) || date.getUTCFullYear() < 1900 || date.getUTCFullYear() > 9999) {
+    throw new Error('Data civil inválida.');
+  }
   return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}` as ISODate;
 }
 export function addMonthsClamped(date: ISODate, months: number): ISODate {
@@ -93,8 +96,11 @@ export function createEvent(input: {
 }): JournalEvent {
   if (input.amountMinor <= 0n || input.amountMinor > MAX_MINOR) throw new Error('Valor deve ser positivo e dentro do limite.');
   if (input.debitAccount.id === input.creditAccount.id) throw new Error('Lançamento não pode movimentar a mesma conta nas duas pontas.');
-  if (input.description.trim().length > 300) throw new Error('Descrição longa demais.');
-  if (!input.idempotencyKey || input.idempotencyKey.length > 120) throw new Error('Chave idempotente inválida.');
+  const description = input.description.replace(/^ +| +$/g, '');
+  if ([...description].length > 300) throw new Error('Descrição longa demais.');
+  // PostgreSQL btrim(text) removes ASCII spaces, not all Unicode whitespace.
+  const key = input.idempotencyKey.replace(/^ +| +$/g, '');
+  if (!key || [...key].length > 120) throw new Error('Chave idempotente inválida.');
   parseCivilDate(input.occurredOn);
   const pair = expected[input.kind];
   if (input.debitAccount.kind !== pair[0] || input.creditAccount.kind !== pair[1]) {
@@ -102,9 +108,9 @@ export function createEvent(input: {
   }
   return {
     kind: input.kind,
-    idempotencyKey: input.idempotencyKey,
+    idempotencyKey: key,
     occurredOn: input.occurredOn,
-    description: input.description.trim(),
+    description,
     lines: [
       { accountId: input.debitAccount.id, debitMinor: input.amountMinor },
       { accountId: input.creditAccount.id, debitMinor: -input.amountMinor },

@@ -16,9 +16,9 @@
 6. **Idempotência**: chave única por espaço; mesma requisição devolve o mesmo lançamento,
    mesmo identificador com valores divergentes falha.
 7. **Saldos**: derivados de linhas do diário por `account_balances` com `security_invoker`.
-8. **Sem infraestrutura ativada**: não há projeto remoto configurado, login ou frontend
-   funcional neste pacote. Migração deve ser executada apenas em ambiente de desenvolvimento
-   controlado e testada antes de produção.
+8. **Infraestrutura somente local**: há Supabase descartável `financeiro-s0-test`,
+   sem projeto remoto vinculado, login de produto ou frontend. Somente usuários de
+   teste sintéticos; testes de Auth/API não constituem implementação da S1.
 
 ## Limites intencionais da S0
 
@@ -28,15 +28,39 @@
   especificações; não há processamento bancário nem gamificação no código S0.
 - O campo `effective_on` representa a data civil atribuída ao fato postado; futuros
   lançamentos previstos precisam de entidade própria, sem mover caixa real.
-- Sem teste SQL executado neste ambiente; os cenários T01, T03, T04, T10 e T11
-  foram preparados em `supabase/tests/01_s0_integration.sql` para execução com Postgres.
+- SQL e integração executados no banco local; resultados em `docs/RELATORIO_S0.md`.
 - O gatilho de imutabilidade impede remoção de lançamentos históricos mesmo via
   cascata comum; futura política de exclusão de usuário precisa de fluxo específico
   de eliminação segura e auditada, sem contornar a proteção inadvertidamente.
 
 ## Próximo checkpoint
 
-1. Disponibilizar Postgres/Supabase de desenvolvimento e rodar migração + teste SQL.
-2. Corrigir qualquer incompatibilidade descoberta no banco real.
-3. Implementar S1: autenticação, contas, operação real e primeiro dashboard.
-4. Antes do beta: políticas de privacidade, exportação/exclusão e restauração de backup.
+1. Proprietário revisar o relatório e decidir o encerramento da S0.
+2. Planejar S1 somente mediante nova instrução.
+3. Antes do beta: políticas de privacidade, exportação/exclusão e restauração de backup.
+
+## Complemento S0 v0.2 — aprovado pelo proprietário
+
+- TypeScript e ferramentas de validação antecipados de S1 para S0, fixados no lockfile.
+- Migration inicial preservada; correções em migration incremental. Não houve mudança
+  de convenção contábil, tipos de evento, titularidade ou assinatura da RPC de postagem.
+- Chave e descrição usam o contrato SQL existente: remoção de espaços ASCII nas
+  extremidades (`btrim`), preservando tabs e outros caracteres. Limites de texto em
+  caracteres Unicode; datas financeiras e corte restritos a 1900–9999.
+- Retry de operação concluída é autorizado e comparado antes de exigir contas ainda
+  ativas. Operações novas exigem contas ativas e bloqueadas contra arquivamento
+  concorrente. Conflitos de conteúdo continuam falhando, sem duplicar fatos.
+- A conferência diferida usa função privada `SECURITY DEFINER`, `search_path` fixo
+  e sem execução pública. Precisa ler todo o lançamento, inclusive quando a identidade
+  da transação muda antes da conferência. Não concede acesso ao diário ao chamador.
+- `account_balances` continua acumulada integral, incluindo eventos postados com
+  data futura. Não deve ser rotulada como saldo de hoje.
+- `account_balances_as_of(p_space_id uuid, p_as_of date)` retorna as mesmas colunas
+  da view, respeita RLS e usa corte inclusivo em `effective_on`. Sem identidade falha;
+  espaço alheio retorna zero linhas. Datas nulas/fora do contrato falham. Contas sem
+  movimento retornam zero; arquivamento não elimina histórico. Não é projeção.
+- Somas SQL usam `numeric` exato para evitar overflow de agregação. Ao consumir JSON
+  na S1, preservar inteiros além de `Number.MAX_SAFE_INTEGER` com parsing sem perda;
+  não converter saldos agregados para `Number`. O teste SQL cobre esse limite.
+- Aviso oficial de RPC definer autenticada é intencional e restrito à assinatura
+  existente; justificativa e demais limitações em `docs/AMBIENTE_LOCAL_S0.md`.
