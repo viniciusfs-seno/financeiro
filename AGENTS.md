@@ -1,6 +1,6 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. Em outubro/2026 está na **S0 v0.2, validada localmente e não implantada**.
+Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. Em outubro/2026 a **S0 v0.2 foi aprovada em CI e incorporada à `main` pelo PR #1; o app não está implantado e não possui interface implementada**. O checkpoint atual é a atualização documental da S1 no PR #2.
 
 ## Antes de qualquer tarefa
 
@@ -11,8 +11,9 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1 (S0):** manter reproduzível a validação local de migrations, SQL/RLS, RPC, concorrência e checks oficiais. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`.
-- **Prioridade 2:** após revisão do encerramento da S0 e nova instrução do proprietário, planejar S1 em fatias pequenas, com código/testes/UX. Não avançar automaticamente.
+- **Prioridade 1:** atualizar somente documentação no PR #2, branch `docs/s1-planejamento-ux`. Não alterar código/configurações executáveis/testes S0 nem migrations nesta etapa.
+- **Após revisão e merge do PR #2:** implementar exclusivamente S1-A — Fundação Visual e Navegação em branch própria criada da `main` atualizada, conforme autorização já concedida. Ler `docs/S1_PLANO_IMPLEMENTACAO.md` e `docs/S1_UX_E_DESIGN_SYSTEM.md`. Dados fictícios identificados, sem persistência financeira, Auth/API, migrations, categorias persistidas ou compensações.
+- **Preservar S0:** manter sua regressão integral e as decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Não fazer merge automático nem avançar para S1-B. Onboarding transacional é direção para S1-B, sujeita a revisão SQL; contrato/implementação de compensação dependem de aprovação específica em S1-D.
 - Não pular diretamente para gamificação, Open Finance ou PDF antes dos marcos previstos no roadmap.
 
 ## Convenções e segurança inegociáveis

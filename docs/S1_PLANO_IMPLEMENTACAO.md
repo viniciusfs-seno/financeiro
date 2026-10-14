@@ -1,8 +1,29 @@
-# S1 — Primeira experiência funcional: plano de implementação v0.1
+# S1 — Primeira experiência funcional: plano de implementação v0.2
 
-**Data:** 14/10/2026 · **Status:** proposta técnica para revisão, não implementação · **Dependência:** S0 aprovada no PR #1.
+**Data:** 14/10/2026 · **Status:** direções aprovadas pelo proprietário; atualização documental no PR #2, ainda sem implementação S1.
+**Dependência:** S0 aprovada, CI aprovado e incorporada à `main` pelo PR #1.
 **Fontes canônicas:** `docs/specs/01_PRD_v1.0.md`, `02_ARQUITETURA_E_REGRAS_v1.0.md`, `03_ROADMAP_E_CRITERIOS_v1.0.md` e `docs/DECISOES_S0.md`.
 **UX:** `docs/S1_UX_E_DESIGN_SYSTEM.md`. Em caso de divergência, prevalecem as especificações e uma decisão explícita documentada.
+
+## 0. Aprovação, limites e ordem de trabalho
+
+O proprietário aprovou React + TypeScript + Vite, Tailwind, componentes acessíveis,
+direção visual neutra com azul-petróleo, temas claro/escuro e experiências próprias
+para desktop e celular. A direção arquitetural da S1 foi aprovada; a autorização
+de implementação abrange **exclusivamente S1-A**, respeitando o seguinte marco:
+
+1. Atualizar somente documentação na branch `docs/s1-planejamento-ux`, no PR #2.
+   Não alterar código, configuração executável, testes ou migrations da S0 nessa etapa.
+2. Aguardar revisão e incorporação do PR #2 à `main`; não fazer merge automaticamente.
+3. Confirmado o merge, criar branch própria da S1-A a partir da `main` atualizada.
+   Não implementar a aplicação na branch documental nem na `main`.
+4. Entregar S1-A em PR separado, com capturas desktop/mobile, decisões de design,
+   testes efetivamente executados e pendências. Não avançar para S1-B automaticamente.
+
+Autorização de direção não é aprovação de DDL ou de contratos financeiros futuros.
+Onboarding transacional será revisto em S1-B; categorias pertencem à S1-C;
+contrato detalhado e implementação de compensações exigem aprovação específica em
+S1-D. Nenhuma dessas funcionalidades entra na S1-A.
 
 ## 1. Meta e primeira jornada comprovável
 
@@ -21,9 +42,10 @@ Uma pessoa autenticada, usando apenas dados fictícios no Supabase local, deve c
 ### S1 entra
 - React + TypeScript + Vite em `apps/web`; Tailwind CSS e componentes acessíveis (shadcn/ui onde fizer sentido); organização por feature; lint, tipos, build e testes no CI.
 - Autenticação Supabase, sessão persistida/expirada com estados claros e proteção de rotas; teste local por e-mail e senha com usuários fictícios. **Google OAuth é objetivo do produto**, mas configuração real do provedor depende de aprovação de credenciais/ambiente e não bloqueia o protótipo local.
-- Onboarding de espaço pessoal, conta(s) de ativo e contas técnicas ocultas da interface; mecanismo idempotente/atômico ou retomável para evitar bootstrap parcial.
+- Onboarding transacional de espaço pessoal, conta(s) de ativo e contas técnicas ocultas da interface; direção aprovada, sujeita à revisão do contrato SQL em S1-B.
 - Entrada de saldo inicial por lançamento `opening` (não receita), com data civil explícita; valores `bigint`/centavos em domínio, nunca `Number` em cálculo financeiro.
-- Receitas, despesas à vista, transferências e histórico; agrupamento por data, filtros básicos, origem e tipos coerentes; RPC `post_financial_event` é a única via de postagem.
+- Receitas, despesas à vista, transferências e histórico; agrupamento por data, filtros básicos, origem e tipos coerentes. `post_financial_event` mantém a assinatura e a postagem de eventos comuns; eventuais RPCs de orquestração e de compensação precisam de contratos aditivos revisados. Nunca escrever diretamente no diário pelo cliente.
+- Categorias associadas às linhas contábeis de receita/despesa, planejadas para S1-C, sem saldos ou valores autoritativos próprios. Nenhuma categoria persistida ou filtro correspondente entra em S1-A.
 - Consulta `account_balances_as_of` com data de corte (inclusive); total de caixa é soma de contas `asset`, excluindo `expense`, `income`, `equity`, `liability` do caixa.
 - Tratamento de duplicação/idempotência no cliente e no banco; nenhuma duplicação por clique duplo/retry.
 - Correção: proposta de compensação vinculada ao evento original, com trilha e autorização. **Antes de implementar, desenhar e testar um contrato SQL aditivo específico; não permitir update/delete direto no diário.**
@@ -37,39 +59,110 @@ Cartões/faturas/parcelas por competência, obrigações futuras, saldo livre pr
 
 ## 3. Decisões de modelagem que o Codex precisa apresentar antes de alterar SQL
 
-**D1: onboarding e contas técnicas.** `accounts.kind` representa tanto ativos reais (`asset`) quanto contas técnicas contábeis. Proposta: o usuário cadastra somente ativos visíveis (conta corrente, poupança, dinheiro, carteira); o sistema provê `equity`, `income` e `expense` internos necessários à RPC. Evitar um bootstrap que deixe espaço sem contas internas, ou que duplique contas em retry. Codex deve comparar RPC transacional controlada versus passos retomáveis protegidos antes de escolher.
+**D1: onboarding e contas técnicas — direção aprovada, contrato SQL pendente em S1-B.**
+`accounts.kind` representa ativos visíveis e contas contábeis internas. A confirmação
+deve criar espaço, membership, contas técnicas `equity`/`income`/`expense`, primeira
+conta de ativo e eventual abertura em uma transação. O formulário pode ser retomado
+antes da confirmação, sem produzir bootstrap parcial no banco.
 
-**D2: categorias.** PRD requer categorias e o banco S0 não tem tabela de categorias; não simular categorias que não serão persistidas. Recomendar desenho de associação de categorias a movimentações (e possível categorização por linhas de despesa) sem criar segundo saldo autoritativo. Uma classificação “não classificado” é aceitável até a migração de categorias ser validada. Propor migração/testes específicos antes de adicionar filtros ou gráficos por categoria.
+O contrato deverá prever chave estável, conflito de conteúdo, concorrência entre
+dispositivos, identificação estável das contas técnicas e proteção contra sua
+alteração/arquivamento indevido. A proposta de vínculo para um espaço pessoal não
+deve impor unicidade global de proprietário em `financial_spaces`, que a S0 não
+possui, nem escolher silenciosamente entre espaços legados ambíguos. Abertura zero
+não cria linha de valor zero; a data de referência precisa ser preservada. O limite
+S0 de abertura não negativa permanece até revisão específica. Nada disso autoriza
+migration nesta etapa documental ou na S1-A.
 
-**D3: correção/estorno.** O diário é imutável e a RPC S0 aceita apenas seis tipos de eventos; `journal_entries` não tem `reversed_entry_id`. Codex deve elaborar proposta aditiva e idempotente de compensação com vínculo ao original, autorização, valores corretos, impossibilidade de estorno duplicado e teste de concorrência. Sem essa proposta aprovada, nenhuma tela deve prometer “editar lançamento”.
+**D2: categorias — direção aprovada para S1-C.** O banco S0 ainda não tem categorias.
+Associar a classificação às linhas de receita/despesa, sem duplicar montantes ou
+saldos do diário. Ausência de associação significa “Não classificado”; abertura e
+transferência não exigem categoria. O desenho SQL deverá garantir o mesmo espaço,
+histórico de reclassificação e preservação de referências ao arquivar uma categoria.
+Catálogo inicial, schema e testes serão revistos na fase própria. Split e gráficos
+por categoria não fazem parte da S1-A. Não mostrar categorias como recurso real
+antes da respectiva persistência e validação.
+
+**D3: correção/estorno — somente direção aprovada; contrato e implementação dependem
+de aprovação específica em S1-D.** O diário é imutável, a RPC S0 aceita seis tipos
+de evento e não gera partidas invertidas arbitrárias. A proposta detalhada deverá
+cobrir compensação vinculada ao original e eventual substituto, motivo/autor/data,
+atomicidade, idempotência, RLS, unicidade contra duplicação e testes de concorrência.
+
+Continuam pendentes de aprovação: data efetiva da compensação e seu efeito sobre
+relatórios históricos; representação do evento (tipo próprio ou natureza original
+com vínculo separado); schema dos vínculos; correção de aberturas; classificações
+da compensação; alcance de cancelamento/substituição e correções sucessivas. Usar
+a data original foi uma recomendação, não uma regra financeira já incorporada.
+Reembolso real posterior não deve ser confundido com correção de erro de registro.
+Não alterar silenciosamente os seis tipos S0 ou sua semântica, nem oferecer “editar”,
+“estornar” ou “corrigir” como ações financeiras na S1-A.
 
 **D4: moeda e datas.** BRL inicialmente; valores inteiros como string no JSON e `bigint`/parse exato no domínio. `effective_on` é data civil; não inferir hoje via `new Date().toISOString().slice(0,10)` (UTC pode diferir da zona do espaço).
 
+Precisão integral, inclusive para agregados, foi aprovada. Os futuros contratos de
+leitura devem transportar dinheiro como texto antes do parsing JSON; um cast de
+tipo TypeScript não recupera centavos já perdidos. Preservar a consulta numérica S0
+e revisar contratos aditivos de apresentação na fase de integração. Separar o
+limite por operação da formatação de saldos agregados, sem mudar o domínio S0 no
+PR #2. A data civil atual será obtida no contexto de fuso validado do espaço;
+na S1-A, usar referência explicitamente fictícia, sem simular contexto autenticado.
+
 **D5: login local vs OAuth.** Usuários falsos via Supabase Auth local são suficientes para S1 pré-deploy. Para Google OAuth hospedado, solicitar aprovação/ambiente separado; nunca expor segredos OAuth. Não enviar emails reais nem ativar cadastro público em ambiente hospedado sem autorização.
+
+O proprietário aprovou senha local para S1-B como ajuste explícito da sequência
+de implementação prevista no roadmap. Google OAuth permanece requisito futuro;
+não foi removido do produto. S1-A não instala integração Auth/API, não precisa de
+credenciais Supabase e não implementa proteção de rotas ou login fictício.
 
 ## 4. Fases e critérios de aceite (um PR pequeno por fatia)
 
 | Fase | Entrega | Critério objetivo |
 |---|---|---|
-| S1-A — UX e bootstrap web | Projeto Vite/React inicial; rotas esqueleto; tokens de tema, componentes e estados; testes e CI | App local abre; desktop/mobile 360 px sem overflow; lint, tipos, build e domínio S0 verdes; sem banco remoto |
+| S1-A — Fundação Visual e Navegação | Vite/React; tokens; temas; Panorama, Movimentações, Contas e Ajustes; novo lançamento demonstrativo; estados; testes e build no CI | App abre sem banco/credenciais; demonstração identificada e sem persistência financeira; desktop/mobile 360 px sem overflow; a11y, lint, tipos, build e regressão S0 verdes; capturas entregues |
 | S1-B — autenticação e primeiro uso | Supabase Auth local; fluxo entrar/sair/retomar; criar espaço, contas internas, conta real e saldo inicial | RLS A/B/anon aprovado; conta com R$ 1.000 aparece como R$ 1.000, receita do período R$ 0; reentrada não duplica abertura |
-| S1-C — movimentações | Formulário rápido para receita/despesa/transferência, listagem, filtros; RPC existente com chave estável | R$ 35 reduz caixa; 100 transferidos conservam consolidado; duplicação de clique/retry não cria novo fato; erros acessíveis |
+| S1-C — movimentações e categorias | Formulário de receita/despesa/transferência, histórico e filtros; RPC existente com chave estável; classificação após revisão do contrato | R$ 35 reduz caixa; 100 transferidos conservam consolidado; retry não duplica; categoria não altera saldo; erros acessíveis |
 | S1-D — correções auditáveis | Contrato aditivo de compensação autorizado previamente, SQL + UI de correção e histórico | Original preservado; compensação rastreável, atômica, idempotente; RLS e concorrência verdes |
 | S1-E — panorama e endurecimento UX | Dashboard por data de corte, cartões, testes E2E desktop/mobile, estados de rede, revisão de a11y | Nenhuma projeção falsa; valores exatos; S0 + S1 passam no CI; guia de uso e decisão sobre próximo marco |
 
 **Sequência preferida:** revisar/assinar brief UX → S1-A → S1-B → S1-C → S1-D → S1-E. Reavaliar tamanho dos PRs se alguma fatia crescer demais. Não atualizar `main` diretamente; um PR por entrega. Não iniciar a fase seguinte sem os critérios da anterior.
 
+### Execução autorizada da S1-A, somente após merge do PR #2
+
+1. Criar branch própria a partir da `main` atualizada; manter os testes, contratos
+   e decisões financeiras S0 integralmente preservados.
+2. Configurar o workspace web e ferramentas com versões fixadas; começar por
+   layout, tokens e componentes reutilizáveis, sem dependência de Supabase.
+3. Construir as quatro telas, navegação e fluxo de revisão/confirmação demonstrativo,
+   com fixtures estáticas e interações financeiras somente em memória. Não salvar
+   lançamentos, valores ou rascunhos em banco, API, localStorage, sessionStorage,
+   IndexedDB, cookies ou arquivos. Preferências exclusivamente visuais não são dados
+   financeiros e não podem armazenar payloads de movimentos.
+4. Cobrir carregamento, vazio, erro, confirmação e privacidade. Estados de rede,
+   envio e sucesso são demonstrações explícitas, não chamadas reais nem promessa
+   de sincronização. Ao confirmar: “Simulação concluída. Nenhum dado foi gravado.”
+5. Testar componentes, teclado, navegação, temas e responsividade em 360/390/768/
+   1280/1440 px e zoom de 200%; adicionar testes/build web ao CI sem retirar a suíte S0.
+   A regressão SQL S0 existente continua usando apenas seu banco descartável de teste;
+   a aplicação S1-A e seus testes visuais não dependem de banco.
+6. Entregar capturas das telas principais em desktop/celular, resultados reais dos
+   testes, decisões de design e pendências. Não fazer merge nem avançar para S1-B.
+
+Dependências de Auth/estado de servidor entram apenas nas fases que delas precisam.
+Onboarding, APIs, categorias persistidas, compensações, novas migrations, serviços
+pagos, projetos hospedados e deploy ficam expressamente fora desta fatia.
+
 ## 5. Contratos técnicos e orientações de implementação
 
 - Preservar `supabase/migrations/20261014190000_s0_foundation.sql` e `20261014200000_s0_integrity.sql`; qualquer DDL novo entra em migrations incrementais e testes.
 - Invocar `post_financial_event` com assinatura atual; não conceder INSERT/UPDATE/DELETE direto em diário. Separar RPCs de negócio da camada React.
-- `@supabase/supabase-js` com URL/chave publicável **local** para S1-A/B; admin/service role e senha Postgres jamais entram no bundle. Variáveis `VITE_*` são públicas, inclusive em builds.
+- `@supabase/supabase-js` com URL/chave publicável **local** somente a partir de S1-B; S1-A abre sem `.env` ou acesso à API. Admin/service role e senha Postgres jamais entram no bundle. Variáveis `VITE_*` são públicas, inclusive em builds.
 - Não transformar `bigint` ou `numeric` monetário em float; inserir limites seguros na camada de apresentação, usar formatação pt-BR que preserve precisão e strings monetárias de API.
 - Estado de servidor e invalidação pontual via TanStack Query; formulário com React Hook Form + Zod se adotados no lockfile. Bibliotecas sugeridas, não introduzir sem avaliação de versão/tamanho.
 - Testar `accounts` pertencentes a espaços diferentes, conta arquivada, sessão expirada, conexão interrompida, reenvio de operação e múltiplas submissões.
 - Qualquer teste automatizado de browser usa dados sintéticos e ambiente Supabase local isolado; nunca apontar E2E ou `db:reset` para infraestrutura externa.
 - Proibir logs que contenham valores privados, senha, tokens e nomes de movimentos reais.
-- Atualizar `docs/ESTADO_ATUAL.md`, `AGENTS.md`, `README.md` conforme os marcos avançarem; eles ainda falam da fotografia S0.
+- Atualizar `docs/ESTADO_ATUAL.md`, `AGENTS.md` e `README.md` conforme os marcos avançarem, distinguindo aprovação de planejamento e implementação efetiva. O PR #2 registra S0 encerrada; não declara telas S1 prontas.
 
 ## 6. Matriz mínima de verificação
 
@@ -87,6 +180,13 @@ Cartões/faturas/parcelas por competência, obrigações futuras, saldo livre pr
 ## 7. Limitações, decisões e checkpoints
 
 - Só ambiente local é autorizado. Qualquer Supabase hospedado, Google OAuth real, deploy Cloudflare e beta com terceiros requerem aprovação específica.
-- Ainda abertos: nome/marca/paleta definitivos, categorias iniciais, contrato de compensação, mecanismo de onboarding, fornecedores de autenticação de produção.
-- **Primeira entrega do Codex para S1:** auditar este plano e `S1_UX_E_DESIGN_SYSTEM.md`, apresentar propostas técnicas D1–D5, protótipo de fluxos e cronograma em PRs. Aguardar aprovação para implementar SQL de negócio ou avançar etapas.
+- Aprovados: stack web; direção neutra com azul-petróleo e temas claro/escuro;
+  responsividade; onboarding transacional como direção para S1-B; categorias sem
+  duplicar contabilidade em S1-C; compensação auditável como direção para S1-D;
+  senha local em S1-B com Google no roadmap; precisão monetária inclusive agregados.
+- Ainda abertos: identidade final, catálogo de categorias, contrato SQL de onboarding,
+  contratos de leitura textual e contrato detalhado de compensação. Aprovação da
+  direção não autoriza implementar essas estruturas na S1-A.
+- **Checkpoint atual:** revisão e merge do PR #2 pelo proprietário. Somente depois
+  implementar S1-A em nova branch da `main`; S1-B–E não estão autorizadas para execução.
 - S1 concluída **não equivale** a beta seguro com amigos. Exportação, exclusão, privacidade, backup e restauração são requisitos obrigatórios de beta.

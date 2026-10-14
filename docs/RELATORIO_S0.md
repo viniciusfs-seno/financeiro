@@ -137,9 +137,10 @@ autorização, atomicidade, idempotência ou correção contábil.
 
 **Conclusão objetiva:** os critérios de aceite da S0 relativos à fundação
 financeira, integridade, isolamento, concorrência e reprodução em CI foram
-atendidos nos cenários validados. A S0 pode ser encerrada após revisão e merge
-do PR #1. Isso não autoriza implantação, beta com dados reais nem início da S1
-sem nova instrução.
+atendidos nos cenários validados. O PR #1 foi revisado e incorporado à `main`;
+a S0 está encerrada. Isso não autoriza implantação ou beta com dados reais.
+A autorização posterior para S1-A e seus limites estão registrados em
+`S1_PLANO_IMPLEMENTACAO.md`; não altera as evidências desta validação S0.
 
 ## Limitações e próximos passos permitidos
 
@@ -155,5 +156,6 @@ sem nova instrução.
   grandes sem `Number`; a camada de frontend ainda não existe.
 - Dados de concorrência/HTTP permanecem sintéticos no banco descartável até o próximo
   reset. A stack deve ficar parada quando não estiver sendo utilizada.
-- O CI do PR #1 foi aprovado; resta a decisão de merge do proprietário. Não avançar
-  para S1 automaticamente.
+- O CI do PR #1 foi aprovado e o PR foi incorporado à `main`. O próximo checkpoint
+  é a revisão/merge do PR #2 documental; S1-A só será implementada depois, em branch
+  própria da `main` atualizada. Não fazer merge automático nem avançar para S1-B.

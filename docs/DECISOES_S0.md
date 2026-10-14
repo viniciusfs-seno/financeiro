@@ -35,9 +35,14 @@
 
 ## Próximo checkpoint
 
-1. Proprietário revisar o relatório e decidir o encerramento da S0.
-2. Planejar S1 somente mediante nova instrução.
-3. Antes do beta: políticas de privacidade, exportação/exclusão e restauração de backup.
+1. S0 encerrada: CI aprovado e PR #1 incorporado à `main`, conforme evidências em
+   `docs/RELATORIO_S0.md`. As decisões executadas de S0 permanecem preservadas.
+2. Atualizar somente documentação da S1 no PR #2; após sua revisão/merge, iniciar
+   exclusivamente S1-A em branch própria da `main` atualizada. Direções aprovadas,
+   limites e contratos pendentes em `docs/S1_PLANO_IMPLEMENTACAO.md`.
+3. Não implementar banco/Auth/API na S1-A nem avançar automaticamente para S1-B.
+   Compensação continua sem contrato SQL aprovado: revisão específica em S1-D.
+4. Antes do beta: políticas de privacidade, exportação/exclusão e restauração de backup.
 
 ## Complemento S0 v0.2 — aprovado pelo proprietário
 
