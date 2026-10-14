@@ -2,11 +2,10 @@
 
 **Data: 14/10/2026. Branch: `feat/s0-validacao-supabase`.**
 
-**Avaliação:** a fundação financeira está aprovada no ambiente local descartável.
-Não há falha grave conhecida pendente nos cenários validados. O encerramento
-integral com evidência de CI ainda depende da primeira execução do workflow no
-GitHub; não declarar esse critério aprovado antes disso. Nenhum push, merge,
-projeto Supabase hospedado ou avanço para S1 foi realizado.
+**Avaliação:** a fundação financeira está aprovada nos cenários testados no
+ambiente local descartável e no CI do GitHub Actions. Não há falha grave conhecida
+pendente nesses cenários. A execução #3 do workflow, para o PR #1, foi aprovada
+em 14/10/2026. Não houve Supabase hospedado, deploy ou avanço para S1.
 
 ## Alterações entregues
 
@@ -46,6 +45,17 @@ Após instalação limpa pelo lockfile, `npm run verify:s0` terminou com **exit 
 | `npm run db:lint` | Sem warnings/erros nas funções de `public,private` |
 | `npm run db:advisors` | Splinter oficial: dois achados revisados, nenhum bloqueante |
 | `npm run db:stop` | Aprovado após a validação; stack do projeto parada |
+
+### Evidência da execução no GitHub Actions
+
+- **PR:** [#1 — validação da S0](https://github.com/viniciusfs-seno/financeiro/pull/1).
+- **Execução:** [Validação S0 local — run #3](https://github.com/viniciusfs-seno/financeiro/actions/runs/38628525965), concluída com **success** em 14/10/2026, referente ao commit `0ab8342aaa688aaa486719e94f18793917d8bbca`.
+- **Job `core`:** **success**; checkout, `npm ci --ignore-scripts` e `npm run check` concluídos. Lint, tipagem e **11/11 testes de domínio** aprovados.
+- **Job `database`:** **success**; stack Supabase local, reset/migrations, `test:sql`, **12/12 testes de integração**, `db:lint`, `db:advisors` e `db:stop` concluídos.
+- **Splinter no CI:** dois achados conhecidos, sem bloqueantes (WARN de `SECURITY DEFINER` justificado e INFO de índice sem uso).
+- Foram observados avisos não bloqueantes sobre runtime das Actions e cache npm concorrente. Não afetaram a execução ou o resultado dos testes.
+
+Essa verificação comprova a reprodução da suíte em runner do GitHub, **não** equivale a auditoria de produção, testes em projeto Supabase hospedado ou validação de dados financeiros reais.
 
 Os doze cenários de integração verificam:
 
@@ -123,12 +133,13 @@ autorização, atomicidade, idempotência ou correção contábil.
 | Saldos acumulados, corte inclusivo e precisão de agregação | **Atendido no banco** |
 | Checks oficiais sem achados graves pendentes | **Atendido**, com exceção explícita WARN 0029 |
 | Documentação e comandos de reprodução | **Entregues** |
-| Execução do workflow no GitHub | **Pendente**; workflow implementado, sem execução remota observada |
+| Execução do workflow no GitHub | **Atendido**; execução #3 aprovada, jobs `core` e `database` em **success** |
 
-**Conclusão objetiva:** os critérios financeiros e de segurança da S0 foram
-demonstrados localmente. O proprietário pode revisar e aceitar esse checkpoint
-local. Para declarar encerramento integral incluindo CI, falta executar e aprovar
-o workflow no GitHub. Nenhuma evidência local substitui esse resultado externo.
+**Conclusão objetiva:** os critérios de aceite da S0 relativos à fundação
+financeira, integridade, isolamento, concorrência e reprodução em CI foram
+atendidos nos cenários validados. A S0 pode ser encerrada após revisão e merge
+do PR #1. Isso não autoriza implantação, beta com dados reais nem início da S1
+sem nova instrução.
 
 ## Limitações e próximos passos permitidos
 
@@ -144,5 +155,5 @@ o workflow no GitHub. Nenhuma evidência local substitui esse resultado externo.
   grandes sem `Number`; a camada de frontend ainda não existe.
 - Dados de concorrência/HTTP permanecem sintéticos no banco descartável até o próximo
   reset. A stack deve ficar parada quando não estiver sendo utilizada.
-- A próxima ação é revisão do proprietário e validação do CI quando a branch for
-  publicada. Não avançar para S1 automaticamente.
+- O CI do PR #1 foi aprovado; resta a decisão de merge do proprietário. Não avançar
+  para S1 automaticamente.
