@@ -2,8 +2,9 @@
 
 > Aplicativo pessoal de organização, planejamento e acompanhamento financeiro.
 >
-> **Estado atual:** S0 v0.2, validada em Supabase local descartável, **não implantada**
-> e **sem interface utilizável**. Veja o [relatório técnico](docs/RELATORIO_S0.md).
+> **Estado atual:** S0 v0.2 aprovada, validada localmente e no CI e incorporada à
+> `main` pelo PR #1. **Não implantada e sem interface utilizável.** Planejamento S1
+> em atualização documental no PR #2. Veja o [relatório técnico](docs/RELATORIO_S0.md).
 
 ## Comece por aqui
 
@@ -66,5 +67,12 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-Revisar as evidências para encerrar a S0. S1 depende de nova instrução; nenhum
-projeto hospedado, implantação ou uso com dados reais está autorizado.
+Revisar e incorporar o PR #2 de documentação. Somente depois, implementar
+**S1-A — Fundação Visual e Navegação** em branch própria criada da `main` atualizada,
+com dados fictícios identificados e sem persistência financeira. Plano e limites:
+[implementação S1](docs/S1_PLANO_IMPLEMENTACAO.md) e
+[UX/design system](docs/S1_UX_E_DESIGN_SYSTEM.md).
+
+Nenhum Auth/API, migration, categoria persistida ou compensação entra na S1-A.
+Não fazer merge automático nem avançar para S1-B. Projetos hospedados, serviços
+pagos, implantação e uso com dados reais continuam sem autorização.
