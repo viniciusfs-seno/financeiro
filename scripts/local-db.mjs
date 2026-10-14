@@ -1,0 +1,96 @@
+import { spawnSync } from 'node:child_process';
+import { readFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
+import pg from 'pg';
+
+export const container = 'supabase_db_financeiro-s0-test';
+const root = fileURLToPath(new URL('../', import.meta.url));
+export function run(command, args, options = {}) {
+  const result = spawnSync(command, args, { encoding: 'utf8', ...options });
+  if (result.error || result.status !== 0) {
+    throw new Error(`${command} failed: ${result.error?.message ?? result.stderr ?? result.stdout}`);
+  }
+  return result.stdout;
+}
+
+// Never accepts DATABASE_URL, a remote host, or a container name from the environment.
+export async function connect() {
+  const details = JSON.parse(run('docker', ['inspect', container]))[0];
+  if (details.Name !== `/${container}` ||
+      details.Config.Labels['com.supabase.cli.project'] !== 'financeiro-s0-test') {
+    throw new Error('Not the disposable Financeiro S0 container');
+  }
+  const binding = details.NetworkSettings.Ports['5432/tcp']?.find(p =>
+    ['127.0.0.1', '0.0.0.0'].includes(p.HostIp));
+  if (binding?.HostPort !== '55422') throw new Error('Unexpected local database port');
+  const client = new pg.Client({ host: '127.0.0.1', port: 55422, database: 'postgres',
+    user: 'postgres', password: 'postgres', connectionTimeoutMillis: 10000 });
+  await client.connect();
+  return client;
+}
+
+async function main() {
+  const action = process.argv[2];
+  const config = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
+  if (!/^project_id = "financeiro-s0-test"$/m.test(config) ||
+      !/\[db\][\s\S]*?\nport = 55422\r?\n/.test(config)) {
+    throw new Error('Refusing to operate outside the Financeiro S0 test configuration');
+  }
+  const binary = fileURLToPath(new URL('../node_modules/supabase/dist/supabase.js', import.meta.url));
+  if (action === 'start') {
+    run(process.execPath, [binary, 'start', '-x',
+      'studio,realtime,storage-api,imgproxy,mailpit,logflare,vector,supavisor,edge-runtime,postgres-meta'], { cwd: root });
+    console.log('Supabase local Financeiro S0 ready (credentials omitted).');
+    return;
+  }
+  const client = await connect();
+  await client.end();
+  if (action === 'reset' || action === 'lint' || action === 'stop') {
+    const args = action === 'reset' ? ['db', 'reset', '--local', '--yes'] : action === 'stop' ? ['stop'] :
+      ['db', 'lint', '--local', '--schema', 'public,private', '--level', 'warning', '--fail-on', 'warning'];
+    run(process.execPath, [binary, ...args], { cwd: root });
+    console.log(`Supabase local ${action}: passed.`);
+  } else if (action === 'sql') {
+    console.log(run('docker', ['exec', '-i', container, 'psql', '-U', 'postgres', '-d',
+      'postgres', '-v', 'ON_ERROR_STOP=1'], {
+      input: readFileSync(new URL('../supabase/tests/01_s0_integration.sql', import.meta.url), 'utf8'),
+    }));
+  } else if (action === 'advisors') {
+    const db = await connect();
+    try {
+      const cache = new URL('../.supabase/checks/splinter.sql', import.meta.url);
+      if (!existsSync(cache)) {
+        const response = await fetch('https://raw.githubusercontent.com/supabase/splinter/fccca4b1c4d8b48b8ccd69bd6b30e84adcb92975/splinter.sql');
+        if (!response.ok) throw new Error('Unable to download official Splinter checks');
+        mkdirSync(new URL('../.supabase/checks/', import.meta.url), { recursive: true });
+        writeFileSync(cache, await response.text());
+      }
+      const sql = readFileSync(cache, 'utf8');
+      if (createHash('sha256').update(sql).digest('hex') !==
+        'd8d558baad3e03832e521c527907fa50a9a172fabd899dd0f5c2504a5a0e9349') {
+        throw new Error('Splinter checksum mismatch');
+      }
+      await db.query("set pgrst.db_schemas = 'public,graphql_public'");
+      const result = await db.query(sql);
+      const rows = (Array.isArray(result) ? result : [result])
+        .filter(r => r.fields?.some(f => f.name === 'cache_key')).flatMap(r => r.rows);
+      if (!(Array.isArray(result) ? result : [result]).some(r => r.fields?.some(f => f.name === 'cache_key'))) {
+        throw new Error('Official advisor query did not return its expected result');
+      }
+      console.log(JSON.stringify(rows, null, 2));
+      // Authenticated execution of explicitly reviewed financial RPCs is intentional.
+      const blocking = rows.filter(r => r.level === 'ERROR' ||
+        (r.categories?.includes('SECURITY') &&
+          !(r.name === 'authenticated_security_definer_function_executable' &&
+            r.metadata?.schema === 'public' && r.metadata?.name === 'post_financial_event' &&
+            r.metadata?.arguments === 'p_space_id uuid, p_kind text, p_debit_account_id uuid, p_credit_account_id uuid, p_amount_minor bigint, p_effective_on date, p_description text, p_idempotency_key text')));
+      if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
+      console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
+    } finally { await db.end(); }
+  } else throw new Error('Expected start, stop, reset, lint, sql or advisors');
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  await main();
+}

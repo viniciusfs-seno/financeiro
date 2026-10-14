@@ -3,13 +3,35 @@
   "private": true,
   "version": "0.1.0-s0",
   "type": "module",
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "test": "node --experimental-strip-types --test packages/domain/tests/*.test.ts",
     "typecheck:domain": "tsc --noEmit -p packages/domain/tsconfig.json",
-    "check": "npm run typecheck:domain && npm test",
+    "check": "npm run lint && npm run typecheck:domain && npm test",
+    "lint": "eslint .",
+    "db:start": "node scripts/local-db.mjs start",
+    "db:reset": "node scripts/local-db.mjs reset",
+    "test:sql": "node scripts/local-db.mjs sql",
+    "test:db": "node --test --test-concurrency=1 supabase/tests/*.test.mjs",
+    "db:advisors": "node scripts/local-db.mjs advisors",
+    "db:lint": "node scripts/local-db.mjs lint",
+    "db:stop": "node scripts/local-db.mjs stop",
+    "verify:s0": "npm run check && npm run db:start && npm run db:reset && npm run test:sql && npm run test:db && npm run db:lint && npm run db:advisors",
     "web:dev": "npm --workspace apps/web run dev",
     "web:build": "npm --workspace apps/web run build"
   },
-  "engines": { "node": ">=22.16" }
+  "engines": {
+    "node": ">=22.16"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint": "10.12.0",
+    "pg": "8.23.1",
+    "supabase": "2.121.0",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.71.2"
+  }
 }
