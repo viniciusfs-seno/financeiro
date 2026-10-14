@@ -1,0 +1,15 @@
+{
+  "name": "financeiro",
+  "private": true,
+  "version": "0.1.0-s0",
+  "type": "module",
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "test": "node --experimental-strip-types --test packages/domain/tests/*.test.ts",
+    "typecheck:domain": "tsc --noEmit -p packages/domain/tsconfig.json",
+    "check": "npm run typecheck:domain && npm test",
+    "web:dev": "npm --workspace apps/web run dev",
+    "web:build": "npm --workspace apps/web run build"
+  },
+  "engines": { "node": ">=22.16" }
+}

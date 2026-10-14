@@ -1,0 +1,18 @@
+name: Testes de domínio S0
+on:
+  push:
+  pull_request:
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+# Type checking with `tsc` is available locally until a pinned dev dependency
+# is added in S1. No hidden preinstalled global compiler is assumed on CI.
+# S0 SQL integration runs separately in an isolated database, never in production.

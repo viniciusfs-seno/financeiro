@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.log
+coverage/
+.DS_Store
+.supabase/
+supabase/.branches/
+supabase/.temp/
+# Dados financeiros locais / segredos (nunca versionar)
+private-data/
+local-data/
+uploads/
+exports/
+backups/
+*.ofx
+*.qfx
+*.key
+*.pem
+*.p12
+*.pfx
+*-service-account.json
+*.sqlite
+*.sqlite3
+# Somente fixtures fictícias podem ser incluídas em tests/fixtures/ após revisão

@@ -1,0 +1,18 @@
+# Índice da documentação
+
+| Arquivo | Função |
+| --- | --- |
+| `specs/01_PRD_v1.0.md` | Fonte de verdade: produto, visão, jornadas, requisitos |
+| `specs/02_ARQUITETURA_E_REGRAS_v1.0.md` | Fonte de verdade: domínio e arquitetura, importação, segurança |
+| `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
+| `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
+| `ESTADO_ATUAL.md` | Implementado, testado, pendente e riscos |
+| `GUIA_VSCODE_GIT_CODEX.md` | Extração, VS Code, GitHub e Codex no Windows |
+| `PRIMEIRA_MENSAGEM_CODEX.md` | Prompt para abrir a próxima tarefa com Codex |
+| `TESTES_LOCAIS.txt` | Relatório original das verificações S0 |
+| `README_S0_ORIGINAL.md` | README preservado do pacote técnico original |
+| `referencia/Especificacao_Financeiro_v1.0.docx` | Documento completo editável para leitura humana |
+| `referencia/Especificacao_Financeiro_v1.0_completa.md` | Consolidação em um único Markdown |
+| `referencia/README_PACOTE_ESPECIFICACAO.md` | Instruções do pacote de especificação original |
+
+O projeto deve **manter apenas um conjunto canônico de requisitos** em `docs/specs/`. As versões consolidadas em `docs/referencia/` foram incluídas para preservação e consulta; não altere ambas independentemente. Antes de desenvolvimento com agente, leia a fotografia de estado `ESTADO_ATUAL.md`.

@@ -1,0 +1,72 @@
+
+> financeiro@0.1.0-s0 check
+> npm run typecheck:domain && npm test
+
+
+> financeiro@0.1.0-s0 typecheck:domain
+> tsc --noEmit -p packages/domain/tsconfig.json
+
+
+> financeiro@0.1.0-s0 test
+> node --experimental-strip-types --test packages/domain/tests/*.test.ts
+
+TAP version 13
+# (node:1997) ExperimentalWarning: Type Stripping is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: T01: transferência entre contas próprias conserva patrimônio e não gera receita
+ok 1 - T01: transferência entre contas próprias conserva patrimônio e não gera receita
+  ---
+  duration_ms: 1.426747
+  type: 'test'
+  ...
+# Subtest: T02: R$ 100 em três parcelas soma 100, com primeira parcela ajustada
+ok 2 - T02: R$ 100 em três parcelas soma 100, com primeira parcela ajustada
+  ---
+  duration_ms: 1.32047
+  type: 'test'
+  ...
+# Subtest: T03 + T04: compra no crédito não mexe no caixa; pagamento parcial não repete consumo
+ok 3 - T03 + T04: compra no crédito não mexe no caixa; pagamento parcial não repete consumo
+  ---
+  duration_ms: 0.192796
+  type: 'test'
+  ...
+# Subtest: Saldo inicial não é receita, despesas à vista reduzem caixa
+ok 4 - Saldo inicial não é receita, despesas à vista reduzem caixa
+  ---
+  duration_ms: 0.145195
+  type: 'test'
+  ...
+# Subtest: Dinheiro BRL não passa por ponto flutuante
+ok 5 - Dinheiro BRL não passa por ponto flutuante
+  ---
+  duration_ms: 0.903331
+  type: 'test'
+  ...
+# Subtest: T14: calendário civil trata fevereiro e ano bissexto sem timezone local
+ok 6 - T14: calendário civil trata fevereiro e ano bissexto sem timezone local
+  ---
+  duration_ms: 0.293686
+  type: 'test'
+  ...
+# Subtest: Evento inválido é recusado antes de chegar ao banco
+ok 7 - Evento inválido é recusado antes de chegar ao banco
+  ---
+  duration_ms: 0.313845
+  type: 'test'
+  ...
+# Subtest: T11: mesma chave é idempotente e conflito de payload não passa
+ok 8 - T11: mesma chave é idempotente e conflito de payload não passa
+  ---
+  duration_ms: 0.664846
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112.31011
