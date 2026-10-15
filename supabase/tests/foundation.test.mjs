@@ -215,8 +215,8 @@ scenario('Segurança de catálogo: RLS, search_path, funções e grants mínimos
   const tables = await db.query(`select relname,relrowsecurity from pg_class c
     join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r'`);
   assert.deepEqual(tables.rows.map(r=>r.relname).sort(),[
-    'accounts','financial_spaces','journal_entries','journal_lines','memberships',
-    'personal_space_bootstraps','technical_accounts',
+    'accounts','categories','financial_spaces','journal_entries','journal_lines','line_category_events','memberships',
+    'personal_operation_receipts','personal_space_bootstraps','technical_accounts',
   ]);
   assert.ok(tables.rows.every(r => r.relrowsecurity));
   const funcs = await db.query(`select n.nspname,p.proname,p.prosecdef,p.proconfig,
