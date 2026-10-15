@@ -4,10 +4,10 @@
 pelo PR #2. Telas demonstrativas S1-A incorporadas à `main` pelo PR #3;
 sem identidade final aprovada. Complementa `S1_PLANO_IMPLEMENTACAO.md`.
 Capturas, decisões e limites em [RELATORIO_S1_A.md](RELATORIO_S1_A.md).
-Não avançar para S1-B automaticamente.
-O próximo trabalho autorizado é somente o [plano documental S1-B](S1_B_PLANO_IMPLEMENTACAO.md),
-incluindo a proposta de separar rotas demonstrativas e sessão conectada. Esse recorte
-e o contrato de onboarding ainda exigem aprovação antes de implementação.
+A autorização posterior aprovou contrato e implementação local da S1-B, seguindo
+o [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md). `/demo/*` e `/app/*` estão separados;
+login, primeiro uso e leitura mínima reutilizam os tokens S1-A. Evidências em
+[RELATORIO_S1_B.md](RELATORIO_S1_B.md). Não avançar automaticamente para S1-C.
 
 ## 1. Princípio visual e de interação
 
@@ -152,4 +152,4 @@ O aceite inclui componentes, navegação, temas, privacidade, responsividade, es
 e acessibilidade; build e testes web entram no CI sem retirar a regressão S0.
 Capturas devem permitir avaliar hierarquia, legibilidade e acabamento visual, além
 da correção técnica. A entrega documental do PR #2 não é um protótipo implementado.
-Não criar infraestrutura remota, fazer merge automático ou avançar para S1-B.
+Não criar infraestrutura remota, fazer merge automático ou avançar para S1-C sem nova autorização.

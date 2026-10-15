@@ -4,10 +4,10 @@
 >
 > **Estado atual:** S0 v0.2 aprovada, validada localmente e no CI e incorporada à
 > `main` pelo PR #1. S1-A demonstrativa incorporada à `main` pelo PR #3,
-> sem persistência financeira no frontend. **Não implantada, sem dados reais ou Auth.**
-> Veja os relatórios [S0](docs/RELATORIO_S0.md) e [S1-A](docs/RELATORIO_S1_A.md).
-> Próximo checkpoint: revisão do [contrato S1-B](docs/S1_B_CONTRATO_ONBOARDING.md)
-> e do [plano detalhado](docs/S1_B_PLANO_IMPLEMENTACAO.md), ainda sem implementação autorizada.
+> sem persistência financeira no frontend. A S1-B aprovada está implementada na
+> branch `feat/s1-b-primeiro-uso`: Auth por senha, onboarding e leitura mínima
+> exclusivamente locais. **Não implantada, sem dados reais.** Veja os relatórios
+> [S0](docs/RELATORIO_S0.md), [S1-A](docs/RELATORIO_S1_A.md) e [S1-B](docs/RELATORIO_S1_B.md).
 
 ## Comece por aqui
 
@@ -51,10 +51,16 @@ npm test
 A verificação completa do domínio é `npm run check` (lint, tipagem e testes).
 As ferramentas são dependências locais com versões fixadas.
 Para explorar a interface demonstrativa, execute `npm run web:dev` e abra
-`http://127.0.0.1:5173/app`. Nenhum banco ou configuração de credenciais é
+`http://127.0.0.1:5173/demo`. Nenhum banco ou configuração de credenciais é
 necessário. Veja os [comandos e limites do frontend](apps/web/README.md).
 `npm run check:all` inclui a regressão do domínio, tipagem, testes, build web e
 E2E (instale antes os navegadores Playwright conforme o guia).
+
+Para o primeiro uso conectado local: `npm run db:start`, `npm run db:reset`,
+`npm run local:user -- pessoa@example.invalid` (senha interativa oculta),
+`npm run web:local`. Abra `/entrar`; use somente informações fictícias.
+O reset apaga exclusivamente o banco descartável protegido pelos scripts.
+Instruções completas e testes integrados em [AMBIENTE_LOCAL_S1_B.md](docs/AMBIENTE_LOCAL_S1_B.md).
 
 Para reproduzir também a validação PostgreSQL, execute `npm run verify:s0` e depois
 `npm run db:stop`. **A validação reinicia e apaga o banco local descartável do projeto.**
@@ -74,12 +80,12 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-Revisar e incorporar o PR #2 de documentação. Somente depois, implementar
-**S1-A — Fundação Visual e Navegação** em branch própria criada da `main` atualizada,
-com dados fictícios identificados e sem persistência financeira. Plano e limites:
+Revisar a **S1-B — Autenticação e primeiro uso**. A S1-A permanece uma amostra
+independente em `/demo/*`; a sessão conectada não usa fixtures como fallback.
+Plano e limites:
 [implementação S1](docs/S1_PLANO_IMPLEMENTACAO.md) e
 [UX/design system](docs/S1_UX_E_DESIGN_SYSTEM.md).
 
-Nenhum Auth/API, migration, categoria persistida ou compensação entra na S1-A.
-Não fazer merge automático nem avançar para S1-B. Projetos hospedados, serviços
+Não implementar categorias ou compensações nesta fatia, fazer merge automático
+ou avançar para S1-C. Projetos hospedados, serviços
 pagos, implantação e uso com dados reais continuam sem autorização.

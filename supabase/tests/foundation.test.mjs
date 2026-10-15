@@ -214,7 +214,10 @@ scenario('Segurança de catálogo: RLS, search_path, funções e grants mínimos
   await db.query('reset role');
   const tables = await db.query(`select relname,relrowsecurity from pg_class c
     join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r'`);
-  assert.equal(tables.rowCount,5);
+  assert.deepEqual(tables.rows.map(r=>r.relname).sort(),[
+    'accounts','financial_spaces','journal_entries','journal_lines','memberships',
+    'personal_space_bootstraps','technical_accounts',
+  ]);
   assert.ok(tables.rows.every(r => r.relrowsecurity));
   const funcs = await db.query(`select n.nspname,p.proname,p.prosecdef,p.proconfig,
     has_function_privilege('anon',p.oid,'EXECUTE') as anon,
@@ -238,8 +241,13 @@ test('Concorrência: mesma chave, conflito e operações distintas em conexões 
     await setup.query('begin');
     const f = await fixture(setup);
     await setup.query('commit');
-    const worker = async changes => {
-      const db = await connect(); clients.push(db);
+    // Open guarded connections before holding financial locks. Synchronous
+    // Docker inspection on Windows must not starve COMMIT callbacks mid-race.
+    // connect() includes synchronous Docker inspection. Await each connection
+    // here so its 10s handshake cannot expire while seven inspections block JS.
+    // Only setup is sequential: all eight financial workers below still race.
+    for (let i=0;i<8;i++) clients.push(await connect());
+    const worker = async (db,changes) => {
       try {
         await db.query('begin');
         await db.query("set local statement_timeout='15s'");
@@ -249,14 +257,17 @@ test('Concorrência: mesma chave, conflito e operações distintas em conexões 
         return id;
       } catch (error) { await db.query('rollback'); throw error; }
     };
-    const repeated = await Promise.all(Array.from({length:8}, () => worker({key:'race'})));
+    const repeatedResults = await Promise.allSettled(clients.map(db=>worker(db,{key:'race'})));
+    for(const result of repeatedResults) if(result.status==='rejected') throw result.reason;
+    const repeated = repeatedResults.map(result=>result.value);
     assert.equal(new Set(repeated).size,1);
     const conflict = await Promise.allSettled([
-      worker({key:'conflict',amount:'1'}), worker({key:'conflict',amount:'2'}),
+      worker(clients[0],{key:'conflict',amount:'1'}), worker(clients[1],{key:'conflict',amount:'2'}),
     ]);
     assert.equal(conflict.filter(r => r.status==='fulfilled').length,1);
     assert.equal(conflict.find(r => r.status==='rejected').reason.code,'23505');
-    await Promise.all(Array.from({length:8}, (_,i) => worker({key:`distinct-${i}`,amount:'1'})));
+    const distinct = await Promise.allSettled(clients.map((db,i)=>worker(db,{key:`distinct-${i}`,amount:'1'})));
+    for(const result of distinct) if(result.status==='rejected') throw result.reason;
     const {rows} = await setup.query(`select count(distinct e.id) as entries,count(l.id) as lines,
       sum(l.amount_minor) as total from public.journal_entries e
       join public.journal_lines l on l.entry_id=e.id where e.space_id=$1`,[f.spaces[0]]);

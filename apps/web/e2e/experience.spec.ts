@@ -5,8 +5,8 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const routes = [
-  ['/app','Panorama'], ['/app/movimentacoes','Movimentações'],
-  ['/app/contas','Contas'], ['/app/ajustes','Ajustes'],
+  ['/demo','Panorama'], ['/demo/movimentacoes','Movimentações'],
+  ['/demo/contas','Contas'], ['/demo/ajustes','Ajustes'],
 ];
 async function noOverflow(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -21,7 +21,7 @@ for (const width of [360,390,768,1280,1440]) {
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
     await page.setViewportSize({width,height:900});
-    await page.goto('/app');
+    await page.goto('/demo');
     const nav = page.getByRole('navigation',{name:width<768 ? 'Navegação no celular':'Navegação principal'});
     for (const [,title] of routes) {
       await nav.getByRole('link',{name:title,exact:true}).click();
@@ -40,7 +40,7 @@ test('fluxo completo por teclado, foco, privacidade e memória volátil', async 
     if (!['GET','HEAD'].includes(request.method())) mutations.push(request.url());
     if (!request.url().startsWith('http://127.0.0.1:4173/')) external.push(request.url());
   });
-  await page.goto('/app');
+  await page.goto('/demo');
   // React's first render can follow the load event on a cold/slow browser.
   await expect(page.getByRole('heading',{name:'Panorama',exact:true})).toBeVisible();
   await page.keyboard.press('Tab');
@@ -84,11 +84,11 @@ test('fluxo completo por teclado, foco, privacidade e memória volátil', async 
 });
 
 test('tema escuro, estados simulados, formulário inválido e foco contido', async ({page}) => {
-  await page.goto('/app/ajustes');
+  await page.goto('/demo/ajustes');
   await page.getByRole('button',{name:'Escuro',exact:true}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
   for (const [path] of routes) { await page.goto(path); await page.getByRole('button',{name:'Ativar tema escuro'}).click(); await accessible(page); }
-  await page.goto('/app/ajustes');
+  await page.goto('/demo/ajustes');
   const nav = page.getByRole('navigation',{name:'Navegação principal'});
   for (const [value,title] of [['empty','Seu espaço pode começar assim'],['error','Um erro também precisa ser claro'],['loading','Organizando a amostra…']]) {
     await page.getByLabel('Como o espaço se apresenta').selectOption(value);
@@ -111,7 +111,7 @@ test('reflow equivalente a 200% e novo lançamento no celular', async ({page}) =
   await page.setViewportSize({width:720,height:900});
   for (const [path] of routes) { await page.goto(path); await noOverflow(page); }
   await page.setViewportSize({width:360,height:800});
-  await page.goto('/app');
+  await page.goto('/demo');
   await page.getByRole('button',{name:'Novo lançamento',exact:true}).click();
   const dialog = page.getByRole('dialog',{name:'Novo lançamento'});
   await dialog.getByRole('button',{name:'Transferência',exact:true}).click();
@@ -134,15 +134,15 @@ test('capturas desktop e celular das telas principais', async ({page}, testInfo)
   await mkdir(directory,{recursive:true});
   for (const [label,width,height] of [['desktop',1440,1000],['mobile',390,844]] as const) {
     await page.setViewportSize({width,height});
-    for (const [path,name] of [['/app','panorama'],['/app/movimentacoes','movimentacoes'],['/app/contas','contas'],['/app/ajustes','ajustes']]) {
+    for (const [path,name] of [['/demo','panorama'],['/demo/movimentacoes','movimentacoes'],['/demo/contas','contas'],['/demo/ajustes','ajustes']]) {
       await page.goto(path); await page.screenshot({path:resolve(directory,`${name}-${label}.png`),fullPage:label === 'desktop'});
     }
-    await page.goto('/app/novo-lancamento');
+    await page.goto('/demo/novo-lancamento');
     await page.getByLabel('Valor da despesa').fill('35,00');
     await page.getByLabel(/Descrição/).fill('Almoço de demonstração');
     await page.screenshot({path:resolve(directory,`novo-lancamento-${label}.png`),fullPage:false});
   }
-  await page.setViewportSize({width:1440,height:1000}); await page.goto('/app');
+  await page.setViewportSize({width:1440,height:1000}); await page.goto('/demo');
   await page.getByRole('button',{name:'Ativar tema escuro'}).click();
   await page.screenshot({path:resolve(directory,'panorama-desktop-escuro.png'),fullPage:true});
 });

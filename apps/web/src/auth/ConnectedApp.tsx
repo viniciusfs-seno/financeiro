@@ -1,0 +1,130 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link, Navigate, useLocation } from 'react-router-dom';
+import type { Session, SupabaseClient } from '@supabase/supabase-js';
+import { Waves } from 'lucide-react';
+import { clearAuthStorage, createLocalClient, localConfig, type LocalConfig } from './local-client';
+import { OnboardingInputError, readCompletion, readContext, readSnapshot, type AccountSnapshot, type Context, type OnboardingRequest } from './contracts';
+import { Onboarding } from './Onboarding';
+import { PersonalSpace } from './PersonalSpace';
+
+function AccessFrame({ children }: { children: React.ReactNode }) {
+  return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">DESENVOLVIMENTO LOCAL</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
+}
+function Login({ client }: { client: SupabaseClient }) {
+  const [email, setEmail] = useState(''), [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const pending = useRef(false);
+  async function login(event: React.FormEvent) {
+    event.preventDefault(); if (pending.current) return;
+    if (!/^[\w.+-]+@example\.invalid$/.test(email) || !password) { setError('Use um usuário fictício @example.invalid e sua senha local.'); return; }
+    pending.current = true; setBusy(true); setError('');
+    try {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      setPassword('');
+      if (error) setError('Não foi possível entrar. Confira as credenciais locais e a conexão.');
+    } catch { setPassword(''); setError('Conexão local indisponível. Tente novamente.'); }
+    finally { pending.current = false; setBusy(false); }
+  }
+  return <AccessFrame><section className="login-grid panel"><div className="login-story"><span className="eyebrow">UM PASSO DE CADA VEZ</span><h1>Mais clareza.<br />Mais espaço para viver.</h1><p>Comece pelo que você tem hoje. O resto, a gente organiza aos poucos.</p><div className="login-orbit" aria-hidden="true"><Waves size={80} /></div><span>Ambiente descartável · somente dados fictícios</span></div><div className="login-form"><h2>Entre no seu espaço</h2><p>Use o usuário de teste criado no computador. O cadastro público e a recuperação por e-mail ainda não estão disponíveis.</p><form className="access-form" onSubmit={e => void login(e)} noValidate><label>E-mail de teste<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label><label>Senha local<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></form><p className="onboarding-note">A sessão fica nesta aba. Sair limpa os dados exibidos. Use Sair antes de compartilhar o computador.</p></div></section></AccessFrame>;
+}
+type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
+function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: () => void }) {
+  const [load, setLoad] = useState<Load>({ kind: 'loading' });
+  const [revision, setRevision] = useState(0);
+  const generation = useRef(0);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const current = ++generation.current, abort = new AbortController();
+    async function load() {
+      try {
+        const response = await client.rpc('get_personal_onboarding_context').abortSignal(abort.signal);
+        if (response.error) throw response.error;
+        const context = readContext(response.data);
+        let snapshot: AccountSnapshot | null = null;
+        if (context.state === 'ready') {
+          const response = await client.rpc('get_personal_account_snapshot').abortSignal(abort.signal);
+          if (response.error) throw response.error;
+          snapshot = readSnapshot(response.data);
+          if (snapshot.space_id !== context.space_id || !snapshot.accounts.some(a => a.id === context.first_asset_account_id)) throw new Error('Contexto incompatível');
+        }
+        if (generation.current === current) setLoad({ kind: 'context', context, snapshot });
+      } catch { if (generation.current === current) setLoad({ kind: 'error' }); }
+    }
+    void load();
+    return () => { generation.current = current + 1; abort.abort(); };
+  }, [client, revision]);
+  async function submit(request: OnboardingRequest) {
+    const current = generation.current;
+    // Reconcile before retry: the response may have been lost after COMMIT.
+    const before = await client.rpc('get_personal_onboarding_context');
+    if (before.error) throw before.error;
+    const context = readContext(before.data);
+    if (context.state !== 'ready') {
+      if (context.state !== 'not_started') { if (generation.current === current) setRevision(r => r + 1); return; }
+      const result = await client.rpc('complete_personal_onboarding', request);
+      if (result.error) {
+        const reconciled = await client.rpc('get_personal_onboarding_context');
+        if (reconciled.error) throw new Error('Resultado pendente');
+        const state = readContext(reconciled.data).state;
+        if (state === 'not_started' && result.error.code === '22023') throw new OnboardingInputError();
+        if (state !== 'ready') throw new Error('Resultado pendente');
+      } else readCompletion(result.data, request);
+    }
+    if (generation.current === current) { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }
+  }
+  if (load.kind === 'loading') return <AccessFrame><section className="panel access-state"><h1>Preparando seu espaço</h1><p role="status">Consultando seu primeiro uso com segurança…</p><button className="text-button" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
+  if (load.kind === 'error') return <AccessFrame><section className="panel access-state"><h1>Não conseguimos consultar seu espaço</h1><p role="alert">Verifique o Supabase local. Nenhuma amostra será usada no lugar dos seus dados.</p><button className="button primary" onClick={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }}>Tentar novamente</button><button className="text-button" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
+  if (load.context.state === 'not_started') {
+    if (pathname !== '/comecar') return <Navigate to="/comecar" replace />;
+    return <AccessFrame><Onboarding submit={submit} signOut={signOut} /></AccessFrame>;
+  }
+  if (load.context.state !== 'ready' || !load.snapshot) return <AccessFrame><section className="panel access-state"><h1>{load.context.state === 'legacy_review_required' ? 'Seu espaço precisa de revisão' : 'Vínculo inconsistente'}</h1><p role="alert">Não criaremos outro espaço nem alteraremos os registros existentes. É necessária uma revisão técnica local.</p><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
+  if (!pathname.startsWith('/app')) return <Navigate to="/app" replace />;
+  return <PersonalSpace snapshot={load.snapshot} signOut={signOut} refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} />;
+}
+function AuthLifecycle({ config, reset }: { config: LocalConfig; reset: () => void }) {
+  const [runtime, setRuntime] = useState<ReturnType<typeof createLocalClient> | null>(null);
+  const [session, setSession] = useState<Session | null | undefined>();
+  const [failed, setFailed] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    let active = true;
+    let instance: ReturnType<typeof createLocalClient> | undefined;
+    // StrictMode's abandoned setup must not create a client.
+    void Promise.resolve().then(() => {
+      if (!active) return;
+      try {
+        instance = createLocalClient(config);
+        setRuntime(instance);
+        instance.client.auth.onAuthStateChange((_event, value) => { if (active) setSession(value); });
+      } catch { if (active) setFailed(true); }
+    });
+    return () => { active = false; instance?.dispose(); };
+  }, [config]);
+  useEffect(() => {
+    if (!session?.expires_at) return;
+    // Fail closed at expiry if token refresh is unavailable/offline.
+    const timer = setTimeout(reset, Math.max(0, session.expires_at * 1000 - Date.now()));
+    return () => clearTimeout(timer);
+  }, [session, reset]);
+  function signOut() {
+    // Clear the UI and abort old requests immediately. Revocation uses a separate
+    // bounded request so disposing the old SDK cannot cancel the logout itself.
+    if (session) void fetch(config.url + '/auth/v1/logout?scope=local', {
+      method: 'POST', headers: { apikey: config.key, Authorization: `Bearer ${session.access_token}` },
+      signal: AbortSignal.timeout(5000),
+    }).catch(() => undefined);
+    reset();
+  }
+  if (failed) return <AccessFrame><section className="panel access-state"><h1>Sessão local indisponível</h1><p role="alert">Permita o armazenamento de sessão nesta aba e recarregue.</p></section></AccessFrame>;
+  if (!runtime || session === undefined) return <AccessFrame><p role="status">Verificando sessão local…</p></AccessFrame>;
+  if (!session) return pathname === '/entrar' ? <Login client={runtime.client} /> : <Navigate to="/entrar" replace />;
+  return <SessionSpace key={session.user.id} client={runtime.client} signOut={signOut} />;
+}
+const config = localConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+export default function ConnectedApp() {
+  const [generation, setGeneration] = useState(0);
+  function reset() { clearAuthStorage(); setGeneration(g => g + 1); }
+  if (!config) return <AccessFrame><section className="panel access-state"><h1>Seu ambiente local ainda não está conectado</h1><p>Inicie o Supabase e execute <code>npm run web:local</code>. Nenhum projeto hospedado é utilizado.</p><Link to="/demo" className="button primary">Explorar demonstração</Link></section></AccessFrame>;
+  return <AuthLifecycle key={generation} config={config} reset={reset} />;
+}

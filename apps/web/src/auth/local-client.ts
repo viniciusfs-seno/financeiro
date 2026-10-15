@@ -1,0 +1,39 @@
+import { createClient } from '@supabase/supabase-js';
+
+export const SESSION_KEY = 'financeiro.local.auth';
+export interface LocalConfig { url: string; key: string }
+export function localConfig(url?: string, key?: string): LocalConfig | null {
+  if (!url || !key) return null;
+  try {
+    const parsed = new URL(url);
+    if (!['http://127.0.0.1:55421', 'http://localhost:55421'].includes(parsed.origin) || parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) return null;
+    // Only public keys. A service role JWT must fail closed before SDK creation.
+    const publicKey = key.startsWith('sb_publishable_') || JSON.parse(atob(key.split('.')[1])).role === 'anon';
+    return publicKey ? { url: parsed.origin, key } : null;
+  } catch { return null; }
+}
+export function authStorage(storage: Storage, channelKey: string, active: () => boolean) {
+  const slot = (key: string) => SESSION_KEY + key.slice(channelKey.length);
+  return {
+    getItem: (key: string) => active() ? storage.getItem(slot(key)) : null,
+    setItem: (key: string, value: string) => { if (active()) storage.setItem(slot(key), value); },
+    removeItem: (key: string) => { if (active()) storage.removeItem(slot(key)); },
+  };
+}
+export function clearAuthStorage() {
+  for (const key of Object.keys(sessionStorage)) if (key.startsWith(SESSION_KEY)) sessionStorage.removeItem(key);
+}
+export function createLocalClient(config: LocalConfig) {
+  let active = true;
+  const abort = new AbortController();
+  // The SDK uses storageKey for BroadcastChannel too. A unique channel prevents
+  // sign-in in one tab from replacing another tab's sessionStorage session.
+  const channelKey = SESSION_KEY + '.' + crypto.randomUUID();
+  const client = createClient(config.url, config.key, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false,
+      storageKey: channelKey, storage: authStorage(sessionStorage, channelKey, () => active) },
+    global: { fetch: (input, init) => fetch(input, { ...init,
+      signal: init?.signal ? AbortSignal.any([abort.signal, init.signal]) : abort.signal }) },
+  });
+  return { client, dispose() { active = false; abort.abort(); void client.auth.dispose(); } };
+}

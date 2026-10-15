@@ -1,18 +1,18 @@
-# S1-B — Proposta de contrato de onboarding v0.1
+# S1-B — Contrato de onboarding v0.1
 
-**Data:** 14/10/2026. **Status: proposta para aprovação, não implementada.**
+**Data:** 14/10/2026. **Status: aprovado expressamente pelo proprietário; implementação local na branch `feat/s1-b-primeiro-uso`.** Evidências e limites em [RELATORIO_S1_B.md](RELATORIO_S1_B.md).
 Preparada após o merge do [PR #3](https://github.com/viniciusfs-seno/financeiro/pull/3),
-base `2bf63d7`. Esta documentação não autoriza execução de DDL, migrations ou
-implementação. Complementa o [plano S1](S1_PLANO_IMPLEMENTACAO.md), as
+base `2bf63d7`. A aprovação posterior autorizou DDL/migrations somente no ambiente
+descartável local e implementação exclusiva S1-B. Complementa o [plano S1](S1_PLANO_IMPLEMENTACAO.md), as
 [decisões S0](DECISOES_S0.md) e o [plano detalhado S1-B](S1_B_PLANO_IMPLEMENTACAO.md).
-As assinaturas abaixo são propostas de API, não SQL pronto para aplicação.
+As assinaturas abaixo orientam a migration incremental `20261015010000_s1b_personal_onboarding.sql`.
 
 ## 1. Compatibilidade e lacunas reais
 
 S0 já possui `financial_spaces`, membership automático de proprietário, contas,
 diário imutável, `post_financial_event` e `account_balances_as_of`. O frontend S1-A
-é uma demonstração independente de Auth/API. Nenhuma parte desta proposta existe
-no banco ou na aplicação hoje.
+é uma demonstração independente de Auth/API, agora isolada em `/demo/*`.
+As lacunas abaixo descrevem a base S0 antes da implementação S1-B.
 
 O banco permite vários espaços por proprietário e criação separada de contas.
 `kind` não identifica qual conta interna foi provisionada para cada finalidade.
@@ -239,9 +239,10 @@ Não mostrar os cartões fictícios de receita/despesa/histórico dentro da sess
 conectada. O recorte visual e os testes estão no plano detalhado. Leituras futuras
 também precisarão de transporte textual; casts TypeScript não corrigem perda JSON.
 
-## 8. Decisões solicitadas ao proprietário
+## 8. Decisões aprovadas pelo proprietário
 
-Todas **pendentes**, sem implementação automática por aprovar este documento:
+As seis decisões abaixo receberam aprovação expressa, incluindo a autorização
+posterior de implementação exclusivamente local. Isso não autoriza S1-C/D ou merge:
 
 1. Duas tabelas aditivas e bootstrap único por identidade, sem unicidade global
    em `financial_spaces`; pedido canônico imutável como auditoria, nunca saldo.

@@ -2,11 +2,11 @@ import { render, screen, within, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { App } from './App';
+import { DemoApp } from './DemoApp';
 
-function setup(path = '/app') {
+function setup(path = '/demo') {
   const user = userEvent.setup();
-  render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+  render(<MemoryRouter initialEntries={[path]}><DemoApp /></MemoryRouter>);
   return user;
 }
 
@@ -22,7 +22,7 @@ describe('fundação visual', () => {
     }
   });
   it('filtra por descrição/tipo e recupera resultados vazios', async () => {
-    const user = setup('/app/movimentacoes');
+    const user = setup('/demo/movimentacoes');
     await user.type(screen.getByRole('textbox',{name:'Buscar movimentação'}),'inexistente');
     expect(screen.getByRole('heading',{name:'Nada por aqui com esses filtros'})).toBeVisible();
     await user.click(screen.getByRole('button',{name:'Limpar filtros'}));
@@ -64,7 +64,7 @@ describe('fundação visual', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
   it('recusa transferência para a mesma conta e permite cancelar sem gravação', async () => {
-    const user = setup('/app/novo-lancamento');
+    const user = setup('/demo/novo-lancamento');
     const dialog = within(screen.getByRole('dialog',{name:'Novo lançamento'}));
     await user.click(dialog.getByRole('button',{name:'Transferência'}));
     await user.type(dialog.getByLabelText('Valor da transferência'),'100,00');
@@ -75,7 +75,7 @@ describe('fundação visual', () => {
     expect(screen.getByRole('heading',{name:'Panorama'})).toBeVisible();
   });
   it('explora estados vazio, erro e carregamento com recuperação explícita', async () => {
-    const user = setup('/app/ajustes');
+    const user = setup('/demo/ajustes');
     const nav = within(screen.getByRole('navigation',{name:'Navegação principal'}));
     for (const [value, title] of [['empty','Seu espaço pode começar assim'],['error','Um erro também precisa ser claro'],['loading','Organizando a amostra…']]) {
       await user.selectOptions(screen.getByLabelText('Como o espaço se apresenta'),value);
@@ -90,6 +90,6 @@ describe('fundação visual', () => {
   it('mostra retorno seguro para uma rota inexistente', () => {
     setup('/inexistente');
     expect(screen.getByRole('heading',{name:'Este caminho ainda não existe'})).toBeVisible();
-    expect(screen.getByRole('link',{name:'Ir para o Panorama'})).toHaveAttribute('href','/app');
+    expect(screen.getByRole('link',{name:'Ir para o Panorama'})).toHaveAttribute('href','/demo');
   });
 });

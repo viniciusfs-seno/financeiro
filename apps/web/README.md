@@ -1,7 +1,9 @@
-# Financeiro web — S1-A
+# Financeiro web — demonstração S1-A e primeiro uso local S1-B
 
 Interface React/TypeScript/Vite com Tailwind, temas claro/escuro e componentes
-Radix acessíveis. Funciona sem Supabase, credenciais, `.env` ou serviços externos.
+Radix acessíveis. A demonstração funciona sem Supabase, credenciais, `.env` ou serviços externos.
+Login/onboarding/leitura conectada exigem somente a stack descartável local;
+veja [AMBIENTE_LOCAL_S1_B.md](../../docs/AMBIENTE_LOCAL_S1_B.md).
 
 Na raiz do repositório, com Node **24.14.0** e o lockfile versionado:
 
@@ -10,7 +12,7 @@ npm ci --ignore-scripts
 npm run web:dev
 ```
 
-Abra `http://127.0.0.1:5173/app`. Panorama, Movimentações, Contas e Ajustes usam
+Abra `http://127.0.0.1:5173/demo`. Panorama, Movimentações, Contas e Ajustes usam
 somente a amostra fictícia identificada no banner. Em Ajustes é possível explorar
 carregamento, vazio e erro simulados. O novo lançamento permite preencher,
 revisar, confirmar ou cancelar uma **simulação**; não altera saldos/histórico.
@@ -45,11 +47,13 @@ leitor de tela ou teste em celulares físicos.
 - `pages/` e `features/`: navegação e fluxo demonstrativo, sem cliente de API.
 - `styles.css`: tokens semânticos, temas, responsividade, foco e movimento reduzido.
 
-Valores digitados, tema e privacidade existem apenas na memória da página.
-Não há localStorage, sessionStorage, cookies, IndexedDB, service worker, Auth,
-API, categorias persistidas ou compensação. Recarregar restaura a amostra.
+Na demonstração, valores digitados, tema e privacidade existem apenas na memória
+da página. Não há storage, cookies, Auth ou chamadas de API; recarregar restaura
+a amostra. Na sessão S1-B, somente Auth usa sessionStorage por aba; saldos e
+rascunhos não persistem no browser. Não há categorias ou compensações conectadas.
 O modo discreto mascara valores apresentados e a entrada monetária, mas não é
 uma barreira de segurança do dispositivo. Não insira informações reais.
 
 Dependências têm versões exatas em `package.json`/lockfile. Resultados e limites
-da entrega estão em [RELATORIO_S1_A.md](../../docs/RELATORIO_S1_A.md).
+das entregas estão em [RELATORIO_S1_A.md](../../docs/RELATORIO_S1_A.md) e
+[RELATORIO_S1_B.md](../../docs/RELATORIO_S1_B.md).

@@ -1,9 +1,10 @@
-# S1-B — Plano detalhado para revisão v0.1
+# S1-B — Plano detalhado v0.1 aprovado
 
-**Data:** 14/10/2026. **Somente planejamento autorizado.** S1-A incorporada à
-`main` pelo PR #3; nenhuma funcionalidade ou migration S1-B foi implementada.
-Dependência principal: aprovação do [contrato de onboarding](S1_B_CONTRATO_ONBOARDING.md)
-e autorização explícita de implementação. Preservar o [plano S1](S1_PLANO_IMPLEMENTACAO.md)
+**Data:** 14/10/2026. **Atualização: contrato e implementação exclusivamente local
+aprovados expressamente pelo proprietário.** S1-A incorporada à `main` pelo PR #3.
+S1-B implementada em `feat/s1-b-primeiro-uso`; evidências efetivas em
+[RELATORIO_S1_B.md](RELATORIO_S1_B.md). O texto abaixo preserva o planejamento aprovado;
+as etapas e a matriz são requisitos, não prova de execução. Preservar o [plano S1](S1_PLANO_IMPLEMENTACAO.md)
 e as [regras S0](DECISOES_S0.md).
 
 ## 1. Resultado esperado e limite da fatia
@@ -33,7 +34,7 @@ contratos incompletos para consumo da UI.
 | B5 — leitura conectada | Adaptar os componentes existentes ao snapshot, separar demonstração e modo local | Fixtures nunca aparecem como fallback de erro ou sessão; saldos derivados corretos |
 | B6 — entrega | E2E integrado ao Supabase local no CI, capturas e relatório | Checks S0 + web existentes preservados, novos cenários aprovados e stack encerrada |
 
-Nesta etapa documental, não instalar SDK/dependências nem modificar CI, config,
+Na entrega documental original, não era autorizado instalar SDK/dependências nem modificar CI, config,
 aplicação, testes executáveis ou banco. Fixar versões e atualizar lockfile apenas
 na implementação aprovada, após conferir documentação e compatibilidade vigentes.
 Avaliar TanStack Query e formulários sem instalá-los apenas por constarem no plano.
@@ -63,11 +64,12 @@ Avaliar TanStack Query e formulários sem instalá-los apenas por constarem no p
   usam chave de cache por identidade/espaço e descartam respostas antigas após
   troca de sessão. Não persistir cache financeiro ou `storageState` com tokens
   em artefatos, git, traces de login ou logs.
-- Ajuste futuro identificado: `supabase/config.toml` ainda usa `site_url` e redirects
-  na porta 3000; Vite usa 5173 e preview 4173. Alinhar somente URLs locais em B3,
-  sem habilitar provedores, SMTP externo ou cadastro hospedado.
-- O config atual permite signup local. Propor desabilitar `auth.enable_signup` e
-  `auth.email.enable_signup` em B3; fixtures usam criação administrativa local.
+- Na base S1-A, `supabase/config.toml` usava `site_url` e redirects na porta 3000.
+  B3 alinhou somente URLs locais às portas Vite 5173 e preview 4173,
+  sem OAuth, SMTP externo ou cadastro hospedado.
+- Config implementado: `auth.enable_signup=false`; `auth.email.enable_signup=true`
+  mantém o provedor de senha ativo na CLI 2.121.0 (a opção de e-mail também controla
+  login, apesar do nome). Fixtures usam criação administrativa local.
   Testar cadastro de cliente negado e criação administrativa de A/B preservada.
   Não confundir ausência de tela de cadastro com bloqueio do endpoint.
 
@@ -98,7 +100,7 @@ somente em memória; recarregar descarta um rascunho não confirmado.
 Depois de resposta incerta, não permitir novo pedido sem reconciliar o contexto.
 Não oferecer entrada com saldo negativo nem data futura nesta fatia.
 
-## 5. Matriz de testes a implementar — ainda não executada
+## 5. Matriz de testes aprovada — execução no relatório S1-B
 
 | Grupo | Casos e resultado obrigatório |
 | --- | --- |
@@ -143,9 +145,9 @@ rodar paralelamente. Não resetar um banco enquanto outro teste o utiliza.
    com justificativa explícita para qualquer nova exceção. Relatório e capturas reais.
 9. Sem serviços pagos, projetos hospedados, merge automático ou avanço para S1-C.
 
-## 7. Aprovações antes de programar
+## 7. Aprovações recebidas antes de programar
 
-Além das seis decisões do contrato, confirmar:
+Além das seis decisões do contrato, o proprietário confirmou:
 
 - Sessão limitada à aba via sessionStorage, sem persistência financeira/lembrar-me.
 - Separação `/demo/*` e `/app/*`, com leitura conectada mínima e escrita ordinária
@@ -155,10 +157,10 @@ Além das seis decisões do contrato, confirmar:
 - Permissão futura para instalar SDK com versão fixa, criar/aplicar migrations
   incrementais somente no ambiente descartável local e adaptar o CI para os novos E2E.
 
-A aprovação deste PR documental **não inicia código ou banco**. Após revisão,
-o proprietário deve autorizar expressamente a implementação com o contrato aceito.
+A aprovação documental sozinha não iniciou código ou banco. A autorização expressa
+posterior permitiu a implementação local nesta branch, limitada à S1-B.
 
-## 8. Verificação desta entrega documental
+## 8. Histórico: verificação da entrega documental original
 
 - Base: `main` no merge `2bf63d7`; branch `docs/s1-b-contrato-onboarding`.
 - `npm run check` aprovado: lint, tipagem do domínio e 11/11 testes existentes.
