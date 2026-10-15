@@ -1,9 +1,15 @@
-# Financeiro web — demonstração S1-A e primeiro uso local S1-B
+# Financeiro web — demonstração e espaço pessoal local
 
 Interface React/TypeScript/Vite com Tailwind, temas claro/escuro e componentes
 Radix acessíveis. A demonstração funciona sem Supabase, credenciais, `.env` ou serviços externos.
 Login/onboarding/leitura conectada exigem somente a stack descartável local;
 veja [AMBIENTE_LOCAL_S1_B.md](../../docs/AMBIENTE_LOCAL_S1_B.md).
+
+C1 está incorporada pelo PR #7. A C2 em revisão acrescenta conta manual em
+`/app/contas/nova`, com saldo zero/positivo, revisão e recibo. Pedidos financeiros
+ficam somente em memória; resposta incerta conserva o UUID e consulta o recibo
+antes de repetir. Não há formulário conectado de lançamentos/categorias ainda.
+Veja [RELATORIO_S1_C2.md](../../docs/RELATORIO_S1_C2.md).
 
 Na raiz do repositório, com Node **24.14.0** e o lockfile versionado:
 
@@ -44,7 +50,9 @@ leitor de tela ou teste em celulares físicos.
 - `lib/money.ts`: formatação exata com `bigint`, inclusive somas maiores que o
   limite de um lançamento. Sem conversão monetária para ponto flutuante.
 - `components/`: apresentação, privacidade, preferências voláteis e diálogo.
-- `pages/` e `features/`: navegação e fluxo demonstrativo, sem cliente de API.
+- `pages/`: telas demonstrativas, sem cliente de API.
+- `features/accounts/`: formulário C2, DTOs e reconciliação; usa apenas RPCs C1
+  autenticadas e snapshot S1-B, sem migrations ou armazenamento financeiro no browser.
 - `styles.css`: tokens semânticos, temas, responsividade, foco e movimento reduzido.
 
 Na demonstração, valores digitados, tema e privacidade existem apenas na memória

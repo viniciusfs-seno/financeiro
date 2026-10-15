@@ -9,8 +9,9 @@ A autorização posterior aprovou contrato e implementação local da S1-B, inco
 login, primeiro uso e leitura mínima reutilizam os tokens S1-A. Evidências em
 [RELATORIO_S1_B.md](RELATORIO_S1_B.md). Os [contratos](S1_C_CONTRATOS_FINANCEIROS.md)
 e [UX/plano S1-C](S1_C_PLANO_IMPLEMENTACAO.md) foram aprovados pelo PR #6;
-exclusivamente C1 — SQL/testes locais foi autorizada, sem UI nova. Ver
-[RELATORIO_S1_C1.md](RELATORIO_S1_C1.md). Preservar tokens e qualidade visual.
+C1 foi incorporada pelo PR #7. Exclusivamente C2 — conta adicional foi autorizada
+posteriormente; ver [RELATORIO_S1_C2.md](RELATORIO_S1_C2.md). Preservar tokens
+e qualidade visual; sem avançar para C3–C5.
 
 ## 1. Princípio visual e de interação
 

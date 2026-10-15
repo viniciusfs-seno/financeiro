@@ -1,9 +1,10 @@
 # S1-C — Proposta de contratos: movimentações, contas e categorias v0.1
 
 **Checkpoint 15/10/2026:** contratos aprovados; PR #6 incorporado na `main`
-(`2ee8175`) e implementação exclusivamente C1 autorizada. Modelo, cinco escritas
-e consulta de recibo existem na branch C1; leituras paginadas e UI C2–C5 ainda
-não existem. Evidências e formato dos retornos em [RELATORIO_S1_C1.md](RELATORIO_S1_C1.md).
+(`2ee8175`). Modelo, cinco escritas e consulta de recibo C1 incorporados pelo
+PR #7 (`0d0df52`); formato dos retornos em [RELATORIO_S1_C1.md](RELATORIO_S1_C1.md).
+C2 autorizada posteriormente, com [UI de conta adicional em revisão](RELATORIO_S1_C2.md).
+Leituras paginadas e UI de lançamentos/categorias C3–C5 ainda não existem.
 O texto abaixo preserva a proposta aprovada; verbos futuros não comprovam entrega.
 
 **Base da proposta documental:** preparado a partir de `main`

@@ -6,6 +6,7 @@ import { clearAuthStorage, createLocalClient, localConfig, type LocalConfig } fr
 import { OnboardingInputError, readCompletion, readContext, readSnapshot, type AccountSnapshot, type Context, type OnboardingRequest } from './contracts';
 import { Onboarding } from './Onboarding';
 import { PersonalSpace } from './PersonalSpace';
+import { submitAccount } from '../features/accounts/submit-account';
 
 function AccessFrame({ children }: { children: React.ReactNode }) {
   return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">DESENVOLVIMENTO LOCAL</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
@@ -80,7 +81,21 @@ function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: ()
   }
   if (load.context.state !== 'ready' || !load.snapshot) return <AccessFrame><section className="panel access-state"><h1>{load.context.state === 'legacy_review_required' ? 'Seu espaço precisa de revisão' : 'Vínculo inconsistente'}</h1><p role="alert">Não criaremos outro espaço nem alteraremos os registros existentes. É necessária uma revisão técnica local.</p><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
   if (!pathname.startsWith('/app')) return <Navigate to="/app" replace />;
-  return <PersonalSpace snapshot={load.snapshot} signOut={signOut} refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} />;
+  const space = load.context.space_id;
+  const firstAsset = load.context.first_asset_account_id;
+  async function refreshAccounts() {
+    const current = generation.current;
+    const response = await client.rpc('get_personal_account_snapshot').abortSignal(AbortSignal.timeout(15000));
+    if (response.error) throw response.error;
+    const snapshot = readSnapshot(response.data);
+    if (generation.current !== current || snapshot.space_id !== space || !snapshot.accounts.some(a => a.id === firstAsset)) throw new Error('Consulta descartada');
+    setLoad(previous => previous.kind === 'context' && previous.context.state === 'ready' && previous.context.space_id === space
+      ? { ...previous, snapshot } : previous);
+    return snapshot;
+  }
+  return <PersonalSpace snapshot={load.snapshot} signOut={signOut}
+    submitAccount={(request, signal) => submitAccount(client, request, space, signal)} refreshAccounts={refreshAccounts}
+    refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} />;
 }
 function AuthLifecycle({ config, reset }: { config: LocalConfig; reset: () => void }) {
   const [runtime, setRuntime] = useState<ReturnType<typeof createLocalClient> | null>(null);

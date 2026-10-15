@@ -1,6 +1,6 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. S0, S1-A e S1-B foram incorporadas à `main`. O planejamento S1-C do PR #6 também foi incorporado (`2ee8175`); o proprietário autorizou exclusivamente C1 — base SQL e testes locais. A implementação está em `feat/s1-c1-base-sql`; leia `docs/RELATORIO_S1_C1.md`. Nenhuma implantação ou projeto hospedado.
+Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. S0, S1-A, S1-B e C1 foram incorporadas à `main`; C1 pelo PR #7 (`0d0df52`). O proprietário autorizou exclusivamente C2 — conta manual adicional, em `feat/s1-c2-conta-adicional`. Leia `docs/RELATORIO_S1_C2.md`. Nenhuma implantação ou projeto hospedado.
 
 ## Antes de qualquer tarefa
 
@@ -11,8 +11,8 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** revisar C1 conforme `docs/S1_C_CONTRATOS_FINANCEIROS.md`, `docs/S1_C_PLANO_IMPLEMENTACAO.md` e `docs/RELATORIO_S1_C1.md`.
-- **Autorização atual:** exclusivamente C1 — modelo SQL aditivo, cinco RPCs de escrita, consulta de recibo, integridade/RLS/concorrência e testes locais. Não implementar C2–C5, telas conectadas novas, compensação S1-D ou resumos S1-E. Sem projeto hospedado, serviços pagos, deploy ou merge automático.
+- **Prioridade 1:** revisar C2 conforme `docs/S1_C_CONTRATOS_FINANCEIROS.md`, `docs/S1_C_PLANO_IMPLEMENTACAO.md` e `docs/RELATORIO_S1_C2.md`.
+- **Autorização atual:** exclusivamente C2 — formulário responsivo de conta manual adicional, revisão, recibo, atualização autorizada dos saldos e recuperação de falhas via RPCs existentes. Sem migrations novas ou alterações de contrato SQL. Não implementar C3–C5, lançamentos/histórico/categorias conectados, compensação S1-D ou resumos S1-E. Sem projeto hospedado, serviços pagos, deploy ou merge automático.
 - **Limite da S1-A:** dados fictícios identificados, sem persistência financeira, Auth/API, migrations, categorias persistidas ou compensações. O fluxo de novo lançamento é uma simulação e não altera a amostra.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Contrato/implementação de compensação dependem de aprovação específica em S1-D.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.

@@ -1,6 +1,6 @@
 # S1 — Primeira experiência funcional: plano de implementação v0.2
 
-**Data:** 15/10/2026 · **Status:** planejamento PR #2, S1-A PR #3 e S1-B PRs #4/#5 incorporados à `main` pelo proprietário. Planejamento S1-C PR #6 também incorporado; exclusivamente C1 — SQL/testes locais foi autorizada. Evidências em [RELATORIO_S1_C1.md](RELATORIO_S1_C1.md), [contratos](S1_C_CONTRATOS_FINANCEIROS.md) e [plano detalhado](S1_C_PLANO_IMPLEMENTACAO.md). C2–C5 e S1-D/E não autorizadas. O histórico abaixo preserva a sequência anterior; não autoriza executar a próxima fatia.
+**Data:** 15/10/2026 · **Status:** S0, S1-A/B, planejamento S1-C e C1 incorporados pelo proprietário. C1 no PR #7 (`0d0df52`); exclusivamente C2 — conta adicional foi autorizada posteriormente. Evidências em [RELATORIO_S1_C2.md](RELATORIO_S1_C2.md), [contratos](S1_C_CONTRATOS_FINANCEIROS.md) e [plano detalhado](S1_C_PLANO_IMPLEMENTACAO.md). C3–C5 e S1-D/E não autorizadas. O histórico abaixo preserva a sequência anterior; não autoriza executar a próxima fatia.
 **Dependência:** S0 aprovada, CI aprovado e incorporada à `main` pelo PR #1.
 **Fontes canônicas:** `docs/specs/01_PRD_v1.0.md`, `02_ARQUITETURA_E_REGRAS_v1.0.md`, `03_ROADMAP_E_CRITERIOS_v1.0.md` e `docs/DECISOES_S0.md`.
 **UX:** `docs/S1_UX_E_DESIGN_SYSTEM.md`. Em caso de divergência, prevalecem as especificações e uma decisão explícita documentada.
@@ -187,10 +187,10 @@ pagos, projetos hospedados e deploy ficam expressamente fora desta fatia.
   responsividade; onboarding transacional como direção para S1-B; categorias sem
   duplicar contabilidade em S1-C; compensação auditável como direção para S1-D;
   senha local em S1-B com Google no roadmap; precisão monetária inclusive agregados.
-- Ainda abertos: identidade final, UI/leituras de histórico C2–C5 e contrato
+- Ainda abertos: identidade final, UI/leituras de histórico C3–C5 e contrato
   detalhado de compensação S1-D. Esquema/orquestrações C1 aprovados; onboarding
   e snapshot textual S1-B já possuem contratos implementados. Aprovar direção
   não autoriza executar novas estruturas sem revisão específica.
-- **Checkpoint atual:** PRs #4/#5/#6 incorporados; revisar C1 — SQL/testes locais
-  em branch própria da main. C2–C5 e S1-D/E permanecem fora da autorização.
+- **Checkpoint atual:** PRs #4/#5/#6/#7 incorporados; revisar C2 — conta adicional
+  em branch própria da main. C3–C5 e S1-D/E permanecem fora da autorização.
 - S1 concluída **não equivale** a beta seguro com amigos. Exportação, exclusão, privacidade, backup e restauração são requisitos obrigatórios de beta.

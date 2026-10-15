@@ -77,8 +77,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: s1-b-controlled-screenshots
-          path: docs/evidencias/s1-b/*.png
+          name: connected-controlled-screenshots
+          path: |
+            docs/evidencias/s1-b/*.png
+            docs/evidencias/s1-c2/*.png
           if-no-files-found: error
       - if: always()
         run: npm run db:stop
