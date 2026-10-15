@@ -85,8 +85,12 @@ async function main() {
       const blocking = rows.filter(r => r.level === 'ERROR' ||
         (r.categories?.includes('SECURITY') &&
           !(r.name === 'authenticated_security_definer_function_executable' &&
-            r.metadata?.schema === 'public' && r.metadata?.name === 'post_financial_event' &&
-            r.metadata?.arguments === 'p_space_id uuid, p_kind text, p_debit_account_id uuid, p_credit_account_id uuid, p_amount_minor bigint, p_effective_on date, p_description text, p_idempotency_key text')));
+            r.metadata?.schema === 'public' &&
+            ((r.metadata?.name === 'post_financial_event' &&
+              r.metadata?.arguments === 'p_space_id uuid, p_kind text, p_debit_account_id uuid, p_credit_account_id uuid, p_amount_minor bigint, p_effective_on date, p_description text, p_idempotency_key text') ||
+             // S1-B: self-only atomic bootstrap; clients have no direct write grants.
+             (r.metadata?.name === 'complete_personal_onboarding' &&
+              r.metadata?.arguments === 'p_request_id uuid, p_space_name text, p_timezone text, p_account_name text, p_opening_amount_minor text, p_opening_on date')))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }
