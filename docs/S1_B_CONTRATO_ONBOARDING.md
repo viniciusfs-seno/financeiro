@@ -1,6 +1,10 @@
 # S1-B — Contrato de onboarding v0.1
 
 **Data:** 14/10/2026. **Status: aprovado expressamente pelo proprietário; implementação local na branch `feat/s1-b-primeiro-uso`.** Evidências e limites em [RELATORIO_S1_B.md](RELATORIO_S1_B.md).
+
+Checkpoint posterior: documentação e implementação incorporadas à `main` pelos
+PRs #4/#5, merge `03d7b88`. O trabalho atual é somente planejar a S1-C; veja
+[ESTADO_ATUAL.md](ESTADO_ATUAL.md). O contrato S1-B permanece preservado.
 Preparada após o merge do [PR #3](https://github.com/viniciusfs-seno/financeiro/pull/3),
 base `2bf63d7`. A aprovação posterior autorizou DDL/migrations somente no ambiente
 descartável local e implementação exclusiva S1-B. Complementa o [plano S1](S1_PLANO_IMPLEMENTACAO.md), as

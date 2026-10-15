@@ -4,9 +4,9 @@
 >
 > **Estado atual:** S0 v0.2 aprovada, validada localmente e no CI e incorporada à
 > `main` pelo PR #1. S1-A demonstrativa incorporada à `main` pelo PR #3,
-> sem persistência financeira no frontend. A S1-B aprovada está implementada na
-> branch `feat/s1-b-primeiro-uso`: Auth por senha, onboarding e leitura mínima
-> exclusivamente locais. **Não implantada, sem dados reais.** Veja os relatórios
+> sem persistência financeira no frontend. Os PRs #4/#5 foram incorporados à `main`:
+> S1-B com Auth por senha, onboarding e leitura mínima exclusivamente locais.
+> Próximo checkpoint: revisão documental S1-C. **Não implantada, sem dados reais.** Veja os relatórios
 > [S0](docs/RELATORIO_S0.md), [S1-A](docs/RELATORIO_S1_A.md) e [S1-B](docs/RELATORIO_S1_B.md).
 
 ## Comece por aqui
@@ -80,12 +80,14 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-Revisar a **S1-B — Autenticação e primeiro uso**. A S1-A permanece uma amostra
-independente em `/demo/*`; a sessão conectada não usa fixtures como fallback.
-Plano e limites:
+Revisar os [contratos S1-C](docs/S1_C_CONTRATOS_FINANCEIROS.md) e o
+[plano detalhado](docs/S1_C_PLANO_IMPLEMENTACAO.md): movimentações, categorias e
+conta manual adicional. Somente planejamento autorizado, sem código ou banco.
+A S1-A permanece uma amostra independente em `/demo/*`; a sessão S1-B incorporada
+não usa fixtures como fallback. Direção geral e limites:
 [implementação S1](docs/S1_PLANO_IMPLEMENTACAO.md) e
 [UX/design system](docs/S1_UX_E_DESIGN_SYSTEM.md).
 
-Não implementar categorias ou compensações nesta fatia, fazer merge automático
-ou avançar para S1-C. Projetos hospedados, serviços
+Não implementar a S1-C antes da aprovação dos contratos e autorização específica.
+Compensações dependem da S1-D. Não fazer merge automático. Projetos hospedados, serviços
 pagos, implantação e uso com dados reais continuam sem autorização.

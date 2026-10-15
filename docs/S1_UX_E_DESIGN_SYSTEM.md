@@ -4,10 +4,12 @@
 pelo PR #2. Telas demonstrativas S1-A incorporadas à `main` pelo PR #3;
 sem identidade final aprovada. Complementa `S1_PLANO_IMPLEMENTACAO.md`.
 Capturas, decisões e limites em [RELATORIO_S1_A.md](RELATORIO_S1_A.md).
-A autorização posterior aprovou contrato e implementação local da S1-B, seguindo
-o [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md). `/demo/*` e `/app/*` estão separados;
+A autorização posterior aprovou contrato e implementação local da S1-B, incorporada
+à `main` pelos PRs #4/#5, seguindo o [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md). `/demo/*` e `/app/*` estão separados;
 login, primeiro uso e leitura mínima reutilizam os tokens S1-A. Evidências em
-[RELATORIO_S1_B.md](RELATORIO_S1_B.md). Não avançar automaticamente para S1-C.
+[RELATORIO_S1_B.md](RELATORIO_S1_B.md). O trabalho atual é somente revisar
+[contratos](S1_C_CONTRATOS_FINANCEIROS.md) e [UX/plano S1-C](S1_C_PLANO_IMPLEMENTACAO.md),
+sem implementação. Preservar tokens e qualidade visual; não avançar automaticamente.
 
 ## 1. Princípio visual e de interação
 
