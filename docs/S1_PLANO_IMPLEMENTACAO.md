@@ -1,6 +1,6 @@
 # S1 — Primeira experiência funcional: plano de implementação v0.2
 
-**Data:** 14/10/2026 · **Status:** planejamento aprovado e PR #2 incorporado; S1-A implementada na branch `feat/s1-a-frontend` para revisão, sem merge automático. Evidências e limites em [RELATORIO_S1_A.md](RELATORIO_S1_A.md). S1-B–E não implementadas.
+**Data:** 14/10/2026 · **Status:** planejamento aprovado e PR #2 incorporado; S1-A incorporada à `main` pelo PR #3. Evidências e limites em [RELATORIO_S1_A.md](RELATORIO_S1_A.md). Autorizada somente a preparação documental do [contrato S1-B](S1_B_CONTRATO_ONBOARDING.md) e [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md). S1-B–E não implementadas.
 **Dependência:** S0 aprovada, CI aprovado e incorporada à `main` pelo PR #1.
 **Fontes canônicas:** `docs/specs/01_PRD_v1.0.md`, `02_ARQUITETURA_E_REGRAS_v1.0.md`, `03_ROADMAP_E_CRITERIOS_v1.0.md` e `docs/DECISOES_S0.md`.
 **UX:** `docs/S1_UX_E_DESIGN_SYSTEM.md`. Em caso de divergência, prevalecem as especificações e uma decisão explícita documentada.
@@ -187,6 +187,7 @@ pagos, projetos hospedados e deploy ficam expressamente fora desta fatia.
 - Ainda abertos: identidade final, catálogo de categorias, contrato SQL de onboarding,
   contratos de leitura textual e contrato detalhado de compensação. Aprovação da
   direção não autoriza implementar essas estruturas na S1-A.
-- **Checkpoint atual:** revisão e merge do PR #2 pelo proprietário. Somente depois
-  implementar S1-A em nova branch da `main`; S1-B–E não estão autorizadas para execução.
+- **Checkpoint atual:** PR #3 incorporado; revisar contrato e plano detalhado S1-B
+  em branch documental própria da `main`. Não implementar S1-B ou migrations antes
+  da aprovação específica; S1-C–E continuam fora da autorização.
 - S1 concluída **não equivale** a beta seguro com amigos. Exportação, exclusão, privacidade, backup e restauração são requisitos obrigatórios de beta.

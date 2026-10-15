@@ -1,10 +1,13 @@
 # S1 — UX, navegação e design system: diretrizes v0.2
 
 **Status:** direção provisória aprovada pelo proprietário e planejamento incorporado
-pelo PR #2. Telas demonstrativas S1-A implementadas em branch própria para revisão;
+pelo PR #2. Telas demonstrativas S1-A incorporadas à `main` pelo PR #3;
 sem identidade final aprovada. Complementa `S1_PLANO_IMPLEMENTACAO.md`.
 Capturas, decisões e limites em [RELATORIO_S1_A.md](RELATORIO_S1_A.md).
 Não avançar para S1-B automaticamente.
+O próximo trabalho autorizado é somente o [plano documental S1-B](S1_B_PLANO_IMPLEMENTACAO.md),
+incluindo a proposta de separar rotas demonstrativas e sessão conectada. Esse recorte
+e o contrato de onboarding ainda exigem aprovação antes de implementação.
 
 ## 1. Princípio visual e de interação
 

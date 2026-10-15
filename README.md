@@ -3,9 +3,11 @@
 > Aplicativo pessoal de organização, planejamento e acompanhamento financeiro.
 >
 > **Estado atual:** S0 v0.2 aprovada, validada localmente e no CI e incorporada à
-> `main` pelo PR #1. S1-A implementada em branch própria, com interface
-> demonstrativa sem persistência. **Não implantada, sem dados reais ou Auth.**
+> `main` pelo PR #1. S1-A demonstrativa incorporada à `main` pelo PR #3,
+> sem persistência financeira no frontend. **Não implantada, sem dados reais ou Auth.**
 > Veja os relatórios [S0](docs/RELATORIO_S0.md) e [S1-A](docs/RELATORIO_S1_A.md).
+> Próximo checkpoint: revisão do [contrato S1-B](docs/S1_B_CONTRATO_ONBOARDING.md)
+> e do [plano detalhado](docs/S1_B_PLANO_IMPLEMENTACAO.md), ainda sem implementação autorizada.
 
 ## Comece por aqui
 
