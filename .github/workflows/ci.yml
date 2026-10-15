@@ -58,3 +58,27 @@ jobs:
             docs/evidencias/s1-a/*.png
             test-results/
           if-no-files-found: ignore
+  first-use:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run db:start
+      - run: npm run db:reset
+      - run: npm run web:local:build
+      - run: npx --no-install playwright install --with-deps chromium webkit
+      - run: npm run web:e2e:auth
+      # Never upload Auth traces, videos, storageState, logs or request bodies.
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: s1-b-controlled-screenshots
+          path: docs/evidencias/s1-b/*.png
+          if-no-files-found: error
+      - if: always()
+        run: npm run db:stop
