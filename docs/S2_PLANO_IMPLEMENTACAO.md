@@ -1,6 +1,11 @@
 # S2 — Cartões e calendário: proposta técnica consolidada
 
-**Referência:** 15/10/2026. **Status: planejamento para aprovação; não implementado.**
+**Referência:** 15/10/2026. **Status: plano D1–D6 aprovado na conversa; execução iniciada.**
+Calendário de uma versão fixa e prévia exata de parcelas implementados no domínio,
+sem banco ou interface S2. O complemento específico reservado em D4 e na seção
+de compatibilidade está em [S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md),
+ainda para aprovação antes de SQL financeiro. Resultados reais em
+[RELATORIO_S2_EM_ANDAMENTO.md](RELATORIO_S2_EM_ANDAMENTO.md).
 A S1 foi incorporada pelo [PR #9](https://github.com/viniciusfs-seno/financeiro/pull/9),
 merge `2789bdc`. Este documento detalha RF-04/RF-07 e B07/B08, sem substituir
 as regras canônicas de [produto](specs/01_PRD_v1.0.md),
@@ -29,7 +34,7 @@ Novas leituras versionadas devem explicitar as duas visões. Guardas S1 de categ
 recibos e compensação não aceitam cartões: sua reutilização requer extensão aditiva
 e testes próprios, não apenas acrescentar uma opção ao formulário.
 
-## Decisões propostas que precisam de aprovação
+## Decisões D1–D6 aprovadas — texto original preservado
 
 ### D1 — Calendário determinístico, sem inferir regras de bancos
 
@@ -221,7 +226,8 @@ backup/restauração, privacidade operacional e validação humana continuam pen
 
 ## Verificação desta entrega documental
 
-Revisão da implementação S0/S1, documentos canônicos e merge do PR #9; nenhuma
+O texto deste parágrafo registra a entrega documental inicial, anterior à aprovação:
+revisão da implementação S0/S1, documentos canônicos e merge do PR #9; nenhuma
 funcionalidade, migration ou banco alterado. Resultados S1 são históricos e estão
 no [relatório](RELATORIO_S1.md). Testes financeiros/E2E não foram reexecutados para
 esta mudança exclusivamente documental; verificações desta branch constam no PR.

@@ -1,11 +1,12 @@
-# Estado atual — S1 incorporada; S2 em planejamento
+# Estado atual — S1 incorporada; S2 iniciada no domínio
 
 **Referência: 15/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
 PRs #6/#7/#8. S1 concluída e incorporada pelo proprietário no PR #9,
 merge `2789bdc`, incluindo a revisão P2. O contrato detalhado S1-D foi aprovado
-explicitamente e implementado. Próximo marco: planejamento consolidado S2,
-sem implementação autorizada ou merge automático.
+explicitamente e implementado. Plano S2 D1–D6 aprovado pelo proprietário na
+conversa; execução iniciada no domínio em `feat/s2-cartoes`. O complemento de
+correções/integração S0 ainda depende de aprovação específica antes de SQL.
 Não há implantação, projeto Supabase hospedado ou dados reais.
 
 ## Implementado na main
@@ -69,7 +70,18 @@ registrada em C2 não é apagada por esta entrega; seu CI final passou antes do 
 [contratos S1-C](S1_C_CONTRATOS_FINANCEIROS.md) e
 [contrato S1-D aprovado](S1_D_CONTRATO_COMPENSACAO.md).
 
-## Não implementado / fora da autorização
+## Implementado na branch S2
+
+- `cardCycleForDate`: janela civil semiaberta, fechamento/vencimento preferidos,
+  meses curtos, vencimento estritamente posterior e nenhum ajuste automático por feriado.
+- `planCardInstallments`: prévia exata, meses ancorados no dia preferido, 1–120
+  parcelas e falha se qualquer limite civil/monetário for ultrapassado.
+- Não seleciona versões de configuração nem grava agenda/lançamento. São funções
+  puras para uma versão fixa, não a implementação completa de cartões/faturas.
+- `npm run check` local: lint/tipagem aprovados, 19/19 testes de domínio, incluindo
+  as 11 regressões anteriores. Detalhes em [RELATORIO_S2_EM_ANDAMENTO.md](RELATORIO_S2_EM_ANDAMENTO.md).
+
+## Não implementado / limites atuais
 
 - S2: cartão, faturas, calendário, obrigações e projeções completos.
 - Importadores, recorrências, planejamento, gamificação e Open Finance.
@@ -83,9 +95,9 @@ físicos continuam sem validação registrada.
 
 ## Próximo trabalho
 
-[S2 — cartões e calendário](S2_PLANO_IMPLEMENTACAO.md) é uma proposta técnica,
-não funcionalidade entregue. Consolidar aprovação de calendário, vigência,
-pagamentos, estornos e correção de cartões antes de programar. A execução futura
-poderá ser contínua, com commits pequenos e um PR consolidado, sem checkpoints
-artificiais por subdivisão. Nenhum código, migration ou banco foi alterado
-nesta preparação documental; testes S1 acima são resultados anteriores, não novas execuções.
+O [plano S2](S2_PLANO_IMPLEMENTACAO.md) foi aprovado. Antes das migrations,
+fechar aprovação do [complemento contratual](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md)
+de correções e guarda dos passivos gerenciados, conforme reservado no plano.
+Execução contínua, com commits pequenos e uma entrega consolidada, sem checkpoints
+por subdivisão. Nenhuma migration ou banco foi alterado nesta entrega de domínio;
+testes de banco/E2E S1 acima são resultados anteriores, não novas execuções.
