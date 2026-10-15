@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Waves } from 'lucide-react';
@@ -7,6 +7,7 @@ import { OnboardingInputError, readCompletion, readContext, readSnapshot, type A
 import { Onboarding } from './Onboarding';
 import { PersonalSpace } from './PersonalSpace';
 import { submitAccount } from '../features/accounts/submit-account';
+import type { Params, Rpc } from '../features/ledger/contracts';
 
 function AccessFrame({ children }: { children: React.ReactNode }) {
   return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">DESENVOLVIMENTO LOCAL</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
@@ -34,6 +35,11 @@ function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: ()
   const [revision, setRevision] = useState(0);
   const generation = useRef(0);
   const { pathname } = useLocation();
+  const rpc: Rpc = useCallback(async (method: string, params: Params, signal: AbortSignal) => {
+    const response = await client.rpc(method, params).abortSignal(AbortSignal.any([signal, AbortSignal.timeout(15000)]));
+    if (response.error) throw response.error;
+    return response.data;
+  }, [client]);
   useEffect(() => {
     const current = ++generation.current, abort = new AbortController();
     async function load() {
@@ -93,7 +99,7 @@ function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: ()
       ? { ...previous, snapshot } : previous);
     return snapshot;
   }
-  return <PersonalSpace snapshot={load.snapshot} signOut={signOut}
+  return <PersonalSpace rpc={rpc} snapshot={load.snapshot} signOut={signOut}
     submitAccount={(request, signal) => submitAccount(client, request, space, signal)} refreshAccounts={refreshAccounts}
     refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} />;
 }

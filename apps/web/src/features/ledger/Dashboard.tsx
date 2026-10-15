@@ -1,0 +1,31 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import type { AccountSnapshot } from '../../auth/contracts';
+import { Money } from '../../components/ui';
+import { civilLabel } from '../../lib/money';
+import { civil, envelope, money, readMovements, type Params, type Rpc } from './contracts';
+import { usePage } from './usePage';
+
+export function Dashboard({ rpc, snapshot }: { rpc: Rpc; snapshot: AccountSnapshot }) {
+  const initial = { from: snapshot.as_of.slice(0, 7) + '-01', to: snapshot.as_of };
+  const [draft, setDraft] = useState(initial), [period, setPeriod] = useState(initial), [revision, setRevision] = useState(0);
+  const query = JSON.stringify([snapshot.space_id, snapshot.total_balance_minor, period.from, period.to, revision]);
+  const [resource, setResource] = useState<{ query: string; summary: Params | null; error: boolean }>({ query: '', summary: null, error: false });
+  const summary = resource.query === query ? resource.summary : null, error = resource.query === query && resource.error;
+  const recent = usePage(rpc, 'list_personal_movements', { p_from: period.from, p_to: period.to, p_limit: 5 }, snapshot.space_id, readMovements);
+  useEffect(() => {
+    const abort = new AbortController();
+    void rpc('get_personal_period_summary', { p_from: period.from, p_to: period.to }, abort.signal).then(value => {
+      const v = envelope(value, snapshot.space_id);
+      if (civil(v.from) !== period.from || civil(v.to) !== period.to) throw new Error();
+      for (const key of ['opening_balance_minor', 'closing_balance_minor', 'income_minor', 'expense_minor']) money(v[key]);
+      if (!abort.signal.aborted) setResource({ query, summary: v, error: false });
+    }).catch(() => { if (!abort.signal.aborted) setResource({ query, summary: null, error: true }); });
+    return () => abort.abort();
+  }, [rpc, snapshot.space_id, period.from, period.to, query]);
+  return <><section className="panel personal-panel ledger-summary"><div className="ledger-section-heading"><div><span className="eyebrow">O QUE ACONTECEU</span><h2>Seu período, com contexto.</h2><p>Receitas e despesas à vista realizadas. Aberturas e transferências não entram nesses indicadores.</p></div></div>
+    <form className="ledger-actions ledger-period" onSubmit={e => { e.preventDefault(); setPeriod({ ...draft }); setRevision(v => v + 1); recent.reload(); }}><label>Início do período<input type="date" min="1900-01-01" max={snapshot.as_of} required value={draft.from} onChange={e => setDraft({ ...draft, from: e.target.value })} /></label><label>Fim do período<input type="date" min="1900-01-01" max={snapshot.as_of} required value={draft.to} onChange={e => setDraft({ ...draft, to: e.target.value })} /></label><button className="button secondary">Consultar período</button></form>
+    {error ? <p role="alert">Não foi possível consultar o período. <button className="text-button" onClick={() => setRevision(v => v + 1)}>Tentar novamente</button></p> : !summary ? <p role="status">Consultando resumo do período…</p> : <><div className="ledger-summary-values"><div><span>Recebido no período</span><strong data-testid="period-income"><Money minor={String(summary.income_minor)} /></strong></div><div><span>Despesa à vista no período</span><strong data-testid="period-expense"><Money minor={String(summary.expense_minor)} /></strong></div></div><div className="ledger-summary-context"><span>Saldo antes de {civilLabel(period.from)}: <Money minor={String(summary.opening_balance_minor)} /></span><span>Saldo até {civilLabel(period.to)}: <Money minor={String(summary.closing_balance_minor)} /></span></div></>}
+    <p className="onboarding-note">Saldos incluem todas as contas de ativo, mesmo arquivadas. Pagamentos de fatura não repetem despesa de consumo. Correções recompõem o período original; não são reembolsos. Nenhum valor é uma previsão.</p>
+  </section><section className="panel personal-panel ledger-recent"><div className="ledger-section-heading"><h2>Últimos registros no período</h2><Link className="text-button" to="/app/movimentacoes">Ver histórico completo</Link></div>{recent.loading && <p role="status">Consultando últimos registros…</p>}{recent.error && <p role="alert">Histórico recente indisponível. <button className="text-button" onClick={recent.reload}>Tentar novamente</button></p>}{!recent.loading && !recent.error && recent.items.length === 0 && <p>Sem registros neste período. Comece com um <Link to="/app/novo-lancamento">novo lançamento</Link> quando acontecer.</p>}<ul className="ledger-categories">{recent.items.map(m => <li key={m.id}><Link to={`/app/movimentacoes/${m.id}`}><strong>{m.description || 'Registro contábil'}</strong><span>{civilLabel(m.effective_on)}</span></Link><Money minor={m.amount_minor} /></li>)}</ul></section></>;
+}
