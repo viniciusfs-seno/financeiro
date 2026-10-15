@@ -1,16 +1,15 @@
 # S1-C — Proposta de contratos: movimentações, contas e categorias v0.1
 
-**Checkpoint 15/10/2026:** contratos aprovados; PR #6 incorporado na `main`
-(`2ee8175`). Modelo, cinco escritas e consulta de recibo C1 incorporados pelo
-PR #7 (`0d0df52`); formato dos retornos em [RELATORIO_S1_C1.md](RELATORIO_S1_C1.md).
-C2 autorizada posteriormente, com [UI de conta adicional em revisão](RELATORIO_S1_C2.md).
-Leituras paginadas e UI de lançamentos/categorias C3–C5 ainda não existem.
-O texto abaixo preserva a proposta aprovada; verbos futuros não comprovam entrega.
+**Checkpoint vigente 15/10/2026:** contratos e C1/C2 incorporados pelos PRs
+#6/#7/#8. O proprietário autorizou concluir a S1 continuamente. Leituras
+paginadas, lançamentos/categorias e correção aprovada estão implementados em
+`feat/s1-conclusao`; resultados em [RELATORIO_S1.md](RELATORIO_S1.md).
+O texto abaixo preserva os contratos aprovados; verbos futuros são históricos.
 
 **Base da proposta documental:** preparado a partir de `main`
 `03d7b88`, após o merge dos PRs #4 e #5 pelo proprietário em 14/10/2026
 (horário de São Paulo). O documento original autorizava somente documentação;
-a autorização posterior da C1 não abrange a S1-C inteira.
+a autorização original da C1 era restrita; foi posteriormente ampliada à S1 inteira.
 Plano de execução: [S1_C_PLANO_IMPLEMENTACAO.md](S1_C_PLANO_IMPLEMENTACAO.md).
 Preservar [decisões S0](DECISOES_S0.md), [contrato S1-B](S1_B_CONTRATO_ONBOARDING.md)
 e os requisitos canônicos de [produto](specs/01_PRD_v1.0.md),

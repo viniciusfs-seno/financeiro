@@ -1,97 +1,81 @@
-# Estado atual — C2 da S1-C em revisão
+# Estado atual — S1 entregue para revisão
 
-**Referência: 15/10/2026.** S0 v0.2 aprovada em CI e incorporada à `main` pelo
-PR #1; planejamento do PR #2 e S1-A do PR #3 incorporados pelo proprietário.
-O proprietário incorporou os PRs #4 (documentação) e #5 (S1-B) à `main`,
-respectivamente `f764bc2` e `03d7b88`, em 14/10/2026 no horário de São Paulo.
-O PR #6 de contratos/plano S1-C foi incorporado pelo proprietário (`2ee8175`).
-C1 foi incorporada pelo proprietário no PR #7 (`0d0df52`). Exclusivamente C2
-foi autorizada, na branch `feat/s1-c2-conta-adicional` criada dessa main.
-Entrega em revisão no [PR #8](https://github.com/viniciusfs-seno/financeiro/pull/8),
-sem merge automático. O relatório C2 registra a intermitência local de primeiro
-uso no WebKit e os resultados efetivos, sem declarar toda rodada local verde.
-C3–C5 não autorizadas.
+**Referência: 15/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
+e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
+PRs #6/#7/#8, este último em `501d229`. O proprietário autorizou concluir o
+restante da S1 continuamente e aprovou explicitamente o contrato detalhado de
+compensação. Branch `feat/s1-conclusao`, sem merge automático ou S2.
 Não há implantação, projeto Supabase hospedado ou dados reais.
 
-## Implementado
+## Implementado na branch
 
-- S0 preservada: domínio `bigint`, datas civis, parcelas exatas, partidas
-  balanceadas, diário imutável, idempotência, RLS por proprietário, saldo por corte.
-  Nenhuma assinatura financeira ou migration anterior substituída.
-- S1-A demonstrativa em `/demo/*`: quatro telas, novo lançamento simulado,
-  filtros, detalhes, claro/escuro, privacidade e responsividade. Não chama API,
-  não persiste dados financeiros nem altera a amostra.
-- S1-B em `/entrar`, `/comecar`, `/app/*`: senha no Auth local, restauração da
-  sessão por aba, saída, expiração e proteção de rotas. SDK fixado; apenas a
-  sessão Auth utiliza sessionStorage, nenhum saldo ou rascunho do app.
-- Migration aditiva S1-B: vínculo pessoal explícito e imutável, três contas
-  técnicas identificadas/protegidas, onboarding atômico e idempotente. Abertura
-  positiva usa a RPC S0; zero conserva data no pedido sem evento contábil.
-- Serialização por identidade também no INSERT S0 de espaço; legado sem vínculo
-  exige revisão explícita. Sem escolha automática por nome ou quantidade.
-- Panorama/Contas conectados mínimos, recibo derivado do diário, saldo por dia
-  civil do espaço, valores agregados transportados como texto e validados antes
-  da renderização. Contas técnicas fora do dinheiro disponível; arquivadas
-  permanecem no total dos ativos.
-- Ajustes de sessão/preferências. Movimentações e novos lançamentos conectados
-  indisponíveis até S1-C, com acesso separado à demonstração.
-- Testes SQL/RLS/RPC/HTTP/concorrência, componentes e E2E locais; CI preserva
-  `core`, `database`, `web` e adiciona `first-use`. Evidências efetivamente
-  executadas, limites e aceite em [RELATORIO_S1_B.md](RELATORIO_S1_B.md).
-- C1 incorporada: categorias, trilha append-only e recibos com RLS,
-  FKs de mesmo espaço, cinco RPCs mutantes atômicas e leitura invoker de recibo.
-  Guarda diferida confere correspondência dos resultados; lock S1-C compartilhado
-  com INSERT S0 sem alterar suas assinaturas. Sem seed ou UI nova.
-- C1 validada em SQL/HTTP com A/B/anon, replay, CAS, arquivos concorrentes,
-  transferências opostas, S0 direta nas duas ordens e rollback no COMMIT.
-  Resultados reais e limites em [RELATORIO_S1_C1.md](RELATORIO_S1_C1.md).
-- C2 na branch de revisão: `/app/contas/nova`, nome/saldo/data, revisão,
-  confirmação por RPC C1 e consulta independente de recibo. Valor zero não cria
-  abertura; positivo é patrimônio. Snapshot S1-B atualiza contas/Panorama somente
-  após confirmação. Sem alteração de migrations, assinaturas ou regra contábil.
-- Pedido em memória com UUID estável, limite de 15s por chamada e reconciliação;
-  recibo encontrado exige replay da RPC com comparação do payload completo;
-  conflito de conteúdo bloqueia reenvio e não vira confirmação por recibo.
-  Gravação confirmada com leitura indisponível conserva o recibo e repete somente
-  a leitura. Privacidade no campo/revisão/recibo, foco e saída de sessão durante
-  envio. Evidências/resultados em [RELATORIO_S1_C2.md](RELATORIO_S1_C2.md).
+- S0 preservada: domínio `bigint`, datas civis, parcelas exatas, diário balanceado
+  e imutável, idempotência, RLS por proprietário e saldo por corte. Nenhuma
+  migration antiga ou assinatura S0 foi substituída.
+- `/demo/*` continua uma amostra identificada, sem API ou persistência financeira.
+- S1-B/C2 incorporadas: Auth local por senha, sessão por aba, onboarding atômico,
+  contas técnicas protegidas, abertura e conta manual adicional com revisão,
+  recibo e recuperação por replay com comparação integral do payload.
+- `/app/novo-lancamento`: receita, despesa à vista e transferência próprias,
+  revisão antes de gravar, categoria opcional, limite monetário exato, data civil
+  até a referência do banco. UUID estável e bloqueio contra submissão simultânea.
+- `/app/movimentacoes`: filtros de período, natureza, conta, categoria,
+  não classificados e descrição literal; paginação por cursor ligado a espaço
+  e filtros. Detalhe com todas as partidas e metadados autorizados.
+- Ajustes → Categorias: criação e arquivamento, catálogo opcional sem seed;
+  classificação com motivo, revisão otimista e trilha append-only. Categoria
+  não duplica saldo nem movimenta dinheiro; arquivamento preserva referências.
+- Correção auditável aprovada: original preservado, inversão exata na data
+  original e substituto opcional na mesma transação. Abertura, receita, despesa
+  e transferência de formato suportado; não corrige compensação nem cartões.
+  Unicidade por original, replay, cadeia de substitutos e guarda diferida.
+- Panorama: saldo atual separado de saldo antes/até o período, receitas e
+  despesas à vista líquidas de correções, últimos registros. Valores agregados
+  são calculados no banco e transportados como texto; nenhuma projeção fictícia.
+- Estados de consulta, vazio, erro, conflito, resultado incerto e leitura após
+  gravação; modo discreto e temas reutilizados. Nenhum rascunho ou dado financeiro
+  persistido pelo cliente. Somente Auth usa `sessionStorage` por aba.
+- Migrations aditivas 400/500/510/520/530: leituras invoker com RLS, correção
+  transacional definer restrita e resumo exato. Tabelas novas sem DML direto.
+- Revisão P2 do PR #9: a guarda privada da correção confere todas as partidas
+  do substituto, inclusive soma zero, sinais, conta técnica e destino canônicos.
+  Sem mudança de contratos ou frontend; evidências no complemento do relatório S1.
 
-## Reprodução e referências
+## Validação e evidências
 
-- [Ambiente S1-B](AMBIENTE_LOCAL_S1_B.md): usuários fictícios, scripts sem segredo
-  no frontend, builds distintos e testes integrados.
-- [Contrato S1-B](S1_B_CONTRATO_ONBOARDING.md) e [plano aprovado](S1_B_PLANO_IMPLEMENTACAO.md).
-- [Relatório S0](RELATORIO_S0.md), [ambiente S0](AMBIENTE_LOCAL_S0.md),
-  [relatório S1-A](RELATORIO_S1_A.md), [plano S1](S1_PLANO_IMPLEMENTACAO.md)
-  e [UX](S1_UX_E_DESIGN_SYSTEM.md).
-- O [CI do PR #1](https://github.com/viniciusfs-seno/financeiro/actions/runs/38628525965)
-  comprova a validação histórica S0; não é evidência de CI S1-B.
-- O [CI final do PR #5](https://github.com/viniciusfs-seno/financeiro/actions/runs/38661647155)
-  aprovou `core`, `database`, `web` e `first-use` no SHA `211b2b0`, antes do
-  merge pelo proprietário. Resultados históricos não são reexecução nesta entrega.
+Consulte [RELATORIO_S1.md](RELATORIO_S1.md) para resultados e avaliação de aceite.
+Revisão P2: banco **51/51** local, domínio 11/11, SQL S0, lint e advisors aprovados,
+sem ampliar exceções. As três regressões novas cobrem partidas e contrapartidas
+do substituto e rollback real no COMMIT. Conferir o CI do SHA atual no PR #9.
+Entrega inicial: domínio 11/11, banco 48/48, componentes 40/40, novas jornadas Auth 14/14,
+demo 17 aprovados e uma captura duplicada intencionalmente pulada; SQL, lint,
+advisors e builds aprovados. CI da implementação `68c8d1d`: quatro jobs aprovados,
+incluindo Auth completo 54/54. Entrega no PR #9, sem merge automático. Conferir
+também os checks do SHA atual após a consolidação documental.
+O CI conserva `core`, `database`, `web` e `first-use`, incluindo as novas suítes.
+Capturas controladas usam somente fixtures fictícias; não anexar Auth traces,
+vídeos, storageState, credenciais ou logs de requisições.
 
-## Planejado, não implementado — C3–C5 da S1-C
+Relatórios anteriores permanecem históricos: [S0](RELATORIO_S0.md),
+[S1-A](RELATORIO_S1_A.md), [S1-B](RELATORIO_S1_B.md),
+[C1](RELATORIO_S1_C1.md) e [C2](RELATORIO_S1_C2.md). A intermitência local WebKit
+registrada em C2 não é apagada por esta entrega; seu CI final passou antes do merge.
 
-- [Contratos propostos](S1_C_CONTRATOS_FINANCEIROS.md): conta manual adicional,
-  receita/despesa/transferência, recibos idempotentes, categorias e trilha externa
-  ao diário, histórico/filtros/paginação com dinheiro textual e RLS.
-- [Plano de execução](S1_C_PLANO_IMPLEMENTACAO.md): etapas pequenas, UX,
-  matriz de testes, critérios de aceite e decisões antes de programar.
-- Modelo e escritas C1 estão na main; UI de conta adicional C2 está na branch
-  de revisão. Faltam lançamentos conectados, leituras paginadas, histórico/detalhe,
-  categorias na UI e endurecimento completo C5. Nenhum merge automático.
+## Reprodução
 
-## Não implementado / não autorizado
+[Guia de uso S1](GUIA_USO_LOCAL_S1.md), [ambiente local](AMBIENTE_LOCAL_S1_B.md),
+[contratos S1-C](S1_C_CONTRATOS_FINANCEIROS.md) e
+[contrato S1-D aprovado](S1_D_CONTRATO_COMPENSACAO.md).
 
-- C3–C5 e S1-D/E: movimentações conectadas, gestão de categorias na UI,
-  histórico completo, compensação e resumos por período. Contrato de compensação requer
-  aprovação específica antes da S1-D.
-- OAuth Google, cadastro público, recuperação por e-mail, PWA offline,
-  sincronização entre dispositivos e operação com dados reais.
-- Importadores, faturas/calendário completos, recorrências, planejamento e XP.
-- Exportação/exclusão, backup/restauração operacional e beta.
-- Projeto hospedado, serviços pagos, deploy e merge automático.
+## Não implementado / fora da autorização
 
-**S0/S1-B não equivalem a M0 completo nem autorizam uso financeiro real.**
-O checkpoint é a revisão da C2; não avançar para C3 sem aprovação específica.
-Leitor de tela humano e aparelhos físicos permanecem sem validação registrada.
+- S2: cartão, faturas, calendário, obrigações e projeções completos.
+- Importadores, recorrências, planejamento, gamificação e Open Finance.
+- Google OAuth real, cadastro público, recuperação por e-mail, PWA offline e
+  sincronização operacional entre dispositivos.
+- Exportação/exclusão, backup/restauração operacional, privacidade e beta.
+- Projeto hospedado, serviços pagos, deploy, uso financeiro real e merge automático.
+
+**S1 local não equivale a beta seguro.** Leitor de tela humano e aparelhos
+físicos continuam sem validação registrada. Revisar a entrega consolidada antes
+de decidir o próximo marco; não avançar automaticamente para S2.

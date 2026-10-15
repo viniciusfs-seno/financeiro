@@ -1,6 +1,6 @@
 # S1 — Primeira experiência funcional: plano de implementação v0.2
 
-**Data:** 15/10/2026 · **Status:** S0, S1-A/B, planejamento S1-C e C1 incorporados pelo proprietário. C1 no PR #7 (`0d0df52`); exclusivamente C2 — conta adicional foi autorizada posteriormente. Evidências em [RELATORIO_S1_C2.md](RELATORIO_S1_C2.md), [contratos](S1_C_CONTRATOS_FINANCEIROS.md) e [plano detalhado](S1_C_PLANO_IMPLEMENTACAO.md). C3–C5 e S1-D/E não autorizadas. O histórico abaixo preserva a sequência anterior; não autoriza executar a próxima fatia.
+**Data:** 15/10/2026 · **Status vigente:** S0 e S1 até C2 incorporadas pelo proprietário (PR #8, `501d229`). O restante da S1 foi autorizado como uma entrega contínua em `feat/s1-conclusao`, com commits pequenos e revisão consolidada, sem merge automático ou S2. O [contrato detalhado S1-D](S1_D_CONTRATO_COMPENSACAO.md) foi aprovado explicitamente: inversão na data original, original imutável e substituto opcional atômico. Implementação e validação em [RELATORIO_S1.md](RELATORIO_S1.md). As restrições por fatia abaixo são o histórico das aprovações anteriores, superadas por esta autorização; regras financeiras e limites de infraestrutura permanecem.
 **Dependência:** S0 aprovada, CI aprovado e incorporada à `main` pelo PR #1.
 **Fontes canônicas:** `docs/specs/01_PRD_v1.0.md`, `02_ARQUITETURA_E_REGRAS_v1.0.md`, `03_ROADMAP_E_CRITERIOS_v1.0.md` e `docs/DECISOES_S0.md`.
 **UX:** `docs/S1_UX_E_DESIGN_SYSTEM.md`. Em caso de divergência, prevalecem as especificações e uma decisão explícita documentada.
@@ -118,7 +118,7 @@ de implementação prevista no roadmap. Google OAuth permanece requisito futuro;
 não foi removido do produto. S1-A não instala integração Auth/API, não precisa de
 credenciais Supabase e não implementa proteção de rotas ou login fictício.
 
-## 4. Fases e critérios de aceite (um PR pequeno por fatia)
+## 4. Fases e critérios de aceite (execução final consolidada)
 
 | Fase | Entrega | Critério objetivo |
 |---|---|---|

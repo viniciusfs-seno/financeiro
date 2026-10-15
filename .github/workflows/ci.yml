@@ -81,6 +81,7 @@ jobs:
           path: |
             docs/evidencias/s1-b/*.png
             docs/evidencias/s1-c2/*.png
+            docs/evidencias/s1/*.png
           if-no-files-found: error
       - if: always()
         run: npm run db:stop

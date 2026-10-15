@@ -128,6 +128,10 @@ test('abas A/B isoladas, logout, rede indisponível e demonstração sem requisi
   await expect(page.getByTestId('personal-total')).toHaveCount(0);
   await page.unroute('**/rest/v1/rpc/get_personal_onboarding_context');
   await page.getByRole('button', { name: 'Tentar novamente' }).click(); await expect(page.getByTestId('personal-total')).toHaveText('R$ 100,00');
+  // The connected Panorama now loads its summary/recent list independently.
+  // Finish those requests before measuring whether the demo initiates any API calls.
+  await expect(page.getByTestId('period-income')).toHaveText('R$ 0,00');
+  await expect(page.getByText('Consultando últimos registros…', { exact: true })).toHaveCount(0);
   let apiCalls = 0; page.on('request', r => { if (r.url().includes(':55421/')) apiCalls++; });
   await page.goto('/demo'); await expect(page.getByText('R$ 965,00', { exact: true })).toBeVisible();
   expect(apiCalls).toBe(0);

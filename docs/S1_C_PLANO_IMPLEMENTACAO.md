@@ -1,11 +1,11 @@
 # S1-C — Plano técnico e UX para revisão v0.1
 
-**Checkpoint 15/10/2026:** planejamento aprovado e incorporado pelo PR #6
-(`2ee8175`); C1 incorporada pelo PR #7 (`0d0df52`), evidências em
-[RELATORIO_S1_C1.md](RELATORIO_S1_C1.md). Exclusivamente C2 autorizada em
-`feat/s1-c2-conta-adicional`, com [relatório próprio](RELATORIO_S1_C2.md).
-C3–C5 continuam sem autorização de implementação. A seção 8 é o registro histórico
-da entrega documental, não dos testes C1.
+**Checkpoint vigente 15/10/2026:** PRs #6/#7/#8 incorporados. O proprietário
+autorizou concluir C3–C5 e S1-D/E continuamente, em `feat/s1-conclusao`.
+Compensação aprovada em [S1_D_CONTRATO_COMPENSACAO.md](S1_D_CONTRATO_COMPENSACAO.md).
+Estado e evidências em [RELATORIO_S1.md](RELATORIO_S1.md). As etapas abaixo
+orientam commits e testes, não exigem novas aprovações entre subdivisões.
+A seção 8 preserva o registro histórico da entrega documental.
 
 **Base da proposta documental:** `main` `03d7b88`, após os merges
 dos PRs #4/#5 pelo proprietário em 14/10/2026 (São Paulo). A S1-B existe;
