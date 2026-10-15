@@ -1,6 +1,6 @@
 # S1 — Primeira experiência funcional: plano de implementação v0.2
 
-**Data:** 14/10/2026 · **Status:** planejamento aprovado e PR #2 incorporado; S1-A incorporada à `main` pelo PR #3. Evidências e limites em [RELATORIO_S1_A.md](RELATORIO_S1_A.md). Autorizada somente a preparação documental do [contrato S1-B](S1_B_CONTRATO_ONBOARDING.md) e [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md). S1-B–E não implementadas.
+**Data:** 14/10/2026 · **Status:** planejamento aprovado e PR #2 incorporado; S1-A incorporada à `main` pelo PR #3. S1-B recebeu aprovação explícita de contrato e implementação local; entrega em `feat/s1-b-primeiro-uso`, evidências em [RELATORIO_S1_B.md](RELATORIO_S1_B.md). S1-C–E não implementadas. O histórico de autorização abaixo descreve a sequência da S1-A; a autorização posterior abrange exclusivamente o [contrato S1-B](S1_B_CONTRATO_ONBOARDING.md) e o [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md).
 **Dependência:** S0 aprovada, CI aprovado e incorporada à `main` pelo PR #1.
 **Fontes canônicas:** `docs/specs/01_PRD_v1.0.md`, `02_ARQUITETURA_E_REGRAS_v1.0.md`, `03_ROADMAP_E_CRITERIOS_v1.0.md` e `docs/DECISOES_S0.md`.
 **UX:** `docs/S1_UX_E_DESIGN_SYSTEM.md`. Em caso de divergência, prevalecem as especificações e uma decisão explícita documentada.

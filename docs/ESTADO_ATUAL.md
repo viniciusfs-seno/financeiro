@@ -1,70 +1,60 @@
-# Estado atual — S1-A incorporada; contrato S1-B em revisão documental
+# Estado atual — S1-B local para revisão
 
-**Referência: 14/10/2026.** S0 v0.2 aprovada, validada em Supabase local descartável
-e no CI do GitHub Actions e incorporada à `main` pelo PR #1. Não implantada, sem
-dados reais. O planejamento do PR #2 e a S1-A do PR #3 foram incorporados à
-`main` pelo proprietário. Há interface demonstrativa, sem Auth, API ou persistência
-financeira. O checkpoint autorizado agora é somente preparar contrato e plano
-detalhado S1-B, sem implementação ou migrations. Não houve implantação.
+**Referência: 14/10/2026.** S0 v0.2 aprovada em CI e incorporada à `main` pelo
+PR #1; planejamento do PR #2 e S1-A do PR #3 incorporados pelo proprietário.
+Após aprovar contrato/plano S1-B, o proprietário autorizou expressamente sua
+implementação exclusivamente local. A branch `feat/s1-b-primeiro-uso` inclui
+os documentos aprovados do PR #4, ainda sem merge automático na `main`.
+Não há implantação, projeto Supabase hospedado ou dados reais.
 
 ## Implementado
 
-- Domínio TypeScript com dinheiro `bigint`, datas civis, parcelas exatas e eventos
-  balanceados. Normalização alinhada à RPC e limites de calendário verificados.
-- Migration original preservada e migration incremental de integridade: conferência
-  diferida também nas linhas, bloqueio transacional do cabeçalho, retry idempotente
-  após arquivamento e validação explícita de parâmetros.
-- Cinco tabelas com RLS e grants mínimos. Diário sem escrita direta pelos clientes;
-  RPC verifica proprietário. Funções privadas sem acesso pelos papéis da API.
-- View `account_balances` acumulada preservada; RPC aditiva `account_balances_as_of`
-  com corte civil inclusivo, `SECURITY INVOKER`, valores exatos e isolamento RLS.
-- Ferramentas fixadas, configuração Supabase local, scripts protegidos por destino
-  e workflow para domínio, SQL, RLS/RPC, concorrência, HTTP e checks oficiais.
+- S0 preservada: domínio `bigint`, datas civis, parcelas exatas, partidas
+  balanceadas, diário imutável, idempotência, RLS por proprietário, saldo por corte.
+  Nenhuma assinatura financeira ou migration anterior substituída.
+- S1-A demonstrativa em `/demo/*`: quatro telas, novo lançamento simulado,
+  filtros, detalhes, claro/escuro, privacidade e responsividade. Não chama API,
+  não persiste dados financeiros nem altera a amostra.
+- S1-B em `/entrar`, `/comecar`, `/app/*`: senha no Auth local, restauração da
+  sessão por aba, saída, expiração e proteção de rotas. SDK fixado; apenas a
+  sessão Auth utiliza sessionStorage, nenhum saldo ou rascunho do app.
+- Migration aditiva S1-B: vínculo pessoal explícito e imutável, três contas
+  técnicas identificadas/protegidas, onboarding atômico e idempotente. Abertura
+  positiva usa a RPC S0; zero conserva data no pedido sem evento contábil.
+- Serialização por identidade também no INSERT S0 de espaço; legado sem vínculo
+  exige revisão explícita. Sem escolha automática por nome ou quantidade.
+- Panorama/Contas conectados mínimos, recibo derivado do diário, saldo por dia
+  civil do espaço, valores agregados transportados como texto e validados antes
+  da renderização. Contas técnicas fora do dinheiro disponível; arquivadas
+  permanecem no total dos ativos.
+- Ajustes de sessão/preferências. Movimentações e novos lançamentos conectados
+  indisponíveis até S1-C, com acesso separado à demonstração.
+- Testes SQL/RLS/RPC/HTTP/concorrência, componentes e E2E locais; CI preserva
+  `core`, `database`, `web` e adiciona `first-use`. Evidências efetivamente
+  executadas, limites e aceite em [RELATORIO_S1_B.md](RELATORIO_S1_B.md).
 
-## Evidências e reprodução
+## Reprodução e referências
 
-Consulte [RELATORIO_S0.md](RELATORIO_S0.md) para resultados efetivamente executados,
-critérios de aceite e limitações; [AMBIENTE_LOCAL_S0.md](AMBIENTE_LOCAL_S0.md) para
-versões, comandos, cache dos checks e cuidados com a stack local.
-
-O [workflow, execução #3](https://github.com/viniciusfs-seno/financeiro/actions/runs/38628525965)
-do [PR #1](https://github.com/viniciusfs-seno/financeiro/pull/1) foi aprovado em
-14/10/2026, com jobs `core` e `database` em **success**. O relatório registra os
-11 testes de domínio, 12 cenários de integração e checks oficiais aprovados nos
-ambientes validados. Essa evidência não equivale a teste de produção ou uso real.
-
-## Checkpoint S1 — fundação visual demonstrativa
-
-- PR #2 e [PR #3](https://github.com/viniciusfs-seno/financeiro/pull/3) incorporados;
-  S1-A demonstrativa presente na `main` (merge `2bf63d7`).
-- S1-A — Fundação Visual e Navegação: React/TypeScript/Vite, Tailwind, tokens, temas claro/escuro,
-  Panorama, Movimentações, Contas, Ajustes e novo lançamento demonstrativo;
-  privacidade visual, diálogos acessíveis, filtros locais, estados simulados,
-  testes, build/CI e capturas desktop/mobile. Ver [RELATORIO_S1_A.md](RELATORIO_S1_A.md)
-  para resultados efetivamente executados e limitações.
-- Dados fictícios explicitamente identificados e sem persistência financeira;
-  nenhum Auth, API, migration, categoria persistida ou compensação nessa fase.
-- S1-B–E permanecem planejadas, sem autorização de execução automática. Contrato
-  SQL de onboarding requer revisão; compensação exige aprovação específica em S1-D.
-- Propostas S1-B nesta branch `docs/s1-b-contrato-onboarding`:
-  [contrato](S1_B_CONTRATO_ONBOARDING.md) e [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md).
-  São propostas não implementadas: vínculos pessoais/contas técnicas, RPC atômica,
-  concorrência, leitura textual, Auth local e critérios de aceite. Dependem de aprovação.
-
-Fontes do planejamento: [S1_PLANO_IMPLEMENTACAO.md](S1_PLANO_IMPLEMENTACAO.md) e
-[S1_UX_E_DESIGN_SYSTEM.md](S1_UX_E_DESIGN_SYSTEM.md). Aprovação de direção visual ou
-arquitetural não significa funcionalidade financeira conectada entregue.
+- [Ambiente S1-B](AMBIENTE_LOCAL_S1_B.md): usuários fictícios, scripts sem segredo
+  no frontend, builds distintos e testes integrados.
+- [Contrato S1-B](S1_B_CONTRATO_ONBOARDING.md) e [plano aprovado](S1_B_PLANO_IMPLEMENTACAO.md).
+- [Relatório S0](RELATORIO_S0.md), [ambiente S0](AMBIENTE_LOCAL_S0.md),
+  [relatório S1-A](RELATORIO_S1_A.md), [plano S1](S1_PLANO_IMPLEMENTACAO.md)
+  e [UX](S1_UX_E_DESIGN_SYSTEM.md).
+- O [CI do PR #1](https://github.com/viniciusfs-seno/financeiro/actions/runs/38628525965)
+  comprova a validação histórica S0; não é evidência de CI S1-B.
 
 ## Não implementado / não autorizado
 
-- Nenhum projeto Supabase hospedado criado, acessado, alterado ou vinculado.
-- Sem autenticação (inclusive Google OAuth), onboarding transacional, interface
-  conectada, PWA instalável/offline ou sincronização.
-- Sem importadores, faturas/calendário completos, recorrências, planejamento ou XP.
-- Sem compensação/estorno, exportação/exclusão ou backup/restauração operacional.
-- Sem uso real, publicação, beta ou merge automático na `main`.
+- S1-C–E: lançamentos ordinários conectados, categorias, compensação,
+  histórico completo e resumos por período. Contrato de compensação requer
+  aprovação específica antes da S1-D.
+- OAuth Google, cadastro público, recuperação por e-mail, PWA offline,
+  sincronização entre dispositivos e operação com dados reais.
+- Importadores, faturas/calendário completos, recorrências, planejamento e XP.
+- Exportação/exclusão, backup/restauração operacional e beta.
+- Projeto hospedado, serviços pagos, deploy e merge automático.
 
-**S0 não equivale ao M0 completo nem autoriza beta com dados reais.** O checkpoint
-atual é a revisão documental do contrato S1-B. Não fazer merge automático nem
-implementar S1-B antes da aprovação específica. Avaliação humana com leitor de tela
-e aparelhos físicos da S1-A continua sem execução registrada; merge não prova esses testes.
+**S0/S1-B não equivalem a M0 completo nem autorizam uso financeiro real.**
+O checkpoint é a revisão da S1-B; não avançar automaticamente para S1-C.
+Leitor de tela humano e aparelhos físicos permanecem sem validação registrada.
