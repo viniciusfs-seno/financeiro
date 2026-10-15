@@ -12,6 +12,9 @@ export interface OnboardingRequest {
   p_request_id: string; p_space_name: string; p_timezone: string;
   p_account_name: string; p_opening_amount_minor: string; p_opening_on: string;
 }
+export class OnboardingInputError extends Error {
+  constructor() { super('O banco recusou os campos. Revise nome, fuso, valor e data de abertura antes de tentar novamente.'); }
+}
 const invalid = () => new Error('Resposta incompatível. Nenhum valor será apresentado.');
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw invalid();

@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Waves } from 'lucide-react';
 import { clearAuthStorage, createLocalClient, localConfig, type LocalConfig } from './local-client';
-import { readCompletion, readContext, readSnapshot, type AccountSnapshot, type Context, type OnboardingRequest } from './contracts';
+import { OnboardingInputError, readCompletion, readContext, readSnapshot, type AccountSnapshot, type Context, type OnboardingRequest } from './contracts';
 import { Onboarding } from './Onboarding';
 import { PersonalSpace } from './PersonalSpace';
 
@@ -64,7 +64,10 @@ function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: ()
       const result = await client.rpc('complete_personal_onboarding', request);
       if (result.error) {
         const reconciled = await client.rpc('get_personal_onboarding_context');
-        if (reconciled.error || readContext(reconciled.data).state !== 'ready') throw new Error('Resultado pendente');
+        if (reconciled.error) throw new Error('Resultado pendente');
+        const state = readContext(reconciled.data).state;
+        if (state === 'not_started' && result.error.code === '22023') throw new OnboardingInputError();
+        if (state !== 'ready') throw new Error('Resultado pendente');
       } else readCompletion(result.data, request);
     }
     if (generation.current === current) { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }

@@ -85,13 +85,19 @@ test('resposta perdida depois do COMMIT é reconciliada sem segunda abertura', a
   await page.reload(); await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.234,56');
 });
 
-test('falha antes da gravação preserva UUID no retry e não grava rascunho', async ({ page }) => {
-  const user = await createLocalTestUser(auth); const keys: string[] = []; let offline = true;
+test('rejeição permite correção e falha de rede preserva UUID sem gravar rascunho', async ({ page }) => {
+  const user = await createLocalTestUser(auth); const keys: string[] = []; let offline = true, rejected = true;
   await login(page, user); await review(page);
   await page.route('**/rest/v1/rpc/complete_personal_onboarding', async route => {
+    if (rejected) { await route.fulfill({ status: 400, json: { code: '22023', message: 'Parâmetros inválidos', details: 'INVALID_INPUT', hint: null } }); return; }
     keys.push(route.request().postDataJSON().p_request_id);
     if (offline) await route.abort('failed'); else await route.continue();
   });
+  await page.getByRole('button', { name: 'Criar meu espaço', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('banco recusou');
+  await page.getByRole('button', { name: 'Voltar e revisar' }).click();
+  await review(page);
+  rejected = false;
   await page.getByRole('button', { name: 'Criar meu espaço', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('mesmo pedido');
   await expect(page.getByRole('button', { name: 'Voltar e revisar' })).toBeDisabled();

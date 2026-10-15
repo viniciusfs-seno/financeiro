@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { Onboarding } from './Onboarding';
+import { OnboardingInputError } from './contracts';
 
 it('valida negativos, conserva centavos e repete o mesmo pedido após incerteza', async () => {
   const submit = vi.fn().mockRejectedValue(new Error('Conexão indisponível'));
@@ -20,4 +21,15 @@ it('valida negativos, conserva centavos e repete o mesmo pedido após incerteza'
   expect(submit).toHaveBeenCalledTimes(2);
   expect(submit.mock.calls[0][0]).toEqual(submit.mock.calls[1][0]);
   expect(submit.mock.calls[0][0].p_opening_amount_minor).toBe('123456');
+});
+
+it('permite revisar somente após rejeição definitiva e contexto não iniciado', async () => {
+  const submit = vi.fn().mockRejectedValue(new OnboardingInputError());
+  const user = userEvent.setup();
+  render(<Onboarding submit={submit} signOut={() => undefined} />);
+  await user.click(screen.getByRole('button', { name: 'Revisar primeiro uso' }));
+  await user.click(screen.getByRole('button', { name: 'Criar meu espaço' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('banco recusou');
+  await user.click(screen.getByRole('button', { name: 'Voltar e revisar' }));
+  expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveValue('0,00');
 });

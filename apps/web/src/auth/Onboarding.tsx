@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { parseBRL, parseCivilDate } from '@financeiro/domain';
 import { formatMinor, civilLabel } from '../lib/money';
-import { todayInZone, type OnboardingRequest } from './contracts';
+import { OnboardingInputError, todayInZone, type OnboardingRequest } from './contracts';
 
 export function Onboarding({ submit, signOut }: { submit: (request: OnboardingRequest) => Promise<void>; signOut: () => void }) {
   const [space, setSpace] = useState('Meu espaço');
@@ -33,9 +33,10 @@ export function Onboarding({ submit, signOut }: { submit: (request: OnboardingRe
     if (!request || submitting.current) return;
     submitting.current = true; setBusy(true); setError('');
     try { await submit(request); }
-    catch {
-      setUncertain(true);
-      setError('Não foi possível confirmar o resultado. Ao tentar novamente, verificaremos o estado e repetiremos o mesmo pedido, sem duplicar a abertura.');
+    catch (error) {
+      const rejected = error instanceof OnboardingInputError;
+      setUncertain(!rejected);
+      setError(rejected ? error.message : 'Não foi possível confirmar o resultado. Ao tentar novamente, verificaremos o estado e repetiremos o mesmo pedido, sem duplicar a abertura.');
     } finally { submitting.current = false; setBusy(false); }
   }
   return <section className="onboarding-card panel"><span className="eyebrow">PRIMEIRO USO · AMBIENTE LOCAL</span>
