@@ -62,7 +62,9 @@ for (const width of [390, 1440]) test(`S1: jornada despesa, receita, transferên
   expect((await rpc(f.user, 'get_personal_account_snapshot', {})).total_balance_minor).toBe('96500');
   await fillMovement(page, f.bootstrap.first_asset_account_id, 'income', '200,00', 'Recebimento fictício');await confirm(page);
   await fillMovement(page, f.bootstrap.first_asset_account_id, 'transfer', '100,00', 'Transferência fictícia', extra.account_id);await confirm(page);
-  await expect(page.getByRole('link', { name: /Transferência fictícia/ })).toHaveCount(1);await capture(page, `movimentacoes-${width}`);await accessible(page);
+  await expect(page.getByRole('link', { name: /Transferência fictícia/ })).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /Transferência fictícia/ })).toContainText('Conta Aurora fictícia → Carteira fictícia');
+  await capture(page, `movimentacoes-${width}`);await accessible(page);
   const snapshot = await rpc(f.user, 'get_personal_account_snapshot', {});expect(snapshot.total_balance_minor).toBe('116500');
   expect(snapshot.accounts.find((a: { id: string }) => a.id === extra.account_id).balance_minor).toBe('10000');
   await page.goto('/app');await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.165,00');

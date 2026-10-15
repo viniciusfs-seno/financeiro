@@ -3,9 +3,15 @@ import { Link } from 'react-router-dom';
 import type { AccountSnapshot } from '../../auth/contracts';
 import { Money } from '../../components/ui';
 import { civilLabel } from '../../lib/money';
-import { labels, categoryLabel, readCategories, readMovements, type Rpc } from './contracts';
+import { labels, categoryLabel, readCategories, readMovements, type Movement, type Rpc } from './contracts';
 import { usePage } from './usePage';
 import { MovementDetail } from './MovementDetail';
+
+function accountPath(item: Movement) {
+  const assets = item.lines.filter(line => line.account_kind === 'asset');
+  if (item.kind === 'transfer') assets.sort((a, b) => BigInt(a.amount_minor) < BigInt(b.amount_minor) ? -1 : 1);
+  return assets.map(line => line.account_name).join(' → ');
+}
 
 export function History({ rpc, snapshot, detailId, closeDetail, afterWrite, signOut }: { rpc: Rpc; snapshot: AccountSnapshot; detailId?: string; closeDetail: () => void; afterWrite: () => Promise<unknown>; signOut: () => void }) {
   const initial = { p_from: snapshot.as_of.slice(0, 7) + '-01', p_to: snapshot.as_of, p_kind: '', p_account_id: '', category: '', p_search: '' };
@@ -26,7 +32,7 @@ export function History({ rpc, snapshot, detailId, closeDetail, afterWrite, sign
     {page.loading && <p role="status">Consultando movimentações…</p>}
     {page.error && <section className="panel personal-panel"><h2>Não conseguimos consultar os registros</h2><p role="alert">Confira a conexão e os filtros. Nenhuma amostra substitui esta consulta.</p><button className="button secondary" onClick={page.reload}>Tentar novamente</button></section>}
     {!page.loading && !page.error && page.items.length === 0 && <section className="panel personal-panel"><h2>Nenhum registro neste período</h2><p>Altere os filtros ou registre uma movimentação. Isso não significa que o saldo das contas seja zero.</p><Link className="button primary" to="/app/novo-lancamento">Registrar movimentação</Link></section>}
-    <div className="panel ledger-history">{[...new Set(page.items.map(m => m.effective_on))].map(date => <section className="movement-group" key={date}><h2 className="ledger-date">{civilLabel(date)}</h2><ul className="movement-list">{page.items.filter(m => m.effective_on === date).map(m => <li key={m.id}><Link id={`movement-${m.id}`} className="movement-row ledger-row" to={`/app/movimentacoes/${m.id}`}><span className={`movement-icon ${m.kind}`} aria-hidden="true">{m.kind === 'income' ? '↙' : m.kind === 'transfer' ? '⇄' : '↗'}</span><span className="movement-description"><strong>{m.description || labels[m.kind] || 'Registro contábil'}</strong><span>{m.lines.filter(l => l.account_kind === 'asset').map(l => l.account_name).join(' → ')} · {categoryLabel(m)}</span></span><span className="movement-value"><Money minor={m.amount_minor} prefix={m.kind === 'expense' ? '− ' : m.kind === 'income' ? '+ ' : ''} /><span>{labels[m.kind] ?? m.kind}</span></span></Link></li>)}</ul></section>)}</div>
+    <div className="panel ledger-history">{[...new Set(page.items.map(m => m.effective_on))].map(date => <section className="movement-group" key={date}><h2 className="ledger-date">{civilLabel(date)}</h2><ul className="movement-list">{page.items.filter(m => m.effective_on === date).map(m => <li key={m.id}><Link id={`movement-${m.id}`} className="movement-row ledger-row" to={`/app/movimentacoes/${m.id}`}><span className={`movement-icon ${m.kind}`} aria-hidden="true">{m.kind === 'income' ? '↙' : m.kind === 'transfer' ? '⇄' : '↗'}</span><span className="movement-description"><strong>{m.description || labels[m.kind] || 'Registro contábil'}</strong><span>{accountPath(m)} · {categoryLabel(m)}</span></span><span className="movement-value"><Money minor={m.amount_minor} prefix={m.kind === 'expense' ? '− ' : m.kind === 'income' ? '+ ' : ''} /><span>{labels[m.kind] ?? m.kind}</span></span></Link></li>)}</ul></section>)}</div>
     {page.next_cursor && <button className="button secondary ledger-more" disabled={page.loading} onClick={page.more}>Carregar mais movimentações</button>}
     {detailId && <MovementDetail key={detailId} rpc={rpc} snapshot={snapshot} entryId={detailId} close={closeDetail} signOut={signOut} changed={() => { page.reload(); }} afterWrite={afterWrite} />}
   </>;
