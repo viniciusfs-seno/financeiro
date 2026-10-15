@@ -90,7 +90,19 @@ async function main() {
               r.metadata?.arguments === 'p_space_id uuid, p_kind text, p_debit_account_id uuid, p_credit_account_id uuid, p_amount_minor bigint, p_effective_on date, p_description text, p_idempotency_key text') ||
              // S1-B: self-only atomic bootstrap; clients have no direct write grants.
              (r.metadata?.name === 'complete_personal_onboarding' &&
-              r.metadata?.arguments === 'p_request_id uuid, p_space_name text, p_timezone text, p_account_name text, p_opening_amount_minor text, p_opening_on date')))));
+              r.metadata?.arguments === 'p_request_id uuid, p_space_name text, p_timezone text, p_account_name text, p_opening_amount_minor text, p_opening_on date') ||
+             // C1: exact signatures reviewed after SQL/HTTP authorization tests.
+             // No direct metadata/journal DML grants; JWT + ready owner context.
+             (r.metadata?.name === 'create_personal_category' &&
+              r.metadata?.arguments === 'p_request_id uuid, p_kind text, p_name text') ||
+             (r.metadata?.name === 'archive_personal_category' &&
+              r.metadata?.arguments === 'p_request_id uuid, p_category_id uuid') ||
+             (r.metadata?.name === 'create_personal_asset_account' &&
+              r.metadata?.arguments === 'p_request_id uuid, p_name text, p_opening_amount_minor text, p_opening_on date') ||
+             (r.metadata?.name === 'post_personal_movement' &&
+              r.metadata?.arguments === 'p_request_id uuid, p_kind text, p_account_id uuid, p_destination_account_id uuid, p_amount_minor text, p_effective_on date, p_description text, p_category_id uuid') ||
+             (r.metadata?.name === 'classify_personal_movement' &&
+              r.metadata?.arguments === 'p_request_id uuid, p_entry_id uuid, p_category_id uuid, p_expected_revision text, p_reason text')))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }
