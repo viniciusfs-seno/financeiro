@@ -143,3 +143,74 @@ export function addEventOnce(events: readonly JournalEvent[], candidate: Journal
   }
   return events;
 }
+
+/** Fixed calendar version. Version selection and persistence belong to the server. */
+export interface CardCycleRules {
+  closingDay: number;
+  dueDay: number;
+}
+
+export interface CardCycle {
+  startsOn: ISODate;
+  closesOn: ISODate;
+  dueOn: ISODate;
+}
+
+export interface CardInstallment extends CardCycle {
+  index: number;
+  count: number;
+  amountMinor: Money;
+}
+
+function validateCardCycleRules(rules: CardCycleRules): void {
+  for (const day of [rules.closingDay, rules.dueDay]) {
+    if (!Number.isInteger(day) || day < 1 || day > 31) {
+      throw new Error('Dia de fechamento/vencimento deve estar entre 1 e 31.');
+    }
+  }
+}
+
+/** Month anchors always use day 1: February must not change the preferred day. */
+function preferredDate(monthAnchor: ISODate, day: number): ISODate {
+  const date = parseCivilDate(monthAnchor);
+  return dateInMonth(date.getUTCFullYear(), date.getUTCMonth() + 1, day);
+}
+
+function cycleClosingInMonth(monthAnchor: ISODate, rules: CardCycleRules): CardCycle {
+  const closesOn = preferredDate(monthAnchor, rules.closingDay);
+  const startsOn = preferredDate(addMonthsClamped(monthAnchor, -1), rules.closingDay);
+  const sameMonthDue = preferredDate(monthAnchor, rules.dueDay);
+  const dueOn = sameMonthDue > closesOn
+    ? sameMonthDue
+    : preferredDate(addMonthsClamped(monthAnchor, 1), rules.dueDay);
+  return { startsOn, closesOn, dueOn };
+}
+
+/** Civil window [previous close, close); purchases on closing day use the next cycle. */
+export function cardCycleForDate(occurredOn: ISODate, rules: CardCycleRules): CardCycle {
+  parseCivilDate(occurredOn);
+  validateCardCycleRules(rules);
+  let monthAnchor = `${occurredOn.slice(0, 7)}-01` as ISODate;
+  if (occurredOn >= preferredDate(monthAnchor, rules.closingDay)) {
+    monthAnchor = addMonthsClamped(monthAnchor, 1);
+  }
+  return cycleClosingInMonth(monthAnchor, rules);
+}
+
+/** Preview only: scheduling installments never creates ledger events or bank movements. */
+export function planCardInstallments(input: {
+  occurredOn: ISODate;
+  totalMinor: Money;
+  count: number;
+  rules: CardCycleRules;
+}): readonly CardInstallment[] {
+  const amounts = splitInstallments(input.totalMinor, input.count);
+  const first = cardCycleForDate(input.occurredOn, input.rules);
+  const firstMonth = `${first.closesOn.slice(0, 7)}-01` as ISODate;
+  return amounts.map((amountMinor, index) => ({
+    ...cycleClosingInMonth(addMonthsClamped(firstMonth, index), input.rules),
+    index: index + 1,
+    count: input.count,
+    amountMinor,
+  }));
+}
