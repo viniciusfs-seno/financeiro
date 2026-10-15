@@ -215,7 +215,7 @@ scenario('Segurança de catálogo: RLS, search_path, funções e grants mínimos
   const tables = await db.query(`select relname,relrowsecurity from pg_class c
     join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and relkind='r'`);
   assert.deepEqual(tables.rows.map(r=>r.relname).sort(),[
-    'accounts','categories','financial_spaces','journal_entries','journal_lines','line_category_events','memberships',
+    'accounts','categories','financial_spaces','journal_entries','journal_lines','line_category_events','memberships','personal_corrections',
     'personal_operation_receipts','personal_space_bootstraps','technical_accounts',
   ]);
   assert.ok(tables.rows.every(r => r.relrowsecurity));
@@ -229,9 +229,16 @@ scenario('Segurança de catálogo: RLS, search_path, funções e grants mínimos
     assert.equal(fn.anon, false, fn.proname);
     if (fn.nspname === 'private') assert.equal(fn.authenticated,false,fn.proname);
     if (fn.proname === 'account_balances_as_of') assert.equal(fn.prosecdef,false);
+    if (['list_personal_movements','get_personal_movement','list_personal_categories',
+      'list_personal_classification_history','get_personal_period_summary','get_personal_correction_receipt'].includes(fn.proname)) {
+      assert.equal(fn.prosecdef,false,fn.proname);
+      assert.equal(fn.authenticated,true,fn.proname);
+    }
   }
   const view = await db.query("select reloptions from pg_class where oid='public.account_balances'::regclass");
   assert.ok(view.rows[0].reloptions.includes('security_invoker=true'));
+  const facts = await db.query("select reloptions from pg_class where oid='public.personal_movement_facts'::regclass");
+  assert.ok(facts.rows[0].reloptions.includes('security_invoker=true'));
 });
 
 test('Concorrência: mesma chave, conflito e operações distintas em conexões reais', async () => {
