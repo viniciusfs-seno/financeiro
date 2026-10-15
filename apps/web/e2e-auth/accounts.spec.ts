@@ -106,6 +106,29 @@ test('C2: resposta perdida após COMMIT recupera recibo sem duplicar conta/abert
   await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.010,01');
 });
 
+test('C2: conflito real de payload não é convertido em confirmação pelo recibo existente', async ({ page }) => {
+  const { user } = await ready();await login(page, user);await open(page);await review(page, 'Pedido original fictício');
+  let writes = 0;
+  await page.route('**/rpc/create_personal_asset_account', async route => {
+    writes++;
+    // Another caller wins the same UUID with different contents, between lookup and posting.
+    const competing = { ...route.request().postDataJSON(), p_name: 'Pedido diferente fictício' };
+    const winner = await route.fetch({ postData: JSON.stringify(competing) });expect(winner.status()).toBe(200);
+    const response = await route.fetch();expect(response.status()).toBe(409);
+    await route.fulfill({ response });
+  });
+  await page.getByRole('button', { name: 'Criar conta manual', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('outros dados');
+  await expect(page.getByRole('heading', { name: 'Sua conta está criada.' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Verificar e tentar novamente' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
+  await page.getByRole('button', { name: 'Fechar e conferir contas' }).click();
+  await expect(page.getByRole('heading', { name: 'Pedido diferente fictício' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pedido original fictício' })).toHaveCount(0);
+  expect(writes).toBe(1);expect(await request(user, '/rest/v1/accounts?kind=eq.asset&select=id')).toHaveLength(2);
+  expect(await request(user, '/rest/v1/journal_entries?select=id')).toHaveLength(1);
+});
+
 test('C2: rejeição, rede e falha na consulta de recibo conservam o UUID', async ({ page }) => {
   const { user } = await ready();await login(page, user);await open(page);await review(page);
   let mode = 'reject', receiptOffline = false;const keys: string[] = [];

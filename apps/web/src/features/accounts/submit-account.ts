@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { readContext } from '../../auth/contracts';
-import { AccountInputError, readAccountLookup, readAccountResult, type AccountRequest } from './contracts';
+import { AccountConflictError, AccountInputError, readAccountLookup, readAccountResult, type AccountRequest } from './contracts';
 
 // The same in-memory request survives uncertain responses; no browser persistence.
 export async function submitAccount(client: SupabaseClient, request: AccountRequest, space: string, signal: AbortSignal) {
@@ -14,6 +14,8 @@ export async function submitAccount(client: SupabaseClient, request: AccountRequ
   if (before) return before;
   const response = await client.rpc('create_personal_asset_account', request).abortSignal(requestSignal());
   if (!response.error) return readAccountResult(response.data, request, space);
+  // A receipt for this UUID does not override an explicit payload mismatch.
+  if (response.error.code === '23505' && response.error.details === 'IDEMPOTENCY_CONFLICT') throw new AccountConflictError();
   const after = await lookup();
   if (after) return after;
   if (response.error.code === '22023' && response.error.details === 'INVALID_INPUT') {

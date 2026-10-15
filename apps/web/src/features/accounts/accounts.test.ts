@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { AccountInputError, prepareAccount, readAccountResult, type AccountRequest } from './contracts';
+import { AccountConflictError, AccountInputError, prepareAccount, readAccountResult, type AccountRequest } from './contracts';
 import { submitAccount } from './submit-account';
 
 const space = '10000000-0000-4000-8000-000000000001';
@@ -54,6 +54,11 @@ it('resposta perdida é reconciliada, mantendo o mesmo UUID', async () => {
   await submitAccount(client, request, space, new AbortController().signal);
   expect(rpc.mock.calls.map(c => c[0])).toEqual(['get_personal_operation_receipt', 'create_personal_asset_account', 'get_personal_operation_receipt']);
   expect(rpc.mock.calls[1]![1]).toEqual(request);
+});
+it('conflito explícito não vira sucesso ao encontrar recibo de outro conteúdo', async () => {
+  const { client, rpc } = clientFor([ok(absent), { data: null, error: { code: '23505', details: 'IDEMPOTENCY_CONFLICT' } }, ok(found)]);
+  await expect(submitAccount(client, request, space, new AbortController().signal)).rejects.toBeInstanceOf(AccountConflictError);
+  expect(rpc).toHaveBeenCalledTimes(2);
 });
 
 it('só permite corrigir campos com rejeição definitiva, recibo ausente e mesmo contexto', async () => {

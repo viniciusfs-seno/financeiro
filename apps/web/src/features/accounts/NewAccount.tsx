@@ -5,7 +5,7 @@ import { Money } from '../../components/ui';
 import { usePreferences } from '../../components/preferences';
 import { civilLabel } from '../../lib/money';
 import type { AccountSnapshot } from '../../auth/contracts';
-import { AccountFieldError, AccountInputError, prepareAccount, type AccountReceipt, type AccountRequest } from './contracts';
+import { AccountConflictError, AccountFieldError, AccountInputError, prepareAccount, type AccountReceipt, type AccountRequest } from './contracts';
 
 interface Props {
   snapshot: AccountSnapshot;
@@ -14,14 +14,16 @@ interface Props {
   close: () => void;
   signOut: () => void;
   restoreFocus: () => void;
+  checkAccounts: () => void;
 }
-export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreFocus }: Props) {
+export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreFocus, checkAccounts }: Props) {
   const { hidden, setHidden } = usePreferences();
   const [name, setName] = useState(''), [amount, setAmount] = useState('0,00');
   const [date, setDate] = useState(snapshot.as_of);
   const [request, setRequest] = useState<AccountRequest | null>(null);
   const [receipt, setReceipt] = useState<AccountReceipt | null>(null);
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
+  const [conflict, setConflict] = useState(false);
   const [error, setError] = useState(''), [updated, setUpdated] = useState(false);
   const [fieldError, setFieldError] = useState('');
   const [canDismiss, setCanDismiss] = useState(false);
@@ -69,8 +71,9 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreF
     } catch (error) {
       if (signal.aborted) return;
       const rejected = error instanceof AccountInputError;
+      const conflicted = error instanceof AccountConflictError; setConflict(conflicted);
       setUncertain(!rejected);
-      setError(rejected ? error.message : 'Não foi possível confirmar o resultado. Verifique e tente novamente: consultaremos o recibo e repetiremos o mesmo pedido, sem criar outra conta.'); focusHeading();
+      setError(rejected || conflicted ? error.message : 'Não foi possível confirmar o resultado. Verifique e tente novamente: consultaremos o recibo e repetiremos o mesmo pedido, sem criar outra conta.'); focusHeading();
     } finally { pending.current = false; if (!signal.aborted) setBusy(false); }
   }
   async function retryRead() {
@@ -100,9 +103,9 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreF
         {receipt ? <><div className="account-confirmation" role="status"><Check aria-hidden="true" /><p>{updated ? 'Conta consultada e saldos atualizados.' : 'Gravação confirmada pelo banco.'}</p></div>
           <details className="account-receipt"><summary>Comprovante da conta</summary><p className="receipt-id">Conta: {receipt.account_id}</p><p className="receipt-id">{receipt.entry_id ? `Abertura: ${receipt.entry_id}` : 'Sem lançamento de abertura.'}</p><p className="receipt-id">Pedido: {request.p_request_id}</p></details>
           <div className="access-actions">{!updated && <button className="button primary" disabled={busy} onClick={() => void retryRead()}>{busy ? 'Atualizando…' : 'Atualizar contas'}</button>}<button className="button secondary" disabled={busy || !canDismiss} onClick={close}>Ver minhas contas</button></div>
-        </> : <><div className="access-actions"><button className="button primary" disabled={busy} onClick={() => void confirm()}><Wallet size={18} aria-hidden="true" />{busy ? 'Verificando e criando…' : uncertain ? 'Verificar e tentar novamente' : 'Criar conta manual'}</button><button className="button secondary" disabled={busy || uncertain} onClick={() => { setRequest(null); setError(''); focusHeading(); }}><ArrowLeft size={16} aria-hidden="true" />Voltar e revisar</button></div>
+        </> : <><div className="access-actions">{!conflict && <button className="button primary" disabled={busy} onClick={() => void confirm()}><Wallet size={18} aria-hidden="true" />{busy ? 'Verificando e criando…' : uncertain ? 'Verificar e tentar novamente' : 'Criar conta manual'}</button>}<button className="button secondary" disabled={busy || uncertain} onClick={() => { setRequest(null); setError(''); focusHeading(); }}><ArrowLeft size={16} aria-hidden="true" />Voltar e revisar</button></div>
           <p className="onboarding-note">Se fechar ou recarregar após enviar, confira suas contas antes de fazer outro pedido. Sair do formulário não cancela uma operação já enviada.</p>
-          {uncertain && <button className="text-button" disabled={busy} onClick={close}>Fechar e conferir contas</button>}</>}
+          {uncertain && <button className="text-button" disabled={busy} onClick={checkAccounts}>Fechar e conferir contas</button>}</>}
       </> : <form className="access-form" noValidate onSubmit={review}>
         <label htmlFor="account-name">Nome da conta<input id="account-name" value={name} onChange={e => setName(e.target.value)} autoComplete="off" aria-invalid={fieldError === 'name'} aria-describedby={fieldError === 'name' ? 'account-error' : undefined} /></label>
         <div className="onboarding-fields"><label htmlFor="account-amount">Saldo inicial (R$)<input id="account-amount" type={hidden ? 'password' : 'text'} inputMode="decimal" autoComplete="off" value={amount} onChange={e => setAmount(e.target.value)} aria-invalid={fieldError === 'amount'} aria-describedby={fieldError === 'amount' ? 'account-error account-opening-help' : 'account-opening-help'} /></label><label htmlFor="account-date">Data de abertura<input id="account-date" type="date" min="1900-01-01" max={snapshot.as_of} value={date} onChange={e => setDate(e.target.value)} aria-invalid={fieldError === 'date'} aria-describedby={fieldError === 'date' ? 'account-error' : undefined} /></label></div>

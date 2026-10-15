@@ -4,14 +4,14 @@ import { expect, it, vi } from 'vitest';
 import { PreferencesProvider } from '../../components/preferences';
 import type { AccountSnapshot } from '../../auth/contracts';
 import { NewAccount } from './NewAccount';
-import { AccountInputError } from './contracts';
+import { AccountConflictError, AccountInputError } from './contracts';
 
 const snapshot: AccountSnapshot = { space_id: 'space', space_name: 'Espaço fictício', timezone: 'UTC', as_of: '2020-01-01', accounts: [], total_balance_minor: '0', opening: null };
 const result = { account_id: 'account', entry_id: null };
 const updated: AccountSnapshot = { ...snapshot, accounts: [{ id: 'account', name: 'Nova fictícia', currency: 'BRL', balance_minor: '0', archived_at: null }] };
 function setup(submit = vi.fn().mockResolvedValue(result), refresh = vi.fn().mockResolvedValue(updated)) {
   const close = vi.fn(), signOut = vi.fn();
-  render(<PreferencesProvider><NewAccount snapshot={snapshot} submit={submit} refresh={refresh} close={close} signOut={signOut} restoreFocus={() => undefined} /></PreferencesProvider>);
+  render(<PreferencesProvider><NewAccount snapshot={snapshot} submit={submit} refresh={refresh} close={close} signOut={signOut} restoreFocus={() => undefined} checkAccounts={() => undefined} /></PreferencesProvider>);
   return { submit, refresh, close, signOut, user: userEvent.setup() };
 }
 async function review(user: ReturnType<typeof userEvent.setup>, amount = '0,00') {
@@ -37,6 +37,15 @@ it('uma resposta incerta mantém o mesmo pedido e impede revisão com novo UUID'
   await user.click(screen.getByRole('button', { name: 'Verificar e tentar novamente' }));
   expect(submit).toHaveBeenCalledTimes(2);expect(submit.mock.calls[0]![0]).toEqual(submit.mock.calls[1]![0]);
   expect(submit.mock.calls[0]![0].p_opening_amount_minor).toBe('123456');
+});
+it('conflito explícito bloqueia reenvio e nova revisão, conservando saída para conferir contas', async () => {
+  const { user, submit } = setup(vi.fn().mockRejectedValue(new AccountConflictError()));
+  await review(user);await user.click(screen.getByRole('button', { name: 'Criar conta manual' }));
+  expect(screen.getByRole('alert')).toHaveTextContent('outros dados');
+  expect(screen.queryByRole('button', { name: 'Verificar e tentar novamente' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Fechar e conferir contas' })).toBeEnabled();
+  expect(submit).toHaveBeenCalledOnce();
 });
 it('privacidade mascara o campo e a revisão sem alterar os centavos do pedido', async () => {
   const { user, submit } = setup();

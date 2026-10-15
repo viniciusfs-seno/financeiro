@@ -45,6 +45,7 @@ export function PersonalSpace({ snapshot, signOut, refresh, submitAccount, refre
     </div><div className="bottom-navigation">{navigation('Navegação no celular')}</div>
     {newAccount && <NewAccount snapshot={snapshot} submit={submitAccount} refresh={refreshAccounts} signOut={signOut}
       close={() => navigate('/app/contas')}
+      checkAccounts={() => { navigate('/app/contas'); refresh(); }}
       restoreFocus={() => (document.getElementById('add-account') ?? document.getElementById('page-title'))?.focus()} />}
   </div>;
 }

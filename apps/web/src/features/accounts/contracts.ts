@@ -13,6 +13,9 @@ export interface AccountReceipt {
 export class AccountInputError extends Error {
   constructor() { super('O banco recusou os campos. Revise nome, saldo inicial e data antes de tentar novamente.'); }
 }
+export class AccountConflictError extends Error {
+  constructor() { super('Este pedido já foi usado com outros dados. Confira suas contas antes de iniciar outro cadastro. Não reenviaremos este pedido.'); }
+}
 export class AccountFieldError extends Error {
   constructor(public field: 'name' | 'amount' | 'date', message: string) { super(message); }
 }
