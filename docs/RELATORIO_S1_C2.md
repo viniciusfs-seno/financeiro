@@ -7,7 +7,9 @@ C2. C3–C5, S1-D e S1-E não fazem parte desta entrega.
 ## Implementação
 
 - Contas oferece “Adicionar conta manual” em `/app/contas/nova`.
-- Nome, saldo inicial zero por padrão e data civil no fuso do espaço; dinheiro
+- Nome, saldo inicial zero por padrão e data civil no fuso do espaço; data inicial
+  e limite vêm de `snapshot.as_of` consultado no servidor, sem depender do relógio
+  do PC. Dinheiro
   usa `parseBRL`/bigint e texto de centavos, sem conversão monetária para Number.
 - Formulário em diálogo acessível no desktop e tela inteira no celular, com URL
   direta, cancelamento, revisão e confirmação. Campos inválidos recebem foco e
@@ -48,6 +50,10 @@ de poder ser dispensada. Cada chamada C2 tem prazo de 15 segundos no cliente.
 5. Após confirmação, consultar snapshot e conferir a presença da conta. Se essa
    leitura falha, a interface mantém “Sua conta está criada” e oferece somente
    “Atualizar contas”, sem repetir a escrita.
+
+Se o formulário ficar aberto durante a virada de dia, o limite conserva a data
+consultada; fechar, atualizar saldos e reabrir obtém a referência nova. O banco
+sempre revalida a data atual do espaço. Não houve mudança de contrato financeiro.
 
 O prazo de 15s vale **por chamada**, não para a soma da reconciliação. Abortar ou
 sair não prova rollback no servidor. O texto explica que fechar/recarregar após

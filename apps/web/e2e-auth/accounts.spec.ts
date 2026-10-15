@@ -60,7 +60,11 @@ async function capture(page: Page, name: string) {
 for (const width of [390, 1440]) test(`C2: contas zero/positiva, recibo, saldo e acessibilidade em ${width}px`, async ({ page }) => {
   const { user, bootstrap } = await ready();await page.setViewportSize({ width, height: 900 });await login(page, user);
   let writes = 0;page.on('request', r => { if (r.url().endsWith('/rpc/create_personal_asset_account')) writes++; });
-  await open(page);await accessible(page);await capture(page, `formulario-${width}`);
+  await open(page);
+  const reference = await request(user, '/rest/v1/rpc/get_personal_account_snapshot', {});
+  await expect(page.getByLabel('Data de abertura')).toHaveValue(reference.as_of);
+  await expect(page.getByLabel('Data de abertura')).toHaveAttribute('max', reference.as_of);
+  await accessible(page);await capture(page, `formulario-${width}`);
   // Duplicate names are legal: identity is the server UUID, never the name.
   await review(page, 'Conta fictícia inicial');
   await page.getByRole('button', { name: 'Criar conta manual', exact: true }).dblclick();await done(page);

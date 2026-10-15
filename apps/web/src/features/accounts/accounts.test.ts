@@ -21,13 +21,17 @@ function clientFor(responses: unknown[]) {
 const ok = (data: unknown) => ({ data, error: null });
 
 it('valida dinheiro exato, datas civis e normalização sem conversão flutuante', () => {
-  expect(prepareAccount(' Conta fictícia ', '9.000.000.000.000,00', '2020-02-29', 'UTC')).toEqual({
+  expect(prepareAccount(' Conta fictícia ', '9.000.000.000.000,00', '2020-02-29', '2026-10-15')).toEqual({
     p_name: 'Conta fictícia', p_opening_amount_minor: '900000000000000', p_opening_on: '2020-02-29',
   });
-  expect(prepareAccount('Zero', '0,00', '2020-01-01', 'UTC').p_opening_amount_minor).toBe('0');
+  expect(prepareAccount('Zero', '0,00', '2020-01-01', '2026-10-15').p_opening_amount_minor).toBe('0');
   for (const [name, amount, date] of [[' ', '0,00', '2020-01-01'], ['Conta', '-0,01', '2020-01-01'],
     ['Conta', '9.000.000.000.000,01', '2020-01-01'], ['Conta', '1,00', '2021-02-29'], ['Conta', '1,00', '9999-12-31']])
-    expect(() => prepareAccount(name!, amount!, date!, 'UTC')).toThrow();
+    expect(() => prepareAccount(name!, amount!, date!, '2026-10-15')).toThrow();
+});
+it('datas seguem o corte do servidor mesmo se o relógio do PC divergir', () => {
+  expect(prepareAccount('Conta', '0,00', '2020-01-02', '2020-01-02').p_opening_on).toBe('2020-01-02');
+  expect(() => prepareAccount('Conta', '0,00', '2020-01-03', '2020-01-02')).toThrow('referência');
 });
 
 it('recusa recibos de outro pedido/espaço e abertura incompatível com zero', () => {

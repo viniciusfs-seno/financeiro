@@ -1,5 +1,4 @@
 import { parseBRL, parseCivilDate } from '@financeiro/domain';
-import { todayInZone } from '../../auth/contracts';
 
 export interface AccountRequest {
   p_request_id: string;
@@ -17,14 +16,15 @@ export class AccountInputError extends Error {
 export class AccountFieldError extends Error {
   constructor(public field: 'name' | 'amount' | 'date', message: string) { super(message); }
 }
-export function prepareAccount(name: string, amount: string, date: string, timezone: string): Omit<AccountRequest, 'p_request_id'> {
+export function prepareAccount(name: string, amount: string, date: string, asOf: string): Omit<AccountRequest, 'p_request_id'> {
   const clean = name.replace(/^ +| +$/g, '');
   if ([...clean].length < 1 || [...clean].length > 100) throw new AccountFieldError('name', 'Use um nome de 1 a 100 caracteres.');
   let minor: bigint;
   try { minor = parseBRL(amount); } catch { throw new AccountFieldError('amount', 'Informe um saldo válido em reais e centavos, dentro do limite suportado.'); }
   if (minor < 0n) throw new AccountFieldError('amount', 'O saldo inicial deve ser zero ou positivo.');
   try { parseCivilDate(date); } catch { throw new AccountFieldError('date', 'Escolha uma data válida entre 1900 e 9999.'); }
-  if (date > todayInZone(timezone)) throw new AccountFieldError('date', 'A data de abertura não pode estar no futuro.');
+  parseCivilDate(asOf);
+  if (date > asOf) throw new AccountFieldError('date', 'Escolha uma data até a data de referência consultada no banco.');
   return { p_name: clean, p_opening_amount_minor: minor.toString(), p_opening_on: date };
 }
 const invalid = () => new Error('Não foi possível verificar o recibo da conta.');

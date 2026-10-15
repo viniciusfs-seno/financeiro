@@ -82,12 +82,13 @@ function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: ()
   if (load.context.state !== 'ready' || !load.snapshot) return <AccessFrame><section className="panel access-state"><h1>{load.context.state === 'legacy_review_required' ? 'Seu espaço precisa de revisão' : 'Vínculo inconsistente'}</h1><p role="alert">Não criaremos outro espaço nem alteraremos os registros existentes. É necessária uma revisão técnica local.</p><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
   if (!pathname.startsWith('/app')) return <Navigate to="/app" replace />;
   const space = load.context.space_id;
+  const firstAsset = load.context.first_asset_account_id;
   async function refreshAccounts() {
     const current = generation.current;
     const response = await client.rpc('get_personal_account_snapshot').abortSignal(AbortSignal.timeout(15000));
     if (response.error) throw response.error;
     const snapshot = readSnapshot(response.data);
-    if (generation.current !== current || snapshot.space_id !== space) throw new Error('Consulta descartada');
+    if (generation.current !== current || snapshot.space_id !== space || !snapshot.accounts.some(a => a.id === firstAsset)) throw new Error('Consulta descartada');
     setLoad(previous => previous.kind === 'context' && previous.context.state === 'ready' && previous.context.space_id === space
       ? { ...previous, snapshot } : previous);
     return snapshot;

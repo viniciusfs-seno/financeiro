@@ -21,6 +21,8 @@ async function review(user: ReturnType<typeof userEvent.setup>, amount = '0,00')
 }
 it('cancelar antes do envio não escreve e valor inválido associa erro ao campo', async () => {
   const { user, close, submit } = setup();
+  expect(screen.getByLabelText('Data de abertura')).toHaveValue(snapshot.as_of);
+  expect(screen.getByLabelText('Data de abertura')).toHaveAttribute('max', snapshot.as_of);
   await review(user, '-1,00');
   await waitFor(() => expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveFocus());
   expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveAttribute('aria-invalid', 'true');
