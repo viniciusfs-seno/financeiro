@@ -1,6 +1,6 @@
 # S1 — Primeira experiência funcional: plano de implementação v0.2
 
-**Data:** 14/10/2026 · **Status:** planejamento aprovado e PR #2 incorporado; S1-A incorporada à `main` pelo PR #3. S1-B recebeu aprovação explícita de contrato e implementação local; entrega em `feat/s1-b-primeiro-uso`, evidências em [RELATORIO_S1_B.md](RELATORIO_S1_B.md). S1-C–E não implementadas. O histórico de autorização abaixo descreve a sequência da S1-A; a autorização posterior abrange exclusivamente o [contrato S1-B](S1_B_CONTRATO_ONBOARDING.md) e o [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md).
+**Data:** 14/10/2026 · **Status:** planejamento PR #2, S1-A PR #3 e S1-B PRs #4/#5 incorporados à `main` pelo proprietário. Evidências S1-B em [RELATORIO_S1_B.md](RELATORIO_S1_B.md). O checkpoint autorizado é somente o [contrato proposto S1-C](S1_C_CONTRATOS_FINANCEIROS.md) e o [plano detalhado](S1_C_PLANO_IMPLEMENTACAO.md), sem implementação ou banco. S1-C–E não implementadas. O histórico abaixo preserva a sequência de autorizações anteriores; não autoriza executar a próxima fatia.
 **Dependência:** S0 aprovada, CI aprovado e incorporada à `main` pelo PR #1.
 **Fontes canônicas:** `docs/specs/01_PRD_v1.0.md`, `02_ARQUITETURA_E_REGRAS_v1.0.md`, `03_ROADMAP_E_CRITERIOS_v1.0.md` e `docs/DECISOES_S0.md`.
 **UX:** `docs/S1_UX_E_DESIGN_SYSTEM.md`. Em caso de divergência, prevalecem as especificações e uma decisão explícita documentada.
@@ -59,7 +59,10 @@ Cartões/faturas/parcelas por competência, obrigações futuras, saldo livre pr
 
 ## 3. Decisões de modelagem que o Codex precisa apresentar antes de alterar SQL
 
-**D1: onboarding e contas técnicas — direção aprovada, contrato SQL pendente em S1-B.**
+**D1: onboarding e contas técnicas — contrato aprovado e implementado na S1-B.**
+Contrato efetivo em [S1_B_CONTRATO_ONBOARDING.md](S1_B_CONTRATO_ONBOARDING.md);
+o texto abaixo registra requisitos preservados. Conta adicional S1-C é proposta
+separada, sem repetir o bootstrap.
 `accounts.kind` representa ativos visíveis e contas contábeis internas. A confirmação
 deve criar espaço, membership, contas técnicas `equity`/`income`/`expense`, primeira
 conta de ativo e eventual abertura em uma transação. O formulário pode ser retomado
@@ -184,10 +187,11 @@ pagos, projetos hospedados e deploy ficam expressamente fora desta fatia.
   responsividade; onboarding transacional como direção para S1-B; categorias sem
   duplicar contabilidade em S1-C; compensação auditável como direção para S1-D;
   senha local em S1-B com Google no roadmap; precisão monetária inclusive agregados.
-- Ainda abertos: identidade final, catálogo de categorias, contrato SQL de onboarding,
-  contratos de leitura textual e contrato detalhado de compensação. Aprovação da
-  direção não autoriza implementar essas estruturas na S1-A.
-- **Checkpoint atual:** PR #3 incorporado; revisar contrato e plano detalhado S1-B
-  em branch documental própria da `main`. Não implementar S1-B ou migrations antes
-  da aprovação específica; S1-C–E continuam fora da autorização.
+- Ainda abertos: identidade final, catálogo/esquema de categorias, orquestrações e
+  leituras de histórico S1-C e contrato detalhado de compensação S1-D. Onboarding
+  e snapshot textual S1-B já possuem contratos implementados. Aprovar direção
+  não autoriza executar novas estruturas sem revisão específica.
+- **Checkpoint atual:** PRs #4/#5 incorporados; revisar contrato e plano detalhado
+  S1-C em branch documental própria da `main`. Não implementar S1-C ou migrations
+  antes da aprovação específica; S1-D/E permanecem fora da autorização.
 - S1 concluída **não equivale** a beta seguro com amigos. Exportação, exclusão, privacidade, backup e restauração são requisitos obrigatórios de beta.

@@ -5,7 +5,7 @@ Copie a mensagem abaixo para o Codex **com a pasta raiz `financeiro/` aberta no 
 ---
 
 Estou continuando o projeto **Financeiro**, com S0 e S1-A incorporadas à main
-e entrega S1-B exclusivamente local em revisão, sem infraestrutura paga.
+e S1-B exclusivamente local incorporada à main pelos PRs #4/#5, sem infraestrutura paga.
 Consulte `docs/RELATORIO_S0.md`, `docs/RELATORIO_S1_A.md` e
 `docs/RELATORIO_S1_B.md` para validação efetiva e limites.
 
@@ -15,8 +15,8 @@ Consulte `docs/RELATORIO_S0.md`, `docs/RELATORIO_S1_A.md` e
 3. Execute os testes que puder no ambiente local e relate resultados exatos.
 4. Inspecione as migrations original e incremental e todas as suítes de `supabase/tests/`, priorizando RLS, ownership, RPC, idempotência, concorrência e integridade.
 5. Use `docs/AMBIENTE_LOCAL_S0.md` e `npm run verify:s0` para reproduzir a validação exclusivamente local. O reset apaga somente o banco descartável do projeto; não execute testes durante a inicialização/reset.
-6. Leia também o contrato/plano S1-B e `docs/AMBIENTE_LOCAL_S1_B.md`. Não execute E2E pesado em paralelo com testes de concorrência no Windows nem reinicie banco em uso.
-7. Não acesse Supabase hospedado, produção ou serviços pagos. Não faça merge automático nem avance para S1-C, compensação, importadores ou gamificação sem nova instrução.
+6. Leia os contratos/planos S1-B e S1-C e `docs/AMBIENTE_LOCAL_S1_B.md`. O checkpoint autorizado é somente planejamento documental S1-C; não implementar código, configurar ferramentas ou criar/aplicar migrations antes de aprovação específica.
+7. Não execute E2E pesado em paralelo com concorrência no Windows nem reinicie banco em uso. Não acesse Supabase hospedado, produção ou serviços pagos. Não faça merge automático nem avance para compensação, importadores ou gamificação sem nova instrução.
 
 Quero mudanças pequenas e verificáveis, com testes, documentação e commits organizados.
 Não trate resultados históricos como execução atual; reproduza o que a tarefa exigir.

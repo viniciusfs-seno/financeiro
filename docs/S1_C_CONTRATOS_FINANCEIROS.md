@@ -111,9 +111,11 @@ espaço e que a linha é a contrapartida `income`/`expense` correta de um evento
 nesta fatia. Tipos S0 fora desse recorte permanecem consultáveis.
 
 Nova receita/despesa gera revisão inicial 1, inclusive com categoria null.
-Eventos S0 anteriores sem classificação têm revisão lógica `0`, categoria null
+Receitas/despesas S0 anteriores sem classificação têm revisão lógica `0`, categoria null
 e rótulo “Não classificado”, sem backfill automático. Abertura/transferência
 têm categoria “Não se aplica” e não entram no filtro “Não classificado”.
+Cartões somente leitura mostram “Classificação indisponível nesta etapa”,
+sem oferecer reclassificação ou incluí-los como receitas/despesas não classificadas.
 
 Reclassificar insere outra revisão; não atualiza `journal_entries`/`journal_lines`.
 Requer revisão esperada (compare-and-set) e motivo. Duas mudanças concorrentes

@@ -39,10 +39,12 @@
    `docs/RELATORIO_S0.md`. As decisões executadas de S0 permanecem preservadas.
 2. Planejamento PR #2 e S1-A demonstrativa PR #3 incorporados à `main`. Nenhuma
    regra financeira S0 foi alterada por essas entregas.
-3. Próximo trabalho autorizado: somente contrato e plano documental S1-B, em
-   `docs/S1_B_CONTRATO_ONBOARDING.md` e `docs/S1_B_PLANO_IMPLEMENTACAO.md`.
-   Não implementar banco/Auth/API ou aplicar migrations antes da aprovação
-   específica. Compensação continua pendente de contrato aprovado em S1-D.
+3. S1-B incorporada à `main` pelos PRs #4/#5; contratos S0 preservados. Próximo
+   trabalho autorizado: somente `docs/S1_C_CONTRATOS_FINANCEIROS.md` e
+   `docs/S1_C_PLANO_IMPLEMENTACAO.md`, sem código ou banco. Tabelas, RPCs,
+   categorias e novos locks da S1-C são propostas dependentes de aprovação.
+   Compensação continua pendente de contrato aprovado em S1-D. O item 8 de
+   “Implementado” acima retrata o limite histórico da S0, não a presença atual da S1-B.
 4. Antes do beta: políticas de privacidade, exportação/exclusão e restauração de backup.
 
 ## Complemento S0 v0.2 — aprovado pelo proprietário

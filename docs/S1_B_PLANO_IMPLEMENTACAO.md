@@ -1,5 +1,9 @@
 # S1-B — Plano detalhado v0.1 aprovado
 
+Checkpoint posterior: PRs #4/#5 incorporados pelo proprietário à `main`,
+merge `03d7b88`. Este plano conserva o histórico da S1-B; o planejamento atual
+é [S1-C](S1_C_PLANO_IMPLEMENTACAO.md), ainda sem autorização de implementação.
+
 **Data:** 14/10/2026. **Atualização: contrato e implementação exclusivamente local
 aprovados expressamente pelo proprietário.** S1-A incorporada à `main` pelo PR #3.
 S1-B implementada em `feat/s1-b-primeiro-uso`; evidências efetivas em

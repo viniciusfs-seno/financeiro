@@ -1,10 +1,11 @@
-# Estado atual — S1-B local para revisão
+# Estado atual — S1-B incorporada; planejamento S1-C para revisão
 
 **Referência: 14/10/2026.** S0 v0.2 aprovada em CI e incorporada à `main` pelo
 PR #1; planejamento do PR #2 e S1-A do PR #3 incorporados pelo proprietário.
-Após aprovar contrato/plano S1-B, o proprietário autorizou expressamente sua
-implementação exclusivamente local. A branch `feat/s1-b-primeiro-uso` inclui
-os documentos aprovados do PR #4, ainda sem merge automático na `main`.
+O proprietário incorporou os PRs #4 (documentação) e #5 (S1-B) à `main`,
+respectivamente `f764bc2` e `03d7b88`, em 14/10/2026 no horário de São Paulo.
+Há autorização agora somente para preparar os contratos e o plano documental
+S1-C na branch `docs/s1-c-contratos-planejamento`, sem código ou banco.
 Não há implantação, projeto Supabase hospedado ou dados reais.
 
 ## Implementado
@@ -43,6 +44,20 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
   e [UX](S1_UX_E_DESIGN_SYSTEM.md).
 - O [CI do PR #1](https://github.com/viniciusfs-seno/financeiro/actions/runs/38628525965)
   comprova a validação histórica S0; não é evidência de CI S1-B.
+- O [CI final do PR #5](https://github.com/viniciusfs-seno/financeiro/actions/runs/38661647155)
+  aprovou `core`, `database`, `web` e `first-use` no SHA `211b2b0`, antes do
+  merge pelo proprietário. Resultados históricos não são reexecução nesta entrega.
+
+## Planejado, não implementado — S1-C
+
+- [Contratos propostos](S1_C_CONTRATOS_FINANCEIROS.md): conta manual adicional,
+  receita/despesa/transferência, recibos idempotentes, categorias e trilha externa
+  ao diário, histórico/filtros/paginação com dinheiro textual e RLS.
+- [Plano de execução](S1_C_PLANO_IMPLEMENTACAO.md): etapas pequenas, UX,
+  matriz de testes, critérios de aceite e decisões antes de programar.
+- As tabelas, RPCs, trigger de serialização e FKs descritos são propostas sujeitas
+  a aprovação; nenhum DDL S1-C criado ou aplicado. A aprovação documental não
+  inicia automaticamente implementação nem altera os contratos S0/S1-B.
 
 ## Não implementado / não autorizado
 
@@ -56,5 +71,5 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
 - Projeto hospedado, serviços pagos, deploy e merge automático.
 
 **S0/S1-B não equivalem a M0 completo nem autorizam uso financeiro real.**
-O checkpoint é a revisão da S1-B; não avançar automaticamente para S1-C.
+O checkpoint é a revisão documental S1-C; não implementar sem aprovação específica.
 Leitor de tela humano e aparelhos físicos permanecem sem validação registrada.

@@ -15,6 +15,8 @@
 | `S1_B_PLANO_IMPLEMENTACAO.md` | Etapas aprovadas, Auth local, UX e matriz de testes S1-B |
 | `RELATORIO_S1_B.md` | Implementação local, evidências efetivas, aceite e limitações |
 | `AMBIENTE_LOCAL_S1_B.md` | Login fictício local, configuração pública, builds e testes integrados |
+| `S1_C_CONTRATOS_FINANCEIROS.md` | Propostas não implementadas: movimentações, conta adicional, categorias auditáveis e leitura exata |
+| `S1_C_PLANO_IMPLEMENTACAO.md` | Etapas, UX, testes futuros, critérios de aceite e decisões pendentes S1-C |
 | `AMBIENTE_LOCAL_S0.md` | Ferramentas fixadas e reprodução segura do Supabase local |
 | `GUIA_VSCODE_GIT_CODEX.md` | Extração, VS Code, GitHub e Codex no Windows |
 | `PRIMEIRA_MENSAGEM_CODEX.md` | Prompt para abrir a próxima tarefa com Codex |

@@ -1,6 +1,6 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. A **S0 v0.2 foi aprovada em CI e incorporada à `main` pelo PR #1**; o planejamento do PR #2 e a S1-A do PR #3 também foram incorporados. O proprietário aprovou expressamente o contrato e a implementação exclusivamente local da S1-B. A branch `feat/s1-b-primeiro-uso` entrega Auth por senha, onboarding e leitura mínima; veja `docs/RELATORIO_S1_B.md`. Nenhuma implantação ou projeto hospedado.
+Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. A **S0 v0.2 foi aprovada em CI e incorporada à `main` pelo PR #1**; planejamento e S1-A também foram incorporados. O proprietário incorporou os PRs #4 (contrato/plano) e #5 (S1-B local) à `main`, merge `03d7b88`. Há Auth por senha, onboarding e leitura mínima; veja `docs/RELATORIO_S1_B.md`. O checkpoint autorizado agora é somente o planejamento documental S1-C, sem implementação ou banco. Nenhuma implantação ou projeto hospedado.
 
 ## Antes de qualquer tarefa
 
@@ -11,8 +11,8 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** revisar a entrega S1-B na branch `feat/s1-b-primeiro-uso`. Ler `docs/S1_B_CONTRATO_ONBOARDING.md`, `docs/S1_B_PLANO_IMPLEMENTACAO.md` e `docs/RELATORIO_S1_B.md`.
-- **Autorização atual:** S1-B somente local e descartável, com usuários `example.invalid`; migrations incrementais, SDK fixado e testes/CI autorizados. Sem projeto hospedado, serviços pagos, deploy, merge automático ou avanço para S1-C.
+- **Prioridade 1:** revisar `docs/S1_C_CONTRATOS_FINANCEIROS.md` e `docs/S1_C_PLANO_IMPLEMENTACAO.md` na branch `docs/s1-c-contratos-planejamento`, criada da `main` após o merge do PR #5.
+- **Autorização atual:** somente documentação S1-C e atualização do checkpoint S1-B incorporado. Não implementar funcionalidades, instalar dependências, alterar código/CI/testes executáveis/configuração ou criar/aplicar migrations. Contratos e implementação S1-C precisam de aprovação específica. Sem projeto hospedado, serviços pagos, deploy ou merge automático.
 - **Limite da S1-A:** dados fictícios identificados, sem persistência financeira, Auth/API, migrations, categorias persistidas ou compensações. O fluxo de novo lançamento é uma simulação e não altera a amostra.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Contrato/implementação de compensação dependem de aprovação específica em S1-D.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.
