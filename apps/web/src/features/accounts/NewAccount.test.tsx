@@ -1,0 +1,59 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { expect, it, vi } from 'vitest';
+import { PreferencesProvider } from '../../components/preferences';
+import type { AccountSnapshot } from '../../auth/contracts';
+import { NewAccount } from './NewAccount';
+import { AccountInputError } from './contracts';
+
+const snapshot: AccountSnapshot = { space_id: 'space', space_name: 'Espaço fictício', timezone: 'UTC', as_of: '2020-01-01', accounts: [], total_balance_minor: '0', opening: null };
+const result = { account_id: 'account', entry_id: null };
+const updated: AccountSnapshot = { ...snapshot, accounts: [{ id: 'account', name: 'Nova fictícia', currency: 'BRL', balance_minor: '0', archived_at: null }] };
+function setup(submit = vi.fn().mockResolvedValue(result), refresh = vi.fn().mockResolvedValue(updated)) {
+  const close = vi.fn(), signOut = vi.fn();
+  render(<PreferencesProvider><NewAccount snapshot={snapshot} submit={submit} refresh={refresh} close={close} signOut={signOut} /></PreferencesProvider>);
+  return { submit, refresh, close, signOut, user: userEvent.setup() };
+}
+async function review(user: ReturnType<typeof userEvent.setup>, amount = '0,00') {
+  await user.type(screen.getByLabelText('Nome da conta'), 'Nova fictícia');
+  await user.clear(screen.getByLabelText('Saldo inicial (R$)')); await user.type(screen.getByLabelText('Saldo inicial (R$)'), amount);
+  await user.click(screen.getByRole('button', { name: 'Revisar conta' }));
+}
+it('cancelar antes do envio não escreve e valor inválido associa erro ao campo', async () => {
+  const { user, close, submit } = setup();
+  await review(user, '-1,00');
+  await waitFor(() => expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveFocus());
+  expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveAttribute('aria-invalid', 'true');
+  await user.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(close).toHaveBeenCalledOnce(); expect(submit).not.toHaveBeenCalled();
+});
+it('uma resposta incerta mantém o mesmo pedido e impede revisão com novo UUID', async () => {
+  const { user, submit } = setup(vi.fn().mockRejectedValue(new Error('Rede')));
+  await review(user, '1.234,56');
+  await user.click(screen.getByRole('button', { name: 'Criar conta manual' }));
+  expect(screen.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
+  await user.click(screen.getByRole('button', { name: 'Verificar e tentar novamente' }));
+  expect(submit).toHaveBeenCalledTimes(2);expect(submit.mock.calls[0]![0]).toEqual(submit.mock.calls[1]![0]);
+  expect(submit.mock.calls[0]![0].p_opening_amount_minor).toBe('123456');
+});
+it('privacidade mascara o campo e a revisão sem alterar os centavos do pedido', async () => {
+  const { user, submit } = setup();
+  await user.click(screen.getByRole('button', { name: 'Ocultar valores' }));
+  expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveAttribute('type', 'password');
+  await review(user, '1.234,56');expect(screen.queryByText('R$ 1.234,56')).not.toBeInTheDocument();
+  await user.click(screen.getByRole('button', { name: 'Criar conta manual' }));
+  expect(submit.mock.calls[0]![0].p_opening_amount_minor).toBe('123456');
+});
+it('rejeição definitiva permite revisar; sucesso com falha de leitura não escreve de novo', async () => {
+  const { user, submit, refresh } = setup(vi.fn().mockRejectedValueOnce(new AccountInputError()).mockResolvedValue(result),
+    vi.fn().mockRejectedValueOnce(new Error('Leitura')).mockResolvedValue(updated));
+  await review(user);await user.click(screen.getByRole('button', { name: 'Criar conta manual' }));
+  await user.click(screen.getByRole('button', { name: /Voltar e revisar/ }));
+  await user.click(screen.getByRole('button', { name: 'Revisar conta' }));
+  await user.click(screen.getByRole('button', { name: 'Criar conta manual' }));
+  expect(screen.getByRole('heading', { name: 'Sua conta está criada.' })).toBeVisible();
+  expect(screen.getByRole('alert')).toHaveTextContent('Sua conta foi criada');
+  await user.click(screen.getByRole('button', { name: 'Atualizar contas' }));
+  expect(refresh).toHaveBeenCalledTimes(2);expect(submit).toHaveBeenCalledTimes(2);
+  expect(screen.getByRole('status')).toHaveTextContent('saldos atualizados');
+});
