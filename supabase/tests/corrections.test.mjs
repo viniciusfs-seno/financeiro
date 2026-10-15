@@ -86,6 +86,82 @@ scenario('guards recusam compensação sem vínculo e adição posterior ao orig
   await assert.rejects(db.query('set constraints all immediate'),{code:'23514',detail:'CORRECTION_INTEGRITY_ERROR'});await db.query('rollback to savepoint append');
 });
 
+scenario('guarda do substituto rejeita linha extra independentemente do balanceamento S0',async(db,f)=>{
+  const original=await post(db,f),r=await correct(db,original.entry_id,substitute(f));
+  await db.query('set constraints all immediate');await db.query('set constraints all deferred');
+  await db.query('reset role');
+  const extra=(await db.query("insert into public.accounts(space_id,kind,name) values($1,'equity','Contrapartida fictícia extra') returning id",[f.space_id])).rows[0].id;
+  const before=(await db.query('select id,account_id,amount_minor::text from public.journal_lines where entry_id=$1 order by id',[r.replacement_entry_id])).rows;
+  for(const constraint of ['journal_lines_balance','correction_line_integrity']){
+    await rejected(db,async()=>{
+      await db.query('insert into public.journal_lines(space_id,entry_id,account_id,amount_minor) values($1,$2,$3,-1)',[f.space_id,r.replacement_entry_id,extra]);
+      await db.query(`set constraints ${constraint} immediate`);
+    },'23514',constraint==='correction_line_integrity'?'CORRECTION_INTEGRITY_ERROR':undefined);
+    assert.deepEqual((await db.query('select id,account_id,amount_minor::text from public.journal_lines where entry_id=$1 order by id',[r.replacement_entry_id])).rows,before);
+  }
+});
+
+async function corruptReplacement(db,kind,wrong){
+  // Privileged test-only BEFORE trigger, rolled back with its transaction.
+  // Keeps count/amounts/balance intact while swapping one actual posting account.
+  await db.query(`create function private.s1d_wrong_counter() returns trigger language plpgsql set search_path='' as $$
+    begin
+      if exists(select 1 from public.journal_entries e where e.space_id=new.space_id and e.id=new.entry_id
+        and e.description='Substituto fictício' and e.kind=tg_argv[0])
+        and ((tg_argv[0] in('expense','transfer') and new.amount_minor>0)
+          or (tg_argv[0] in('opening','income') and new.amount_minor<0)) then
+        new.account_id:=tg_argv[1]::uuid;
+      end if;
+      return new;
+    end $$`);
+  await db.query(`create trigger aa_s1d_wrong_counter before insert on public.journal_lines for each row execute function private.s1d_wrong_counter('${kind}','${wrong}')`);
+}
+
+scenario('contrapartidas e destino indevidos são recusados nas quatro naturezas',async(db,f)=>{
+  for(const kind of ['opening','income','expense','transfer']){
+    await db.query('savepoint wrong_counter');
+    try{
+      await db.query('reset role');
+      const counterKind=kind==='opening'?'equity':kind==='transfer'?'asset':kind;
+      const wrong=(await db.query('insert into public.accounts(space_id,kind,name) values($1,$2,$3) returning id',[f.space_id,counterKind,'Contrapartida fictícia indevida'])).rows[0].id;
+      const target=(await db.query("insert into public.accounts(space_id,kind,name) values($1,'asset','Destino fictício correto') returning id",[f.space_id])).rows[0].id;
+      await identity(db,f.actor);
+      const original=kind==='opening'?f.opening_entry_id:(await post(db,f,kind,'3500',kind==='transfer'?target:null)).entry_id;
+      await db.query('set constraints all immediate');await db.query('set constraints all deferred');
+      await db.query('reset role');await corruptReplacement(db,kind,wrong);await identity(db,f.actor);
+      const replacement={...substitute(f,kind),destination_account_id:kind==='transfer'?target:null};
+      if(kind==='income'||kind==='expense'){
+        // C1 already blocks a foreign technical posting when classifying the
+        // replacement. Preserve that independent protection; disable no guards.
+        await assert.rejects(correct(db,original,replacement),{code:'23514',detail:'NOT_APPLICABLE'});
+        continue;
+      }
+      const result=await correct(db,original,replacement);
+      const shape=(await db.query('select count(*)::text n,sum(amount_minor::numeric)::text total from public.journal_lines where entry_id=$1',[result.replacement_entry_id])).rows[0];
+      assert.deepEqual(shape,{n:'2',total:'0'});
+      await assert.rejects(db.query('set constraints correction_line_integrity immediate'),{code:'23514',detail:'CORRECTION_INTEGRITY_ERROR'});
+    }finally{await db.query('rollback to savepoint wrong_counter');}
+  }
+});
+
+test('S1-D: contrapartida indevida em abertura substituta reverte o COMMIT inteiro',async()=>{
+  const db=await connect();try{
+    await db.query('begin');const f=await fixture(db);await db.query('reset role');
+    const wrong=(await db.query("insert into public.accounts(space_id,kind,name) values($1,'equity','Patrimônio fictício indevido') returning id",[f.space_id])).rows[0].id;
+    await db.query('commit');
+    const before=(await db.query('select id,account_id,amount_minor::text from public.journal_lines where space_id=$1 order by id',[f.space_id])).rows;
+    await db.query('begin');await corruptReplacement(db,'opening',wrong);await identity(db,f.actor);
+    const result=await correct(db,f.opening_entry_id,substitute(f,'opening'));
+    assert.ok(result.replacement_entry_id);
+    assert.equal((await db.query('select sum(amount_minor::numeric)::text total from public.journal_lines where entry_id=$1',[result.replacement_entry_id])).rows[0].total,'0');
+    await assert.rejects(db.query('commit'),{code:'23514',detail:'CORRECTION_INTEGRITY_ERROR'});
+    assert.deepEqual((await db.query('select id,account_id,amount_minor::text from public.journal_lines where space_id=$1 order by id',[f.space_id])).rows,before);
+    assert.equal((await db.query('select count(*) n from public.personal_corrections where space_id=$1',[f.space_id])).rows[0].n,'0');
+    assert.equal((await db.query('select count(*) n from public.journal_entries where space_id=$1 and id in($2,$3)',[f.space_id,result.reversal_entry_id,result.replacement_entry_id])).rows[0].n,'0');
+    await db.query('begin');await identity(db,f.actor);assert.equal(await balance(db,f),'100000');
+  }finally{await db.query('rollback');await db.end();}
+});
+
 test('S1-D: falha diferida no COMMIT não deixa compensação, substituto ou recibo',async()=>{
   const db=await connect();try{
     await db.query('begin');const f=await fixture(db);const original=await post(db,f);await db.query('commit');

@@ -13,6 +13,34 @@ aprovou os quatro jobs, incluindo 54/54 E2E Auth. Este relatório e as capturas
 são a consolidação documental posterior; conferir também os checks do SHA atual
 do PR antes de incorporar. Não há autorização para beta ou S2.
 
+## Complemento da revisão P2 do PR #9 — partidas do substituto
+
+O apontamento identificou que `require_correction_integrity` comparava metadados,
+soma positiva e um ativo, sem conferir integralmente a postagem do substituto.
+A S0 já recusava a linha negativa extra desbalanceada no COMMIT; portanto esse
+exemplo não atravessava todas as proteções existentes. A guarda da correção,
+porém, aceitava o caso isoladamente e uma abertura substituta balanceada com
+contrapartida patrimonial diferente da técnica esperada.
+
+A migration aditiva `20261015053000_s1d_replacement_integrity.sql` substitui
+somente a função privada, conservando triggers, permissões e assinaturas RPC.
+Passa a exigir exatamente duas partidas, soma zero, valores/sinais exatos e
+contas derivadas do payload canônico: ativo, destino da transferência ou conta
+técnica de patrimônio/receita/despesa. As migrations anteriores permanecem intactas.
+
+Dois testes de reprodução falharam como esperado antes da correção. Os três
+novos testes passaram depois: guarda isolada após recibo já validado; contas
+indevidas nas quatro naturezas; e rollback real no COMMIT da abertura adulterada,
+preservando original e saldo, sem fatos/recibo parciais. Receita e despesa
+continuam também protegidas pela classificação C1, sem desativar guards nos testes.
+Validação local desta revisão: **51/51 testes de banco passaram**, sem skips
+(307,29 s); `npm run check` aprovado com 11/11 no domínio, lint e tipagem;
+integração SQL S0 e `db:lint` aprovados. Splinter oficial: 17 achados visíveis,
+nenhum bloqueante, sem ampliar exceções de segurança. A aprovação do SHA desta
+revisão deve ser conferida nos [checks do PR #9](https://github.com/viniciusfs-seno/financeiro/pull/9/checks).
+Sem alteração de frontend; suas suítes permanecem integrais no CI. Os resultados
+e SHAs anteriores abaixo são checkpoints históricos da entrega inicial.
+
 ## Implementação
 
 - Leituras exatas e autorizadas: view `personal_movement_facts` invoker,

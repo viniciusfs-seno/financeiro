@@ -35,13 +35,19 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
 - Estados de consulta, vazio, erro, conflito, resultado incerto e leitura após
   gravação; modo discreto e temas reutilizados. Nenhum rascunho ou dado financeiro
   persistido pelo cliente. Somente Auth usa `sessionStorage` por aba.
-- Migrations aditivas 400/500/510/520: leituras invoker com RLS, correção
+- Migrations aditivas 400/500/510/520/530: leituras invoker com RLS, correção
   transacional definer restrita e resumo exato. Tabelas novas sem DML direto.
+- Revisão P2 do PR #9: a guarda privada da correção confere todas as partidas
+  do substituto, inclusive soma zero, sinais, conta técnica e destino canônicos.
+  Sem mudança de contratos ou frontend; evidências no complemento do relatório S1.
 
 ## Validação e evidências
 
 Consulte [RELATORIO_S1.md](RELATORIO_S1.md) para resultados e avaliação de aceite.
-Local: domínio 11/11, banco 48/48, componentes 40/40, novas jornadas Auth 14/14,
+Revisão P2: banco **51/51** local, domínio 11/11, SQL S0, lint e advisors aprovados,
+sem ampliar exceções. As três regressões novas cobrem partidas e contrapartidas
+do substituto e rollback real no COMMIT. Conferir o CI do SHA atual no PR #9.
+Entrega inicial: domínio 11/11, banco 48/48, componentes 40/40, novas jornadas Auth 14/14,
 demo 17 aprovados e uma captura duplicada intencionalmente pulada; SQL, lint,
 advisors e builds aprovados. CI da implementação `68c8d1d`: quatro jobs aprovados,
 incluindo Auth completo 54/54. Entrega no PR #9, sem merge automático. Conferir
