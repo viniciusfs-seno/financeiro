@@ -150,7 +150,8 @@ svg { flex-shrink: 0; stroke-width: 1.7; }
 .icon-button:hover { background: var(--action-soft); color: var(--action); }
 .topbar-divider { width: 1px; height: 22px; background: var(--border); margin: 0 12px; }
 .button { min-height: var(--control-size); padding: 11px var(--space-4); border-radius: var(--radius-control); font-size: 12px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); border: 1px solid transparent; transition: background .15s; line-height: 1.4; }
-.button.primary { background: var(--action); color: var(--action-text); }
+/* Theme foreground/background must change together: interpolation can lose contrast. */
+.button.primary { background: var(--action); color: var(--action-text); transition: none; }
 .button.primary:hover { filter: brightness(.94); }
 .button.secondary { background: var(--surface); color: var(--text); border-color: var(--border); transition: none; }
 .button.secondary:hover { background: var(--raised); }
