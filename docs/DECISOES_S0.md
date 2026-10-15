@@ -39,10 +39,10 @@
    `docs/RELATORIO_S0.md`. As decisões executadas de S0 permanecem preservadas.
 2. Planejamento PR #2 e S1-A demonstrativa PR #3 incorporados à `main`. Nenhuma
    regra financeira S0 foi alterada por essas entregas.
-3. S1-B incorporada à `main` pelos PRs #4/#5; contratos S0 preservados. Próximo
-   trabalho autorizado: somente `docs/S1_C_CONTRATOS_FINANCEIROS.md` e
-   `docs/S1_C_PLANO_IMPLEMENTACAO.md`, sem código ou banco. Tabelas, RPCs,
-   categorias e novos locks da S1-C são propostas dependentes de aprovação.
+3. S1-B incorporada pelos PRs #4/#5; planejamento S1-C do PR #6 incorporado
+   (`2ee8175`). Proprietário autorizou exclusivamente C1, implementada em branch
+   própria: tabelas/RPCs aditivas e testes locais, sem modificar assinaturas,
+   fingerprints ou migrations S0/S1-B. Ver `RELATORIO_S1_C1.md` para evidências.
    Compensação continua pendente de contrato aprovado em S1-D. O item 8 de
    “Implementado” acima retrata o limite histórico da S0, não a presença atual da S1-B.
 4. Antes do beta: políticas de privacidade, exportação/exclusão e restauração de backup.

@@ -7,9 +7,10 @@ Capturas, decisões e limites em [RELATORIO_S1_A.md](RELATORIO_S1_A.md).
 A autorização posterior aprovou contrato e implementação local da S1-B, incorporada
 à `main` pelos PRs #4/#5, seguindo o [plano detalhado](S1_B_PLANO_IMPLEMENTACAO.md). `/demo/*` e `/app/*` estão separados;
 login, primeiro uso e leitura mínima reutilizam os tokens S1-A. Evidências em
-[RELATORIO_S1_B.md](RELATORIO_S1_B.md). O trabalho atual é somente revisar
-[contratos](S1_C_CONTRATOS_FINANCEIROS.md) e [UX/plano S1-C](S1_C_PLANO_IMPLEMENTACAO.md),
-sem implementação. Preservar tokens e qualidade visual; não avançar automaticamente.
+[RELATORIO_S1_B.md](RELATORIO_S1_B.md). Os [contratos](S1_C_CONTRATOS_FINANCEIROS.md)
+e [UX/plano S1-C](S1_C_PLANO_IMPLEMENTACAO.md) foram aprovados pelo PR #6;
+exclusivamente C1 — SQL/testes locais foi autorizada, sem UI nova. Ver
+[RELATORIO_S1_C1.md](RELATORIO_S1_C1.md). Preservar tokens e qualidade visual.
 
 ## 1. Princípio visual e de interação
 
