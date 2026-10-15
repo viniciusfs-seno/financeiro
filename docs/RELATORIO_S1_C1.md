@@ -116,7 +116,10 @@ hospedado, migração remota, dados reais ou serviço pago.
 | `npm run web:typecheck` | Aprovado |
 | `npm run web:test` | 15/15 aprovados |
 | `npm run web:build` | Aprovado |
-| E2E demo / build local / E2E Auth | Em verificação; não alegar aprovação antes do resultado final |
+| `npm run web:e2e` | 17 aprovados e 1 skip intencional de captura duplicada no WebKit, Chromium/WebKit |
+| `npm run web:local:build` | Aprovado, incluindo verificação de ausência de chave administrativa no bundle |
+| `npm run web:e2e:auth` | 18/18 aprovados, Chromium/WebKit |
+| Lint final / `git diff --check` / links Markdown locais | Aprovados; 54 links válidos nos documentos da entrega |
 
 O primeiro reset revelou duas expressões CASE sem parênteses na sintaxe PL/pgSQL;
 foram corrigidas antes da aplicação final aprovada. Os primeiros testes revelaram
@@ -130,6 +133,12 @@ categoria/arquivo e recibo. Há falha diferida no COMMIT com verificação poste
 da ausência de sobras. Guardas recusam imutabilidade violada, FK entre espaços,
 recibo com payload incompatível, revisão órfã e revisão vinculada ao evento errado.
 As guardas diferidas não dependem do JWT vigente no COMMIT.
+
+E2E demonstrativo executado antes do build local/Auth, sem disputa de preview na
+porta 4173 e sem concorrer com a suíte SQL de concorrência. As capturas S1-A/B
+regeneradas durante a regressão não entram no PR, pois não houve mudança visual.
+O encerramento do preview demonstrativo produziu mensagem npm de processo
+terminado; o comando Playwright encerrou com código 0 e nenhum teste falhou.
 
 Jornada SQL validada: abertura R$ 1.000 → despesa R$ 35 = R$ 965 → receita R$ 200
 → transferência R$ 100 = contas R$ 1.065/R$ 100; consolidado R$ 1.165. Receita
@@ -168,11 +177,18 @@ reconsultada nesta implementação: [locks PostgreSQL 17](https://www.postgresql
 | Integridade de correspondência e revisão/CAS | Atendido |
 | Corridas reais S0×S1-C e arquivo | Atendido nos cenários listados |
 | Precisão monetária, corte e datas civis | Atendido nos testes SQL/HTTP; sem UI nova |
-| Regressão frontend e CI da branch | Acompanhar resultados antes do aceite final |
+| Regressão frontend | Atendido: componentes/builds e ambas as suítes E2E aprovados |
+| CI da implementação | Atendido no commit `70a178b`: quatro jobs aprovados; alterações posteriores são somente o registro documental dos resultados |
 
 Os testes `*.test.mjs` entram automaticamente em `npm run test:db`, já executado
 pelo job `database`. Nenhum job anterior foi retirado e não foi necessário mudar
-o workflow. CI só será declarado aprovado após execução real nesta branch/PR.
+o workflow. O [CI da implementação](https://github.com/viniciusfs-seno/financeiro/actions/runs/38680639664)
+aprovou `core`, `database`, `web` e `first-use` no commit `70a178b` do
+[PR #7](https://github.com/viniciusfs-seno/financeiro/pull/7). Novos pushes documentais
+acionam novamente o workflow; conferir também os checks do HEAD antes do merge.
+
+**C1 pronta para revisão e aceite**, com os limites abaixo. A aprovação do CI e
+o aceite técnico C1 não encerram a S1-C inteira nem autorizam automaticamente C2.
 
 Não implementados: telas C2–C4, leituras paginadas de categorias/histórico/detalhe,
 recuperação no navegador, capturas de UI nova, E2E S1-C, compensação S1-D ou
