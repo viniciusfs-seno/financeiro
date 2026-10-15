@@ -41,6 +41,10 @@ scenario('cancelar receitas, transferências e aberturas não inventa renda ou d
   const b=(await db.query('select public.create_personal_asset_account($1,$2,$3,$4) v',[randomUUID(),'Destino','0',day])).rows[0].v;
   const transfer=await post(db,f,'transfer','10000',b.account_id);await correct(db,transfer.entry_id);assert.equal(await balance(db,f),'100000');
   await correct(db,f.opening_entry_id,substitute(f,'opening','0'));assert.equal(await balance(db,f),'0');
+  const archived=await post(db,f);
+  await db.query('update public.accounts set archived_at=now() where id=$1',[f.first_asset_account_id]);
+  await rejected(db,()=>correct(db,archived.entry_id,substitute(f)),'22023','RESOURCE_NOT_AVAILABLE');
+  await correct(db,archived.entry_id);assert.equal(await balance(db,f),'0');
   const summary=(await db.query('select public.get_personal_period_summary($1,$2) v',[day,day])).rows[0].v;
   assert.equal(summary.income_minor,'0');assert.equal(summary.expense_minor,'0');
   assert.equal((await db.query('select public.get_personal_onboarding_context() v')).rows[0].v.opening_entry_id,f.opening_entry_id);

@@ -69,6 +69,10 @@ for (const width of [390, 1440]) test(`S1: jornada despesa, receita, transferên
   expect(snapshot.accounts.find((a: { id: string }) => a.id === extra.account_id).balance_minor).toBe('10000');
   await page.goto('/app');await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.165,00');
   await expect(page.getByTestId('period-income')).toHaveText('R$ 200,00');await expect(page.getByTestId('period-expense')).toHaveText('R$ 35,00');await capture(page, `panorama-${width}`);await accessible(page);
+  for (const [path, name] of [['contas', 'Contas'], ['ajustes', 'Ajustes']]) {
+    await page.goto(`/app/${path}`);await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();await capture(page, `${path}-${width}`);await accessible(page);
+  }
+  await page.goto('/app');await expect(page.getByTestId('period-expense')).toHaveText('R$ 35,00');
   await page.getByRole('button', { name: 'Ativar tema escuro', exact: true }).click();await accessible(page);await capture(page, `panorama-escuro-${width}`);
   if (width === 390) { await page.setViewportSize({ width: 360, height: 800 });await accessible(page); }
 });
