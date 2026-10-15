@@ -1,12 +1,13 @@
-# Estado atual — C1 da S1-C em revisão
+# Estado atual — C2 da S1-C em revisão
 
 **Referência: 15/10/2026.** S0 v0.2 aprovada em CI e incorporada à `main` pelo
 PR #1; planejamento do PR #2 e S1-A do PR #3 incorporados pelo proprietário.
 O proprietário incorporou os PRs #4 (documentação) e #5 (S1-B) à `main`,
 respectivamente `f764bc2` e `03d7b88`, em 14/10/2026 no horário de São Paulo.
 O PR #6 de contratos/plano S1-C foi incorporado pelo proprietário (`2ee8175`).
-Exclusivamente C1 foi autorizada: SQL aditivo e testes na branch
-`feat/s1-c1-base-sql`, criada da main atualizada. C2–C5 não autorizadas.
+C1 foi incorporada pelo proprietário no PR #7 (`0d0df52`). Exclusivamente C2
+foi autorizada, na branch `feat/s1-c2-conta-adicional` criada dessa main.
+C3–C5 não autorizadas.
 Não há implantação, projeto Supabase hospedado ou dados reais.
 
 ## Implementado
@@ -34,13 +35,21 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
 - Testes SQL/RLS/RPC/HTTP/concorrência, componentes e E2E locais; CI preserva
   `core`, `database`, `web` e adiciona `first-use`. Evidências efetivamente
   executadas, limites e aceite em [RELATORIO_S1_B.md](RELATORIO_S1_B.md).
-- C1 na branch de revisão: categorias, trilha append-only e recibos com RLS,
+- C1 incorporada: categorias, trilha append-only e recibos com RLS,
   FKs de mesmo espaço, cinco RPCs mutantes atômicas e leitura invoker de recibo.
   Guarda diferida confere correspondência dos resultados; lock S1-C compartilhado
   com INSERT S0 sem alterar suas assinaturas. Sem seed ou UI nova.
 - C1 validada em SQL/HTTP com A/B/anon, replay, CAS, arquivos concorrentes,
   transferências opostas, S0 direta nas duas ordens e rollback no COMMIT.
   Resultados reais e limites em [RELATORIO_S1_C1.md](RELATORIO_S1_C1.md).
+- C2 na branch de revisão: `/app/contas/nova`, nome/saldo/data, revisão,
+  confirmação por RPC C1 e consulta independente de recibo. Valor zero não cria
+  abertura; positivo é patrimônio. Snapshot S1-B atualiza contas/Panorama somente
+  após confirmação. Sem alteração de migrations, assinaturas ou regra contábil.
+- Pedido em memória com UUID estável, limite de 15s por chamada e reconciliação;
+  gravação confirmada com leitura indisponível conserva o recibo e repete somente
+  a leitura. Privacidade no campo/revisão/recibo, foco e saída de sessão durante
+  envio. Evidências/resultados em [RELATORIO_S1_C2.md](RELATORIO_S1_C2.md).
 
 ## Reprodução e referências
 
@@ -56,20 +65,20 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
   aprovou `core`, `database`, `web` e `first-use` no SHA `211b2b0`, antes do
   merge pelo proprietário. Resultados históricos não são reexecução nesta entrega.
 
-## Planejado, não implementado — C2–C5 da S1-C
+## Planejado, não implementado — C3–C5 da S1-C
 
 - [Contratos propostos](S1_C_CONTRATOS_FINANCEIROS.md): conta manual adicional,
   receita/despesa/transferência, recibos idempotentes, categorias e trilha externa
   ao diário, histórico/filtros/paginação com dinheiro textual e RLS.
 - [Plano de execução](S1_C_PLANO_IMPLEMENTACAO.md): etapas pequenas, UX,
   matriz de testes, critérios de aceite e decisões antes de programar.
-- Modelo e escritas C1 existem na branch de revisão; não equivalem a entrega da
-  S1-C inteira. Faltam UI, leituras paginadas, histórico/detalhe, recuperação no
-  navegador e E2E S1-C. S0/S1-B preservadas; nenhum merge automático.
+- Modelo e escritas C1 estão na main; UI de conta adicional C2 está na branch
+  de revisão. Faltam lançamentos conectados, leituras paginadas, histórico/detalhe,
+  categorias na UI e endurecimento completo C5. Nenhum merge automático.
 
 ## Não implementado / não autorizado
 
-- C2–C5 e S1-D/E: fluxos conectados novos, gestão de categorias na UI,
+- C3–C5 e S1-D/E: movimentações conectadas, gestão de categorias na UI,
   histórico completo, compensação e resumos por período. Contrato de compensação requer
   aprovação específica antes da S1-D.
 - OAuth Google, cadastro público, recuperação por e-mail, PWA offline,
@@ -79,5 +88,5 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
 - Projeto hospedado, serviços pagos, deploy e merge automático.
 
 **S0/S1-B não equivalem a M0 completo nem autorizam uso financeiro real.**
-O checkpoint é a revisão da C1; não avançar para C2 sem aprovação específica.
+O checkpoint é a revisão da C2; não avançar para C3 sem aprovação específica.
 Leitor de tela humano e aparelhos físicos permanecem sem validação registrada.

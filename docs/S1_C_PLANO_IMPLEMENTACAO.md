@@ -1,9 +1,10 @@
 # S1-C — Plano técnico e UX para revisão v0.1
 
 **Checkpoint 15/10/2026:** planejamento aprovado e incorporado pelo PR #6
-(`2ee8175`); exclusivamente C1 autorizada. Implementação em
-`feat/s1-c1-base-sql`, evidências em [RELATORIO_S1_C1.md](RELATORIO_S1_C1.md).
-C2–C5 continuam sem autorização de implementação. A seção 8 é o registro histórico
+(`2ee8175`); C1 incorporada pelo PR #7 (`0d0df52`), evidências em
+[RELATORIO_S1_C1.md](RELATORIO_S1_C1.md). Exclusivamente C2 autorizada em
+`feat/s1-c2-conta-adicional`, com [relatório próprio](RELATORIO_S1_C2.md).
+C3–C5 continuam sem autorização de implementação. A seção 8 é o registro histórico
 da entrega documental, não dos testes C1.
 
 **Base da proposta documental:** `main` `03d7b88`, após os merges
@@ -24,9 +25,9 @@ fatura, split, reclassificação em lote, importadores, previsão, XP, PWA offli
 OAuth Google, cadastro público, recursos pagos, projeto hospedado ou deploy.
 Panorama conserva o saldo atual S1-B; análises por período ficam na S1-E.
 
-A entrega documental original não autorizava código nem banco. Após revisão,
-merge e autorização explícita, a C1 parte da main atualizada. Essa autorização
-não se estende às demais etapas nem permite merge automático.
+A entrega documental original não autorizava código nem banco. C1 foi aprovada
+e incorporada; C2 teve autorização posterior e parte da main atualizada, sem SQL
+novo. Isso não se estende às demais etapas nem permite merge automático.
 
 ## 2. Diagnóstico de compatibilidade
 

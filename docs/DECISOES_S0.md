@@ -43,6 +43,8 @@
    (`2ee8175`). Proprietário autorizou exclusivamente C1, implementada em branch
    própria: tabelas/RPCs aditivas e testes locais, sem modificar assinaturas,
    fingerprints ou migrations S0/S1-B. Ver `RELATORIO_S1_C1.md` para evidências.
+   C1 incorporada no PR #7 (`0d0df52`); C2 autorizada em branch própria,
+   consumindo RPCs existentes, sem SQL novo. Ver `RELATORIO_S1_C2.md`.
    Compensação continua pendente de contrato aprovado em S1-D. O item 8 de
    “Implementado” acima retrata o limite histórico da S0, não a presença atual da S1-B.
 4. Antes do beta: políticas de privacidade, exportação/exclusão e restauração de backup.
