@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomBytes } from 'node:crypto';
 import { readLocalAuth, createLocalTestUser } from '../../scripts/local-auth.mjs';
 
 test('S1-B Data API: Auth A/B/anon, signup fechado e snapshot monetário textual', async () => {
@@ -47,7 +47,7 @@ test('S1-B Data API: Auth A/B/anon, signup fechado e snapshot monetário textual
     assert.equal((await request(`/rest/v1/${table}`, null)).status, 401);
   }
   for (const rpc of ['get_personal_onboarding_context', 'get_personal_account_snapshot']) assert.equal((await request('/rest/v1/rpc/' + rpc, null, {})).status, 401);
-  const closedSignup = await request('/auth/v1/signup', null, { email: `signup-${randomUUID()}@example.invalid`, password: 'FicticioNaoUsar123456' });
+  const closedSignup = await request('/auth/v1/signup', null, { email: `signup-${randomUUID()}@example.invalid`, password: randomBytes(24).toString('base64url') });
   assert.equal(closedSignup.status, 422);
   assert.equal(closedSignup.data.error_code, 'signup_disabled');
 });
