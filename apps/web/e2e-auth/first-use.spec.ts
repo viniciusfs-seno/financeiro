@@ -80,7 +80,9 @@ test('resposta perdida depois do COMMIT é reconciliada sem segunda abertura', a
   await page.route('**/rest/v1/rpc/complete_personal_onboarding', async route => {
     calls++; const response = await route.fetch(); expect(response.status()).toBe(200); await route.abort('failed');
   });
-  await finish(page); expect(calls).toBe(1);
+  await page.getByRole('button', { name: 'Criar meu espaço', exact: true }).dblclick();
+  await expect(page.getByRole('heading', { name: 'Panorama', exact: true })).toBeVisible();
+  expect(calls).toBe(1);
   const entries = await userRequest(user, '/rest/v1/journal_entries?select=id'); expect(entries).toHaveLength(1);
   await page.reload(); await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.234,56');
 });
@@ -107,12 +109,18 @@ test('rejeição permite correção e falha de rede preserva UUID sem gravar ras
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
 });
 
-test('abas A/B isoladas, logout, rede indisponível e demonstração sem requisições', async ({ page, context }) => {
+test('abas A/B isoladas, logout, rede indisponível e demonstração sem requisições', async ({ page, context, browser }) => {
   const a = await createLocalTestUser(auth), b = await createLocalTestUser(auth);
   await login(page, a); await review(page, '100,00', 'Conta fictícia A'); await finish(page);
   const other = await context.newPage();
   await login(other, b); await review(other, '0,00', 'Conta fictícia B'); await finish(other);
   await expect(other.getByTestId('personal-total')).toHaveText('R$ 0,00');
+  const isolated = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  try {
+    const independent = await isolated.newPage(); await login(independent, b);
+    await expect(independent.getByTestId('personal-total')).toHaveText('R$ 0,00');
+    await expect(independent.getByText('R$ 100,00', { exact: true })).toHaveCount(0);
+  } finally { await isolated.close(); }
   await page.reload(); await expect(page.getByTestId('personal-total')).toHaveText('R$ 100,00');
   await page.route('**/rest/v1/rpc/get_personal_onboarding_context', route => route.abort('failed'));
   await page.getByRole('button', { name: 'Atualizar saldos' }).click();
