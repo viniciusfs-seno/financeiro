@@ -1,4 +1,4 @@
-name: Validação Financeiro — S0 e S1-A
+name: Validação Financeiro — S0 e S1
 on:
   push:
   pull_request:

@@ -133,7 +133,13 @@ test('sessão expirada sem refresh remove dados e retorna ao login', async ({ pa
   await login(page, user);
   await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.234,56');
   await page.route('**/auth/v1/token?grant_type=refresh_token', route => route.abort('failed'));
-  await page.clock.fastForward(3601000);
+  const remaining = await page.evaluate(() => {
+    const value = JSON.parse(sessionStorage.getItem('financeiro.local.auth')!);
+    return value.expires_at * 1000 - Date.now();
+  });
+  expect(remaining).toBeGreaterThan(0);
+  await page.clock.fastForward(remaining + 1000);
+  await page.clock.runFor(100);
   await expect(page.getByRole('heading', { name: 'Entre no seu espaço' })).toBeVisible();
   await expect(page.getByTestId('personal-total')).toHaveCount(0);
 });
