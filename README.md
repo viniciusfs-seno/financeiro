@@ -7,10 +7,10 @@
 > sem persistência financeira no frontend. Os PRs #4/#5 foram incorporados à `main`:
 > S1-B com Auth por senha, onboarding e leitura mínima exclusivamente locais.
 > Planejamento S1-C, base SQL C1 e C2 incorporados pelos PRs #6/#7/#8.
-> Restante da S1 entregue para revisão na branch `feat/s1-conclusao`: lançamentos,
+> S1 concluída e incorporada pelo PR #9 (`2789bdc`): lançamentos,
 > histórico, categorias, correção auditável aprovada e Panorama por período.
 > **Não implantada, sem dados reais.** Veja os relatórios
-> [S0](docs/RELATORIO_S0.md), [S1-A](docs/RELATORIO_S1_A.md) e [S1-B](docs/RELATORIO_S1_B.md).
+> [S0](docs/RELATORIO_S0.md) e [S1 consolidada](docs/RELATORIO_S1.md).
 
 ## Comece por aqui
 
@@ -83,10 +83,11 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-Revisar a entrega consolidada da S1 em `feat/s1-conclusao`, conforme o
-[relatório](docs/RELATORIO_S1.md), os [contratos S1-C](docs/S1_C_CONTRATOS_FINANCEIROS.md)
-e o [contrato de compensação aprovado](docs/S1_D_CONTRATO_COMPENSACAO.md).
+Revisar o [planejamento consolidado S2 — cartões e calendário](docs/S2_PLANO_IMPLEMENTACAO.md).
+A S1 já foi incorporada pelo PR #9; seu [relatório](docs/RELATORIO_S1.md) registra
+os testes e as limitações. As decisões de calendário, pagamentos, estornos e
+correções de cartões precisam de aprovação antes da implementação S2.
 O [guia local](docs/GUIA_USO_LOCAL_S1.md) descreve as jornadas e a recuperação de
 falhas. `/demo/*` permanece independente; `/app/*` nunca usa fixtures como fallback.
-Não fazer merge automático nem iniciar S2. Projetos hospedados, serviços pagos,
+Não fazer merge automático nem implementar S2 antes da aprovação. Projetos hospedados, serviços pagos,
 implantação e uso com dados reais continuam sem autorização.

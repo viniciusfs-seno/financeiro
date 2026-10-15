@@ -1,11 +1,13 @@
 # Decisões técnicas executadas em S0 — 14/10/2026
 
-**Complemento de estado em 15/10/2026:** C2 incorporada pelo PR #8 (`501d229`);
-restante da S1 autorizado continuamente. Contrato de compensação aprovado em
+**Complemento de estado em 15/10/2026:** S1 incorporada pelo PR #9 (`2789bdc`),
+incluindo a correção P2. Contrato de compensação aprovado em
 [S1_D_CONTRATO_COMPENSACAO.md](S1_D_CONTRATO_COMPENSACAO.md). A implementação é
 aditiva, mantém as seis naturezas e assinaturas das RPCs S0 e introduz somente
 a natureza reservada `reversal` pelo orquestrador de correção. As descrições de
 pendência de compensação abaixo registram o estado histórico da S0/C2.
+Cartões e calendário completos são somente proposta em
+[S2_PLANO_IMPLEMENTACAO.md](S2_PLANO_IMPLEMENTACAO.md); regras S0 preservadas.
 
 ## Implementado
 
