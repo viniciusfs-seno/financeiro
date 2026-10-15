@@ -102,7 +102,11 @@ async function main() {
              (r.metadata?.name === 'post_personal_movement' &&
               r.metadata?.arguments === 'p_request_id uuid, p_kind text, p_account_id uuid, p_destination_account_id uuid, p_amount_minor text, p_effective_on date, p_description text, p_category_id uuid') ||
              (r.metadata?.name === 'classify_personal_movement' &&
-              r.metadata?.arguments === 'p_request_id uuid, p_entry_id uuid, p_category_id uuid, p_expected_revision text, p_reason text')))));
+              r.metadata?.arguments === 'p_request_id uuid, p_entry_id uuid, p_category_id uuid, p_expected_revision text, p_reason text') ||
+             // S1-D: ready owner only, immutable original, atomic inverse/substitute.
+             // SQL concurrency/rollback and real HTTP A/B/anon are required proofs.
+             (r.metadata?.name === 'correct_personal_movement' &&
+              r.metadata?.arguments === 'p_request_id uuid, p_entry_id uuid, p_reason text, p_replacement jsonb')))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }
