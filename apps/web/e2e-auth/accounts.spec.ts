@@ -27,7 +27,12 @@ async function ready(amount = '100000') {
 }
 async function login(page: Page, user: LocalTestUser) {
   await page.goto('/entrar');await page.getByLabel('E-mail de teste').fill(user.email);await page.getByLabel('Senha local').fill(user.password);
-  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  const [signedIn] = await Promise.all([
+    page.waitForResponse(response => response.url().endsWith('/auth/v1/token?grant_type=password')),
+    page.getByRole('button', { name: 'Entrar', exact: true }).click(),
+  ]);
+  expect(signedIn.status()).toBe(200);
+  await page.waitForURL('**/app');
   await expect(page.getByRole('heading', { name: 'Panorama', exact: true })).toBeVisible();
 }
 async function open(page: Page) {

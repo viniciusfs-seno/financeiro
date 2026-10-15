@@ -13,8 +13,9 @@ interface Props {
   refresh: () => Promise<AccountSnapshot>;
   close: () => void;
   signOut: () => void;
+  restoreFocus: () => void;
 }
-export function NewAccount({ snapshot, submit, refresh, close, signOut }: Props) {
+export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreFocus }: Props) {
   const { hidden, setHidden } = usePreferences();
   const [name, setName] = useState(''), [amount, setAmount] = useState('0,00');
   const [date, setDate] = useState(snapshot.as_of);
@@ -26,7 +27,6 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut }: Props)
   const [canDismiss, setCanDismiss] = useState(false);
   const pending = useRef(false), heading = useRef<HTMLHeadingElement>(null);
   const controller = useRef<AbortController | null>(null);
-  const opener = useRef<HTMLElement | null>(null);
   useEffect(() => {
     const abort = new AbortController(); controller.current = abort;
     return () => { abort.abort(); controller.current = null; };
@@ -85,8 +85,8 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut }: Props)
   return <Dialog.Root open onOpenChange={open => { if (!open && !locked) close(); }}><Dialog.Portal>
     <Dialog.Overlay className="dialog-overlay" />
     <Dialog.Content className="dialog-content composer account-composer" onOpenAutoFocus={event => {
-      event.preventDefault(); opener.current = document.activeElement as HTMLElement; heading.current?.focus();
-    }} onCloseAutoFocus={event => { event.preventDefault(); opener.current?.focus(); }}
+      event.preventDefault(); heading.current?.focus();
+    }} onCloseAutoFocus={event => { event.preventDefault(); restoreFocus(); }}
       onPointerDownOutside={event => event.preventDefault()} onEscapeKeyDown={event => { if (locked) event.preventDefault(); }}>
       <div className="composer-header"><span className="eyebrow">CONTAS · AMBIENTE LOCAL</span>
         <Dialog.Title asChild><h2 ref={heading} tabIndex={-1}>{title}</h2></Dialog.Title>

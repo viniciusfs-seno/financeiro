@@ -11,7 +11,7 @@ const result = { account_id: 'account', entry_id: null };
 const updated: AccountSnapshot = { ...snapshot, accounts: [{ id: 'account', name: 'Nova fictícia', currency: 'BRL', balance_minor: '0', archived_at: null }] };
 function setup(submit = vi.fn().mockResolvedValue(result), refresh = vi.fn().mockResolvedValue(updated)) {
   const close = vi.fn(), signOut = vi.fn();
-  render(<PreferencesProvider><NewAccount snapshot={snapshot} submit={submit} refresh={refresh} close={close} signOut={signOut} /></PreferencesProvider>);
+  render(<PreferencesProvider><NewAccount snapshot={snapshot} submit={submit} refresh={refresh} close={close} signOut={signOut} restoreFocus={() => undefined} /></PreferencesProvider>);
   return { submit, refresh, close, signOut, user: userEvent.setup() };
 }
 async function review(user: ReturnType<typeof userEvent.setup>, amount = '0,00') {

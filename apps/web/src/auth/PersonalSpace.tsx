@@ -24,7 +24,11 @@ export function PersonalSpace({ snapshot, signOut, refresh, submitAccount, refre
   const newAccount = pathname === '/app/contas/nova';
   const title = destinations.find(d => d.to === (newAccount ? '/app/contas' : pathname))?.label;
   const previous = useRef(pathname);
-  useEffect(() => { if (previous.current !== pathname && !newAccount) document.getElementById('page-title')?.focus(); previous.current = pathname; }, [pathname, newAccount]);
+  useEffect(() => {
+    // Composer unmount owns focus restoration, including browser back/deep links.
+    if (previous.current !== pathname && !newAccount && previous.current !== '/app/contas/nova') document.getElementById('page-title')?.focus();
+    previous.current = pathname;
+  }, [pathname, newAccount]);
   const navigation = (name: string) => <nav aria-label={name}>{destinations.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/app'} className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}><Icon size={20} aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>;
   const amount = (value: string) => hidden ? <span aria-label="Valor oculto">••••••</span> : formatMinor(value);
   return <div className="app-shell connected-shell"><a href="#main-content" className="skip-link">Pular para o conteúdo</a>
@@ -40,6 +44,7 @@ export function PersonalSpace({ snapshot, signOut, refresh, submitAccount, refre
       </main><footer className="workspace-footer"><span>Um passo de cada vez.</span><Link to="/demo">Demonstração separada ↗</Link></footer>
     </div><div className="bottom-navigation">{navigation('Navegação no celular')}</div>
     {newAccount && <NewAccount snapshot={snapshot} submit={submitAccount} refresh={refreshAccounts} signOut={signOut}
-      close={() => { navigate('/app/contas'); requestAnimationFrame(() => document.getElementById('add-account')?.focus()); }} />}
+      close={() => navigate('/app/contas')}
+      restoreFocus={() => (document.getElementById('add-account') ?? document.getElementById('page-title'))?.focus()} />}
   </div>;
 }
