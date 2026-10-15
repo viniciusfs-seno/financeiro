@@ -6,8 +6,9 @@
 > `main` pelo PR #1. S1-A demonstrativa incorporada à `main` pelo PR #3,
 > sem persistência financeira no frontend. Os PRs #4/#5 foram incorporados à `main`:
 > S1-B com Auth por senha, onboarding e leitura mínima exclusivamente locais.
-> Planejamento S1-C e base SQL C1 incorporados pelos PRs #6/#7. Exclusivamente
-> [C2 — conta adicional](docs/RELATORIO_S1_C2.md) em revisão, com RPCs existentes.
+> Planejamento S1-C, base SQL C1 e C2 incorporados pelos PRs #6/#7/#8.
+> Restante da S1 entregue para revisão na branch `feat/s1-conclusao`: lançamentos,
+> histórico, categorias, correção auditável aprovada e Panorama por período.
 > **Não implantada, sem dados reais.** Veja os relatórios
 > [S0](docs/RELATORIO_S0.md), [S1-A](docs/RELATORIO_S1_A.md) e [S1-B](docs/RELATORIO_S1_B.md).
 
@@ -23,7 +24,7 @@
 ```text
 financeiro/
 ├── AGENTS.md                    # Contexto/instruções do Codex
-├── apps/web/                   # React/Vite: interface demonstrativa S1-A
+├── apps/web/                   # React/Vite: demonstração e aplicação local separadas
 ├── packages/domain/            # Biblioteca financeira TypeScript + testes
 ├── supabase/migrations/        # Fundação + correções incrementais validadas localmente
 ├── supabase/tests/             # SQL, RLS, RPC, concorrência e Auth/API locais
@@ -82,15 +83,10 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-Revisar a entrega [C2 — conta adicional](docs/RELATORIO_S1_C2.md), conforme os
-[contratos S1-C](docs/S1_C_CONTRATOS_FINANCEIROS.md) aprovados e o
-[plano detalhado](docs/S1_C_PLANO_IMPLEMENTACAO.md). Formulário local em
-`/app/contas/nova`, sem migrations novas ou mudança de regras financeiras.
-A S1-A permanece uma amostra independente em `/demo/*`; a sessão S1-B incorporada
-não usa fixtures como fallback. Direção geral e limites:
-[implementação S1](docs/S1_PLANO_IMPLEMENTACAO.md) e
-[UX/design system](docs/S1_UX_E_DESIGN_SYSTEM.md).
-
-Não implementar C3–C5 sem autorização específica.
-Compensações dependem da S1-D. Não fazer merge automático. Projetos hospedados, serviços
-pagos, implantação e uso com dados reais continuam sem autorização.
+Revisar a entrega consolidada da S1 em `feat/s1-conclusao`, conforme o
+[relatório](docs/RELATORIO_S1.md), os [contratos S1-C](docs/S1_C_CONTRATOS_FINANCEIROS.md)
+e o [contrato de compensação aprovado](docs/S1_D_CONTRATO_COMPENSACAO.md).
+O [guia local](docs/GUIA_USO_LOCAL_S1.md) descreve as jornadas e a recuperação de
+falhas. `/demo/*` permanece independente; `/app/*` nunca usa fixtures como fallback.
+Não fazer merge automático nem iniciar S2. Projetos hospedados, serviços pagos,
+implantação e uso com dados reais continuam sem autorização.

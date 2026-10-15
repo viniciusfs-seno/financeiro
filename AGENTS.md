@@ -9,7 +9,7 @@ infraestrutura hospedada, deploy, serviços pagos e uso financeiro real.
 Semântica detalhada de compensação aprovada explicitamente na mesma sessão,
 em `docs/S1_D_CONTRATO_COMPENSACAO.md`. Implementar e provar seus critérios.
 
-Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. S0, S1-A, S1-B e C1 foram incorporadas à `main`; C1 pelo PR #7 (`0d0df52`). O proprietário autorizou exclusivamente C2 — conta manual adicional, em `feat/s1-c2-conta-adicional`. Leia `docs/RELATORIO_S1_C2.md`. Nenhuma implantação ou projeto hospedado.
+Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. S0 e S1 até C2 foram incorporadas à `main`, C2 pelo PR #8 (`501d229`). O restante da S1 está em `feat/s1-conclusao`. Nenhuma implantação ou projeto hospedado.
 
 ## Antes de qualquer tarefa
 
@@ -20,10 +20,10 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** revisar C2 conforme `docs/S1_C_CONTRATOS_FINANCEIROS.md`, `docs/S1_C_PLANO_IMPLEMENTACAO.md` e `docs/RELATORIO_S1_C2.md`.
-- **Autorização atual:** exclusivamente C2 — formulário responsivo de conta manual adicional, revisão, recibo, atualização autorizada dos saldos e recuperação de falhas via RPCs existentes. Sem migrations novas ou alterações de contrato SQL. Não implementar C3–C5, lançamentos/histórico/categorias conectados, compensação S1-D ou resumos S1-E. Sem projeto hospedado, serviços pagos, deploy ou merge automático.
+- **Prioridade 1:** revisar a entrega consolidada S1 no PR #9, conforme os contratos S1-C e `docs/S1_D_CONTRATO_COMPENSACAO.md` aprovado explicitamente. Ler `docs/RELATORIO_S1.md` para resultados efetivos e pendências. CI da implementação `68c8d1d` aprovado nos quatro jobs; conferir o SHA atual antes de incorporar. Sem merge automático ou S2.
+- **Autorização atual:** C3–C5, compensação S1-D e Panorama S1-E locais, com migrations aditivas, regressão integral e commits organizados. Sem projeto hospedado, serviços pagos, deploy, merge automático ou S2.
 - **Limite da S1-A:** dados fictícios identificados, sem persistência financeira, Auth/API, migrations, categorias persistidas ou compensações. O fluxo de novo lançamento é uma simulação e não altera a amostra.
-- **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Contrato/implementação de compensação dependem de aprovação específica em S1-D.
+- **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.
 - Não pular diretamente para gamificação, Open Finance ou PDF antes dos marcos previstos no roadmap.
 

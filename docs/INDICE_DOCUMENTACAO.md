@@ -7,6 +7,9 @@
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | Implementado, testado, pendente e riscos |
+| `RELATORIO_S1.md` | Conclusão consolidada S1, testes efetivos, capturas e avaliação de aceite |
+| `GUIA_USO_LOCAL_S1.md` | Jornadas locais fictícias e recuperação de falhas |
+| `S1_D_CONTRATO_COMPENSACAO.md` | Contrato aprovado de inversão e substituição atômicas, com trilha |
 | `RELATORIO_S0.md` | Evidências de execução, critérios de aceite e limites da S0 v0.2 |
 | `S1_PLANO_IMPLEMENTACAO.md` | Fatias S1-A–E, dependências e limites de aprovação |
 | `S1_UX_E_DESIGN_SYSTEM.md` | Diretrizes de UX, navegação e tokens |
@@ -15,7 +18,7 @@
 | `S1_B_PLANO_IMPLEMENTACAO.md` | Etapas aprovadas, Auth local, UX e matriz de testes S1-B |
 | `RELATORIO_S1_B.md` | Implementação local, evidências efetivas, aceite e limitações |
 | `AMBIENTE_LOCAL_S1_B.md` | Login fictício local, configuração pública, builds e testes integrados |
-| `S1_C_CONTRATOS_FINANCEIROS.md` | Propostas não implementadas: movimentações, conta adicional, categorias auditáveis e leitura exata |
+| `S1_C_CONTRATOS_FINANCEIROS.md` | Contratos de movimentações, conta adicional, categorias auditáveis e leitura exata |
 | `S1_C_PLANO_IMPLEMENTACAO.md` | Etapas, UX, testes futuros, critérios de aceite e decisões pendentes S1-C |
 | `RELATORIO_S1_C1.md` | Entrega SQL C1, contratos efetivos, locks, resultados locais e limites; sem UI C2–C5 |
 | `RELATORIO_S1_C2.md` | Conta manual adicional no navegador, recuperação, precisão, capturas e testes; sem C3–C5 |

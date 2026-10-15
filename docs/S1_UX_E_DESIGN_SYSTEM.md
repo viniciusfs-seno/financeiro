@@ -1,5 +1,12 @@
 # S1 — UX, navegação e design system: diretrizes v0.2
 
+**Atualização de execução:** restante da S1 autorizado continuamente após merge
+do PR #8. `/app/*` passa a oferecer lançamentos, categorias, histórico/detalhe,
+correções auditáveis e resumo por período. Compensação aprovada em
+[S1_D_CONTRATO_COMPENSACAO.md](S1_D_CONTRATO_COMPENSACAO.md). O restante deste
+documento preserva a evolução do brief; restrições históricas exclusivas de C2
+estão superadas. Evidências e limites atuais: [RELATORIO_S1.md](RELATORIO_S1.md).
+
 **Status:** direção provisória aprovada pelo proprietário e planejamento incorporado
 pelo PR #2. Telas demonstrativas S1-A incorporadas à `main` pelo PR #3;
 sem identidade final aprovada. Complementa `S1_PLANO_IMPLEMENTACAO.md`.
