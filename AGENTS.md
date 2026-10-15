@@ -1,5 +1,14 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+**Autorização vigente — 15/10/2026:** após incorporar o PR #8 (`501d229`), o
+proprietário autorizou concluir o restante da S1 continuamente, sem novas paradas
+por C3/C4/C5/D/E. Branch `feat/s1-conclusao`, commits pequenos e uma entrega de
+revisão consolidada. Os checkpoints abaixo exclusivos de C2 são históricos e
+estão superados por esta autorização. Continuam proibidos merge automático,
+infraestrutura hospedada, deploy, serviços pagos e uso financeiro real.
+Semântica detalhada de compensação aprovada explicitamente na mesma sessão,
+em `docs/S1_D_CONTRATO_COMPENSACAO.md`. Implementar e provar seus critérios.
+
 Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. S0, S1-A, S1-B e C1 foram incorporadas à `main`; C1 pelo PR #7 (`0d0df52`). O proprietário autorizou exclusivamente C2 — conta manual adicional, em `feat/s1-c2-conta-adicional`. Leia `docs/RELATORIO_S1_C2.md`. Nenhuma implantação ou projeto hospedado.
 
 ## Antes de qualquer tarefa
