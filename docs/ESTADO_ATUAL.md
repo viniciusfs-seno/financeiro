@@ -7,6 +7,9 @@ respectivamente `f764bc2` e `03d7b88`, em 14/10/2026 no horário de São Paulo.
 O PR #6 de contratos/plano S1-C foi incorporado pelo proprietário (`2ee8175`).
 C1 foi incorporada pelo proprietário no PR #7 (`0d0df52`). Exclusivamente C2
 foi autorizada, na branch `feat/s1-c2-conta-adicional` criada dessa main.
+Entrega em revisão no [PR #8](https://github.com/viniciusfs-seno/financeiro/pull/8),
+sem merge automático. O relatório C2 registra a intermitência local de primeiro
+uso no WebKit e os resultados efetivos, sem declarar toda rodada local verde.
 C3–C5 não autorizadas.
 Não há implantação, projeto Supabase hospedado ou dados reais.
 
@@ -47,6 +50,7 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
   abertura; positivo é patrimônio. Snapshot S1-B atualiza contas/Panorama somente
   após confirmação. Sem alteração de migrations, assinaturas ou regra contábil.
 - Pedido em memória com UUID estável, limite de 15s por chamada e reconciliação;
+  conflito explícito de conteúdo bloqueia reenvio e não vira confirmação por recibo.
   gravação confirmada com leitura indisponível conserva o recibo e repete somente
   a leitura. Privacidade no campo/revisão/recibo, foco e saída de sessão durante
   envio. Evidências/resultados em [RELATORIO_S1_C2.md](RELATORIO_S1_C2.md).

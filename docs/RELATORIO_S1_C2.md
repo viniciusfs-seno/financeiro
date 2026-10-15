@@ -47,6 +47,9 @@ de poder ser dispensada. Cada chamada C2 tem prazo de 15 segundos no cliente.
 4. Somente `22023 / INVALID_INPUT`, recibo ausente e contexto `ready` do mesmo
    espaço permitem voltar aos campos para nova revisão. Conflitos e erros de
    autorização não são tratados como simples erro de formulário.
+   `23505 / IDEMPOTENCY_CONFLICT` bloqueia reenvio e nova revisão: um recibo
+   existente não comprova que o conteúdo conflitante foi aceito. A saída
+   “Fechar e conferir contas” recarrega contexto e saldos autorizados.
 5. Após confirmação, consultar snapshot e conferir a presença da conta. Se essa
    leitura falha, a interface mantém “Sua conta está criada” e oferece somente
    “Atualizar contas”, sem repetir a escrita.
@@ -80,14 +83,26 @@ fictícios. Ferramentas fixadas e comandos de reprodução nos guias
 | `npm run test:db` | 36/36 aprovados, S0/S1-B/C1 preservadas |
 | `npm run db:lint` | Aprovado, public/private com fail-on warning |
 | `npm run db:advisors` | Aprovado: 16 achados (9 INFO de índices e 7 WARN definer já revisados em C1), nenhuma exceção nova |
-| `npm run web:test` | 25/25 aprovados: 15 existentes + 10 C2 |
+| `npm run web:test` | 28/28 aprovados: 15 existentes + 13 C2; repetidos após correções com `--maxWorkers=1` |
 | Tipagem / build integrado / inspeção de bundle | Aprovados; nenhuma chave administrativa no bundle |
+| `npm run web:build` (demonstração sem configuração integrada) | Aprovado após a correção de conflito |
+| `npm run web:e2e` (demonstração) | 17 aprovados e 1 skip previsto: capturas são geradas somente no Chromium; Chromium/WebKit, 7,4 min |
 | E2E C2 focado Chromium | 8/8 aprovados; inspeção das capturas identificou e corrigiu cabeçalho comprimido |
-| Regressão completa de browsers / capturas finais / CI | Em verificação; atualizar com os resultados efetivos |
+| E2E C2 focado WebKit após correção de foco | 8/8 aprovados, sem alteração dos timeouts |
+| Regressão integrada Auth local após correção de foco | 33/34 aprovados (16,8 min): 16/16 C2; timeout de 90s no primeiro uso S1-B desktop/WebKit |
+| Conflito real de conteúdo após correção | 2/2 aprovados, Chromium/WebKit; primeira escrita concorrente aceita, conteúdo original recebe 409 e a UI não confirma o pedido rejeitado |
+| Repetição isolada do primeiro uso S1-B desktop/WebKit | 1/1 aprovado em 24,7s, com o mesmo limite de 90s |
+| Capturas finais | 8 PNGs C2 inspecionados, desktop 1440px e celular 390px |
+| CI da implementação `26f89fd` | Quatro jobs aprovados: `core`, `database`, `web`, `first-use`; 36 cenários Auth incluindo 18 C2 |
+
+`db:stop` concluiu com sucesso ao final, encerrando somente a stack local de
+testes. `git diff --check origin/main` e 106 links locais da documentação foram
+verificados. Nenhum projeto hospedado foi utilizado.
 
 Casos C2 cobrem zero/positivo, nomes repetidos, clique duplo, ausência de receita
 na abertura, bootstrap/contas técnicas preservados, recuperação de COMMIT perdido,
 rejeição definitiva, rede indisponível antes do envio e falha na consulta de recibo,
+conflito real entre conteúdos diferentes disputando o mesmo UUID,
 escrita confirmada com snapshot indisponível, privacidade/storage, logout durante
 pedido com resposta tardia A após login B, rota direta/reload sem reenvio e teclado.
 
@@ -103,17 +118,51 @@ primárias de [Dialog Radix](https://www.radix-ui.com/primitives/docs/components
 e o uso existente de cancelamento Supabase no repositório. Um erro de tipagem no
 teste (`exact` do Playwright usado em Testing Library) foi corrigido antes do build.
 
+A primeira execução integrada Auth local terminou em **23/34**, com duas falhas
+de retorno de foco e nove falhas de espera/login. O fechamento do compositor foi
+corrigido para usar um destino explícito de foco, sem competir com a navegação;
+no WebKit, o clique no link não garantia que ele fosse o elemento ativo salvo.
+Os oito testes C2 passaram depois da correção no WebKit isolado.
+
+Havia cerca de 1,1 GB de RAM livre em 16 GB no PC durante a investigação, e parte
+da primeira execução concorreu com Vitest. Isso é contexto de carga, não prova de
+que toda falha fosse apenas ambiental. Não foram ampliados timeouts, removidos
+testes ou alterados limites de Auth. A repetição completa é sequencial. O login
+dos testes C2 aguarda a resposta Auth e a navegação real antes de validar a tela,
+sem acessar ou anexar o corpo com credenciais. Os testes S1-B foram preservados.
+
+A segunda rodada completa, sem Vitest concorrente, terminou em **33/34**:
+todos os 16 casos C2 passaram e o primeiro uso S1-B em 1440px/WebKit excedeu
+90 segundos. Portanto a regressão Auth local completa não é declarada verde.
+O contexto final desse timeout estava no Panorama em tema escuro; isso não
+identifica sozinho a causa. O teste continua obrigatório no CI.
+Executado isoladamente depois, o mesmo caso passou em 24,7s, sem mudar o
+teste nem seu timeout. A intermitência local permanece registrada.
+
 ## Capturas e CI
 
 Capturas controladas da C2 em [evidencias/s1-c2/](evidencias/s1-c2/), sem campos
 de credenciais. Formulário, revisão e confirmação usam o viewport visível;
-Contas usa página completa. Confirmar a inspeção final antes de registrar aceite.
-Capturas S1-A/B eventualmente regeneradas na regressão não fazem parte da mudança.
+Contas usa página completa. As oito capturas foram inspecionadas: cabeçalho
+legível e nenhuma credencial exposta. Capturas
+S1-A/B eventualmente regeneradas na regressão não fazem parte da mudança.
+
+| Estado | Desktop 1440 px | Celular 390 px |
+| --- | --- | --- |
+| Formulário | [Desktop](evidencias/s1-c2/formulario-1440.png) | [Celular](evidencias/s1-c2/formulario-390.png) |
+| Revisão | [Desktop](evidencias/s1-c2/revisao-1440.png) | [Celular](evidencias/s1-c2/revisao-390.png) |
+| Confirmação | [Desktop](evidencias/s1-c2/confirmacao-1440.png) | [Celular](evidencias/s1-c2/confirmacao-390.png) |
+| Contas | [Desktop](evidencias/s1-c2/contas-1440.png) | [Celular](evidencias/s1-c2/contas-390.png) |
 
 Os testes `accounts.spec.ts` entram no comando `web:e2e:auth` e no job `first-use`
 existentes. O workflow preserva `core`, `database`, `web`, `first-use` e acrescenta
 somente o caminho das capturas C2 ao artefato controlado. Nada de Auth é anexado
 além das imagens selecionadas. CI do PR #7 é histórico; não prova o CI desta branch.
+
+Validação da implementação: [run 38720624897](https://github.com/viniciusfs-seno/financeiro/actions/runs/38720624897)
+no commit `26f89fd`, com os quatro jobs aprovados. O commit posterior reúne
+relatório e PNGs; os checks do HEAD são consultáveis no
+[PR #8](https://github.com/viniciusfs-seno/financeiro/pull/8), sem merge automático.
 
 ## Aceite e pendências
 
@@ -123,11 +172,14 @@ além das imagens selecionadas. CI do PR #7 é histórico; não prova o CI desta
 | Replay/recibo, falhas antes/depois do COMMIT e nenhum saldo otimista | Atendido nos testes listados |
 | Precisão monetária integral e saldos por corte | Atendido nos testes listados |
 | Isolamento, descarte de resposta antiga e nenhuma persistência de rascunho | Atendido nos testes listados |
-| Responsividade, a11y, teclado e capturas | Foco Chromium aprovado; regressão completa e inspeção final pendentes |
-| Regressões anteriores e CI do HEAD | Concluir verificação antes do aceite final |
+| Responsividade, a11y, teclado e capturas | Atendido nos E2E C2 Chromium/WebKit e nas oito capturas inspecionadas; limites de validação humana abaixo |
+| Regressões anteriores e CI | Implementação aprovada nos quatro jobs; intermitência Auth local registrada, com repetição isolada aprovada. Conferir também os checks do HEAD no PR |
 
 Não implementados: novos lançamentos, transferências na UI, histórico completo,
 categorias na UI, arquivo/renomeação/exclusão de contas, compensação, resumos de
 período, recursos pagos/hospedados ou uso real. Leitor de tela humano, aparelhos
 físicos e teclado virtual real não foram validados. C2 não encerra S1-C inteira
 nem autoriza C3. Revisão e merge pertencem ao proprietário.
+
+Avaliação: C2 pode seguir para revisão e aceite do proprietário, preservadas as
+ressalvas de validação local/humana acima. Nenhum aceite de C3–C5 é presumido.
