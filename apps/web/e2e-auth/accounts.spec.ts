@@ -97,13 +97,46 @@ test('C2: resposta perdida após COMMIT recupera recibo sem duplicar conta/abert
   const { user } = await ready();await login(page, user);await open(page);await review(page, 'Resposta perdida fictícia', '10,01');
   let writes = 0;
   await page.route('**/rpc/create_personal_asset_account', async route => {
-    writes++;const response = await route.fetch();expect(response.status()).toBe(200);await route.abort('failed');
+    writes++;const response = await route.fetch();expect(response.status()).toBe(200);
+    if (writes === 1) await route.abort('failed');else await route.fulfill({ response });
   });
-  await page.getByRole('button', { name: 'Criar conta manual', exact: true }).dblclick();await done(page);expect(writes).toBe(1);
+  await page.getByRole('button', { name: 'Criar conta manual', exact: true }).dblclick();await done(page);expect(writes).toBe(2);
   expect(await request(user, '/rest/v1/accounts?kind=eq.asset&select=id')).toHaveLength(2);
   expect(await request(user, '/rest/v1/journal_entries?select=id')).toHaveLength(2);
   await page.getByRole('button', { name: 'Ver minhas contas' }).click();await page.goto('/app');
   await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.010,01');
+});
+
+for (const mode of ['antes da consulta inicial', 'após conflito oculto pela rede']) test(`C2: recibo com outro payload positivo ${mode} exige replay autorizado`, async ({ page }) => {
+  const { user } = await ready();await login(page, user);await open(page);
+  const id = randomUUID();
+  await page.evaluate(id => { Object.defineProperty(crypto, 'randomUUID', { value: () => id }); }, id);
+  await review(page, 'Pedido local fictício', '10,01');
+  const competing = { p_request_id: id, p_name: 'Conta vencedora fictícia', p_opening_amount_minor: '2002', p_opening_on: '2020-01-03' };
+  if (mode === 'antes da consulta inicial') await request(user, '/rest/v1/rpc/create_personal_asset_account', competing);
+  const sent: unknown[] = [];
+  await page.route('**/rpc/create_personal_asset_account', async route => {
+    sent.push(route.request().postDataJSON());
+    if (mode === 'após conflito oculto pela rede' && sent.length === 1) {
+      const winner = await route.fetch({ postData: JSON.stringify(competing) });expect(winner.status()).toBe(200);
+      const conflict = await route.fetch();expect(conflict.status()).toBe(409);await route.abort('failed');
+    } else {
+      const response = await route.fetch();expect(response.status()).toBe(409);await route.fulfill({ response });
+    }
+  });
+  await page.getByRole('button', { name: 'Criar conta manual', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('outros dados');
+  await expect(page.getByRole('heading', { name: 'Sua conta está criada.' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Verificar e tentar novamente' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
+  const original = { p_request_id: id, p_name: 'Pedido local fictício', p_opening_amount_minor: '1001', p_opening_on: '2020-01-02' };
+  expect(sent).toEqual(mode === 'antes da consulta inicial' ? [original] : [original, original]);
+  await page.getByRole('button', { name: 'Fechar e conferir contas' }).click();
+  await expect(page.getByRole('heading', { name: 'Conta vencedora fictícia' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pedido local fictício' })).toHaveCount(0);
+  const snapshot = await request(user, '/rest/v1/rpc/get_personal_account_snapshot', {});expect(snapshot.total_balance_minor).toBe('102002');
+  expect(await request(user, '/rest/v1/accounts?kind=eq.asset&select=id')).toHaveLength(2);
+  expect(await request(user, '/rest/v1/journal_entries?select=id')).toHaveLength(2);
 });
 
 test('C2: conflito real de payload não é convertido em confirmação pelo recibo existente', async ({ page }) => {

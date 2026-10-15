@@ -37,10 +37,14 @@ O UUID é gerado na revisão e fica somente na memória do componente. Clique du
 tem guarda síncrona; confirmação permanece visível por pelo menos 500 ms antes
 de poder ser dispensada. Cada chamada C2 tem prazo de 15 segundos no cliente.
 
-1. Consultar recibo antes de postar. Se já existe e é válido, recuperar os IDs,
-   sem outra escrita.
-2. Se ausente, enviar o pedido C1. Em falha de transporte/SQL, consultar novamente
-   o recibo; se confirmado, tratar como sucesso.
+1. Consultar recibo antes de postar. IDs e formato válidos não comprovam igualdade
+   de nome, data ou valor. Enviar sempre o pedido completo à RPC C1, com o mesmo
+   UUID: se já concluído, o servidor compara o payload e devolve o replay sem
+   criar outra conta/abertura; divergência produz conflito.
+2. Em falha de transporte/SQL, consultar novamente o recibo. Se encontrado,
+   executar no máximo um replay adicional com exatamente o mesmo pedido e
+   somente confirmar após resposta validada da RPC. Se a comparação também
+   ficar indisponível, conservar o resultado incerto, mesmo havendo recibo.
 3. Resultado incerto ou falha na leitura do recibo conserva exatamente o pedido e
    bloqueia edição com outro UUID. “Verificar e tentar novamente” reconcilia antes
    de repetir. Não há retry automático com UUID novo.
@@ -69,7 +73,38 @@ Respostas antigas não atualizam outra sessão. Há saída de sessão no própri
 diálogo, inclusive durante o envio. Não foram criados cache financeiro, storageState,
 traces ou vídeos de Auth. A sessão Auth já existente continua por aba.
 
-## Validação efetivamente executada
+## Correção da revisão P2 — igualdade do payload
+
+A [revisão P2 do PR #8](https://github.com/viniciusfs-seno/financeiro/pull/8#discussion_r4282062678)
+identificou uma lacuna válida: a correção anterior tratava
+apenas o conflito explicitamente recebido. Um recibo já encontrado na primeira
+consulta, ou encontrado depois de uma falha de transporte que ocultasse o
+conflito, ainda podia confirmar dados locais diferentes dos aceitos no banco.
+IDs e abertura positiva não distinguem nome, data ou valores positivos distintos.
+
+Dois testes novos reproduziram esse sucesso indevido **antes da correção**.
+Agora ambas as consultas exigem comparação autorizada pela RPC com o pedido
+completo e inalterado. O replay após erro é limitado a uma tentativa adicional;
+se também falhar, permanece incerto. O banco mantém sua idempotência: chamadas
+repetidas não significam contas ou aberturas adicionais. Nenhum SQL, contrato,
+migration, dependência ou tela foi alterado nesta correção.
+
+- Unitários web: **31/31 aprovados**, incluindo diferenças isoladas de nome,
+  valor positivo e data, sucesso de replay zero/positivo e indisponibilidade
+  durante a comparação. Os dois testes de regressão passaram após falhar antes.
+- `web:typecheck` e `npm run check`: aprovados, incluindo **11/11** do domínio.
+- Build integrado e inspeção do bundle: aprovados; nenhuma chave administrativa.
+- E2E local focado: **6/6 aprovados** (1,2 min), Chromium/WebKit. Recibo divergente
+  já existente antes da consulta e conflito 409 oculto pela rede bloqueiam o
+  sucesso; somente a conta/abertura vencedora existem e o total é R$ 1.020,02.
+  Resposta perdida de pedido correto exige duas chamadas com uma única criação.
+- A suíte integrada contém agora 40 casos, incluindo 22 C2. Os resultados do CI
+  desta correção são consultáveis nos checks do [PR #8](https://github.com/viniciusfs-seno/financeiro/pull/8).
+  Os runs originais abaixo não validam a correção P2.
+- SQL/HTTP/advisors e E2E demonstrativos não foram repetidos localmente nesta
+  correção sem mudança de SQL/UI; os quatro jobs CI anteriores foram preservados.
+
+## Validação da entrega original, antes da revisão P2
 
 Somente stack local `financeiro-s0-test`, usuários `example.invalid` e dados
 fictícios. Ferramentas fixadas e comandos de reprodução nos guias

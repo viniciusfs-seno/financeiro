@@ -42,23 +42,53 @@ it('recusa recibos de outro pedido/espaço e abertura incompatível com zero', (
   expect(() => readAccountResult(receipt, { ...request, p_opening_amount_minor: '0' }, space)).toThrow();
 });
 
-it('recupera um COMMIT anterior por recibo sem fazer outra escrita', async () => {
-  const { client, rpc } = clientFor([ok(found)]);
-  expect(await submitAccount(client, request, space, new AbortController().signal)).toEqual({ account_id: account, entry_id: entry });
-  expect(rpc).toHaveBeenCalledTimes(1);
-  expect(rpc.mock.calls[0]![0]).toBe('get_personal_operation_receipt');
+it('recupera um COMMIT anterior somente após replay validar o mesmo pedido zero ou positivo', async () => {
+  for (const zero of [true, false]) {
+    const original = { ...request, p_opening_amount_minor: zero ? '0' : request.p_opening_amount_minor };
+    const result = { ...receipt, entry_id: zero ? null : entry, replayed: true };
+    const { client, rpc } = clientFor([ok({ ...found, result }), ok(result)]);
+    expect(await submitAccount(client, original, space, new AbortController().signal)).toEqual({ account_id: account, entry_id: result.entry_id });
+    expect(rpc.mock.calls).toEqual([['get_personal_operation_receipt', { p_operation: 'account_create', p_request_id: request.p_request_id }], ['create_personal_asset_account', original]]);
+  }
 });
 
 it('resposta perdida é reconciliada, mantendo o mesmo UUID', async () => {
-  const { client, rpc } = clientFor([ok(absent), { data: null, error: { code: '', message: 'Rede' } }, ok(found)]);
+  const { client, rpc } = clientFor([ok(absent), { data: null, error: { code: '', message: 'Rede' } }, ok(found), ok({ ...receipt, replayed: true })]);
   await submitAccount(client, request, space, new AbortController().signal);
-  expect(rpc.mock.calls.map(c => c[0])).toEqual(['get_personal_operation_receipt', 'create_personal_asset_account', 'get_personal_operation_receipt']);
+  expect(rpc.mock.calls.map(c => c[0])).toEqual(['get_personal_operation_receipt', 'create_personal_asset_account', 'get_personal_operation_receipt', 'create_personal_asset_account']);
   expect(rpc.mock.calls[1]![1]).toEqual(request);
+  expect(rpc.mock.calls[3]![1]).toEqual(request);
 });
 it('conflito explícito não vira sucesso ao encontrar recibo de outro conteúdo', async () => {
   const { client, rpc } = clientFor([ok(absent), { data: null, error: { code: '23505', details: 'IDEMPOTENCY_CONFLICT' } }, ok(found)]);
   await expect(submitAccount(client, request, space, new AbortController().signal)).rejects.toBeInstanceOf(AccountConflictError);
   expect(rpc).toHaveBeenCalledTimes(2);
+});
+
+it('revalida recibo já encontrado com o payload completo antes de confirmar', async () => {
+  for (const change of [{ p_name: 'Outra fictícia' }, { p_opening_amount_minor: '2' }, { p_opening_on: '2020-01-03' }]) {
+    const changed = { ...request, ...change };
+    const { client, rpc } = clientFor([ok(found), { data: null, error: { code: '23505', details: 'IDEMPOTENCY_CONFLICT' } }]);
+    await expect(submitAccount(client, changed, space, new AbortController().signal)).rejects.toBeInstanceOf(AccountConflictError);
+    expect(rpc.mock.calls[1]).toEqual(['create_personal_asset_account', changed]);
+  }
+});
+
+it('revalida payload quando erro de transporte oculta conflito e consulta posterior encontra recibo', async () => {
+  const { client, rpc } = clientFor([ok(absent), { data: null, error: { code: '', message: 'Rede' } }, ok(found),
+    { data: null, error: { code: '23505', details: 'IDEMPOTENCY_CONFLICT' } }]);
+  await expect(submitAccount(client, request, space, new AbortController().signal)).rejects.toBeInstanceOf(AccountConflictError);
+  expect(rpc.mock.calls[1]).toEqual(['create_personal_asset_account', request]);
+  expect(rpc.mock.calls[3]).toEqual(['create_personal_asset_account', request]);
+});
+
+it('recibo encontrado com replay indisponível conserva incerteza sem loop ou confirmação', async () => {
+  const offline = { data: null, error: { code: '', message: 'Rede' } };
+  const { client, rpc } = clientFor([ok(found), offline, ok(found), offline]);
+  await expect(submitAccount(client, request, space, new AbortController().signal)).rejects.toThrow('pendente');
+  expect(rpc).toHaveBeenCalledTimes(4);
+  expect(rpc.mock.calls[1]).toEqual(['create_personal_asset_account', request]);
+  expect(rpc.mock.calls[3]).toEqual(['create_personal_asset_account', request]);
 });
 
 it('só permite corrigir campos com rejeição definitiva, recibo ausente e mesmo contexto', async () => {

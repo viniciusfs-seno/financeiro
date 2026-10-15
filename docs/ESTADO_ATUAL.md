@@ -50,8 +50,9 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
   abertura; positivo é patrimônio. Snapshot S1-B atualiza contas/Panorama somente
   após confirmação. Sem alteração de migrations, assinaturas ou regra contábil.
 - Pedido em memória com UUID estável, limite de 15s por chamada e reconciliação;
-  conflito explícito de conteúdo bloqueia reenvio e não vira confirmação por recibo.
-  gravação confirmada com leitura indisponível conserva o recibo e repete somente
+  recibo encontrado exige replay da RPC com comparação do payload completo;
+  conflito de conteúdo bloqueia reenvio e não vira confirmação por recibo.
+  Gravação confirmada com leitura indisponível conserva o recibo e repete somente
   a leitura. Privacidade no campo/revisão/recibo, foco e saída de sessão durante
   envio. Evidências/resultados em [RELATORIO_S1_C2.md](RELATORIO_S1_C2.md).
 
