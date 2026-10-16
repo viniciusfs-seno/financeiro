@@ -1,5 +1,10 @@
 # S2 — execução em andamento
 
+**Registro histórico da primeira alteração, em 15/10/2026.** O complemento
+contratual foi aprovado em 16/10/2026 e a implementação avançou para SQL/interface.
+Para o estado efetivo e a validação atual, consulte [RELATORIO_S2.md](RELATORIO_S2.md).
+As pendências e contagens abaixo retratam aquele checkpoint, não a situação atual.
+
 ## Escopo e autorização
 
 Plano [S2 D1–D6](S2_PLANO_IMPLEMENTACAO.md) aprovado pelo proprietário na conversa.

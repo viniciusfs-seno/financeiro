@@ -1,11 +1,11 @@
 # S2 — Cartões e calendário: proposta técnica consolidada
 
 **Referência:** 15/10/2026. **Status: plano D1–D6 aprovado na conversa; execução iniciada.**
-Calendário de uma versão fixa e prévia exata de parcelas implementados no domínio,
-sem banco ou interface S2. O complemento específico reservado em D4 e na seção
+Entrega consolidada de domínio, banco e interface descrita em
+[RELATORIO_S2.md](RELATORIO_S2.md). O complemento específico reservado em D4 e na seção
 de compatibilidade está em [S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md),
 aprovado explicitamente em 16/10/2026, liberando a execução financeira local. Resultados reais em
-[RELATORIO_S2_EM_ANDAMENTO.md](RELATORIO_S2_EM_ANDAMENTO.md).
+[RELATORIO_S2.md](RELATORIO_S2.md); o relatório em andamento preserva o checkpoint inicial.
 A S1 foi incorporada pelo [PR #9](https://github.com/viniciusfs-seno/financeiro/pull/9),
 merge `2789bdc`. Este documento detalha RF-04/RF-07 e B07/B08, sem substituir
 as regras canônicas de [produto](specs/01_PRD_v1.0.md),
@@ -203,7 +203,7 @@ ser apresentado como fatura reconciliada ou convertido automaticamente.
    registrar evidências desktop/mobile, limitações e critérios de aceite. Entregar
    um PR para revisão; não fazer merge nem iniciar S3 automaticamente.
 
-## Matriz de aceite da S2 (ainda não executada)
+## Matriz de aceite da S2 (proposta original; resultados no relatório)
 
 | Caso | Evidência exigida |
 | --- | --- |

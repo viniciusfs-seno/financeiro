@@ -1,8 +1,8 @@
 # S2 — Complemento contratual: correções e integridade
 
 **Status:** aprovado explicitamente pelo proprietário em 16/10/2026 na conversa.
-Implementação e validação em andamento em `feat/s2-cartoes`, no PR #11;
-resultados efetivos em [RELATORIO_S2_EM_ANDAMENTO.md](RELATORIO_S2_EM_ANDAMENTO.md).
+Implementação em `feat/s2-cartoes`, no PR #11;
+resultados efetivos em [RELATORIO_S2.md](RELATORIO_S2.md).
 As decisões D1–D6 do [plano S2](S2_PLANO_IMPLEMENTACAO.md) foram aprovadas pelo
 proprietário na conversa. Este complemento fecha os dois pontos reservados naquele
 plano: correção de cartões e prevenção de diário sem agenda. Não muda contratos S1.

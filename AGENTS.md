@@ -22,7 +22,7 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** concluir S2 com contratos aprovados, preservando S0/S1. SQL e interface S2 em implementação/validação; não confundir testes iniciais com aceite completo. Ler `docs/RELATORIO_S2_EM_ANDAMENTO.md`. CI final S1 em `ed2325c`: quatro jobs aprovados, banco 51/51 e E2E Auth 54/54.
+- **Prioridade 1:** revisar a entrega consolidada S2 no PR #11, preservando S0/S1. Ler `docs/RELATORIO_S2.md` e `docs/GUIA_USO_LOCAL_S2.md`; o relatório em andamento é histórico. Conferir os checks do SHA final no PR, sem inferir aprovação de runs S1. Não fazer merge nem avançar para S3 automaticamente.
 - **Autorização atual:** plano D1–D6 e complemento de correções/guarda aprovados. Nenhum novo checkpoint por subdivisão. Sem projeto hospedado, serviços pagos, deploy ou merge automático. Não avançar para S3.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
