@@ -197,3 +197,15 @@ scenario('mudança de ciclo preserva parcelas futuras e transição sem lacuna',
  await write(db,c.card_id,3,'settings',{name:'Cartão fictício arquivado',limit_minor:null,preferred_account_id:null,archived:true});
  await rejected(db,rpc,[randomUUID(),c.card_id,'4','purchase',{amount_minor:'1',effective_on:today}],'22023','RESOURCE_NOT_AVAILABLE');
 });
+
+scenario('agregados S2 além do inteiro seguro preservam consumo, dívida e projeção em texto',async(db,f)=>{
+ const c=await create(db,f);let expected=0n;
+ for(let i=0;i<12;i++) {
+  const amount=i===11?1n:900000000000000n;
+  await write(db,c.card_id,i+1,'purchase',{amount_minor:amount.toString(),effective_on:day});expected+=amount;
+ }
+ const read=(await db.query('select public.get_personal_cards($1,$2,$3,null,30,$4) as value',[day,'2020-01-31',c.card_id,'2020-01-01'])).rows[0].value;
+ assert.equal(read.consumption_minor,expected.toString());assert.equal(read.card_obligations_minor,expected.toString());
+ assert.equal(read.cards[0].agenda.net_liability_minor,expected.toString());assert.equal(read.projected_cash_minor,(100000n-expected).toString());
+ assert.equal(read.cash_flow_minor,'0'); // Opening equity is not a cash receipt.
+});
