@@ -7,7 +7,7 @@
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | Implementado, testado, pendente e riscos |
-| `S2_PLANO_IMPLEMENTACAO.md` | Plano D1–D6 aprovado: cartões/calendário, contratos e matriz de aceite; execução iniciada no domínio |
+| `S2_PLANO_IMPLEMENTACAO.md` | Plano D1–D6 aprovado: cartões/calendário, contratos e matriz de aceite; resultados no relatório consolidado |
 | `S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md` | Complemento aprovado: correções, créditos e prevenção de diário sem agenda |
 | `RELATORIO_S2.md` | Implementação consolidada S2, testes efetivos, avaliação de aceite e limitações |
 | `GUIA_USO_LOCAL_S2.md` | Cartões, calendário, prévia, pagamentos, estornos, correções e recuperação no ambiente descartável |

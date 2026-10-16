@@ -1,8 +1,8 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
 **Estado e limite vigente — 16/10/2026:** S1 incorporada pelo proprietário no
-PR #9 (`2789bdc`), incluindo a revisão P2. Próximo trabalho: planejamento
-consolidado da S2 em `docs/S2_PLANO_IMPLEMENTACAO.md`, aprovado pelo proprietário
+PR #9 (`2789bdc`), incluindo a revisão P2. Planejamento
+consolidado da S2 em `docs/S2_PLANO_IMPLEMENTACAO.md` aprovado pelo proprietário
 na conversa. Complemento `docs/S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md` aprovado
 explicitamente em 16/10/2026. Implementação contínua da S2 autorizada no mesmo
 PR #11, branch `feat/s2-cartoes`: domínio, SQL, interface e regressão local.

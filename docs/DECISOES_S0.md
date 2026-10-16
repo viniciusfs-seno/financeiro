@@ -6,9 +6,11 @@ incluindo a correção P2. Contrato de compensação aprovado em
 aditiva, mantém as seis naturezas e assinaturas das RPCs S0 e introduz somente
 a natureza reservada `reversal` pelo orquestrador de correção. As descrições de
 pendência de compensação abaixo registram o estado histórico da S0/C2.
-O plano [S2_PLANO_IMPLEMENTACAO.md](S2_PLANO_IMPLEMENTACAO.md) foi aprovado;
-calendário puro e prévia de parcelas iniciados no domínio. Cartões e faturas
-persistidos ainda não implementados; regras S0 preservadas.
+O plano [S2_PLANO_IMPLEMENTACAO.md](S2_PLANO_IMPLEMENTACAO.md) e seu complemento
+financeiro foram aprovados. A branch `feat/s2-cartoes`, PR #11, implementa cartões,
+faturas e calendário; resultados em [RELATORIO_S2.md](RELATORIO_S2.md). Não confundir
+essa entrega ainda em revisão com a main. As decisões S0 abaixo são preservadas;
+suas descrições de pendências retratam o checkpoint histórico da fundação.
 
 ## Implementado
 
