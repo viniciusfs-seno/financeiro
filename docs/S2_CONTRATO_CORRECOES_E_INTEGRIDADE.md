@@ -1,6 +1,8 @@
 # S2 — Complemento contratual: correções e integridade
 
-**Status:** proposta específica para aprovação; não implementada em SQL.
+**Status:** aprovado explicitamente pelo proprietário em 16/10/2026 na conversa.
+Implementação e validação em andamento em `feat/s2-cartoes`, no PR #11;
+resultados efetivos em [RELATORIO_S2_EM_ANDAMENTO.md](RELATORIO_S2_EM_ANDAMENTO.md).
 As decisões D1–D6 do [plano S2](S2_PLANO_IMPLEMENTACAO.md) foram aprovadas pelo
 proprietário na conversa. Este complemento fecha os dois pontos reservados naquele
 plano: correção de cartões e prevenção de diário sem agenda. Não muda contratos S1.
@@ -119,6 +121,5 @@ mudança de identidade, A/B/anon, extravio de resposta e tentativas de bypass S0
 Comparar saldo por corte antes/depois da correção e agenda com diário. Preservar
 regressão S0/S1 e checks oficiais, sem usá-los como substitutos desses testes.
 
-Nenhuma migration financeira S2 será implementada antes da aprovação deste
-complemento. O domínio puro de calendário/parcelamento aprovado em D1 pode avançar
-independentemente; não grava nem autoriza operações no banco.
+A aprovação deste complemento liberou migrations e execução local contínua da S2.
+O domínio puro de calendário/parcelamento não grava nem autoriza operações no banco.

@@ -4,7 +4,7 @@
 Calendário de uma versão fixa e prévia exata de parcelas implementados no domínio,
 sem banco ou interface S2. O complemento específico reservado em D4 e na seção
 de compatibilidade está em [S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md),
-ainda para aprovação antes de SQL financeiro. Resultados reais em
+aprovado explicitamente em 16/10/2026, liberando a execução financeira local. Resultados reais em
 [RELATORIO_S2_EM_ANDAMENTO.md](RELATORIO_S2_EM_ANDAMENTO.md).
 A S1 foi incorporada pelo [PR #9](https://github.com/viniciusfs-seno/financeiro/pull/9),
 merge `2789bdc`. Este documento detalha RF-04/RF-07 e B07/B08, sem substituir

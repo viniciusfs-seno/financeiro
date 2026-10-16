@@ -1,12 +1,12 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Estado e limite vigente — 15/10/2026:** S1 incorporada pelo proprietário no
+**Estado e limite vigente — 16/10/2026:** S1 incorporada pelo proprietário no
 PR #9 (`2789bdc`), incluindo a revisão P2. Próximo trabalho: planejamento
 consolidado da S2 em `docs/S2_PLANO_IMPLEMENTACAO.md`, aprovado pelo proprietário
-na conversa. Implementação iniciada em `feat/s2-cartoes`: calendário puro e testes.
-Antes de implementar SQL financeiro, aprovar o complemento específico em
-`docs/S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md`, reservado pelo plano D4 e pela
-seção de compatibilidade S0. Etapas internas não exigem novos checkpoints por subdivisão quando
+na conversa. Complemento `docs/S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md` aprovado
+explicitamente em 16/10/2026. Implementação contínua da S2 autorizada no mesmo
+PR #11, branch `feat/s2-cartoes`: domínio, SQL, interface e regressão local.
+Etapas internas não exigem novos checkpoints por subdivisão quando
 o escopo completo estiver autorizado. Continuam proibidos merge automático,
 infraestrutura hospedada, deploy, serviços pagos e uso financeiro real.
 O contrato S1-D aprovado cobre somente as quatro naturezas documentadas, não cartões.
@@ -22,8 +22,8 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** executar o plano S2 aprovado, preservando S0/S1. Calendário de uma versão fixa e parcelamento previstos no domínio; ainda sem SQL/UI S2. Ler `docs/RELATORIO_S2_EM_ANDAMENTO.md` para testes efetivos e pendência contratual. CI final S1 em `ed2325c`: quatro jobs aprovados, banco 51/51 e E2E Auth 54/54.
-- **Autorização atual:** plano D1–D6 aprovado; complementar a aprovação específica de correções de cartões e guarda dos novos passivos antes de migrations. Nenhum novo checkpoint por subdivisão após fechar esses contratos. Sem projeto hospedado, serviços pagos, deploy ou merge automático.
+- **Prioridade 1:** concluir S2 com contratos aprovados, preservando S0/S1. SQL e interface S2 em implementação/validação; não confundir testes iniciais com aceite completo. Ler `docs/RELATORIO_S2_EM_ANDAMENTO.md`. CI final S1 em `ed2325c`: quatro jobs aprovados, banco 51/51 e E2E Auth 54/54.
+- **Autorização atual:** plano D1–D6 e complemento de correções/guarda aprovados. Nenhum novo checkpoint por subdivisão. Sem projeto hospedado, serviços pagos, deploy ou merge automático. Não avançar para S3.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.
