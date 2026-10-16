@@ -163,7 +163,7 @@ test('S2: concorrência real serializa replay e recusa revisão desatualizada',a
  const setup=await connect(),one=await connect(),two=await connect();
  try {
   await setup.query('begin');const f=await fixture(setup);const c=await create(setup,f);
-  await write(setup,c.card_id,1,'purchase',{amount_minor:'30000',effective_on:day});
+  const purchase=await write(setup,c.card_id,1,'purchase',{amount_minor:'30000',effective_on:day});
   const invoice=(await agenda(setup,c.card_id)).invoices[0].id;await setup.query('commit');
   await one.query('begin');await identity(one,f.actor);await two.query('begin');await identity(two,f.actor);
   await two.query("set local application_name='financeiro-s2-concurrency'");
@@ -179,6 +179,31 @@ test('S2: concorrência real serializa replay e recusa revisão desatualizada',a
   await two.query('begin');await identity(two,f.actor);
   await rejected(two,rpc,[randomUUID(),c.card_id,'2','payment',data],'55000','CARD_REVISION_CONFLICT');
   await two.query('rollback');
+  async function competing(revision,firstAction,firstData,secondAction,secondData) {
+   await one.query('begin');await identity(one,f.actor);await two.query('begin');await identity(two,f.actor);
+   await two.query("set local application_name='financeiro-s2-concurrency'");
+   await write(one,c.card_id,revision,firstAction,firstData);
+   // Different UUIDs must serialize on the card, not only on the request lock.
+   const pending=write(two,c.card_id,revision,secondAction,secondData).then(value=>({value}),error=>({error}));
+   let blocked=false;
+   for(let i=0;i<100;i++) {
+    blocked=!!(await setup.query("select 1 from pg_stat_activity where application_name='financeiro-s2-concurrency' and wait_event_type='Lock'")).rowCount;
+    if(blocked)break;await new Promise(resolve=>setTimeout(resolve,50));
+   }
+   assert.ok(blocked,`${firstAction}/${secondAction}: pedidos distintos realmente aguardam lock do cartão`);
+   await one.query('commit');const outcome=await pending;
+   assert.equal(outcome.error?.code,'55000');assert.equal(outcome.error?.detail,'CARD_REVISION_CONFLICT');
+   await two.query('rollback');
+  }
+  const refund={amount_minor:'3000',effective_on:day,description:'Devolução concorrente fictícia',purchase_root_id:purchase.transaction_id};
+  await competing(3,'payment',{...data,amount_minor:'1000'},'payment',data);
+  await competing(4,'refund',refund,'refund',{...refund,amount_minor:'4000'});
+  const future=(await setup.query("select ((date_trunc('month',statement_timestamp() at time zone 'America/Sao_Paulo') + interval '2 months')::date+9)::text as day")).rows[0].day;
+  await competing(5,'cycle',{closing_day:12,due_day:20,effective_from:future},'payment',{...data,amount_minor:'1000'});
+  await competing(6,'correct',{transaction_id:first.transaction_id,reason:'Pagamento digitado errado fictício',replacement:null},'payment',{...data,amount_minor:'1000'});
+  await setup.query('begin');await identity(setup,f.actor);
+  assert.equal((await agenda(setup,c.card_id)).net_liability_minor,'26000');
+  await setup.query('rollback');
  } finally {await Promise.allSettled([setup.query('rollback'),one.query('rollback'),two.query('rollback')]);await Promise.all([setup.end(),one.end(),two.end()]);}
 });
 
