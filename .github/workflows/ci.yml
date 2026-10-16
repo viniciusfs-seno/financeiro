@@ -1,4 +1,4 @@
-name: Validação Financeiro — S0 e S1
+name: Validação Financeiro — S0, S1 e S2
 on:
   push:
   pull_request:
@@ -82,6 +82,7 @@ jobs:
             docs/evidencias/s1-b/*.png
             docs/evidencias/s1-c2/*.png
             docs/evidencias/s1/*.png
+            docs/evidencias/s2/*.png
           if-no-files-found: error
       - if: always()
         run: npm run db:stop
