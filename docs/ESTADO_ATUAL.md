@@ -1,13 +1,14 @@
-# Estado atual — S1 entregue para revisão
+# Estado atual — S1 incorporada; S2 em planejamento
 
 **Referência: 15/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
-PRs #6/#7/#8, este último em `501d229`. O proprietário autorizou concluir o
-restante da S1 continuamente e aprovou explicitamente o contrato detalhado de
-compensação. Branch `feat/s1-conclusao`, sem merge automático ou S2.
+PRs #6/#7/#8. S1 concluída e incorporada pelo proprietário no PR #9,
+merge `2789bdc`, incluindo a revisão P2. O contrato detalhado S1-D foi aprovado
+explicitamente e implementado. Próximo marco: planejamento consolidado S2,
+sem implementação autorizada ou merge automático.
 Não há implantação, projeto Supabase hospedado ou dados reais.
 
-## Implementado na branch
+## Implementado na main
 
 - S0 preservada: domínio `bigint`, datas civis, parcelas exatas, diário balanceado
   e imutável, idempotência, RLS por proprietário e saldo por corte. Nenhuma
@@ -46,12 +47,13 @@ Não há implantação, projeto Supabase hospedado ou dados reais.
 Consulte [RELATORIO_S1.md](RELATORIO_S1.md) para resultados e avaliação de aceite.
 Revisão P2: banco **51/51** local, domínio 11/11, SQL S0, lint e advisors aprovados,
 sem ampliar exceções. As três regressões novas cobrem partidas e contrapartidas
-do substituto e rollback real no COMMIT. Conferir o CI do SHA atual no PR #9.
+do substituto e rollback real no COMMIT.
 Entrega inicial: domínio 11/11, banco 48/48, componentes 40/40, novas jornadas Auth 14/14,
 demo 17 aprovados e uma captura duplicada intencionalmente pulada; SQL, lint,
 advisors e builds aprovados. CI da implementação `68c8d1d`: quatro jobs aprovados,
-incluindo Auth completo 54/54. Entrega no PR #9, sem merge automático. Conferir
-também os checks do SHA atual após a consolidação documental.
+incluindo Auth completo 54/54. O
+[CI final `ed2325c`](https://github.com/viniciusfs-seno/financeiro/actions/runs/38801868889)
+também aprovou os quatro jobs, com banco 51/51 e Auth 54/54, antes do merge do PR #9.
 O CI conserva `core`, `database`, `web` e `first-use`, incluindo as novas suítes.
 Capturas controladas usam somente fixtures fictícias; não anexar Auth traces,
 vídeos, storageState, credenciais ou logs de requisições.
@@ -77,5 +79,13 @@ registrada em C2 não é apagada por esta entrega; seu CI final passou antes do 
 - Projeto hospedado, serviços pagos, deploy, uso financeiro real e merge automático.
 
 **S1 local não equivale a beta seguro.** Leitor de tela humano e aparelhos
-físicos continuam sem validação registrada. Revisar a entrega consolidada antes
-de decidir o próximo marco; não avançar automaticamente para S2.
+físicos continuam sem validação registrada.
+
+## Próximo trabalho
+
+[S2 — cartões e calendário](S2_PLANO_IMPLEMENTACAO.md) é uma proposta técnica,
+não funcionalidade entregue. Consolidar aprovação de calendário, vigência,
+pagamentos, estornos e correção de cartões antes de programar. A execução futura
+poderá ser contínua, com commits pequenos e um PR consolidado, sem checkpoints
+artificiais por subdivisão. Nenhum código, migration ou banco foi alterado
+nesta preparação documental; testes S1 acima são resultados anteriores, não novas execuções.

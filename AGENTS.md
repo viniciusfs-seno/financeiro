@@ -1,15 +1,15 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — 15/10/2026:** após incorporar o PR #8 (`501d229`), o
-proprietário autorizou concluir o restante da S1 continuamente, sem novas paradas
-por C3/C4/C5/D/E. Branch `feat/s1-conclusao`, commits pequenos e uma entrega de
-revisão consolidada. Os checkpoints abaixo exclusivos de C2 são históricos e
-estão superados por esta autorização. Continuam proibidos merge automático,
+**Estado e limite vigente — 15/10/2026:** S1 incorporada pelo proprietário no
+PR #9 (`2789bdc`), incluindo a revisão P2. Próximo trabalho: planejamento
+consolidado da S2 em `docs/S2_PLANO_IMPLEMENTACAO.md`, ainda para aprovação.
+Não implementar S2 antes de aprovar as decisões financeiras e fechar os contratos
+ali indicados. Etapas internas não exigem novos checkpoints por subdivisão quando
+o escopo completo estiver autorizado. Continuam proibidos merge automático,
 infraestrutura hospedada, deploy, serviços pagos e uso financeiro real.
-Semântica detalhada de compensação aprovada explicitamente na mesma sessão,
-em `docs/S1_D_CONTRATO_COMPENSACAO.md`. Implementar e provar seus critérios.
+O contrato S1-D aprovado cobre somente as quatro naturezas documentadas, não cartões.
 
-Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. S0 e S1 até C2 foram incorporadas à `main`, C2 pelo PR #8 (`501d229`). O restante da S1 está em `feat/s1-conclusao`. Nenhuma implantação ou projeto hospedado.
+Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. S0 e S1 foram incorporadas à `main`, S1 concluída pelo PR #9 (`2789bdc`). Nenhuma implantação ou projeto hospedado.
 
 ## Antes de qualquer tarefa
 
@@ -20,9 +20,9 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** revisar a entrega consolidada S1 no PR #9, conforme os contratos S1-C e `docs/S1_D_CONTRATO_COMPENSACAO.md` aprovado explicitamente. Ler `docs/RELATORIO_S1.md` para resultados efetivos e pendências. CI da implementação `68c8d1d` aprovado nos quatro jobs; conferir o SHA atual antes de incorporar. Sem merge automático ou S2.
-- **Autorização atual:** C3–C5, compensação S1-D e Panorama S1-E locais, com migrations aditivas, regressão integral e commits organizados. Sem projeto hospedado, serviços pagos, deploy, merge automático ou S2.
-- **Limite da S1-A:** dados fictícios identificados, sem persistência financeira, Auth/API, migrations, categorias persistidas ou compensações. O fluxo de novo lançamento é uma simulação e não altera a amostra.
+- **Prioridade 1:** revisar o planejamento S2, distinguindo propostas de contratos aprovados. Ler `docs/RELATORIO_S1.md` para resultados efetivos e pendências da base incorporada. CI final S1 em `ed2325c`: quatro jobs aprovados, banco 51/51 e E2E Auth 54/54.
+- **Autorização atual:** preparação documental do próximo marco; implementação S2 depende de aprovação específica. Sem projeto hospedado, serviços pagos, deploy ou merge automático.
+- **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.
 - Não pular diretamente para gamificação, Open Finance ou PDF antes dos marcos previstos no roadmap.

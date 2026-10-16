@@ -1,5 +1,13 @@
 # Entrega consolidada S1 — primeira jornada financeira local
 
+**Encerramento:** incorporada pelo proprietário no
+[PR #9](https://github.com/viniciusfs-seno/financeiro/pull/9), merge `2789bdc`,
+em 15/10/2026. O [CI final da revisão `ed2325c`](https://github.com/viniciusfs-seno/financeiro/actions/runs/38801868889)
+aprovou os quatro jobs: banco 51/51, E2E Auth 54/54, domínio 11/11 e componentes
+40/40; demo 17 aprovados e uma captura duplicada intencionalmente pulada.
+Os resultados e instruções de revisão abaixo preservam o histórico da entrega.
+S2 está apenas em planejamento; encerramento da S1 não autoriza beta ou dados reais.
+
 Referência: 15/10/2026. Branch `feat/s1-conclusao`, criada da `main` após o
 merge do PR #8 (`501d229`). O proprietário autorizou concluir a S1 sem novos
 checkpoints por subdivisão e aprovou explicitamente o
