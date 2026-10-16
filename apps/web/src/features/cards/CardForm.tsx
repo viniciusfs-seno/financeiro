@@ -10,9 +10,10 @@ import { readCards, type Card, type CardTransaction } from './contracts';
 
 export type CardAction = 'create' | 'settings' | 'cycle' | 'purchase' | 'payment' | 'refund' | 'correct' | 'classify';
 const labels: Record<CardAction,string> = { create:'Adicionar cartão',settings:'Ajustar cartão',cycle:'Alterar calendário',purchase:'Compra no cartão',payment:'Registrar pagamento',refund:'Registrar estorno',correct:'Corrigir registro',classify:'Classificar compra' };
-export function CardForm({ action, card, transaction, invoice, snapshot, categories, rpc, close, after, signOut }: {
+export function CardForm({ action, card, transaction, invoice, snapshot, categories, moreCategories, categoriesLoading, rpc, close, after, signOut }: {
   action: CardAction; card?: Card; transaction?: CardTransaction; invoice?: string; snapshot: AccountSnapshot;
   categories: Category[]; rpc: Rpc; close: (confirmed: boolean) => void; after: (result: Params) => Promise<void>; signOut: () => void;
+  moreCategories?: () => void; categoriesLoading?: boolean;
 }) {
   const { hidden } = usePreferences();
   const activeCycle = card?.cycles.filter(c => c.effective_from <= snapshot.as_of).at(-1);
@@ -70,7 +71,7 @@ export function CardForm({ action, card, transaction, invoice, snapshot, categor
       {action === 'correct' && <><p>O original será preservado. A compensação usa sua data original e pode recalcular saldos históricos.</p><label><input type="checkbox" checked={cancel} onChange={e => setCancel(e.target.checked)} />Cancelar sem substituto</label><p>Pagamentos reais continuam registrados. Eventual excedente vira crédito do cartão, sem entrada bancária.</p></>}
       {financial && !cancel && <><label>Valor em reais<input type={hidden ? 'password' : 'text'} autoComplete="off" inputMode="decimal" required value={amount} placeholder="0,00" onChange={e => setAmount(e.target.value)} /></label><label>Data realizada<input type="date" required max={snapshot.as_of} value={date} onChange={e => setDate(e.target.value)} /></label><label>Descrição{kind === 'refund' ? ' / motivo' : ' (opcional)'}<input required={kind === 'refund'} maxLength={300} value={description} onChange={e => setDescription(e.target.value)} /></label>{kind === 'purchase' && <label>Parcelas<input type="number" min={1} max={120} required value={count} onChange={e => setCount(e.target.value)} /></label>}</>}
       {(['create','settings'].includes(action) || (kind === 'payment' && !cancel)) && <label>{kind === 'payment' ? 'Conta de pagamento' : 'Conta preferida de pagamento'}<select value={account} onChange={e => setAccount(e.target.value)}>{snapshot.accounts.filter(a => !a.archived_at).map(a => <option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
-      {((kind === 'purchase' && !cancel) || action === 'classify') && <label>Categoria (opcional)<select value={category} onChange={e => setCategory(e.target.value)}><option value="">Não classificado</option>{categories.filter(c => c.kind === 'expense' && !c.archived_at).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>}
+      {((kind === 'purchase' && !cancel) || action === 'classify') && <><label>Categoria (opcional)<select value={category} onChange={e => setCategory(e.target.value)}><option value="">Não classificado</option>{category && !categories.some(c => c.id === category && !c.archived_at) && <option value={category} disabled>Categoria arquivada ou não carregada: escolha outra ou remova</option>}{categories.filter(c => c.kind === 'expense' && !c.archived_at).map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>{moreCategories && <button type="button" className="text-button" disabled={categoriesLoading} onClick={moreCategories}>Carregar mais categorias</button>}</>}
       {['correct','classify'].includes(action) && <label>Motivo da alteração<input required maxLength={300} value={reason} onChange={e => setReason(e.target.value)} /></label>}
       {error && <p role="alert" className="form-error">{error}</p>}<button className="button primary">Revisar operação</button>
     </form>}

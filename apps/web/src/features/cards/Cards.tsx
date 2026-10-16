@@ -18,7 +18,7 @@ export function Cards({ rpc, snapshot, signOut, afterWrite, compact = false }: {
   const [loaded,setLoaded] = useState<{ key:string; view?:CardsView; error?:boolean }>({ key:'' });
   const [accountReadFailed,setAccountReadFailed] = useState(false);
   const [dialog,setDialog] = useState<{ action:CardAction; card?:Card; transaction?:CardTransaction; invoice?:string } | null>(null);
-  const categories = usePage(rpc,'list_personal_categories',{ p_kind:'expense',p_limit:100 },snapshot.space_id,readCategories);
+  const categories = usePage(rpc,'list_personal_categories',{ p_kind:'expense',p_include_archived:true,p_limit:100 },snapshot.space_id,readCategories);
   const key = JSON.stringify([selectedId,horizon,before,revision,snapshot.space_id,snapshot.total_balance_minor]);
   useEffect(() => {
     const abort = new AbortController(); let active = true;
@@ -63,7 +63,7 @@ export function Cards({ rpc, snapshot, signOut, afterWrite, compact = false }: {
           {!card.invoices.length && <p>Nenhuma fatura registrada ainda.</p>}
           {card.applications.length>0 && <details><summary>Créditos aplicados entre ciclos</summary><ul>{card.applications.map((a,i) => <li key={i}><Money minor={a.amount_minor} /> · aplicado em {civilLabel(a.applied_on)}<span className="receipt-id"> · {a.source_invoice_id} → {a.target_invoice_id}</span></li>)}</ul></details>}
         </section>
-        <section className="panel personal-panel"><h3>Histórico do cartão</h3><p>Compra reconhece consumo integral; pagamento altera só caixa e passivo. Compensações preservam originais.</p><ul className="card-history">{card.transactions.map(t => <li key={t.id}><div><strong>{t.description || labels[t.kind]}</strong><p>{labels[t.kind]} · {civilLabel(t.effective_on)}{t.corrected ? ' · Corrigido (original preservado)' : ''}</p><Money minor={t.amount_minor} />{t.kind==='purchase' && <p>{t.installment_count} parcela(s) · {categories.items.find(c => c.id === t.category_id)?.name ?? 'Não classificado'}</p>}</div>
+        <section className="panel personal-panel"><h3>Histórico do cartão</h3><p>Compra reconhece consumo integral; pagamento altera só caixa e passivo. Compensações preservam originais.</p><ul className="card-history">{card.transactions.map(t => <li key={t.id}><div><strong>{t.description || labels[t.kind]}</strong><p>{labels[t.kind]} · {civilLabel(t.effective_on)}{t.corrected ? ' · Corrigido (original preservado)' : ''}</p><Money minor={t.amount_minor} />{t.kind==='purchase' && <p>{t.installment_count} parcela(s) · {categories.items.find(c => c.id === t.category_id)?.name ?? (t.category_id ? 'Categoria vinculada' : 'Não classificado')}</p>}</div>
           <div className="ledger-actions">{t.kind!=='reverse' && !t.corrected && <button className="button secondary" onClick={() => setDialog({ action:'correct',card,transaction:t })}>Corrigir registro</button>}
           {t.kind==='purchase' && !t.corrected && <><button className="button secondary" onClick={() => setDialog({ action:'refund',card,transaction:t })}>Registrar estorno</button><button className="text-button" onClick={() => setDialog({ action:'classify',card,transaction:t })}>Classificar compra</button></>}
           <Link className="text-button" to={`/app/movimentacoes/${t.entry_id}`}>Ver partidas</Link></div></li>)}</ul>
@@ -72,6 +72,7 @@ export function Cards({ rpc, snapshot, signOut, afterWrite, compact = false }: {
         </section>
       </div>}
       {dialog && <CardForm key={`${dialog.action}:${dialog.transaction?.id ?? ''}:${dialog.invoice ?? ''}`} {...dialog} rpc={rpc} snapshot={snapshot} categories={categories.items}
+        moreCategories={categories.next_cursor ? categories.more : undefined} categoriesLoading={categories.loading}
         signOut={signOut} close={confirmed => {
           setDialog(null);reload();
           if (!confirmed) void afterWrite().then(() => setAccountReadFailed(false)).catch(() => setAccountReadFailed(true));
