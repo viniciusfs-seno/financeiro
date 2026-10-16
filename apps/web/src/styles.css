@@ -1,5 +1,38 @@
 @import "tailwindcss";
 
+/* S2 keeps the shared surface, focus, color and privacy tokens. */
+.cards-section { display: grid; gap: 24px; margin: 24px 0; }
+.personal-grid.cards-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cards-summary h2 { font-size: clamp(22px, 2.6vw, 32px); overflow-wrap: anywhere; }
+.cards-summary p { color: var(--muted); font-size: 13px; }
+.card-horizon { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.card-horizon input { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 10px; }
+.credit-card-tile { position: relative; border-top: 4px solid var(--action); }
+.credit-card-tile.selected { outline: 2px solid var(--action); outline-offset: 3px; }
+.card-symbol { position: absolute; right: 24px; top: 24px; color: var(--muted); }
+.credit-card-tile h2 { margin-right: 32px; overflow-wrap: anywhere; }
+.card-detail { display: grid; gap: 20px; min-width: 0; }
+.card-detail h3 { display: flex; align-items: center; gap: 10px; }
+.card-invoices, .card-history { padding: 0; list-style: none; }
+.card-invoices > li, .card-history > li { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; border-top: 1px solid var(--border); padding: 20px 0; }
+.card-invoices p, .card-history p { margin: 6px 0; color: var(--muted); }
+.card-detail .receipt-id { overflow-wrap: anywhere; }
+.card-review { padding: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--background); display: grid; gap: 8px; margin-top: 16px; }
+.card-review h3, .card-preview h3 { font-size: 17px; font-weight: 700; }
+.card-preview { margin-top: 20px; }
+.card-preview p { margin: 10px 0; }
+.card-preview ul { list-style: none; padding: 0; }
+.card-preview li { padding: 12px 0; border-bottom: 1px solid var(--border); }
+.card-review .money, .card-preview .money { font-weight: 650; }
+.card-form label:has(input[type="checkbox"]) { flex-direction: row; align-items: center; }
+.card-form input[type="checkbox"] { width: 20px; height: 20px; min-height: 20px; flex-shrink: 0; }
+.connected-shell .bottom-navigation nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (max-width: 900px) {
+  .personal-grid.cards-summary { grid-template-columns: minmax(0, 1fr); }
+  .connected-shell .bottom-navigation .nav-item { padding-inline: 2px; font-size: 10px; }
+  .card-invoices > li, .card-history > li { align-items: start; }
+}
+
 /* S1-B reuses S1-A tokens; connected data never shares demo state. */
 .access-page { max-width: 1120px; margin: auto; padding: 42px 32px; min-height: 100dvh; }
 .access-brand, .access-footer { display: flex; align-items: center; justify-content: space-between; gap: 24px; }

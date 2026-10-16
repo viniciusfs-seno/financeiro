@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { OperationError, runOperation } from './operation';
@@ -8,24 +8,36 @@ interface Props {
   title: string; rpc: Rpc; space: string; method: string; operation: string;
   form: (review: (fields: Params) => void) => ReactNode;
   review: (fields: Params) => ReactNode;
+  prepareReview?: (fields: Params, signal: AbortSignal) => Promise<ReactNode>;
   after?: (result: Params) => Promise<void>;
   close: (confirmed: boolean) => void; signOut: () => void; restoreFocus: () => void;
 }
-export function OperationDialog({ title, rpc, space, method, operation, form, review, after, close, signOut, restoreFocus }: Props) {
+export function OperationDialog({ title, rpc, space, method, operation, form, review, prepareReview, after, close, signOut, restoreFocus }: Props) {
   const [request, setRequest] = useState<Params | null>(null), [receipt, setReceipt] = useState<Params | null>(null);
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [terminal, setTerminal] = useState(false);
   const [error, setError] = useState(''), [readFailed, setReadFailed] = useState(false), [dismiss, setDismiss] = useState(false);
+  const [prepared, setPrepared] = useState<{ request: Params; node: ReactNode; error: boolean } | null>(null);
+  const [reviewAttempt, setReviewAttempt] = useState(0);
   const heading = useRef<HTMLHeadingElement>(null), pending = useRef(false), controller = useRef<AbortController | null>(null);
   useEffect(() => { const c = new AbortController(); controller.current = c; return () => { c.abort(); controller.current = null; }; }, []);
   useEffect(() => { if (!receipt) return; const timer = setTimeout(() => setDismiss(true), 500); return () => clearTimeout(timer); }, [receipt]);
-  useEffect(() => { const frame = requestAnimationFrame(() => heading.current?.focus()); return () => cancelAnimationFrame(frame); }, [request]);
+  // Focus before paint: a delayed frame can steal focus while WebKit inserts text.
+  useLayoutEffect(() => { heading.current?.focus(); }, [request]);
+  useEffect(() => {
+    if (!request || !prepareReview) return;
+    const abort = new AbortController(); let active = true;
+    void prepareReview(request, abort.signal).then(node => { if (active) setPrepared({ request, node, error:false }); })
+      .catch(() => { if (active) setPrepared({ request, node:null, error:true }); });
+    return () => { active = false; abort.abort(); };
+  }, [request, prepareReview, reviewAttempt]);
+  const reviewReady = !prepareReview || (prepared?.request === request && !prepared.error);
   const focus = () => requestAnimationFrame(() => heading.current?.focus());
   async function read(result: Params, signal: AbortSignal) {
     try { await after?.(result); if (!signal.aborted) setReadFailed(false); }
     catch { if (!signal.aborted) setReadFailed(true); }
   }
   async function confirm() {
-    const signal = controller.current?.signal; if (!request || !signal || pending.current) return;
+    const signal = controller.current?.signal; if (!request || !signal || pending.current || !reviewReady) return;
     pending.current = true; setBusy(true); setError('');
     try {
       const result = await runOperation(rpc, method, operation, request, space, signal);
@@ -47,10 +59,10 @@ export function OperationDialog({ title, rpc, space, method, operation, form, re
     <Dialog.Content className="dialog-content composer account-composer ledger-composer" onOpenAutoFocus={e => { e.preventDefault(); heading.current?.focus(); }} onCloseAutoFocus={e => { e.preventDefault(); restoreFocus(); }} onPointerDownOutside={e => e.preventDefault()} onEscapeKeyDown={e => { if (locked) e.preventDefault(); }}>
       <div className="composer-header"><span className="eyebrow">SEU ESPAÇO · AMBIENTE LOCAL</span><Dialog.Title asChild><h2 tabIndex={-1} ref={heading}>{receipt ? 'Registro confirmado.' : request ? 'Confira antes de confirmar.' : title}</h2></Dialog.Title><Dialog.Description>Somente dados fictícios. Você revisa antes de gravar.</Dialog.Description><button className="icon-button account-close" aria-label="Fechar operação" disabled={locked} onClick={() => close(!!receipt)}><X aria-hidden="true" /></button></div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {request ? <>{review(request)}{receipt ? <><p role="status">Gravação confirmada pelo banco.</p><details><summary>Comprovante</summary><p className="receipt-id">Pedido: {String(receipt.request_id)}</p>{!!receipt.entry_id && <p className="receipt-id">Lançamento: {String(receipt.entry_id)}</p>}{!!receipt.category_id && <p className="receipt-id">Categoria: {String(receipt.category_id)}</p>}{!!receipt.reversal_entry_id && <><p className="receipt-id">Compensação: {String(receipt.reversal_entry_id)}</p><p className="receipt-id">Substituto: {receipt.replacement_entry_id ? String(receipt.replacement_entry_id) : 'Sem substituto'}</p></>}</details>
+      {request ? <>{review(request)}{prepareReview && !receipt && (!reviewReady ? <div>{prepared?.request === request && prepared.error ? <><p role="alert">Não foi possível validar os efeitos. Atualize o cartão se houve outra operação.</p><button className="button secondary" onClick={() => { setPrepared(null); setReviewAttempt(v => v + 1); }}>Recarregar revisão</button></> : <p role="status">Conferindo calendário e efeitos no banco…</p>}</div> : prepared?.node)}{receipt ? <><p role="status">Gravação confirmada pelo banco.</p><details><summary>Comprovante</summary><p className="receipt-id">Pedido: {String(receipt.request_id)}</p>{!!receipt.entry_id && <p className="receipt-id">Lançamento: {String(receipt.entry_id)}</p>}{!!receipt.category_id && <p className="receipt-id">Categoria: {String(receipt.category_id)}</p>}{!!receipt.reversal_entry_id && <><p className="receipt-id">Compensação: {String(receipt.reversal_entry_id)}</p><p className="receipt-id">Substituto: {receipt.replacement_entry_id ? String(receipt.replacement_entry_id) : 'Sem substituto'}</p></>}</details>
         {readFailed && <p role="alert" className="form-error">Registro confirmado, mas a consulta não pôde ser atualizada. Não é necessário gravar novamente.</p>}
         <div className="access-actions">{readFailed && <button className="button primary" disabled={busy} onClick={() => void retryRead()}>Atualizar informações</button>}<button className="button secondary" disabled={busy || !dismiss} onClick={() => close(true)}>Conferir registros</button></div>
-      </> : <><div className="access-actions">{!terminal && <button className="button primary" disabled={busy} onClick={() => void confirm()}>{busy ? 'Verificando…' : uncertain ? 'Verificar e tentar novamente' : 'Confirmar registro'}</button>}<button className="button secondary" disabled={busy || uncertain} onClick={() => { setRequest(null); setError(''); focus(); }}>Voltar e revisar</button></div><p className="onboarding-note">Fechar ou recarregar após enviar não garante cancelamento. Confira os registros antes de iniciar outro pedido.</p>{uncertain && <button className="text-button" disabled={busy} onClick={() => close(false)}>Fechar e conferir registros</button>}</>}
+      </> : <><div className="access-actions">{!terminal && <button className="button primary" disabled={busy || !reviewReady} onClick={() => void confirm()}>{busy ? 'Verificando…' : uncertain ? 'Verificar e tentar novamente' : 'Confirmar registro'}</button>}<button className="button secondary" disabled={busy || uncertain} onClick={() => { setRequest(null); setError(''); }}>Voltar e revisar</button></div><p className="onboarding-note">Fechar ou recarregar após enviar não garante cancelamento. Confira os registros antes de iniciar outro pedido.</p>{uncertain && <button className="text-button" disabled={busy} onClick={() => close(false)}>Fechar e conferir registros</button>}</>}
       </> : form(fields => { setRequest({ ...fields, p_request_id: crypto.randomUUID() }); setError(''); })}
       <button className="text-button account-signout" onClick={signOut}>Sair desta sessão</button>
     </Dialog.Content></Dialog.Portal></Dialog.Root>;
