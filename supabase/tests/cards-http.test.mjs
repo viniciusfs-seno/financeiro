@@ -31,6 +31,11 @@ test('S2 HTTP: operações/replay, prévia descartável, grants, isolamento A/B/
  const conflict=await rpc('mutate_personal_card',a.token,{...purchase,p_data:{...purchase.p_data,amount_minor:'9999'}});assert.equal(conflict.data.details,'IDEMPOTENCY_CONFLICT');
  const read=await rpc('get_personal_cards',a.token,{p_card_id:c.data.card_id,p_as_of:'2020-01-02',p_horizon:'2020-01-31'});
  assert.equal(read.data.card_obligations_minor,'3334');assert.equal(read.data.cash_minor,'100000');
+ const maxCard=await rpc('mutate_personal_card',a.token,{...create,p_request_id:randomUUID(),p_data:{...create.p_data,name:'120 parcelas fictícias'}});
+ assert.equal(maxCard.status,200,maxCard.data.code);
+ const maximum={...purchase,p_request_id:randomUUID(),p_card_id:maxCard.data.card_id,p_data:{amount_minor:'12001',effective_on:'2020-01-02',installment_count:120}};
+ const maxPreview=await rpc('preview_personal_card',a.token,maximum);assert.equal(maxPreview.status,200,maxPreview.data.code);
+ const maxPosted=await rpc('mutate_personal_card',a.token,maximum);assert.equal(maxPosted.status,200,maxPosted.data.code);
  for(const table of ['credit_cards','card_operations','card_settings','card_cycle_versions','card_invoices','card_transactions','card_items','card_classifications','card_credit_audits']) {
   assert.deepEqual((await request(`/rest/v1/${table}?space_id=eq.${a.space_id}`,b.token)).data,[]);
   assert.equal((await request('/rest/v1/'+table,null)).status,401);

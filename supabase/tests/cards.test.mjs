@@ -75,6 +75,8 @@ scenario('estorno e correção preservam pagamento real e produzem crédito exat
 
 scenario('RPC S0 isolada não pode comprometer passivo gerenciado',async(db,f)=>{
  const c=await create(db,f);await db.query('set constraints all immediate');await db.query('set constraints all deferred');
+ await rejected(db,'insert into private.card_validation_cache(transaction_id,card_id,dirty_epoch,validated_epoch) values(pg_current_xact_id(),$1,1,1)',[c.card_id],'42501');
+ await db.query("select set_config('financeiro.s2.validated','true',true)"); // Untrusted session state cannot authorize a skip.
  await db.query('savepoint bypass');
  const expense=(await db.query("select account_id from public.technical_accounts where purpose='general_expense'")).rows[0].account_id;
  const liability=(await db.query('select liability_account_id from public.credit_cards where id=$1',[c.card_id])).rows[0].liability_account_id;
@@ -208,4 +210,25 @@ scenario('agregados S2 além do inteiro seguro preservam consumo, dívida e proj
  assert.equal(read.consumption_minor,expected.toString());assert.equal(read.card_obligations_minor,expected.toString());
  assert.equal(read.cards[0].agenda.net_liability_minor,expected.toString());assert.equal(read.projected_cash_minor,(100000n-expected).toString());
  assert.equal(read.cash_flow_minor,'0'); // Opening equity is not a cash receipt.
+});
+
+scenario('120 parcelas são positivas, exatas e confirmam com todas as guardas',async(db,f)=>{
+ const c=await create(db,f);
+ await write(db,c.card_id,1,'purchase',{amount_minor:'12001',effective_on:day,installment_count:120});
+ const plan=await agenda(db,c.card_id);assert.equal(plan.invoices.length,120);
+ assert.equal(plan.net_liability_minor,'12001');assert.equal(plan.invoices[0].remaining_minor,'101');
+ assert.equal(plan.invoices.at(-1).remaining_minor,'100');
+});
+
+test('S2: guarda no COMMIT enxerga evidências de A mesmo após trocar JWT para B',async()=>{
+ const db=await connect();
+ try {
+  await db.query('begin');const a=await fixture(db);const c=await create(db,a);
+  await write(db,c.card_id,1,'purchase',{amount_minor:'10000',effective_on:day});
+  const b=await fixture(db);await db.query('commit');
+  await db.query('begin');await identity(db,b.actor);
+  assert.deepEqual((await db.query('select public.get_personal_cards() as value')).rows[0].value.cards,[]);
+  await identity(db,a.actor);
+  assert.equal((await db.query('select public.get_personal_cards() as value')).rows[0].value.cards[0].agenda.net_liability_minor,'10000');
+ } finally {await db.query('rollback');await db.end();}
 });
