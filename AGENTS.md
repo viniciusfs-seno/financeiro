@@ -1,17 +1,18 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Estado e limite vigente — 16/10/2026:** S1 incorporada pelo proprietário no
-PR #9 (`2789bdc`), incluindo a revisão P2. Planejamento
-consolidado da S2 em `docs/S2_PLANO_IMPLEMENTACAO.md` aprovado pelo proprietário
-na conversa. Complemento `docs/S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md` aprovado
-explicitamente em 16/10/2026. Implementação contínua da S2 autorizada no mesmo
-PR #11, branch `feat/s2-cartoes`: domínio, SQL, interface e regressão local.
-Etapas internas não exigem novos checkpoints por subdivisão quando
-o escopo completo estiver autorizado. Continuam proibidos merge automático,
-infraestrutura hospedada, deploy, serviços pagos e uso financeiro real.
-O contrato S1-D aprovado cobre somente as quatro naturezas documentadas, não cartões.
+**Estado e limite vigente — 23/10/2026:** S0, S1 e S2 concluídas e incorporadas à
+`main`. S1: PR #9 (`2789bdc`); S2: PR #11, merge
+`38845f13ce72e23061e93c88095efa846e09ccf8`, workflow #80 aprovado nos quatro jobs.
+A correção Windows CRLF/LF e suas regressões também foram incorporadas.
+Manutenção técnica autorizada em `chore/s2-seguranca-ci-docs`: dependências,
+GitHub Actions, documentação pós-merge e checklist manual, com regressão completa
+e commits locais. Sem checkpoints adicionais dentro desse escopo. Não modificar
+migrations financeiras, RPCs, RLS ou contratos aprovados. Não iniciar S3.
+Continuam proibidos push/merge sem autorização, infraestrutura hospedada, deploy,
+serviços pagos e uso financeiro real. O contrato S1-D cobre quatro naturezas;
+cartões seguem o complemento S2, ambos preservados.
 
-Este repositório é a base de um app financeiro pessoal, acessível por PC e celular (web responsiva/PWA), com planejamento, importação de extratos e gamificação baseada em compromissos definidos pelo usuário. S0 e S1 foram incorporadas à `main`, S1 concluída pelo PR #9 (`2789bdc`). Nenhuma implantação ou projeto hospedado.
+Este repositório contém um app financeiro pessoal web responsivo, com contas, movimentações, histórico, Panorama, cartões, faturas e calendário locais. Planejamento avançado, importação e gamificação permanecem futuros. S0–S2 estão na `main`; nenhuma implantação, projeto hospedado ou dado financeiro real.
 
 ## Antes de qualquer tarefa
 
@@ -22,8 +23,8 @@ Este repositório é a base de um app financeiro pessoal, acessível por PC e ce
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** revisar a entrega consolidada S2 no PR #11, preservando S0/S1. Ler `docs/RELATORIO_S2.md` e `docs/GUIA_USO_LOCAL_S2.md`; o relatório em andamento é histórico. Conferir os checks do SHA final no PR, sem inferir aprovação de runs S1. Não fazer merge nem avançar para S3 automaticamente.
-- **Autorização atual:** plano D1–D6 e complemento de correções/guarda aprovados. Nenhum novo checkpoint por subdivisão. Sem projeto hospedado, serviços pagos, deploy ou merge automático. Não avançar para S3.
+- **Prioridade 1:** manter a base S0–S2 incorporada. Ler `docs/RELATORIO_MANUTENCAO_POS_S2.md`, `docs/RELATORIO_S2.md` e `docs/GUIA_USO_LOCAL_S2.md`; resultados anteriores são históricos. Validar o novo SHA de manutenção sem inferir aprovação a partir do workflow #80.
+- **Autorização atual:** manutenção de segurança, CI e documentação na branch própria; regressão local e commits. Checklist humano em `docs/CHECKLIST_VALIDACAO_MANUAL.md` permanece não executado até avaliação humana efetiva. Sem projeto hospedado, serviços pagos, deploy, push/merge automático ou S3.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.

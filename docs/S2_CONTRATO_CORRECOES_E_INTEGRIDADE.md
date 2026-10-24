@@ -1,7 +1,7 @@
 # S2 — Complemento contratual: correções e integridade
 
 **Status:** aprovado explicitamente pelo proprietário em 16/10/2026 na conversa.
-Implementação em `feat/s2-cartoes`, no PR #11;
+Implementação incorporada à main no PR #11, merge `38845f1`;
 resultados efetivos em [RELATORIO_S2.md](RELATORIO_S2.md).
 As decisões D1–D6 do [plano S2](S2_PLANO_IMPLEMENTACAO.md) foram aprovadas pelo
 proprietário na conversa. Este complemento fecha os dois pontos reservados naquele

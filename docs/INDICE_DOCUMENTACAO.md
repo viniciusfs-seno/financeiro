@@ -6,7 +6,10 @@
 | `specs/02_ARQUITETURA_E_REGRAS_v1.0.md` | Fonte de verdade: domínio e arquitetura, importação, segurança |
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
-| `ESTADO_ATUAL.md` | Implementado, testado, pendente e riscos |
+| `ESTADO_ATUAL.md` | S0–S2 na main, manutenção, limites locais e riscos |
+| `RELATORIO_MANUTENCAO_POS_S2.md` | Segurança npm, Actions, compatibilidade e resultados efetivos da manutenção |
+| `CHECKLIST_VALIDACAO_MANUAL.md` | Roteiro humano pendente, passos, resultados esperados e registro de falhas |
+| `DIAGNOSTICO_WINDOWS_S2.md` | Histórico da causa CRLF/LF, correção incorporada e regressões Windows |
 | `S2_PLANO_IMPLEMENTACAO.md` | Plano D1–D6 aprovado: cartões/calendário, contratos e matriz de aceite; resultados no relatório consolidado |
 | `S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md` | Complemento aprovado: correções, créditos e prevenção de diário sem agenda |
 | `RELATORIO_S2.md` | Implementação consolidada S2, testes efetivos, avaliação de aceite e limitações |

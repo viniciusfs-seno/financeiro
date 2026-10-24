@@ -1,9 +1,15 @@
 # S2 — Cartões e calendário
 
-**Referência: 16/10/2026. Status: implementada e validada localmente; revisão no PR #11.**
-Branch `feat/s2-cartoes`, [PR #11](https://github.com/viniciusfs-seno/financeiro/pull/11).
+**Estado atualizado em 23/10/2026: S2 concluída e incorporada à main.**
+[PR #11](https://github.com/viniciusfs-seno/financeiro/pull/11) encerrado por merge
+`38845f13ce72e23061e93c88095efa846e09ccf8`. Workflow
+[#80](https://github.com/viniciusfs-seno/financeiro/actions/runs/40050610657),
+head `6fcde07`, aprovado em `core`, `database`, `web` e `first-use`.
+Inclui a correção Windows LF/CRLF: banco 73/73. O CI final confirmou Auth 60/60.
+As tabelas e medições abaixo preservam os resultados originais de 16/10.
+Resultados desta manutenção em [RELATORIO_MANUTENCAO_POS_S2.md](RELATORIO_MANUTENCAO_POS_S2.md).
 Plano D1–D6 e complemento de correções/integridade aprovados pelo proprietário.
-S0/S1 permanecem na main em `2789bdc`. Nenhum merge, deploy, serviço pago,
+S0/S1 da base original `2789bdc` foram preservadas no merge da S2. Nenhum merge, deploy, serviço pago,
 projeto Supabase hospedado ou migration remota foi executado pelo agente.
 
 ## Comportamento implementado
@@ -95,8 +101,8 @@ Checks oficiais complementam, sem substituir, os testes funcionais/autorização
 | Recriação final do schema atual | Reset local completo até 160 e aplicação local da 170 aprovados, antes da regressão 66/66 |
 
 Node 24.14.0 e ferramentas fixadas existentes, sem dependências novas. Testes de
-banco e E2E pesado são sequenciais no Windows. Resultados de CI do SHA final serão
-registrados no PR; não são inferidos de runs S0/S1 ou commits anteriores.
+banco e E2E pesado são sequenciais no Windows. O CI final foi confirmado no
+workflow #80; as medições desta seção permanecem históricas da entrega original.
 
 ## Falhas encontradas e correções
 
@@ -163,13 +169,12 @@ Nenhum trace, vídeo, storageState ou credencial de Auth foi anexado.
 | Corte e projeção | Eventos posteriores não diminuem dívida histórica; projeção considera somente compromissos de cartões conhecidos. SQL/API aprovados. |
 | Isolamento e autorização | Dois usuários reais de Auth e anônimo; DML direto, helpers, IDs cruzados e bypass S0 negados. SQL/API aprovados. |
 | Atomicidade/idempotência | Replay integral, UUID divergente, CAS, COMMIT incompleto, partidas extras após validação e JWT trocado no COMMIT. SQL/API aprovados. |
-| Interface e regressão S0/S1 | Componentes 46/46; E2E Auth local 20/20; demonstração 17 aprovados/uma captura duplicada pulada; build e bundle aprovados. CI integral do SHA final deve ser conferido no PR. |
+| Interface e regressão S0/S1 | Componentes 46/46; E2E Auth local 20/20; demonstração 17 aprovados/uma captura duplicada pulada; build e bundle aprovados. CI final #80 aprovado, com Auth integral 60/60 confirmado separadamente. |
 
-A implementação atende localmente ao escopo S2 aprovado, sem falha financeira ou
-de isolamento conhecida nos cenários executados. É candidata a encerramento após
-CI integral verde e revisão do proprietário; os checks do SHA final ficam no
-[PR #11](https://github.com/viniciusfs-seno/financeiro/pull/11), sem confundir com
-resultados S0/S1 anteriores. Revisão e merge pertencem ao proprietário.
+A S2 foi aceita e incorporada pelo proprietário no PR #11, merge `38845f1`.
+O workflow #80 confirmou os quatro jobs e a suíte Auth integral. Os resultados
+locais acima continuam históricos, sem inferir nova execução a partir do merge.
+O projeto permanece exclusivamente local; S3 não foi iniciada.
 
 ## Limites preservados
 

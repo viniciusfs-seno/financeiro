@@ -1,12 +1,15 @@
-# Estado atual — S1 incorporada; S2 entregue para revisão
+# Estado atual — S0, S1 e S2 incorporadas à main
 
-**Referência: 16/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
+**Referência: 23/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
 PRs #6/#7/#8. S1 concluída e incorporada pelo proprietário no PR #9,
 merge `2789bdc`, incluindo a revisão P2. O contrato detalhado S1-D foi aprovado
 explicitamente e implementado. Plano S2 D1–D6 aprovado pelo proprietário na
 conversa; complemento de correções/integração S0 aprovado explicitamente em
-16/10/2026. Execução contínua em `feat/s2-cartoes`, no PR #11, sem novos checkpoints.
+16/10/2026. S2 concluída e incorporada pelo PR #11, merge
+`38845f13ce72e23061e93c88095efa846e09ccf8`. Workflow #80 aprovado nos quatro jobs
+em `6fcde07`, incluindo a correção Windows CRLF/LF. Manutenção técnica em
+`chore/s2-seguranca-ci-docs`, com resultados próprios no relatório pós-S2.
 Não há implantação, projeto Supabase hospedado ou dados reais.
 
 ## Implementado na main
@@ -70,7 +73,7 @@ registrada em C2 não é apagada por esta entrega; seu CI final passou antes do 
 [contratos S1-C](S1_C_CONTRATOS_FINANCEIROS.md) e
 [contrato S1-D aprovado](S1_D_CONTRATO_COMPENSACAO.md).
 
-## Implementado na branch S2
+## S2 implementada na main
 
 - `cardCycleForDate`: janela civil semiaberta, fechamento/vencimento preferidos,
   meses curtos, vencimento estritamente posterior e nenhum ajuste automático por feriado.
@@ -101,31 +104,32 @@ registrada em C2 não é apagada por esta entrega; seu CI final passou antes do 
   demonstração 17 aprovados e uma captura duplicada pulada. Onze capturas S2,
   [relatório](RELATORIO_S2.md) e [guia local](GUIA_USO_LOCAL_S2.md) disponíveis.
   Concorrência ampliada por UUIDs distintos validada separadamente após a suíte completa.
-  CI integral do SHA final e decisão de aceite devem ser conferidos no PR #11.
+  Esses números são da entrega original. O CI final #80 confirmou banco 73/73 e
+  Auth integral 60/60; o proprietário incorporou o PR #11.
 
 ## Não implementado / limites atuais
 
-- S2: revisão/merge pelo proprietário; conferir CI integral do SHA final no PR #11.
 - Importadores, recorrências, planejamento, gamificação e Open Finance.
 - Google OAuth real, cadastro público, recuperação por e-mail, PWA offline e
   sincronização operacional entre dispositivos.
 - Exportação/exclusão, backup/restauração operacional, privacidade e beta.
 - Projeto hospedado, serviços pagos, deploy, uso financeiro real e merge automático.
 
-**S1 local não equivale a beta seguro.** Leitor de tela humano e aparelhos
+**S0–S2 locais não equivalem a beta seguro.** Leitor de tela humano e aparelhos
 físicos continuam sem validação registrada.
 
-## Próximo trabalho
+## Manutenção e próximo trabalho
 
-Retomada Windows em 23/10/2026: causa da falha da migration 160 comprovada como
-CRLF preservado no corpo PL/pgSQL versus marcador LF literal. Correção local,
-regressão LF/CRLF e auditoria npm separada em
-[DIAGNOSTICO_WINDOWS_S2.md](DIAGNOSTICO_WINDOWS_S2.md). O aceite do PR #11 continua
-dependendo da revisão do proprietário e do CI integral do novo SHA.
+A correção Windows CRLF/LF foi concluída, validada e incorporada no PR #11;
+[diagnóstico histórico](DIAGNOSTICO_WINDOWS_S2.md). A manutenção autorizada trata
+undici, Actions e documentação, preservando os contratos financeiros e migrations.
+Resultados efetivos e limites em [RELATORIO_MANUTENCAO_POS_S2.md](RELATORIO_MANUTENCAO_POS_S2.md).
+O pacote npm undici foi corrigido para 7.30.1. Há risco residual reproduzido no
+`fetch` do Node 24.14.0 (undici embutido 7.21.0); atualização do runtime proposta
+separadamente, mantendo a versão canônica exigida nesta manutenção.
 
-O [plano S2](S2_PLANO_IMPLEMENTACAO.md) e o
-[complemento contratual](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md) foram aprovados.
-Revisar relatório, capturas, contratos e checks do SHA final no mesmo PR #11;
-nenhum merge automático ou avanço para S3. A entrega local é candidata ao encerramento
-após CI integral verde e revisão do proprietário.
+O [checklist manual](CHECKLIST_VALIDACAO_MANUAL.md) está preparado para avaliação
+humana, sem itens presumidos aprovados. O CI do novo SHA de manutenção depende de
+publicação autorizada; o workflow #80 é evidência histórica da S2. Nenhum push ou
+merge automático. Planejar S3 posteriormente exige tarefa própria; não foi iniciada.
 Operações de banco restritas ao ambiente local descartável; nenhuma operação remota.

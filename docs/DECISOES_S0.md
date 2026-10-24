@@ -8,8 +8,8 @@ a natureza reservada `reversal` pelo orquestrador de correção. As descrições
 pendência de compensação abaixo registram o estado histórico da S0/C2.
 O plano [S2_PLANO_IMPLEMENTACAO.md](S2_PLANO_IMPLEMENTACAO.md) e seu complemento
 financeiro foram aprovados. A branch `feat/s2-cartoes`, PR #11, implementa cartões,
-faturas e calendário; resultados em [RELATORIO_S2.md](RELATORIO_S2.md). Não confundir
-essa entrega ainda em revisão com a main. As decisões S0 abaixo são preservadas;
+faturas e calendário; resultados em [RELATORIO_S2.md](RELATORIO_S2.md).
+A entrega foi incorporada à main pelo PR #11, merge `38845f1`. As decisões S0 abaixo são preservadas;
 suas descrições de pendências retratam o checkpoint histórico da fundação.
 
 ## Implementado
