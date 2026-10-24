@@ -97,17 +97,18 @@ export function Imports({ rpc, snapshot, afterWrite }: { rpc: Rpc; snapshot: Acc
   }
   async function confirm(){
     if(pending.current||!request.current)return;pending.current=true;setBusy(true);setError('');
-    const saved=request.current;
+    const saved=request.current;let confirmed=false;
     try {const raw=await call('confirm_personal_import',{p_request_id:saved.id,p_data:saved.data});const value=readImportReceipt(raw,saved,snapshot.space_id);
-      if(alive.current){setReceipt(value as unknown as Batch);clear();await afterWrite();await history();}}
-    catch(e){if(alive.current)setError(message(e)+' Se a resposta se perdeu, repita este mesmo pedido para recuperar o recibo.');}
+      confirmed=true;if(alive.current){setReceipt(value as unknown as Batch);clear();await afterWrite();await history();}}
+    catch(e){if(alive.current)setError(confirmed?'Importação confirmada pelo recibo. Não foi possível atualizar saldos ou histórico. Use Atualizar saldos para consultar novamente; não crie outro pedido.':message(e)+' Se a resposta se perdeu, repita este mesmo pedido para recuperar o recibo.');}
     finally{pending.current=false;if(alive.current)setBusy(false);}
   }
   async function undo(previewOnly:boolean){
     if(pending.current||!undoTarget||!reason.trim())return;pending.current=true;setBusy(true);setError('');undoRequest.current??=crypto.randomUUID();
+    let confirmed=false;
     try {const result=envelope(await call('undo_personal_import',{p_request_id:undoRequest.current,p_batch_id:undoTarget.batch_id,p_reason:reason,p_preview:previewOnly}),snapshot.space_id);
-      if(result.batch_id!==undoTarget.batch_id||!Array.isArray(result.effects))throw new Error('Recibo inválido');if(alive.current){if(previewOnly){setUndoEffects(result.effects as typeof undoEffects);setUndoReady(true);}else{setUndoTarget(null);setUndoReady(false);await afterWrite();await history();}}}
-    catch(e){if(alive.current)setError(message(e));}finally{pending.current=false;if(alive.current)setBusy(false);}
+      if(result.batch_id!==undoTarget.batch_id||!Array.isArray(result.effects))throw new Error('Recibo inválido');confirmed=!previewOnly;if(alive.current){if(previewOnly){setUndoEffects(result.effects as typeof undoEffects);setUndoReady(true);}else{setBatches(old=>old.map(b=>b.batch_id===undoTarget.batch_id?{...b,undone:true}:b));setUndoTarget(null);setUndoReady(false);await afterWrite();await history();}}}
+    catch(e){if(alive.current)setError(confirmed?'Lote desfeito pelo recibo. Não foi possível atualizar os saldos. Use Atualizar saldos para consultar novamente.':message(e));}finally{pending.current=false;if(alive.current)setBusy(false);}
   }
   const filtered=parsed?.statement.rows.map((r,index)=>({r,index})).filter(({r,index})=>filter==='all'||(filter==='errors'?!!r.problem:filter==='review'?decisions[index].decision==='review':!!preview?.candidates.some(c=>c.amount_minor===r.amount?.toString())))??[];
   const visible=filtered.slice(page*20,(page+1)*20);
