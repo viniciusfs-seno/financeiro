@@ -531,3 +531,15 @@ input::placeholder { color: var(--muted); opacity: 1; }
   .ledger-summary-values { gap:12px; }
   .ledger-categories li { align-items:flex-start; }
 }
+/* S3 review retains native labels and a single column on small viewports. */
+.imports fieldset { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1rem; margin-block:1rem; padding:1rem; border:1px solid var(--border); border-radius:12px; }
+.imports label { display:flex; flex-direction:column; gap:.4rem; margin-block:.5rem; }
+.imports input,.imports select { max-width:100%; min-height:44px; }
+.imports input:not([type=checkbox]),.imports select { min-width:0; width:100%; border:1px solid var(--border); border-radius:var(--radius-control); background:var(--surface); color:var(--text); padding:10px 12px; font:inherit; }
+.imports button:not(.button) { border:1px solid var(--border); border-radius:var(--radius-control); background:var(--surface); color:var(--text); padding:10px 12px; }
+.imports label:has(input[type=checkbox]) { flex-direction:row; align-items:center; }
+.imports input[type=checkbox] { width:18px; height:18px; min-height:18px; flex-shrink:0; }
+.import-lines { list-style:none; padding:0; }
+.import-lines>li { border-block-start:1px solid var(--border); padding-block:1rem; overflow-wrap:anywhere; }
+.imports button { margin:.25rem; min-height:44px; }
+.imports summary { cursor:pointer; padding-block:.75rem; overflow-wrap:anywhere; }

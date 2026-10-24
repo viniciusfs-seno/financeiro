@@ -12,6 +12,8 @@ import { Categories } from '../features/ledger/Categories';
 import { Dashboard } from '../features/ledger/Dashboard';
 import { Cards } from '../features/cards/Cards';
 import { envelope, movement, type Rpc } from '../features/ledger/contracts';
+import { Imports } from '../features/imports/Imports';
+import { ImportRules } from '../features/imports/Rules';
 
 const destinations = [
   { to: '/app', label: 'Panorama', icon: LayoutDashboard },
@@ -29,7 +31,8 @@ export function PersonalSpace({ rpc, snapshot, signOut, refresh, submitAccount, 
   const { pathname } = useLocation(); const navigate = useNavigate();
   const newAccount = pathname === '/app/contas/nova', newMovement = pathname === '/app/novo-lancamento';
   const detailId = pathname.startsWith('/app/movimentacoes/') ? pathname.split('/')[3] : undefined;
-  const screen = newAccount ? '/app/contas' : newMovement || detailId ? '/app/movimentacoes' : pathname.startsWith('/app/ajustes/') ? '/app/ajustes' : pathname;
+  const importing = pathname === '/app/importacoes';
+  const screen = newAccount ? '/app/contas' : newMovement || detailId || importing ? '/app/movimentacoes' : pathname.startsWith('/app/ajustes/') ? '/app/ajustes' : pathname;
   const title = destinations.find(d => d.to === screen)?.label;
   const previous = useRef(pathname);
   useEffect(() => {
@@ -53,7 +56,10 @@ export function PersonalSpace({ rpc, snapshot, signOut, refresh, submitAccount, 
         {pathname === '/app/ajustes' && <div className="personal-grid"><section className="panel personal-panel"><h2>Seu jeito de visualizar</h2><p>Preferências ficam na memória e são reiniciadas ao recarregar.</p><button className="button secondary" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Usar tema {theme === 'light' ? 'escuro' : 'claro'}</button><button className="button secondary" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button><Link className="button secondary" to="/app/ajustes/categorias">Gerenciar categorias</Link></section><section className="panel personal-panel"><h2>Sessão e ambiente</h2><p>Somente a sessão Auth fica no sessionStorage desta aba. Nenhum saldo, rascunho ou senha é salvo pelo app no navegador.</p><p>Use somente dados fictícios. Este ambiente não conecta bancos nem projetos hospedados.</p><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></div>}
         {pathname === '/app/ajustes/categorias' && <Categories rpc={rpc} space={snapshot.space_id} signOut={signOut} />}
         {pathname === '/app/cartoes' && <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} />}
-        {screen === '/app/movimentacoes' && !newMovement && <History rpc={rpc} snapshot={snapshot} detailId={detailId} closeDetail={() => navigate('/app/movimentacoes')} afterWrite={refreshAccounts} signOut={signOut} />}
+        {pathname === '/app/movimentacoes' && <div className="ledger-actions"><Link className="button secondary" to="/app/importacoes">Importar extrato e consultar lotes</Link><Link className="text-button" to="/app/ajustes/regras">Regras de categorias</Link></div>}
+        {importing && <Imports key={snapshot.space_id} rpc={rpc} snapshot={snapshot} afterWrite={refreshAccounts} />}
+        {pathname === '/app/ajustes/regras' && <ImportRules rpc={rpc} space={snapshot.space_id} />}
+        {screen === '/app/movimentacoes' && !newMovement && !importing && <History rpc={rpc} snapshot={snapshot} detailId={detailId} closeDetail={() => navigate('/app/movimentacoes')} afterWrite={refreshAccounts} signOut={signOut} />}
         {!title && <section className="panel personal-panel"><p>Este caminho não existe.</p><Link className="button primary" to="/app">Voltar ao Panorama</Link></section>}
       </main><footer className="workspace-footer"><span>Um passo de cada vez.</span><Link to="/demo">Demonstração separada ↗</Link></footer>
     </div><div className="bottom-navigation">{navigation('Navegação no celular')}</div>

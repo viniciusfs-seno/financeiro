@@ -1,0 +1,29 @@
+import { useEffect, useRef, useState } from 'react';
+import { envelope, readCategories, type Params, type Rpc } from '../ledger/contracts';
+import { usePage } from '../ledger/usePage';
+import type { ClassificationRule } from '../../../../../packages/domain/src/imports.ts';
+
+export function ImportRules({rpc,space}:{rpc:Rpc;space:string}){
+ const catalog=usePage(rpc,'list_personal_categories',{p_include_archived:false,p_limit:100},space,readCategories);
+ const [rules,setRules]=useState<ClassificationRule[]>([]),[editing,setEditing]=useState<ClassificationRule|null>(null);
+ const [pattern,setPattern]=useState(''),[direction,setDirection]=useState<'income'|'expense'>('expense'),[operator,setOperator]=useState<'contains'|'equals'>('contains');
+ const [category,setCategory]=useState(''),[priority,setPriority]=useState(100),[error,setError]=useState(''),[busy,setBusy]=useState(false),[review,setReview]=useState<Params|null>(null);
+ const pending=useRef(false),alive=useRef(true),request=useRef<{id:string;rule:string;data:Params}|null>(null);
+ async function reload(){const value=envelope(await rpc('personal_import_rules',{},AbortSignal.timeout(15000)),space);if(!Array.isArray(value.items))throw new Error('Inválido');if(alive.current)setRules(value.items as ClassificationRule[]);}
+ useEffect(()=>{alive.current=true;const abort=new AbortController();void rpc('personal_import_rules',{},abort.signal).then(raw=>{const value=envelope(raw,space);if(!Array.isArray(value.items))throw new Error('Inválido');if(alive.current)setRules(value.items as ClassificationRule[]);}).catch(()=>{if(alive.current&&!abort.signal.aborted)setError('Regras indisponíveis. Reabra esta página.');});return()=>{alive.current=false;abort.abort();};},[rpc,space]);
+ function prepare(data:Params,rule:string){request.current={id:crypto.randomUUID(),rule,data};setReview(data);setError('');}
+ async function save(){if(pending.current||!request.current)return;pending.current=true;setBusy(true);const saved=request.current;
+  try{const value=envelope(await rpc('personal_import_rules',{p_request_id:saved.id,p_rule_id:saved.rule,p_data:saved.data},AbortSignal.timeout(15000)),space);if(value.id!==saved.rule)throw new Error('Inválido');if(alive.current){setReview(null);setEditing(null);setPattern('');request.current=null;await reload();}}
+  catch{if(alive.current)setError('Regra não confirmada. Verifique categoria e revisão. Repita o mesmo pedido se a resposta se perdeu.');}finally{pending.current=false;if(alive.current)setBusy(false);}}
+ function action(rule:ClassificationRule,removed:boolean){prepare({revision:rule.revision,direction:rule.direction,operator:rule.operator,pattern:rule.pattern,category_id:rule.categoryId,priority:rule.priority,active:removed?false:!rule.active,removed},rule.id);}
+ return <section className="panel personal-panel imports"><h2>Regras pessoais de categorias</h2><p>Regras apenas sugerem categorias na revisão. Nenhum registro anterior ou saldo será alterado. Menor prioridade numérica vence; empates usam o identificador da regra.</p>
+  {error&&<p role="alert">{error}</p>}{busy&&<p role="status">Salvando regra…</p>}
+  <ul>{rules.map(r=><li key={r.id}><strong>{r.pattern}</strong> · {r.operator==='contains'?'contém':'igual'} · prioridade {r.priority} · {r.active?'Ativa':'Inativa'}<div className="ledger-actions"><button disabled={busy} onClick={()=>{setEditing(r);setPattern(r.pattern);setDirection(r.direction);setOperator(r.operator);setCategory(r.categoryId);setPriority(r.priority);setReview(null);}}>Editar regra {r.pattern}</button><button disabled={busy} onClick={()=>action(r,false)}>{r.active?'Desativar':'Ativar'} regra {r.pattern}</button><button disabled={busy} onClick={()=>action(r,true)}>Remover regra {r.pattern}</button></div></li>)}</ul>
+  {!review?<form className="access-form" onSubmit={e=>{e.preventDefault();if(!category||!pattern.trim()){setError('Preencha condição e categoria.');return;}prepare({revision:editing?.revision??'0',direction,operator,pattern:pattern.trim(),category_id:category,priority,active:true,removed:false},editing?.id??crypto.randomUUID());}}>
+   <h3>{editing?'Editar regra':'Criar regra'}</h3><label>Natureza<select value={direction} onChange={e=>{setDirection(e.target.value as typeof direction);setCategory('');}}><option value="expense">Despesa</option><option value="income">Receita</option></select></label><label>Condição<select value={operator} onChange={e=>setOperator(e.target.value as typeof operator)}><option value="contains">Descrição contém</option><option value="equals">Descrição igual a</option></select></label><label>Texto da regra<input required maxLength={100} value={pattern} onChange={e=>setPattern(e.target.value)}/></label>
+   <label>Categoria sugerida<select required value={category} onChange={e=>setCategory(e.target.value)}><option value="">Selecione</option>{catalog.items.filter(c=>c.kind===direction).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>{catalog.next_cursor&&<button type="button" onClick={catalog.more}>Carregar mais categorias</button>}
+   <label>Prioridade<input type="number" min="0" max="10000" required value={priority} onChange={e=>setPriority(Number(e.target.value))}/></label><button disabled={busy||catalog.loading} className="button primary">Revisar regra</button>
+   {editing&&<button type="button" onClick={()=>{setEditing(null);setPattern('');}}>Cancelar edição</button>}
+  </form>:<section aria-label="Revisão da regra"><h3>Revisar regra</h3><p>{String(review.pattern)} · {review.removed?'Remover preservando versões anteriores':review.active?'Ativar sugestão':'Desativar sugestão'}</p><p>A regra será aplicada somente às sugestões de novas revisões.</p><button disabled={busy} className="button primary" onClick={()=>void save()}>Confirmar regra</button><button disabled={busy} onClick={()=>{setReview(null);request.current=null;}}>Voltar à edição</button></section>}
+ </section>;
+}

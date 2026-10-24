@@ -1,0 +1,75 @@
+import {test,expect,type Page} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import {randomUUID} from 'node:crypto';
+import {mkdir} from 'node:fs/promises';
+import {readLocalAuth,createLocalTestUser,type LocalTestUser} from '../../../scripts/local-auth.mjs';
+let auth:Awaited<ReturnType<typeof readLocalAuth>>;
+const exceptions=new WeakMap<Page,boolean>();
+test.beforeAll(async()=>{auth=await readLocalAuth();});
+test.beforeEach(async({page})=>{exceptions.set(page,false);page.on('pageerror',()=>exceptions.set(page,true));});
+test.afterEach(async({page})=>{expect(exceptions.get(page),'Nenhuma exceção no navegador').toBe(false);});
+async function api(user:LocalTestUser,method:string,body:unknown){
+ const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
+ if(!login.ok)throw new Error('Login fictício indisponível');const token=(await login.json()).access_token;
+ const response=await fetch(auth.url+'/rest/v1/rpc/'+method,{method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+ if(!response.ok)throw new Error(`RPC fictícia ${method}: HTTP ${response.status}, corpo omitido`);return response.json();
+}
+async function setup(page:Page,width=1440){
+ const user=await createLocalTestUser(auth);
+ const f=await api(user,'complete_personal_onboarding',{p_request_id:randomUUID(),p_space_name:'Importação fictícia',p_timezone:'UTC',p_account_name:'Conta fictícia S3',p_opening_amount_minor:'100000',p_opening_on:'2020-01-02'});
+ await page.setViewportSize({width,height:900});await page.goto('/entrar');await page.getByLabel('E-mail de teste').fill(user.email);await page.getByLabel('Senha local').fill(user.password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
+ await page.waitForURL('**/app');await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.000,00');
+ const nav=width<768?'Navegação no celular':'Navegação principal';await page.getByRole('navigation',{name:nav}).getByRole('link',{name:'Movimentações',exact:true}).click();
+ await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();await expect(page.getByRole('heading',{name:'Importar extrato',exact:true})).toBeVisible();
+ return {user,f};
+}
+async function upload(page:Page,text:string,name='ficticio.csv'){await page.getByLabel('Arquivo fictício',{exact:true}).setInputFiles({name,mimeType:name.endsWith('ofx')?'application/x-ofx':'text/csv',buffer:Buffer.from(text)});await page.getByRole('button',{name:'Interpretar arquivo',exact:true}).click();}
+async function consult(page:Page){await page.getByRole('button',{name:'Consultar correspondências',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Processando'})).toHaveCount(0);}
+async function confirm(page:Page){await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();}
+async function accessible(page:Page){const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(violations.map(v=>v.id)).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+for(const width of [390,1440])test(`S3: CSV, dois Pix, prévia, recibo e desfazer ${width}px`,async({page})=>{
+ const {user}=await setup(page,width);await upload(page,'Data;Descrição;Valor\r\n02/01/2020;Pix fictício A;-50,00\r\n02/01/2020;Pix fictício A;-50,00');
+ await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');await page.getByLabel('Decisão da linha 3').selectOption('expense');await consult(page);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');await accessible(page);
+ await page.getByRole('button',{name:'Consultar correspondências',exact:true}).focus();await page.keyboard.press('Tab');await expect(page.getByRole('combobox',{name:'Filtrar revisão'})).toBeFocused();
+ if(test.info().project.name==='chromium'){await mkdir('docs/evidencias/s3',{recursive:true});await page.screenshot({path:`docs/evidencias/s3/revisao-${width}.png`,fullPage:true});}
+ let lost=false;
+ if(width===390)await page.route('**/rest/v1/rpc/confirm_personal_import',async route=>{if(!lost){lost=true;const response=await route.fetch();expect(response.status()).toBe(200);await route.abort('connectionfailed');}else await route.continue();});
+ if(width===390){await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'repita este mesmo pedido'})).toBeVisible();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();expect(lost).toBe(true);}
+ else await confirm(page);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');
+ const history=await api(user,'get_personal_import',{});expect(history.items[0].rows).toHaveLength(2);
+ await page.getByRole('button',{name:/^Desfazer lote /}).click();await page.getByLabel('Motivo para desfazer').fill('Cancelar importação fictícia');await page.getByRole('button',{name:'Verificar dependências',exact:true}).click();await page.getByRole('button',{name:'Confirmar desfazer',exact:true}).click();await expect(page.getByRole('button',{name:/^Desfazer lote /})).toHaveCount(0);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+ if(width===1440){await upload(page,'Data;Descrição;Valor\r\n02/01/2020;Pix fictício A;-50,00\r\n02/01/2020;Pix fictício A;-50,00');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await consult(page);await page.getByRole('checkbox',{name:'Reimportar após desfazer explicitamente'}).check();await page.getByLabel('Decisão da linha 2').selectOption('expense');await page.getByLabel('Decisão da linha 3').selectOption('expense');await confirm(page);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');}
+ await page.getByRole('button',{name:'Ativar tema escuro',exact:true}).click();await accessible(page);
+ if(test.info().project.name==='chromium')await page.screenshot({path:`docs/evidencias/s3/escuro-${width}.png`});
+ await page.getByRole('button',{name:'Ocultar valores',exact:true}).click();await expect(page.locator('.imports .money').filter({hasText:'R$'})).toHaveCount(0);
+ if(test.info().project.name==='chromium')await page.screenshot({path:`docs/evidencias/s3/discreto-${width}.png`});
+});
+test('S3: OFX reconcilia manual e reimportação não duplica; arquivo malformado é recusado',async({page})=>{
+ const {user,f}=await setup(page);
+ const manual=await api(user,'post_personal_movement',{p_request_id:randomUUID(),p_kind:'expense',p_account_id:f.first_asset_account_id,p_destination_account_id:null,p_amount_minor:'5000',p_effective_on:'2020-01-02',p_description:'Manual Pix fictício',p_category_id:null});
+ await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');
+ const ofx='OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>CONTA-FICTICIA</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-50.00<FITID>pix-001<MEMO>Pix fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
+ await upload(page,ofx,'ficticio.ofx');await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();await consult(page);await page.getByLabel('Decisão da linha 1').selectOption('link');await page.getByLabel('Registro existente da linha 1').selectOption(manual.entry_id);await confirm(page);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('95000');
+ await upload(page,ofx,'ficticio.ofx');await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();await consult(page);await page.getByLabel('Decisão da linha 1').selectOption('duplicate');await page.getByLabel('Registro existente da linha 1').selectOption(manual.entry_id);await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'já foi confirmado'})).toBeVisible();
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('95000');await page.getByRole('button',{name:'Cancelar e limpar arquivo',exact:true}).click();await upload(page,'<OFX>truncado','ruim.ofx');await expect(page.getByRole('alert').filter({hasText:'Versão OFX'})).toBeVisible();
+});
+test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=>{
+ const {user}=await setup(page);const cat=await api(user,'create_personal_category',{p_request_id:randomUUID(),p_kind:'expense',p_name:'Academia fictícia'});
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Regras de categorias',exact:true}).click();
+ await page.getByLabel('Texto da regra').fill('MP *ACADEMIA');await page.getByRole('combobox',{name:'Categoria sugerida',exact:true}).selectOption(cat.category_id);await page.getByRole('button',{name:'Revisar regra',exact:true}).click();await page.getByRole('button',{name:'Confirmar regra',exact:true}).click();await expect(page.getByRole('button',{name:'Editar regra MP *ACADEMIA'})).toBeVisible();
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();
+ await upload(page,'Data;Descrição;Valor\n02/01/2020;MP *ACADEMIA;-100,00');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');
+ await expect(page.getByText(/Sugestão: regra/)).toBeVisible();await page.getByRole('button',{name:'Aceitar sugestão da linha 2'}).click();await expect(page.getByLabel('Categoria da linha 2')).toHaveValue(cat.category_id);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');await consult(page);await confirm(page);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');
+});
+
+test('S3: desfazer com correção posterior é recusado sem efeito parcial',async({page})=>{
+ const {user}=await setup(page);await upload(page,'Data;Descrição;Valor\n02/01/2020;Despesa fictícia;-50,00');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await consult(page);await page.getByLabel('Decisão da linha 2').selectOption('expense');await confirm(page);
+ const batch=(await api(user,'get_personal_import',{})).items[0];await api(user,'correct_personal_movement',{p_request_id:randomUUID(),p_entry_id:batch.rows[0].entry_id,p_reason:'Correção posterior fictícia',p_replacement:null});
+ await page.getByRole('button',{name:/^Desfazer lote /}).click();await page.getByLabel('Motivo para desfazer').fill('Revisar dependência fictícia');await page.getByRole('button',{name:'Verificar dependências',exact:true}).click();await expect(page.getByRole('alert')).toHaveText('Há vínculos ou alterações posteriores incompatíveis. Nenhuma parte foi desfeita.');await expect(page.getByRole('button',{name:'Confirmar desfazer',exact:true})).toHaveCount(0);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+});
