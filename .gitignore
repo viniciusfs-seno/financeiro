@@ -27,3 +27,4 @@ backups/
 *.sqlite
 *.sqlite3
 # Somente fixtures fictícias podem ser incluídas em tests/fixtures/ após revisão
+!packages/domain/tests/fixtures/s3-extrato-ficticio.ofx

@@ -4,9 +4,9 @@
 (B09/B10), domínio, migrations aditivas, backend, interface, regressões e commits
 locais em `feat/s3-importacao-extratos`, após PR #12 incorporado (`90af98e`).
 Ler `docs/S3_PLANO_IMPLEMENTACAO.md`, `docs/S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md`,
-`docs/S3_CRITERIOS_ACEITE.md` e `docs/RELATORIO_S3.md`. D1–D7 são propostas e
-aguardam aprovação explícita antes da implementação financeira; análise e trabalho
-sem efeitos financeiros estão autorizados. Após aprovação, executar S3 inteira
+`docs/S3_CRITERIOS_ACEITE.md` e `docs/RELATORIO_S3.md`. D1–D7 aprovadas explicitamente
+pela resposta “Aprovo” ao checkpoint `e196e03`, registrada em `d990f59`.
+Implementação financeira autorizada; executar S3 inteira
 sem checkpoints por subdivisão. Preservar S0–S2 e migrations anteriores; sem
 push/merge automático, infraestrutura hospedada, deploy, dados reais ou S4.
 As proibições de iniciar S3 no contexto anterior abaixo são históricas e foram
@@ -27,7 +27,7 @@ Continuam proibidos push/merge sem autorização, infraestrutura hospedada, depl
 serviços pagos e uso financeiro real. O contrato S1-D cobre quatro naturezas;
 cartões seguem o complemento S2, ambos preservados.
 
-Este repositório contém um app financeiro pessoal web responsivo, com contas, movimentações, histórico, Panorama, cartões, faturas e calendário locais. Importação está em planejamento S3, sem implementação; planejamento avançado e gamificação permanecem futuros. S0–S2 e manutenção estão na `main`; nenhuma implantação, projeto hospedado ou dado financeiro real.
+Este repositório contém um app financeiro pessoal web responsivo, com contas, movimentações, histórico, Panorama, cartões, faturas e calendário locais. S3 implementa importação OFX/CSV, reconciliação, regras pessoais e desfazer auditável na branch própria; conferir resultados efetivos no relatório S3. Planejamento avançado e gamificação permanecem futuros. S0–S2 e manutenção estão na `main`; nenhuma implantação, projeto hospedado ou dado financeiro real.
 
 ## Antes de qualquer tarefa
 
@@ -38,8 +38,8 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** contrato e execução S3 conforme autorização vigente acima, preservando S0–S2. PR #12 incorporado em `90af98e`; relatórios S2/manutenção registram evidências históricas, não validam o novo SHA S3.
-- **Autorização atual:** S3 completa após checkpoint financeiro D1–D7. Checklist humano em `docs/CHECKLIST_VALIDACAO_MANUAL.md` permanece não executado até avaliação humana efetiva. Sem projeto hospedado, serviços pagos, deploy, push/merge automático ou S4.
+- **Prioridade 1:** revisar a S3 consolidada em `feat/s3-importacao-extratos`, preservando S0–S2. Validação local: domínio 29/29, web 49/49, banco 87/87, Auth 70/70 e regressão S3 final 10/10; detalhes e falhas corrigidas em `docs/RELATORIO_S3.md`. PR #12 incorporado em `90af98e`; CI S3 remoto ainda não executado. Não fazer push/merge nem avançar S4 automaticamente.
+- **Autorização atual:** S3 completa com contrato D1–D7 aprovado. Checklist humano em `docs/CHECKLIST_VALIDACAO_MANUAL.md` permanece não executado até avaliação humana efetiva. Sem projeto hospedado, serviços pagos, deploy, push/merge automático ou S4.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.

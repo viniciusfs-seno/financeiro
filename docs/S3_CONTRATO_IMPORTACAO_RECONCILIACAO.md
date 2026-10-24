@@ -1,13 +1,13 @@
-# S3 — Proposta de contrato de importação e reconciliação
+# S3 — Contrato aprovado de importação e reconciliação
 
 24/10/2026. **D1–D7 aprovadas explicitamente pelo proprietário.**
 Evidência: resposta “Aprovo” ao checkpoint consolidado do commit `e196e03`,
 na mesma conversa. As recomendações D1–D7 abaixo são o contrato vigente;
 alternativas permanecem registradas como alternativas não adotadas.
-Autorização da tarefa permite análise, planejamento e atividades sem efeitos
-financeiros. O pedido exige aprovação específica de novas semânticas antes de
-implementar operações financeiras ou migrations S3. Aprovação será registrada
-com referência à resposta do proprietário, sem inferi-la deste documento.
+A autorização inicial permitiu análise, planejamento e atividades sem efeitos
+financeiros; exigiu aprovação específica antes de operações/migrations S3.
+A resposta registrada acima aprovou as recomendações D1–D7. Novas divergências
+financeiras continuam exigindo decisão explícita, sem inferência deste documento.
 
 Base: S0–S2 e manutenção incorporadas à main em `90af98e`. Contratos
 [S1-D](S1_D_CONTRATO_COMPENSACAO.md) e

@@ -1,7 +1,8 @@
 # S3 — Matriz de critérios de aceite
 
-24/10/2026. **Todos os critérios S3 abaixo pendentes de implementação e execução.**
-O [contrato D1–D7](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md) aguarda aprovação.
+24/10/2026. **Contrato D1–D7 aprovado; implementação validada localmente.**
+Resultados por camada e limites de cobertura em [RELATORIO_S3.md](RELATORIO_S3.md).
+O [contrato D1–D7](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md) rege esta matriz.
 O [plano](S3_PLANO_IMPLEMENTACAO.md) descreve a implementação proposta.
 Nenhum resultado histórico S0–S2 aprova um critério novo.
 
@@ -89,11 +90,11 @@ CI futuro só é aprovado quando realmente executado no SHA publicado com autori
 
 | Campo | Preencher após executar |
 | --- | --- |
-| SHA, Node/undici e data | Pendente |
-| Comando/cenário e contagem efetiva | Pendente |
-| Resultado e evidência sintética | Pendente |
-| Falha, causa e correção | Pendente |
-| Limitação humana ou não executado e motivo | Pendente |
+| SHA, Node/undici e data | Commits no relatório S3; Node 24.22.1 / undici 7.30.1, 24/10/2026 |
+| Comando/cenário e contagem efetiva | Domínio 29/29, web 49/49, banco 87/87, Auth 70/70 e regressão S3 final 10/10; comandos no relatório |
+| Resultado e evidência sintética | Regressão local aprovada; capturas próprias em `docs/evidencias/s3/` |
+| Falha, causa e correção | Histórico de falhas intermediárias preservado no relatório S3 |
+| Limitação humana ou não executado e motivo | Leitor de tela humano, aparelhos físicos, avaliação humana de zoom e CI remoto pendentes |
 
 Checklist humano da S3 será preenchido somente após execução humana. Axe e
 Playwright não comprovam por si só uso real com leitor de tela ou aparelho físico.

@@ -4,10 +4,17 @@
 `90af98efccb27c520a8ec6bddf3a3a6753f7c9d0`, confirmado na main após fetch/ff-only.
 S3 completa autorizada em `feat/s3-importacao-extratos`; preparação documental
 concluída, com [plano](S3_PLANO_IMPLEMENTACAO.md),
-[contrato proposto D1–D7](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md),
+[contrato D1–D7 aprovado](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md),
 [matriz de aceite](S3_CRITERIOS_ACEITE.md) e [relatório](RELATORIO_S3.md).
-As decisões novas aguardam aprovação explícita antes de implementação financeira.
-Importação ainda não implementada. As medições abaixo são históricas S0–S2/manutenção.
+Decisões D1–D7 aprovadas pela resposta “Aprovo” ao checkpoint `e196e03`.
+S3 implementada na branch própria: parsing em worker, revisão, confirmação atômica,
+vínculos, recibos, histórico, regras pessoais e desfazer conservador. Novas migrations
+aditivas 20261024061811/20261024062126. Guia em [GUIA_USO_LOCAL_S3.md](GUIA_USO_LOCAL_S3.md).
+Resultados próprios no relatório S3; medições abaixo são históricas S0–S2/manutenção.
+Validação S3: domínio 29/29, componentes 49/49, SQL/API 87/87, Auth 70/70 e
+demo 17 aprovados + uma captura duplicada ignorada; lint/advisors/builds aprovados.
+Auditorias npm sem achados; bundle sem chave administrativa; stack encerrada.
+Pendente revisão humana e CI após publicação autorizada, sem push/merge automático.
 
 **Referência: 24/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
@@ -118,7 +125,8 @@ registrada em C2 não é apagada por esta entrega; seu CI final passou antes do 
 
 ## Não implementado / limites atuais
 
-- Importadores, recorrências, planejamento, gamificação e Open Finance.
+- Recorrências, planejamento, gamificação e Open Finance. Importação S3 está na
+  branch própria, ainda não incorporada à main; sem PDF, Excel ou bancos reais homologados.
 - Google OAuth real, cadastro público, recuperação por e-mail, PWA offline e
   sincronização operacional entre dispositivos.
 - Exportação/exclusão, backup/restauração operacional, privacidade e beta.
@@ -145,5 +153,5 @@ O [checklist manual](CHECKLIST_VALIDACAO_MANUAL.md) está preparado para avalia�
 humana, sem itens presumidos aprovados. A manutenção já foi incorporada pelo PR #12;
 o proprietário informou seus quatro jobs aprovados. O workflow #80 é evidência
 histórica da S2. Nenhum push ou merge automático. A tarefa própria S3 foi autorizada;
-está em planejamento, aguardando checkpoint financeiro, sem importador implementado.
+o contrato financeiro foi aprovado e a implementação local está na branch S3.
 Operações de banco restritas ao ambiente local descartável; nenhuma operação remota.

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { decodeStatement, importDate, parseImportMoney, readCsv, parseCsv, parseOfx, suggestCategory, type CsvMapping } from '../src/imports.ts';
 
 const mapping: CsvMapping = { delimiter: ';', header: 0, date: 0, description: 1, amount: 2, decimal: ',', dateFormat: 'br', invert: false };
@@ -31,6 +32,7 @@ test('S3 normalização: centavos, limite, sinais, datas e encoding estritos', (
 const transaction = '<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20200102</DTPOSTED><TRNAMT>-50.00</TRNAMT><FITID>001</FITID><MEMO>Pix fictício &amp; teste</MEMO></STMTTRN>';
 const body = (tx = transaction) => `<OFX><BANKMSGSRSV1><STMTTRNRS><STATUS><CODE>0</CODE></STATUS><STMTRS><CURDEF>BRL</CURDEF><BANKACCTFROM><BANKID>000</BANKID><ACCTID>FICTICIA</ACCTID></BANKACCTFROM><BANKTRANLIST>${tx}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
 test('S3 OFX: perfis 102/160 SGML e 203/230 XML sem entidades externas', () => {
+  assert.equal(parseOfx(readFileSync(new URL('./fixtures/s3-extrato-ficticio.ofx',import.meta.url),'utf8')).rows[0].amount,-5000n);
   for (const version of ['102','160','203','230']) {
     const sgml = ['102','160'].includes(version);
     const text = sgml ? `OFXHEADER:100\nVERSION:${version}\n${body().replace(/<\/(?:TRNTYPE|DTPOSTED|TRNAMT|FITID|MEMO|CODE|CURDEF|BANKID|ACCTID)>/g, '')}` : `<?xml version="1.0"?><?OFX OFXHEADER="200" VERSION="${version}"?>${body()}`;

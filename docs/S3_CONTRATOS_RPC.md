@@ -1,0 +1,101 @@
+# S3 — Contratos implementados das RPCs locais
+
+Versão 1, contrato financeiro D1–D7 aprovado. Migrations
+`20261024061811_s3_imports.sql` e `20261024062126_s3_rules.sql`, sem modificar
+migrations S0–S2. Todas as RPCs abaixo autenticam o proprietário pelo contexto
+pessoal pronto no servidor; nenhuma aceita `space_id` autorizador do navegador.
+
+## Importação
+
+| Assinatura | Comportamento |
+| --- | --- |
+| `preview_personal_import(p_data jsonb)` | Somente leitura: valida conta ativa, dados/datas e devolve candidatos, identidades relevantes e lotes do mesmo arquivo |
+| `confirm_personal_import(p_request_id uuid,p_data jsonb)` | Confirmação integral atômica, recibo e replay por comparação completa do payload canônico |
+| `get_personal_import(p_batch_id uuid default null,p_before uuid default null)` | Detalhe ou página de 20 lotes, cursor UUID decrescente e mesmo espaço |
+| `undo_personal_import(p_request_id uuid,p_batch_id uuid,p_reason text,p_preview boolean default false)` | Prévia de dependências/efeitos ou desfazer integral auditável e idempotente |
+
+`p_data`: objeto fechado com `version:1`, `account_id`, `file_digest` SHA-256
+hexadecimal, `source_digest` opcional, `parser`, `mapping`, `rows`, `snapshot` e
+`reimport_of` opcional. Nada contém arquivo, número completo de conta ou nome de
+arquivo. `source_digest` é calculado no worker com namespace da conta de destino;
+não é prova de autenticidade bancária nem anonimização. CSV sem origem confiável
+mantém identidade fraca mesmo quando uma coluna de ID está mapeada.
+
+Cada linha: `ordinal`, `decision`, `date`, `amount_minor` **textual e assinado**,
+`description`, `external_id` opcional, `entry_id`/`category_id` opcionais,
+`reason`, `distinct` e `rule_id`/`rule_revision` opcionais ao aceitar sugestão.
+Referenciam versão imutável da regra no mesmo espaço; edição concorrente exige
+nova revisão, e o recibo conserva a condição histórica. Decisões:
+`income`, `expense`, `link`, `duplicate`, `ignore`,
+`exclude`; `review` só pode existir durante preparação e bloqueia confirmação.
+`exclude` persiste somente ordinal, decisão e motivo; campos brutos inválidos
+não integram o payload canônico armazenado. Não há DML direto financeiro.
+
+`snapshot` é o objeto integral da prévia. A confirmação consulta novamente sob
+locks os candidatos, identidades e estados relevantes e exige igualdade; não
+troca candidato ou categoria silenciosamente. No replay do mesmo UUID, compara
+payload integral antes de consultar arquivamento/estado atual. Autorização continua
+obrigatória. Pedido diferente para arquivo ativo já confirmado falha.
+
+O recibo contém versão, espaço, conta, pedido/lote, parser, instante, estado atual
+`undone`, replay e todas as decisões por ordinal, com IDs de evento/partida
+quando aplicável. A UI compara as linhas completas com o pedido, além do UUID.
+Lookup sem payload não transforma uma resposta perdida em confirmação: repetir
+o mesmo pedido integral é o caminho de recuperação. O histórico identifica cada
+destino, sem apresentar ignorados/excluídos como registros criados.
+
+Desfazer exige motivo 1–300 caracteres, compensa somente criações S1 e desativa
+claims do lote. Recibo específico com IDs das compensações; prévia retorna efeitos
+de caixa e datas originais. Vínculos a manuais não apagam nem compensam os manuais.
+Correção, reclassificação ou outro lote dependente bloqueia toda a operação.
+Reimportar após desfazer exige `reimport_of`, UUID novo e ausência de geração ativa.
+Replay antigo continua retornando o recibo antigo com estado atual do lote.
+
+## Regras pessoais
+
+`personal_import_rules(p_request_id uuid default null,p_rule_id uuid default null,
+p_data jsonb default null) returns jsonb`.
+
+Sem dados, lista a versão atual das regras não removidas. Categoria arquivada
+desabilita sua sugestão. Com dados, cria nova versão com revisão esperada, recibo
+idempotente, UUID estável e campos fechados: `revision` textual, `direction`
+income/expense, `operator` contains/equals, `pattern` literal 1–100 caracteres,
+`category_id`, `priority` inteira 0–10000, `active` e `removed` booleanos.
+Remoção lógica preserva versões e não pode ressuscitar o mesmo ID.
+
+Motor TypeScript puro normaliza descrição por NFC, espaços e caixa pt-BR.
+Prioridade crescente e UUID crescente desempata. Toda sugestão precisa de
+aceitação e confirmação explícitas; não reclassifica eventos manuais vinculados.
+
+## Integridade, limites e segurança
+
+- Tabelas: `import_batches`, `import_rows`, `import_undos`, `import_claims` e
+  `classification_rule_versions`. Todas com RLS de proprietário, FKs por espaço
+  e grants SELECT mínimos. Claims ativos são projeção de vínculos auditáveis,
+  nunca saldos. Desativação exige registro imutável de desfazer.
+- Índices cobrem busca por conta/data/lote/ordinal, exclusividade ativa por
+  fonte/ID e por partida/fonte, replay e FKs. Advisor confirmou nenhuma FK nova
+  sem índice. Índices não são removidos por aparecerem sem uso no banco descartável.
+- Guardas diferidas conferem lote completo e vínculo exato a evento, partida,
+  conta, data, sinal, descrição/natureza e recibo S1 quando criado.
+- Locks: pedido S3 → espaço S3 → cartões relacionados ordenados → categorias
+  ordenadas → regras versionadas ordenadas → contas ordenadas → originais S1-D
+  ordenados → classificações.
+  Escrita chama RPC S1 existente; pagamento S2 é apenas vinculado, nunca repostado.
+- Funções privadas sem EXECUTE da API. As cinco RPCs definer estreitas têm
+  `search_path=''`, grants exclusivamente autenticados e autorização explícita.
+  Advisor aceita somente essas assinaturas exatas após prova SQL/HTTP A/B/anon.
+- 2 MiB de arquivo/payload, 500 linhas financeiras por lote; parser limita ainda
+  10000 registros estruturais, 64 colunas, campo 4096 e profundidade OFX 32.
+  Prévia acima de 1000 candidatos falha explicitamente; nunca trunca o conjunto
+  e apresenta o restante como reconciliação completa. Use período menor.
+- Datas 1900–9999 e não futuras; centavos por operação limitados a
+  900000000000000, agregados exatos acima do inteiro seguro do JavaScript.
+- `INVALID_INPUT`, `RESOURCE_NOT_AVAILABLE`, `IDEMPOTENCY_CONFLICT`,
+  `IMPORT_REVIEW_CONFLICT`, `IMPORT_FILE_EXISTS`, `IMPORT_IDENTITY_CONFLICT`,
+  `IMPORT_DEPENDENCY_CONFLICT`, `IMPORT_CANDIDATE_LIMIT` e
+  `IMPORT_INTEGRITY_ERROR` diferenciam falhas. Mensagens da UI não ecoam payloads.
+
+Sem identidade externa confiável, semelhança continua apenas sugestão: duas linhas
+com a mesma data/valor/descrição podem ser legítimas. Nenhuma promessa de deduplicação
+infalível entre arquivos diferentes ou diante de postagem manual indistinguível.

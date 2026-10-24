@@ -1,11 +1,11 @@
 # S3 — Plano consolidado de importação rápida
 
-24/10/2026. **Planejamento; implementação financeira aguardando D1–D7.**
+24/10/2026. **Plano aprovado; implementação financeira autorizada por D1–D7.**
 Branch `feat/s3-importacao-extratos`, base `90af98efccb27c520a8ec6bddf3a3a6753f7c9d0`.
 Escopo B09/B10. [Contrato proposto](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md) e
 [aceite](S3_CRITERIOS_ACEITE.md) separam recomendações de funcionalidades prontas.
 
-## Evidência do código existente
+## Evidência da base inspecionada antes da implementação S3
 
 | Área | Implementado e reutilizável | Ausente antes da S3 |
 | --- | --- | --- |
