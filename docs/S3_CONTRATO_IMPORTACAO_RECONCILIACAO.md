@@ -1,6 +1,9 @@
 # S3 — Proposta de contrato de importação e reconciliação
 
-24/10/2026. **Proposta para aprovação; nenhuma decisão D1–D7 aprovada ainda.**
+24/10/2026. **D1–D7 aprovadas explicitamente pelo proprietário.**
+Evidência: resposta “Aprovo” ao checkpoint consolidado do commit `e196e03`,
+na mesma conversa. As recomendações D1–D7 abaixo são o contrato vigente;
+alternativas permanecem registradas como alternativas não adotadas.
 Autorização da tarefa permite análise, planejamento e atividades sem efeitos
 financeiros. O pedido exige aprovação específica de novas semânticas antes de
 implementar operações financeiras ou migrations S3. Aprovação será registrada
@@ -190,10 +193,10 @@ de um evento vinculado; novas regras só influenciam novas revisões.
 **Alternativa:** aprender/aplicar automaticamente ou modificar importações antigas.
 Não recomendada; contraria sugestão explicável e preservação do histórico.
 
-## Aprovação necessária
+## Aprovação registrada
 
-Aprovar D1–D7 em conjunto, ou indicar exceções por ID. Os limites funcionais
+D1–D7 aprovadas em conjunto pela resposta “Aprovo” ao checkpoint `e196e03`. Os limites funcionais
 (extrato bancário de ativo, operações especiais vinculadas, igualdade de datas,
-lote atômico até 500 e desfazer conservador) precisam estar claros no aceite.
-Após aprovação, implementar o [plano](S3_PLANO_IMPLEMENTACAO.md) sem checkpoints
+lote atômico até 500 e desfazer conservador) fazem parte do aceite.
+Implementar o [plano](S3_PLANO_IMPLEMENTACAO.md) sem checkpoints
 por subdivisão técnica; divergência financeira nova volta ao proprietário.
