@@ -1,0 +1,158 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { performance } from 'node:perf_hooks';
+import { connect } from '../../scripts/local-db.mjs';
+
+const day='2020-01-02';
+async function identity(db,actor,role='authenticated'){await db.query(`set local role ${role}`);await db.query("select set_config('request.jwt.claim.sub',$1,true)",[actor??'']);}
+async function fixture(db){await db.query('reset role');const actor=randomUUID();await db.query('insert into auth.users(id) values($1)',[actor]);await identity(db,actor);
+ return {actor,...(await db.query('select public.complete_personal_onboarding($1,$2,$3,$4,$5,$6) v',[randomUUID(),'S3 fictício','UTC','Conta fictícia','100000',day])).rows[0].v};}
+const row=(ordinal=1,extra={})=>({ordinal,decision:'expense',date:day,amount_minor:'-5000',description:'Pix fictício',external_id:null,entry_id:null,category_id:null,reason:null,distinct:false,...extra});
+const data=(f,rows=[row()],extra={})=>({version:1,account_id:f.first_asset_account_id,file_digest:'a'.repeat(64),source_digest:'b'.repeat(64),parser:'s3:1:csv',mapping:null,rows,...extra});
+async function preview(db,d){return (await db.query('select public.preview_personal_import($1) v',[d])).rows[0].v;}
+async function confirm(db,d,id=randomUUID()){return (await db.query('select public.confirm_personal_import($1,$2) v',[id,d])).rows[0].v;}
+async function prepared(db,d){return {...d,snapshot:await preview(db,d)};}
+async function undo(db,batch,id=randomUUID(),reason='Desfazer fictício',preview=false){return (await db.query('select public.undo_personal_import($1,$2,$3,$4) v',[id,batch,reason,preview])).rows[0].v;}
+async function balance(db){return (await db.query('select public.get_personal_account_snapshot() v')).rows[0].v.total_balance_minor;}
+async function rejected(db,fn,detail){await db.query('savepoint expected');try{await assert.rejects(fn,e=>!detail||e.detail===detail);}finally{await db.query('rollback to savepoint expected');}}
+function scenario(name,fn){test('S3: '+name,async()=>{const db=await connect();try{await db.query('begin');const f=await fixture(db);await fn(db,f);await db.query('set constraints all immediate');}finally{await db.query('rollback');await db.end();}});}
+
+scenario('prévia pura, dois Pix legítimos, replay integral, desfazer e reimportar explícito',async(db,f)=>{
+ const d=await prepared(db,data(f,[row(1),row(2)]));assert.equal(await balance(db,f),'100000');
+ const id=randomUUID(),r=await confirm(db,d,id);assert.equal(r.rows.length,2);assert.equal(await balance(db,f),'90000');
+ assert.deepEqual(await confirm(db,d,id),{...r,replayed:true});
+ await rejected(db,()=>confirm(db,{...d,parser:'s3:1:ofx:102'},id),'IDEMPOTENCY_CONFLICT');
+ await rejected(db,()=>confirm(db,d),'IMPORT_REVIEW_CONFLICT');
+ await db.query('set constraints all immediate');await db.query('set constraints all deferred');
+ await undo(db,id,randomUUID(),'Prévia fictícia',true);assert.equal(await balance(db,f),'90000');
+ const uid=randomUUID(),u=await undo(db,id,uid);assert.equal(u.reversals.length,2);assert.equal(await balance(db,f),'100000');
+ assert.deepEqual(await undo(db,id,uid),{...u,replayed:true});
+ await rejected(db,()=>undo(db,id,uid,'Outro motivo'),'IDEMPOTENCY_CONFLICT');
+ const before=await confirm(db,d,id);assert.equal(before.undone,true);assert.equal(before.replayed,true);
+ const again=await prepared(db,{...data(f,[row(1),row(2)]),reimport_of:id});await confirm(db,again);assert.equal(await balance(db,f),'90000');
+});
+scenario('identidade forte, colisão, sobreposição e manual reconciliado não duplicam dinheiro',async(db,f)=>{
+ const d=await prepared(db,data(f,[row(1,{external_id:'001'})]));const r=await confirm(db,d);
+ const entry=r.rows[0].entry_id;
+ const overlap=data(f,[row(1,{external_id:'001',decision:'duplicate',entry_id:entry})],{file_digest:'c'.repeat(64)});
+ await confirm(db,await prepared(db,overlap));assert.equal(await balance(db,f),'95000');
+ await rejected(db,async()=>confirm(db,await prepared(db,data(f,[row(1,{external_id:'001',amount_minor:'-4999'})],{file_digest:'d'.repeat(64)}))),'IMPORT_IDENTITY_CONFLICT');
+ await rejected(db,()=>undo(db,r.batch_id),'IMPORT_DEPENDENCY_CONFLICT');
+ const manual=(await db.query('select public.post_personal_movement($1,$2,$3,$4,$5,$6,$7,$8) v',[randomUUID(),'income',f.first_asset_account_id,null,'2500',day,'Manual fictício',null])).rows[0].v;
+ const before=(await db.query('select to_jsonb(e) v from public.journal_entries e where id=$1',[manual.entry_id])).rows[0].v;
+ const linked=await confirm(db,await prepared(db,data(f,[row(1,{decision:'link',amount_minor:'2500',entry_id:manual.entry_id})],{file_digest:'e'.repeat(64)})));
+ assert.equal(await balance(db,f),'97500');await undo(db,linked.batch_id);assert.equal(await balance(db,f),'97500');
+ assert.deepEqual((await db.query('select to_jsonb(e) v from public.journal_entries e where id=$1',[manual.entry_id])).rows[0].v,before);
+});
+scenario('dependência posterior e última linha inválida recusam lote inteiro',async(db,f)=>{
+ const invalid=await prepared(db,data(f,[row(1),row(2,{decision:'review'})]));
+ await rejected(db,()=>confirm(db,invalid),'INVALID_INPUT');assert.equal(await balance(db,f),'100000');
+ assert.equal((await db.query('select count(*) from public.import_batches')).rows[0].count,'0');
+ const r=await confirm(db,await prepared(db,data(f)));
+ await db.query('select public.correct_personal_movement($1,$2,$3,null)',[randomUUID(),r.rows[0].entry_id,'Correção posterior fictícia']);
+ await rejected(db,()=>undo(db,r.batch_id),'IMPORT_DEPENDENCY_CONFLICT');assert.equal(await balance(db,f),'100000');
+});
+scenario('snapshot obsoleto, ID forte repetido e dinheiro JSON numérico falham',async(db,f)=>{
+ const d=await prepared(db,data(f));await db.query('select public.post_personal_movement($1,$2,$3,$4,$5,$6,$7,$8)',[randomUUID(),'expense',f.first_asset_account_id,null,'5000',day,'Manual concorrente',null]);
+ await rejected(db,()=>confirm(db,d),'IMPORT_REVIEW_CONFLICT');
+ await rejected(db,async()=>confirm(db,await prepared(db,data(f,[row(1,{external_id:'id',distinct:true}),row(2,{external_id:'id',distinct:true})]))),'IMPORT_IDENTITY_CONFLICT');
+ await rejected(db,()=>preview(db,data(f,[row(1,{amount_minor:-5000})])),'INVALID_INPUT');
+});
+scenario('RLS A/B/anon, IDs cruzados, escrita direta e helper privado recusados',async(db,a)=>{
+ const r=await confirm(db,await prepared(db,data(a)));const b=await fixture(db);
+ assert.equal((await db.query('select public.get_personal_import($1) v',[r.batch_id])).rows[0].v,null);
+ await rejected(db,()=>preview(db,data(a)),'RESOURCE_NOT_AVAILABLE');
+ for(const table of ['import_batches','import_rows','import_claims','import_undos','classification_rule_versions']){
+  assert.equal((await db.query(`select count(*) from public.${table}`)).rows[0].count,'0');
+  await rejected(db,()=>db.query(`delete from public.${table}`));
+ }
+ await rejected(db,()=>db.query('select private.import_result($1,$2,false)',[a.space_id,r.batch_id]));
+ await identity(db,b.actor,'anon');await rejected(db,()=>preview(db,data(b)));await identity(db,a.actor);
+});
+
+scenario('limite de 500, totais além de Number.MAX_SAFE_INTEGER e desempenho do COMMIT',async(db,f)=>{
+ const rows=Array.from({length:500},(_,i)=>row(i+1,{decision:'income',amount_minor:'900000000000000',description:'Lote sintético de limite'}));
+ const start=performance.now();const d=await prepared(db,data(f,rows));const r=await confirm(db,d);
+ await db.query('set constraints all immediate');
+ assert.equal(r.rows.length,500);assert.equal(await balance(db),'450000000000100000');
+ console.log('S3 limite 500: validação + postagem + constraints em ms',Math.round(performance.now()-start));
+ await rejected(db,()=>preview(db,data(f,[...rows,row(501)])),'INVALID_INPUT');
+});
+
+test('S3: concorrência real, UUID igual e UUIDs distintos não duplicam confirmações',async()=>{
+ const setup=await connect();let f,d;
+ try{await setup.query('begin');f=await fixture(setup);d=await prepared(setup,data(f,[row(1,{external_id:'concurrent'})]));await setup.query('commit');}finally{await setup.end();}
+ const a=await connect(),b=await connect();const id=randomUUID();
+ async function write(db,request,payload){try{await db.query('begin');await identity(db,f.actor);const r=await confirm(db,payload,request);await db.query('commit');return r;}catch(e){await db.query('rollback');throw e;}}
+ try{
+  const identical=await Promise.all([write(a,id,d),write(b,id,d)]);assert.equal(identical[0].batch_id,identical[1].batch_id);assert.equal(identical.filter(x=>x.replayed).length,1);
+  await a.query('begin');await identity(a,f.actor);const next=await prepared(a,data(f,[row(1,{external_id:'other',amount_minor:'-4999'})],{file_digest:'c'.repeat(64)}));await a.query('commit');
+  const races=await Promise.allSettled([write(a,randomUUID(),next),write(b,randomUUID(),next)]);
+  assert.equal(races.filter(r=>r.status==='fulfilled').length,1);assert.equal(races.filter(r=>r.status==='rejected').length,1);
+  await a.query('begin');await identity(a,f.actor);assert.equal(await balance(a),'90001');await a.query('rollback');
+  await b.query('begin');await identity(b,f.actor);const archivePayload=await prepared(b,data(f,[row(1,{amount_minor:'-4998'})],{file_digest:'d'.repeat(64)}));await b.query('commit');
+  const pid=(await b.query('select pg_backend_pid() pid')).rows[0].pid;
+  await a.query('begin');await a.query('update public.accounts set archived_at=now() where id=$1',[f.first_asset_account_id]);
+  const blocked=write(b,randomUUID(),archivePayload);let waiting=false;
+  for(let i=0;i<50;i++){waiting=(await a.query("select wait_event_type='Lock' waiting from pg_stat_activity where pid=$1",[pid])).rows[0]?.waiting;if(waiting)break;await new Promise(resolve=>setTimeout(resolve,20));}
+  assert.equal(waiting,true,'Confirmação espera o lock real da conta');await a.query('commit');
+  await assert.rejects(blocked,e=>e.detail==='RESOURCE_NOT_AVAILABLE');
+ }finally{await a.query('rollback');await b.query('rollback');await a.end();await b.end();}
+});
+
+test('S3: falha diferida no COMMIT reverte lote, claims, diário e recibo',async()=>{
+ const db=await connect();let f;
+ try{
+  await db.query('begin');f=await fixture(db);await db.query('commit');
+  await db.query('begin');
+  await db.query("create function private.s3_test_commit_fail() returns trigger language plpgsql set search_path='' as $$ begin raise exception 'Synthetic failure' using errcode='23514';end $$");
+  await db.query('create constraint trigger zz_s3_test_fail after insert on public.import_batches deferrable initially deferred for each row execute function private.s3_test_commit_fail()');
+  await identity(db,f.actor);const d=await prepared(db,data(f));const r=await confirm(db,d);assert.equal(r.rows.length,1);
+  await assert.rejects(db.query('commit'),{code:'23514'});
+  await db.query('begin');await identity(db,f.actor);assert.equal(await balance(db),'100000');assert.equal((await db.query('select count(*) from public.import_batches')).rows[0].count,'0');
+ }finally{await db.query('rollback');await db.end();}
+});
+
+scenario('regras versionadas, conflitos, arquivamento e remoção preservam o dinheiro',async(db,f)=>{
+ const cat=(await db.query('select public.create_personal_category($1,$2,$3) v',[randomUUID(),'expense','S3 categoria fictícia'])).rows[0].v.category_id;
+ const id=randomUUID(),request=randomUUID();const d={revision:'0',direction:'expense',operator:'contains',pattern:'ACADEMIA',category_id:cat,priority:10,active:true,removed:false};
+ const save=async(p=d,req=request)=>(await db.query('select public.personal_import_rules($1,$2,$3) v',[req,id,p])).rows[0].v;
+ assert.equal((await save()).revision,'1');assert.equal((await save()).replayed,true);
+ await rejected(db,()=>save({...d,pattern:'outro'}),'IDEMPOTENCY_CONFLICT');
+ await rejected(db,()=>save(d,randomUUID()),'IMPORT_REVIEW_CONFLICT');
+ await save({...d,revision:'1',active:false},randomUUID());
+ await db.query('select public.archive_personal_category($1,$2)',[randomUUID(),cat]);
+ assert.equal((await db.query('select public.personal_import_rules() v')).rows[0].v.items[0].active,false);
+ await save({...d,revision:'2',removed:true,active:false},randomUUID());
+ assert.deepEqual((await db.query('select public.personal_import_rules() v')).rows[0].v.items,[]);
+ assert.equal(await balance(db,f),'100000');
+});
+
+scenario('transferência própria e pagamento S2 reconciliam sem nova receita ou consumo',async(db,f)=>{
+ const destination=(await db.query('select public.create_personal_asset_account($1,$2,$3,$4) v',[randomUUID(),'Destino fictício S3','0',day])).rows[0].v.account_id;
+ const transfer=(await db.query('select public.post_personal_movement($1,$2,$3,$4,$5,$6,$7,$8) v',[randomUUID(),'transfer',f.first_asset_account_id,destination,'3500',day,'Transferência fictícia',null])).rows[0].v.entry_id;
+ const outgoing=await confirm(db,await prepared(db,data(f,[row(1,{decision:'link',entry_id:transfer,amount_minor:'-3500'})])));
+ await confirm(db,await prepared(db,data(f,[row(1,{decision:'link',entry_id:transfer,amount_minor:'3500'})],{account_id:destination,file_digest:'c'.repeat(64)})));
+ assert.equal(await balance(db),'100000');await undo(db,outgoing.batch_id);assert.equal(await balance(db),'100000');
+ const card=(await db.query('select public.mutate_personal_card($1,null,$2,$3,$4) v',[randomUUID(),'0','create',{name:'Cartão S3 fictício',closing_day:10,due_day:17}])).rows[0].v.card_id;
+ await db.query('select public.mutate_personal_card($1,$2,$3,$4,$5)',[randomUUID(),card,'1','purchase',{amount_minor:'30000',effective_on:day,description:'Compra fictícia S3'}]);
+ const cards=(await db.query('select public.get_personal_cards(p_as_of=>$1,p_from=>$1) v',[day])).rows[0].v;const invoice=cards.cards[0].agenda.invoices[0].id;
+ const payment=(await db.query('select public.mutate_personal_card($1,$2,$3,$4,$5) v',[randomUUID(),card,'2','payment',{amount_minor:'15000',effective_on:day,description:'Pagamento fictício S3',invoice_id:invoice,account_id:f.first_asset_account_id}])).rows[0].v;
+ const entry=(await db.query('select entry_id from public.card_transactions where id=$1',[payment.transaction_id])).rows[0].entry_id;
+ const before=(await db.query('select public.get_personal_cards(p_as_of=>$1,p_from=>$1) v',[day])).rows[0].v;
+ assert.equal(before.cash_minor,'85000');assert.equal(before.card_consumption_minor,'30000');
+ await confirm(db,await prepared(db,data(f,[row(1,{decision:'link',entry_id:entry,amount_minor:'-15000'})],{file_digest:'d'.repeat(64)})));
+ const after=(await db.query('select public.get_personal_cards(p_as_of=>$1,p_from=>$1) v',[day])).rows[0].v;
+ assert.equal(after.cash_minor,before.cash_minor);assert.equal(after.consumption_minor,before.consumption_minor);
+ assert.equal(after.cards[0].agenda.net_liability_minor,before.cards[0].agenda.net_liability_minor);
+});
+
+scenario('reclassificação posterior bloqueia desfazer e replay antecede arquivamento',async(db,f)=>{
+ const payload=await prepared(db,data(f));const id=randomUUID(),created=await confirm(db,payload,id);
+ const category=(await db.query('select public.create_personal_category($1,$2,$3) v',[randomUUID(),'expense','Reclassificação fictícia S3'])).rows[0].v.category_id;
+ await db.query('select public.classify_personal_movement($1,$2,$3,$4,$5)',[randomUUID(),created.rows[0].entry_id,category,'1','Revisão posterior fictícia']);
+ await rejected(db,()=>undo(db,id),'IMPORT_DEPENDENCY_CONFLICT');
+ await db.query('update public.accounts set archived_at=now() where id=$1',[f.first_asset_account_id]);
+ assert.equal((await confirm(db,payload,id)).replayed,true);await rejected(db,()=>confirm(db,payload),'RESOURCE_NOT_AVAILABLE');
+});
