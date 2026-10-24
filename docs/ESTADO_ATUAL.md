@@ -117,6 +117,12 @@ físicos continuam sem validação registrada.
 
 ## Próximo trabalho
 
+Retomada Windows em 23/10/2026: causa da falha da migration 160 comprovada como
+CRLF preservado no corpo PL/pgSQL versus marcador LF literal. Correção local,
+regressão LF/CRLF e auditoria npm separada em
+[DIAGNOSTICO_WINDOWS_S2.md](DIAGNOSTICO_WINDOWS_S2.md). O aceite do PR #11 continua
+dependendo da revisão do proprietário e do CI integral do novo SHA.
+
 O [plano S2](S2_PLANO_IMPLEMENTACAO.md) e o
 [complemento contratual](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md) foram aprovados.
 Revisar relatório, capturas, contratos e checks do SHA final no mesmo PR #11;

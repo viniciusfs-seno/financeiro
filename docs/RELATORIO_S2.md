@@ -100,6 +100,12 @@ registrados no PR; não são inferidos de runs S0/S1 ou commits anteriores.
 
 ## Falhas encontradas e correções
 
+- Retomada Windows em 23/10/2026: a migration 160 não encontrava seu marcador LF
+  no corpo original preservado com CRLF pelo PostgreSQL. Correção, evidência
+  direta, regressões e resultados desta reinstalação estão em
+  [DIAGNOSTICO_WINDOWS_S2.md](DIAGNOSTICO_WINDOWS_S2.md); as medições abaixo
+  permanecem históricas da entrega original.
+
 - Sintaxe de CASE nas condições PL/pgSQL e warnings de casts/volatilidade/variáveis
   foram corrigidos antes da aprovação do lint oficial.
 - Uma execução inicial SQL começou antes de terminar o reset e falhou por schema

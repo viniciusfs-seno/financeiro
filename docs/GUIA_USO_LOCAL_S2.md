@@ -6,6 +6,12 @@ pagamento bancário. Supabase hospedado, deploy e serviços pagos não são usad
 
 ## Preparar e abrir
 
+No Windows, `.gitattributes` mantém os SQL em LF mesmo com `core.autocrlf=true`.
+A migration 160 também aceita o corpo original armazenado com CRLF, validando
+seu conteúdo completo antes de otimizar. Diagnóstico e regressão em
+[DIAGNOSTICO_WINDOWS_S2.md](DIAGNOSTICO_WINDOWS_S2.md). Use os scripts abaixo;
+não remova guardas nem pule migrations se a inicialização falhar.
+
 Reutilize as versões fixadas e os scripts dos guias [S0](AMBIENTE_LOCAL_S0.md) e
 [S1](AMBIENTE_LOCAL_S1_B.md). Na raiz:
 
