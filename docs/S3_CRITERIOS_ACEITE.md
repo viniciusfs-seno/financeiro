@@ -1,0 +1,99 @@
+# S3 — Matriz de critérios de aceite
+
+24/10/2026. **Todos os critérios S3 abaixo pendentes de implementação e execução.**
+O [contrato D1–D7](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md) aguarda aprovação.
+O [plano](S3_PLANO_IMPLEMENTACAO.md) descreve a implementação proposta.
+Nenhum resultado histórico S0–S2 aprova um critério novo.
+
+| ID | Cenário a executar | Resultado obrigatório | Camada |
+| --- | --- | --- | --- |
+| P01 | OFX SGML 102/160 e XML 203/230 bancários | Perfis explicitamente homologados, campos e totais exatos | Domínio/worker |
+| P02 | FITID ausente, repetido e divergente | Sem ID inventado; multiplicidade preservada; colisão forte bloqueia | Domínio/DB |
+| P03 | DTPOSTED com hora/fuso, bissexto, data impossível e futura | Data civil não muda por UTC; inválida/futura não posta | Domínio/DB |
+| P04 | CSV `;`, `,`, tab, CRLF/LF, aspas, escapes e multiline | Colunas/ordinais corretos; truncamento e aspas abertas falham | Domínio |
+| P05 | UTF-8/BOM, Windows-1252 e bytes inválidos | Encoding explícito; não esconder substituição de caracteres | Domínio/web |
+| P06 | Header deslocado/repetido, vazios, saldo e rodapé | Nada vira abertura/receita por ser saldo; exclusões visíveis | Domínio/E2E |
+| P07 | Mapping manual, decimal BR/internacional, sinal invertido | Sem float ou adivinhação; configuração no resumo | Domínio/E2E |
+| P08 | Crédito/débito separados, ambos preenchidos, zero e precisão >2 | Ambiguidade/precisão indevida bloqueiam; zero não posta | Domínio/DB |
+| P09 | Vazio, incompleto, status OFX de erro, entidade/DTD e HTML | Recusa compreensível, sem rede externa ou execução de texto | Domínio/worker/web |
+| P10 | Arquivo/linhas/campo/colunas/profundidade no limite e +1 | Limites antes de alocação; sem sucesso parcial | Domínio/DB/web |
+| P11 | Pending, CORRECTFITID, moeda/tipo não suportados | Não converter em realizado; resolução/exclusão explícita | Domínio/E2E |
+| P12 | Cancelar worker, trocar arquivo/sessão durante parse | Sem resultado tardio em outra revisão; referências liberadas | Web |
+| F01 | Dois Pix de 5000 no mesmo dia sem ID | Duas ocorrências legítimas, sem deduplicação automática | Domínio/DB/E2E |
+| F02 | Mesmo arquivo, ID forte e extratos sobrepostos | Mesmo fato não duplica; casos fracos exigem decisão | DB/API/E2E |
+| F03 | Vincular receita/despesa manual com categoria | Mesmo diário/categoria, só vínculo novo | SQL/API/E2E |
+| F04 | Duas contas de transferência própria | Vincular cada partida sem novo patrimônio ou receita | SQL/API/E2E |
+| F05 | Pagamento de fatura existente e linha de compra de cartão | Pagamento vincula sem segunda despesa; compra não vira saída bancária | SQL/API/E2E |
+| F06 | Manual corrigido, substituto e datas divergentes | Não vincular original neutralizado nem deslocar datas silenciosamente | SQL/API/E2E |
+| F07 | Prévia, mapping, revisão e sugestão de categoria | Zero mutações financeiras ou rascunhos persistidos | SQL/API/E2E |
+| F08 | Confirmar receitas/despesas novas e ignorados com motivo | Postagem S1 exata; recibo contabiliza todos os destinos | SQL/API/E2E |
+| F09 | Falha na última linha e na guarda de COMMIT | Lote, recibo, vínculos e diário inteiramente revertidos | SQL/API |
+| F10 | UUID igual/payload igual, resposta perdida após COMMIT | Mesmo recibo/IDs sem segunda postagem, mesmo após arquivar conta | SQL/API/E2E |
+| F11 | UUID igual/payload divergente | Conflito sem alteração em qualquer registro | SQL/API |
+| F12 | Totais acima de Number.MAX_SAFE_INTEGER | Soma bigint/SQL exata, transporte e render textuais | Domínio/SQL/web |
+| U01 | Desfazer lote misto criado/manual/ignorado | Só criados compensados; manual intacto; trilha completa | SQL/API/E2E |
+| U02 | Comparar cortes antes, na data original e depois | Inversão na data original com aviso de recálculo histórico | SQL/API/E2E |
+| U03 | Dependência/correção/categoria posterior ou outro vínculo | Recusa integral, sem cascata e sem efeito parcial | SQL/API/E2E |
+| U04 | Replay e colisão de payload de desfazer | Mesmo resultado ou conflito, nunca segunda inversão | SQL/API |
+| U05 | Reimportação explícita após desfazer | Nova geração só com fato anterior neutralizado; replay antigo intacto | SQL/API/E2E |
+| S01 | Owner A, outro espaço B e anônimo | Leitura/escrita/RPC/recibos protegidos, nenhum dado cruzado | SQL/HTTP |
+| S02 | IDs forjados, payload extra/inválido e tentativa DML | FKs/RLS/grants/validação recusam sem efeito parcial | SQL/HTTP |
+| S03 | Dois pedidos concorrentes iguais e UUIDs diferentes | Identidade forte única, replay correto ou conflito de revisão | DB conexões reais |
+| S04 | Lotes sobrepostos/CSV fraco e manual concorrente | Revalidar candidatos; não alegar prova de identidade fraca | DB/API |
+| S05 | Arquivar conta/categoria, corrigir manual e desfazer simultaneamente | Recursos revalidados sob locks compatíveis, nenhum vínculo obsoleto | DB conexões reais |
+| S06 | Confirmar/desfazer lotes com ordens de linhas opostas | Sem deadlock estrutural; transação e idempotência mantidas | DB conexões reais |
+| S07 | Bundle, logs, requests e storage durante fluxo | Sem chave admin, arquivo bruto, conta completa ou rascunho persistido | Build/web/E2E |
+| C01 | Regras literal/prioridade/empate/múltiplas sugestões | Resultado determinístico com explicação e versão | Domínio/web |
+| C02 | Aceitar/rejeitar, editar/desativar/remover regra | Sem saldo alterado ou retroatividade; trilha preservada | SQL/API/E2E |
+| C03 | Arquivar categoria e editar regra durante revisão | Sugestão inválida não é confirmada silenciosamente | SQL/API/E2E |
+| W01 | OFX válido e CSV com mapping, resumo/recibo/histórico | Jornada real em `/app/*`, sem fixtures de fallback | E2E |
+| W02 | Erro, loading, conexão perdida, conflito e repetição | Mensagens acionáveis e recuperação com payload integral | Web/E2E |
+| W03 | Desktop 1440, mobile 390, claro/escuro e discreto | Totais/decisões legíveis, sem dependência exclusiva de cor | Web/E2E/capturas |
+| W04 | Teclado, foco, diálogo, zoom 200% e leitor de tela | Sem armadilha, rótulos/status acessíveis; registrar limites humanos | Axe/E2E/humano |
+| W05 | Chromium e WebKit com guardas de pageerror | Nenhuma exceção ignorada; capturas fictícias S3 próprias | E2E |
+| R01 | Base S0–S2 integral + novas suítes | Sem reduzir testes/asserções, alterar contratos ou reescrever migrations | Todas |
+
+## Validação final sequencial
+
+Selecionar Node 24.22.1 e conferir `process.versions.undici` 7.30.1. Preservar
+capturas históricas antes de E2E. Na stack `financeiro-s0-test`, conferir config,
+container/rótulo e porta 55422 pelos scripts existentes antes de qualquer reset.
+
+1. `npm ci --ignore-scripts`
+2. `npm run check`
+3. `npm run web:typecheck`
+4. `npm run web:test`
+5. `npm run web:build`
+6. `npm run db:start`
+7. `npm run db:reset`
+8. `npm run test:sql`
+9. `npm run test:db`
+10. `npm run db:lint`
+11. `npm run db:advisors`
+12. `npm run web:e2e`
+13. `npm run web:local:build`
+14. `npm run web:e2e:auth`
+15. `npm run db:stop`
+
+Auditorias npm completa/sem dev e diff de contratos/credenciais complementam o
+aceite. Testes que usam banco, porta 4173 ou E2E pesado não rodam em paralelo.
+Falha em qualquer etapa requer diagnóstico e resultado individual no relatório;
+encerrar stack mesmo após falha. Não aumentar timeouts, ignorar exceções ou reduzir
+asserções para aprovar. Advisors novos exigem tratamento/revisão específica.
+
+Baseline histórico anterior: domínio 19, componentes 46, banco 73, demo 17 + 1
+captura duplicada ignorada, Auth 60. A S3 adiciona cobertura e conserva os casos.
+CI futuro só é aprovado quando realmente executado no SHA publicado com autorização.
+
+## Registro por execução
+
+| Campo | Preencher após executar |
+| --- | --- |
+| SHA, Node/undici e data | Pendente |
+| Comando/cenário e contagem efetiva | Pendente |
+| Resultado e evidência sintética | Pendente |
+| Falha, causa e correção | Pendente |
+| Limitação humana ou não executado e motivo | Pendente |
+
+Checklist humano da S3 será preenchido somente após execução humana. Axe e
+Playwright não comprovam por si só uso real com leitor de tela ou aparelho físico.

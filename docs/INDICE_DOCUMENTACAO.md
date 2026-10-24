@@ -7,6 +7,10 @@
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | S0–S2 na main, manutenção, limites locais e riscos |
+| `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D, base real, perfis candidatos e arquitetura; ainda não implementado |
+| `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Proposta D1–D7 para checkpoint financeiro, ainda não aprovada |
+| `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação, todos os critérios S3 pendentes |
+| `RELATORIO_S3.md` | Preparação verificada, entregas documentais e pendências de aprovação/implementação |
 | `RELATORIO_MANUTENCAO_POS_S2.md` | Segurança npm, Actions, compatibilidade e resultados efetivos da manutenção |
 | `CHECKLIST_VALIDACAO_MANUAL.md` | Roteiro humano pendente, passos, resultados esperados e registro de falhas |
 | `DIAGNOSTICO_WINDOWS_S2.md` | Histórico da causa CRLF/LF, correção incorporada e regressões Windows |

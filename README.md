@@ -15,6 +15,11 @@
 > **Não implantada, sem dados reais.** Veja os relatórios
 > [S0](docs/RELATORIO_S0.md), [S1](docs/RELATORIO_S1.md), [S2](docs/RELATORIO_S2.md)
 > e [manutenção pós-S2](docs/RELATORIO_MANUTENCAO_POS_S2.md).
+>
+> Manutenção incorporada pelo PR #12, merge `90af98e`. **S3 autorizada e em
+> planejamento**, com checkpoint financeiro pendente; importação ainda não disponível.
+> Veja o [plano](docs/S3_PLANO_IMPLEMENTACAO.md) e o
+> [contrato proposto](docs/S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md).
 
 ## Comece por aqui
 
@@ -99,5 +104,8 @@ Avaliar a experiência real pelo [checklist manual](docs/CHECKLIST_VALIDACAO_MAN
 sem considerar testes automatizados como aprovação humana.
 O [guia local S2](docs/GUIA_USO_LOCAL_S2.md) descreve cartões, calendário e recuperação de
 falhas. `/demo/*` permanece independente; `/app/*` nunca usa fixtures como fallback.
-Não fazer merge automático nem avançar para S3. Projetos hospedados, serviços pagos,
-implantação e uso com dados reais continuam sem autorização.
+O proprietário autorizou a S3 em tarefa própria após o merge do PR #12.
+Novas decisões financeiras aguardam o checkpoint D1–D7 antes da implementação;
+acompanhe o [relatório S3](docs/RELATORIO_S3.md). Não fazer push/merge automático
+nem avançar para S4. Projetos hospedados, serviços pagos, implantação e uso com
+dados reais continuam sem autorização.

@@ -1,5 +1,14 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Atualização S3 — 24/10/2026:** manutenção incorporada pelo PR #12, merge
+`90af98efccb27c520a8ec6bddf3a3a6753f7c9d0`, confirmado na main após fetch/ff-only.
+S3 completa autorizada em `feat/s3-importacao-extratos`; preparação documental
+concluída, com [plano](S3_PLANO_IMPLEMENTACAO.md),
+[contrato proposto D1–D7](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md),
+[matriz de aceite](S3_CRITERIOS_ACEITE.md) e [relatório](RELATORIO_S3.md).
+As decisões novas aguardam aprovação explícita antes de implementação financeira.
+Importação ainda não implementada. As medições abaixo são históricas S0–S2/manutenção.
+
 **Referência: 24/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
 PRs #6/#7/#8. S1 concluída e incorporada pelo proprietário no PR #9,
@@ -133,7 +142,8 @@ Auth integral 60/60 e matriz SRI 8/8, sem mudança dos contratos financeiros.
 A pendência identificada no runtime anterior está encerrada no runtime canônico.
 
 O [checklist manual](CHECKLIST_VALIDACAO_MANUAL.md) está preparado para avaliação
-humana, sem itens presumidos aprovados. O CI do novo SHA de manutenção depende de
-publicação autorizada; o workflow #80 é evidência histórica da S2. Nenhum push ou
-merge automático. Planejar S3 posteriormente exige tarefa própria; não foi iniciada.
+humana, sem itens presumidos aprovados. A manutenção já foi incorporada pelo PR #12;
+o proprietário informou seus quatro jobs aprovados. O workflow #80 é evidência
+histórica da S2. Nenhum push ou merge automático. A tarefa própria S3 foi autorizada;
+está em planejamento, aguardando checkpoint financeiro, sem importador implementado.
 Operações de banco restritas ao ambiente local descartável; nenhuma operação remota.
