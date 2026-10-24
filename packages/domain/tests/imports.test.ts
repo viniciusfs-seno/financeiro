@@ -76,4 +76,6 @@ test('S3 XML: rejeita entidades desconhecidas e declaração fora da raiz',()=>{
  assert.throws(()=>parseOfx(prefix+body().replace('&amp;','&unknown;')));
  assert.throws(()=>parseOfx(prefix+'<!DOCTYPE OFX>'+body()));
  assert.throws(()=>parseOfx(prefix+body().replace('</BANKTRANLIST>','')));
+  assert.throws(()=>parseOfx(prefix+body().replace('<BANKTRANLIST>','').replace('</BANKTRANLIST>','')));
+  assert.throws(()=>parseOfx(prefix+body().replace(/<\/?BANKMSGSRSV1>/g,'')));
 });

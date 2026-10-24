@@ -9,6 +9,8 @@ create table public.classification_rule_versions (
 );
 create index classification_rules_category_idx on public.classification_rule_versions(space_id,category_id);
 create index classification_rules_author_idx on public.classification_rule_versions(created_by);
+alter table public.import_rows add constraint import_rule_version_fk foreign key(space_id,rule_id,rule_revision) references public.classification_rule_versions(space_id,rule_id,revision);
+create index import_rows_rule_idx on public.import_rows(space_id,rule_id,rule_revision);
 alter table public.classification_rule_versions enable row level security;
 revoke all on public.classification_rule_versions from public,anon,authenticated;
 grant select on public.classification_rule_versions to authenticated;
@@ -33,7 +35,7 @@ begin
   or p_data->>'revision' !~ '^(0|[1-9][0-9]{0,14})$' or p_data->>'revision' is null
   or p_data->>'direction' not in('income','expense') or p_data->>'direction' is null
   or p_data->>'operator' not in('contains','equals') or p_data->>'operator' is null
-  or jsonb_typeof(p_data->'pattern') is distinct from 'string' or char_length(btrim(p_data->>'pattern')) not between 1 and 100
+  or jsonb_typeof(p_data->'pattern') is distinct from 'string' or char_length(btrim(p_data->>'pattern')) not between 1 and 100 or p_data->>'pattern' !~ '[^[:space:]]'
   or jsonb_typeof(p_data->'priority') is distinct from 'number' or (p_data->>'priority') !~ '^[0-9]{1,5}$' or (p_data->>'priority')::integer>10000
   or jsonb_typeof(p_data->'active') is distinct from 'boolean' or jsonb_typeof(p_data->'removed') is distinct from 'boolean'
   or p_data->>'category_id' is null then raise exception 'Regra inválida' using errcode='22023',detail='INVALID_INPUT';end if;

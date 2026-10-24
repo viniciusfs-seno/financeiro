@@ -127,12 +127,17 @@ export function parseOfx(text: string, statementIndex = 0): Statement {
   const root = ofxTree(text.slice(start), sgml);
   if (all(root, 'CCSTMTRS').length || all(root, 'INVSTMTRS').length) fail('Use extrato bancário de conta de ativo em BRL.');
   for (const status of all(root, 'STATUS')) if (field(status, 'CODE') !== '0') fail('O extrato informa falha de processamento.');
-  const statements = all(root, 'STMTRS');
+  const statements = root.children.filter(n => n.name === 'BANKMSGSRSV1')
+    .flatMap(n => n.children.filter(c => c.name === 'STMTTRNRS'))
+    .flatMap(n => n.children.filter(c => c.name === 'STMTRS'));
   if (!Number.isInteger(statementIndex) || !statements[statementIndex]) fail('Selecione um extrato bancário existente.');
   const statement = statements[statementIndex]; if (field(statement, 'CURDEF') !== 'BRL') fail('Moeda diferente de BRL.');
   const account = all(statement, 'BANKACCTFROM')[0];
   const source = account && field(account, 'BANKID') && field(account, 'ACCTID') ? JSON.stringify([field(account, 'BANKID'), field(account, 'BRANCHID'), field(account, 'ACCTID'), field(account, 'ACCTTYPE')]) : null;
-  const transactions = all(statement, 'STMTTRN');
+  const lists = statement.children.filter(n => n.name === 'BANKTRANLIST');
+  if (lists.length !== 1) fail('Lista de movimentações bancárias ausente ou repetida.');
+  const transactions = lists[0].children.filter(n => n.name === 'STMTTRN');
+  if (transactions.length !== all(statement,'STMTTRN').length) fail('Movimentação fora da lista bancária.');
   if (!transactions.length || transactions.length > IMPORT_LIMITS.rows) fail('Use um extrato com 1 a 500 movimentações.');
   const rows = transactions.map((trn, i): ImportRow => {
     let date: ISODate | null = null, amount: bigint | null = null, problem: string | null = null;

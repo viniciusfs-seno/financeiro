@@ -156,3 +156,23 @@ scenario('reclassificação posterior bloqueia desfazer e replay antecede arquiv
  await db.query('update public.accounts set archived_at=now() where id=$1',[f.first_asset_account_id]);
  assert.equal((await confirm(db,payload,id)).replayed,true);await rejected(db,()=>confirm(db,payload),'RESOURCE_NOT_AVAILABLE');
 });
+
+scenario('mais de 1000 candidatos recusa a prévia sem truncar correspondências',async(db,f)=>{
+ await db.query("select public.post_financial_event($1,'expense',(select account_id from public.technical_accounts where space_id=$1 and purpose='general_expense'),$2,5000,$3,'Candidato sintético','s3:candidate-limit:'||n::text) from generate_series(1,1001) n",[f.space_id,f.first_asset_account_id,day]);
+ await rejected(db,()=>preview(db,data(f)),'IMPORT_CANDIDATE_LIMIT');
+ assert.equal((await db.query('select count(*) from public.import_batches')).rows[0].count,'0');
+});
+
+scenario('categoria aceita referencia regra/versão imutável e edição concorrente exige revisão',async(db,f)=>{
+ const cat=(await db.query('select public.create_personal_category($1,$2,$3) v',[randomUUID(),'expense','Origem fictícia S3'])).rows[0].v.category_id;
+ const rule=randomUUID(),rd={revision:'0',direction:'expense',operator:'contains',pattern:'Pix',category_id:cat,priority:1,active:true,removed:false};
+ await db.query('select public.personal_import_rules($1,$2,$3)',[randomUUID(),rule,rd]);
+ const payload=await prepared(db,data(f,[row(1,{category_id:cat,rule_id:rule,rule_revision:'1'})]));
+ await db.query('select public.personal_import_rules($1,$2,$3)',[randomUUID(),rule,{...rd,revision:'1',priority:2}]);
+ await rejected(db,()=>confirm(db,payload),'IMPORT_REVIEW_CONFLICT');
+ const updated=await prepared(db,data(f,[row(1,{category_id:cat,rule_id:rule,rule_revision:'2'})]));const receipt=await confirm(db,updated);
+ assert.equal(receipt.rows[0].rule_id,rule);assert.equal(receipt.rows[0].rule_revision,'2');
+ await db.query('select public.personal_import_rules($1,$2,$3)',[randomUUID(),rule,{...rd,revision:'2',active:false,removed:true}]);
+ const historic=(await db.query('select public.get_personal_import($1) v',[receipt.batch_id])).rows[0].v.rows[0];
+ assert.equal(historic.rule_revision,'2');assert.equal(historic.rule.pattern,'Pix');
+});

@@ -14,7 +14,7 @@ create table public.import_rows (
  id uuid primary key default gen_random_uuid(), space_id uuid not null, batch_id uuid not null,
  ordinal integer not null check(ordinal between 1 and 10000), decision text not null check(decision in('income','expense','link','duplicate','ignore','exclude')),
  effective_on date, amount_minor bigint, description text, external_id text,
- reason text, entry_id uuid, line_id uuid, posting_request uuid,
+ reason text, entry_id uuid, line_id uuid, posting_request uuid, rule_id uuid, rule_revision bigint,
  unique(space_id,id), unique(batch_id,ordinal),
  foreign key(space_id,batch_id) references public.import_batches(space_id,id),
  foreign key(space_id,entry_id) references public.journal_entries(space_id,id),
@@ -26,6 +26,7 @@ create table public.import_rows (
  check(reason is null or char_length(btrim(reason)) between 1 and 300),
  check((decision in('income','expense','link','duplicate'))=(entry_id is not null and line_id is not null)),
  check((decision in('income','expense'))=(posting_request is not null))
+ ,check((rule_id is null)=(rule_revision is null)),check(rule_revision is null or rule_revision>0)
 );
 create index import_rows_entry_idx on public.import_rows(space_id,entry_id);
 create index import_rows_line_idx on public.import_rows(space_id,line_id);
@@ -105,26 +106,34 @@ language sql stable set search_path='' as $$
 $$;
 
 create function private.import_result(p_space uuid,p_batch uuid,p_replay boolean) returns jsonb
-language sql stable set search_path='' as $$
+language plpgsql stable set search_path='' as $$
+declare result jsonb;
+begin
  select jsonb_build_object('version',1,'space_id',p_space,'batch_id',b.id,'request_id',b.id,'account_id',b.account_id,
   'created_at',b.created_at,'parser',b.parser,'replayed',p_replay,'undone',exists(select 1 from public.import_undos u where u.batch_id=b.id),
   'rows',coalesce((select jsonb_agg(jsonb_build_object('ordinal',r.ordinal,'decision',r.decision,'date',r.effective_on,
-   'amount_minor',r.amount_minor::text,'description',r.description,'entry_id',r.entry_id,'line_id',r.line_id,'reason',r.reason) order by r.ordinal)
+   'amount_minor',r.amount_minor::text,'description',r.description,'entry_id',r.entry_id,'line_id',r.line_id,'reason',r.reason,'rule_id',r.rule_id,'rule_revision',r.rule_revision::text,
+   'rule',(select jsonb_build_object('pattern',rv.pattern,'operator',rv.operator,'revision',rv.revision::text) from public.classification_rule_versions rv where rv.space_id=p_space and rv.rule_id=r.rule_id and rv.revision=r.rule_revision)) order by r.ordinal)
    from public.import_rows r where r.batch_id=b.id),'[]'::jsonb))
- from public.import_batches b where b.space_id=p_space and b.id=p_batch;
+ into result from public.import_batches b where b.space_id=p_space and b.id=p_batch;
+ return result;
+end;
 $$;
 
 -- Candidate snapshot includes every eligible posting, its category revision and active links.
 create function private.import_candidates(p_space uuid,p_account uuid,p_rows jsonb) returns jsonb
 language sql stable set search_path='' as $$
- select coalesce(jsonb_agg(jsonb_build_object('entry_id',e.id,'line_id',l.id,'date',e.effective_on,'amount_minor',l.amount_minor::text,
+ with candidates as materialized (
+  select e.id,e.effective_on,e.kind,e.description,l.id line_id,l.amount_minor
+  from public.journal_lines l join public.journal_entries e on e.id=l.entry_id and e.space_id=l.space_id
+  where l.space_id=p_space and l.account_id=p_account and private.import_entry_effective(p_space,e.id)
+  and exists(select 1 from jsonb_array_elements(p_rows) r where r->>'date' is not null and e.effective_on between (r->>'date')::date-3 and (r->>'date')::date+3
+   and l.amount_minor=(r->>'amount_minor')::bigint) limit 1001
+ )
+ select coalesce(jsonb_agg(jsonb_build_object('entry_id',e.id,'line_id',e.line_id,'date',e.effective_on,'amount_minor',e.amount_minor::text,
   'kind',e.kind,'description',e.description,'category_revision',coalesce((select max(ce.revision)::text from public.line_category_events ce
     where ce.space_id=p_space and ce.line_id in(select id from public.journal_lines where entry_id=e.id)),'0'),
-  'claimed',exists(select 1 from public.import_claims c where c.space_id=p_space and c.line_id=l.id and c.active)) order by e.id),'[]'::jsonb)
- from public.journal_lines l join public.journal_entries e on e.id=l.entry_id and e.space_id=l.space_id
- where l.space_id=p_space and l.account_id=p_account and private.import_entry_effective(p_space,e.id)
- and exists(select 1 from jsonb_array_elements(p_rows) r where r->>'date' is not null and e.effective_on between (r->>'date')::date-3 and (r->>'date')::date+3
-  and l.amount_minor=(r->>'amount_minor')::bigint);
+  'claimed',exists(select 1 from public.import_claims c where c.space_id=p_space and c.line_id=e.line_id and c.active)) order by e.id),'[]'::jsonb) from candidates e;
 $$;
 
 create function private.import_normalize(p_data jsonb) returns jsonb
@@ -150,7 +159,7 @@ begin
    or (key='invert' and jsonb_typeof(value)<>'boolean')) then raise exception 'Mapping inválido' using errcode='22023',detail='INVALID_INPUT';end if;
  end if;
  for r in select value from jsonb_array_elements(p_data->'rows') loop
-  if jsonb_typeof(r)<>'object' or (r-array['ordinal','decision','date','amount_minor','description','external_id','entry_id','category_id','reason','distinct'])<>'{}'::jsonb
+  if jsonb_typeof(r)<>'object' or (r-array['ordinal','decision','date','amount_minor','description','external_id','entry_id','category_id','reason','distinct','rule_id','rule_revision'])<>'{}'::jsonb
    or r->>'decision' not in('income','expense','link','duplicate','ignore','exclude','review') or r->>'decision' is null
    or jsonb_typeof(r->'ordinal') is distinct from 'number' or (r->>'ordinal') !~ '^[1-9][0-9]{0,4}$'
    or (r->>'ordinal')::integer>10000 then raise exception 'Linha inválida' using errcode='22023',detail='INVALID_INPUT';end if;
@@ -171,8 +180,12 @@ begin
    or (r->>'distinct' is not null and jsonb_typeof(r->'distinct')<>'boolean') then raise exception 'Decisão inválida' using errcode='22023',detail='INVALID_INPUT';end if;
   if r->>'decision' in('link','duplicate') and r->>'entry_id' is null then raise exception 'Vínculo necessário' using errcode='22023',detail='INVALID_INPUT';end if;
   perform (r->>'entry_id')::uuid;perform (r->>'category_id')::uuid;
+  perform (r->>'rule_id')::uuid;
+  if (r->>'rule_id' is null) is distinct from (r->>'rule_revision' is null)
+   or (r->>'rule_revision' is not null and (jsonb_typeof(r->'rule_revision')<>'string' or r->>'rule_revision' !~ '^[1-9][0-9]{0,14}$'))
+   or (r->>'rule_id' is not null and r->>'decision' not in('income','expense','review')) then raise exception 'Origem de classificação inválida' using errcode='22023',detail='INVALID_INPUT';end if;
   rows:=rows||jsonb_build_array(jsonb_build_object('ordinal',ord,'decision',r->>'decision','date',d::date::text,'amount_minor',a::text,
-    'description',btrim(r->>'description'),'external_id',r->>'external_id','entry_id',r->>'entry_id','category_id',r->>'category_id','reason',btrim(r->>'reason'),'distinct',coalesce((r->>'distinct')::boolean,false)));
+    'description',btrim(r->>'description'),'external_id',r->>'external_id','entry_id',r->>'entry_id','category_id',r->>'category_id','reason',btrim(r->>'reason'),'distinct',coalesce((r->>'distinct')::boolean,false),'rule_id',(r->>'rule_id')::uuid,'rule_revision',r->>'rule_revision'));
  end loop;
  if (select count(distinct value->>'ordinal') from jsonb_array_elements(rows))<>jsonb_array_length(rows) then raise exception 'Ordinal repetido' using errcode='22023',detail='INVALID_INPUT';end if;
  return jsonb_build_object('version',1,'account_id',(p_data->>'account_id')::uuid,'file_digest',p_data->>'file_digest','parser',p_data->>'parser',
@@ -182,7 +195,7 @@ end $$;
 
 create function public.preview_personal_import(p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare sid uuid; d jsonb; latest date; identities jsonb; previous jsonb;
+declare sid uuid; d jsonb; latest date; identities jsonb; previous jsonb; candidates jsonb;
 begin
  sid:=private.personal_operation_space();d:=private.import_normalize(p_data);
  if not exists(select 1 from public.accounts where space_id=sid and id=(d->>'account_id')::uuid and kind='asset' and archived_at is null) then
@@ -193,19 +206,22 @@ begin
  -- each actual posting independently; no S0-S2 helper is replaced.
  select max((value->>'date')::date) into latest from jsonb_array_elements(d->'rows') where value->>'decision'<>'exclude';
  if latest is not null then perform private.validate_operation_date(sid,latest);end if;
+ candidates:=private.import_candidates(sid,(d->>'account_id')::uuid,d->'rows');
+ if jsonb_array_length(candidates)>1000 then raise exception 'Muitos candidatos; use um extrato menor' using errcode='22023',detail='IMPORT_CANDIDATE_LIMIT';end if;
  select coalesce(jsonb_agg(jsonb_build_object('external_id',r.external_id,'date',r.effective_on,'amount_minor',r.amount_minor::text,
   'description',r.description,'entry_id',r.entry_id,'active',c.active)),'[]') into identities
  from public.import_claims c join public.import_rows r on r.id=c.row_id
- where c.space_id=sid and c.account_id=(d->>'account_id')::uuid and c.source_digest=coalesce(d->>'source_digest','') and c.active;
+ where c.space_id=sid and c.account_id=(d->>'account_id')::uuid and c.source_digest=d->>'source_digest' and c.active
+  and c.external_id in(select value->>'external_id' from jsonb_array_elements(d->'rows'));
  select coalesce(jsonb_agg(jsonb_build_object('batch_id',b.id,'undone',exists(select 1 from public.import_undos u where u.batch_id=b.id))),'[]') into previous
  from public.import_batches b where b.space_id=sid and b.account_id=(d->>'account_id')::uuid and b.file_digest=d->>'file_digest';
- return jsonb_build_object('version',1,'space_id',sid,'candidates',private.import_candidates(sid,(d->>'account_id')::uuid,d->'rows'),
+ return jsonb_build_object('version',1,'space_id',sid,'candidates',candidates,
   'identities',identities,'previous',previous);
 end $$;
 
 create function public.confirm_personal_import(p_request_id uuid,p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
-declare sid uuid; d jsonb; b public.import_batches; r jsonb; existing record; posted jsonb; entry uuid; line uuid; rowid uuid; subrequest uuid;
+declare sid uuid; d jsonb; b public.import_batches; r jsonb; existing record; rule record; posted jsonb; entry uuid; line uuid; rowid uuid; subrequest uuid;
  account uuid; card uuid; cat uuid; resource uuid; snapshot jsonb; old uuid; a bigint;
 begin
  sid:=private.personal_operation_space();d:=private.import_normalize(p_data);account:=(d->>'account_id')::uuid;
@@ -220,6 +236,8 @@ begin
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('financeiro:s2:card:'||card,0));end loop;
  for cat in select distinct (j->>'category_id')::uuid from jsonb_array_elements(d->'rows') j where j->>'category_id' is not null order by 1 loop
   perform 1 from public.categories where space_id=sid and id=cat for share;end loop;
+ for resource in select distinct (j->>'rule_id')::uuid from jsonb_array_elements(d->'rows') j where j->>'rule_id' is not null order by 1 loop
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('financeiro:s3:rule:'||sid||':'||resource,0));end loop;
  perform 1 from public.accounts where space_id=sid order by id for share;
  for resource in select distinct (j->>'entry_id')::uuid from jsonb_array_elements(d->'rows') j where j->>'entry_id' is not null order by 1 loop
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('financeiro:s1d:original:'||sid||':'||resource,0));end loop;
@@ -247,6 +265,12 @@ begin
     raise exception 'Movimentação já identificada' using errcode='55000',detail='IMPORT_IDENTITY_CONFLICT';end if;
   end if;
   if r->>'decision' in('income','expense') then
+   if r->>'rule_id' is not null then
+    select * into rule from public.classification_rule_versions where space_id=sid and rule_id=(r->>'rule_id')::uuid order by revision desc limit 1;
+    if not found or rule.revision::text is distinct from r->>'rule_revision' or not rule.active or rule.removed
+     or rule.category_id is distinct from (r->>'category_id')::uuid or rule.direction is distinct from r->>'decision' then
+     raise exception 'Regra mudou desde a revisão' using errcode='55000',detail='IMPORT_REVIEW_CONFLICT';end if;
+   end if;
    if exists(select 1 from jsonb_array_elements(snapshot->'candidates') c where c->>'date'=r->>'date' and c->>'amount_minor'=r->>'amount_minor')
     and coalesce((r->>'distinct')::boolean,false) is not true then raise exception 'Revise a possível duplicata' using errcode='55000',detail='IMPORT_REVIEW_CONFLICT';end if;
    subrequest:=gen_random_uuid();posted:=public.post_personal_movement(subrequest,r->>'decision',account,null,abs(a)::text,(r->>'date')::date,r->>'description',(r->>'category_id')::uuid);
@@ -262,8 +286,8 @@ begin
     where rw.space_id=sid and rw.line_id=line and ib.account_id=account and not exists(select 1 from public.import_undos u where u.batch_id=ib.id)) then
     raise exception 'Duplicata sem observação anterior' using errcode='22023',detail='INVALID_INPUT';end if;
   end if;
-  insert into public.import_rows(space_id,batch_id,ordinal,decision,effective_on,amount_minor,description,external_id,reason,entry_id,line_id,posting_request)
-   values(sid,p_request_id,(r->>'ordinal')::integer,r->>'decision',(r->>'date')::date,a,r->>'description',r->>'external_id',r->>'reason',entry,line,subrequest) returning id into rowid;
+  insert into public.import_rows(space_id,batch_id,ordinal,decision,effective_on,amount_minor,description,external_id,reason,entry_id,line_id,posting_request,rule_id,rule_revision)
+   values(sid,p_request_id,(r->>'ordinal')::integer,r->>'decision',(r->>'date')::date,a,r->>'description',r->>'external_id',r->>'reason',entry,line,subrequest,(r->>'rule_id')::uuid,(r->>'rule_revision')::bigint) returning id into rowid;
   if r->>'decision' in('income','expense','link') then insert into public.import_claims(space_id,row_id,account_id,source_digest,external_id,line_id)
    values(sid,rowid,account,coalesce(d->>'source_digest',''),case when d->>'source_digest' is not null then r->>'external_id' end,line);end if;
  end loop;
