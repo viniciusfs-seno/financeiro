@@ -23,7 +23,15 @@ async function api(user:LocalTestUser,method:string,body:unknown) {
 async function login(page:Page,user:LocalTestUser,expected='R$ 1.000,00') {
  await page.goto('/entrar');await page.getByLabel('E-mail de teste').fill(user.email);await page.getByLabel('Senha local').fill(user.password);
  await page.getByRole('button',{name:'Entrar',exact:true}).click();await page.waitForURL('**/app');await expect(page.getByTestId('personal-total')).toHaveText(expected);
- await page.goto('/app/cartoes');await expect(page.getByRole('button',{name:'Adicionar cartão',exact:true})).toBeVisible();
+ // Follow the real SPA link: a hard navigation here tears down the Panorama
+ // while its reads are starting, producing WebKit access-control pageerrors.
+ // Direct document loading remains covered by the reload later in this suite.
+ const documentStart=await page.evaluate(()=>performance.timeOrigin);
+ const navigation=(page.viewportSize()?.width??1440)<768?'Navegação no celular':'Navegação principal';
+ await page.getByRole('navigation',{name:navigation}).getByRole('link',{name:'Cartões',exact:true}).click();
+ await expect(page).toHaveURL(/\/app\/cartoes$/);
+ expect(await page.evaluate(()=>performance.timeOrigin)).toBe(documentStart);
+ await expect(page.getByRole('button',{name:'Adicionar cartão',exact:true})).toBeVisible();
 }
 async function reviewAndConfirm(page:Page) {
  const amount=page.getByLabel('Valor em reais',{exact:true});
