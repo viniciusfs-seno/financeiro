@@ -7,6 +7,8 @@ test('S3 CSV: aspas, separadores, multiline e dois Pix iguais conservam multipli
   const result = parseCsv('Data;Descrição;Valor\r\n02/01/2020;"Pix; mercado";-50,00\r\n02/01/2020;"Pix; mercado";-50,00', mapping);
   assert.equal(result.rows.length, 2); assert.equal(result.rows[0].amount, -5000n); assert.equal(result.rows[0].description, 'Pix; mercado');
   assert.deepEqual(readCsv('a,b\n"x\ny","a""b"', ','), [['a','b'],['x\ny','a"b']]);
+  assert.deepEqual(readCsv('a\tb\r\nx\ty','\t'),[['a','b'],['x','y']]);
+  assert.equal(parseCsv('Data;Descrição;Valor\n02/01/2020;Pix;-50,00\nData;Descrição;Valor\n02/01/2020;Pix;-50,00',mapping).rows.length,2);
   assert.throws(() => readCsv('a;"ab', ';')); assert.throws(() => readCsv('"a"x;b', ';'));
 });
 test('S3 CSV: mapping, crédito/débito, inversão, rodapé e erros não desaparecem', () => {
@@ -22,6 +24,7 @@ test('S3 normalização: centavos, limite, sinais, datas e encoding estritos', (
   for (const value of ['31/02/2020','01/01/20']) assert.throws(() => importDate(value, 'br'));
   assert.throws(() => importDate('20200101240000', 'ofx'));
   assert.equal(decodeStatement(new Uint8Array([0xe7]), 'windows-1252'), 'ç');
+  assert.equal(decodeStatement(new Uint8Array([0xef,0xbb,0xbf,0x41]),'utf-8'),'A');
   assert.throws(() => decodeStatement(new Uint8Array([0xe7]), 'utf-8'));
   assert.throws(() => decodeStatement(new Uint8Array(2097153), 'utf-8'));
 });
