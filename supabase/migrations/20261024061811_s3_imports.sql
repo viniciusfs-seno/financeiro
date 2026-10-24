@@ -46,6 +46,7 @@ create table public.import_claims (
  foreign key(space_id,line_id) references public.journal_lines(space_id,id)
 );
 create unique index import_claims_identity_idx on public.import_claims(space_id,account_id,source_digest,external_id) where active and external_id is not null;
+create index import_claims_identity_history_idx on public.import_claims(space_id,account_id,source_digest,external_id) where external_id is not null;
 create unique index import_claims_line_idx on public.import_claims(space_id,line_id,source_digest) where active;
 create index import_claims_account_idx on public.import_claims(space_id,account_id);
 create index import_claims_row_idx on public.import_claims(space_id,row_id);
@@ -81,6 +82,12 @@ begin
   if r.decision in('income','expense','link') and not exists(select 1 from public.import_claims c where c.row_id=r.id and c.space_id=b.space_id and c.line_id=r.line_id and c.account_id=b.account_id
    and c.active = not exists(select 1 from public.import_undos u where u.batch_id=b.id)) then
    raise exception 'Identidade sem vínculo' using errcode='23514',detail='IMPORT_INTEGRITY_ERROR';end if;
+  if r.decision='duplicate' and b.source_digest is not null and r.external_id is not null and not exists(
+   select 1 from public.import_claims c join public.import_rows origin on origin.id=c.row_id
+   where c.space_id=b.space_id and c.account_id=b.account_id and c.source_digest=b.source_digest and c.external_id=r.external_id
+    and c.line_id=r.line_id and origin.effective_on=r.effective_on and origin.amount_minor=r.amount_minor and origin.description=r.description
+    and (c.active or exists(select 1 from public.import_undos u where u.batch_id=b.id))) then
+   raise exception 'Observação forte sem identidade' using errcode='23514',detail='IMPORT_INTEGRITY_ERROR';end if;
  end loop;
  return null;
 end $$;
@@ -257,11 +264,16 @@ begin
   entry:=null;line:=null;subrequest:=null;a:=(r->>'amount_minor')::bigint;
   if r->>'decision'='review' then raise exception 'Existem linhas sem decisão' using errcode='22023',detail='INVALID_INPUT';end if;
   if r->>'decision'<>'exclude' then
-   select c.line_id,rw.entry_id,rw.effective_on,rw.amount_minor,rw.description into existing from public.import_claims c join public.import_rows rw on rw.id=c.row_id
-    where c.space_id=sid and c.account_id=account and c.source_digest=coalesce(d->>'source_digest','') and c.external_id=r->>'external_id' and c.active;
+   -- Undoing metadata does not neutralize the underlying CSV/manual posting.
+   -- An inactive identity still protects that effective fact; it can be linked
+   -- again, but cannot authorize a second posting or divergent content.
+   select c.line_id,c.active,rw.entry_id,rw.effective_on,rw.amount_minor,rw.description into existing from public.import_claims c join public.import_rows rw on rw.id=c.row_id
+    where c.space_id=sid and c.account_id=account and c.source_digest=coalesce(d->>'source_digest','') and c.external_id=r->>'external_id'
+     and (c.active or private.import_entry_effective(sid,rw.entry_id)) order by c.active desc,rw.id limit 1;
    if found and (existing.effective_on is distinct from (r->>'date')::date or existing.amount_minor is distinct from a or existing.description is distinct from r->>'description') then
     raise exception 'Identificador bancário divergente' using errcode='55000',detail='IMPORT_IDENTITY_CONFLICT';end if;
-   if found and (r->>'decision'<>'duplicate' or (r->>'entry_id')::uuid is distinct from existing.entry_id) then
+   if found and ((existing.active and r->>'decision'<>'duplicate')
+    or (not existing.active and r->>'decision' not in('link','duplicate')) or (r->>'entry_id')::uuid is distinct from existing.entry_id) then
     raise exception 'Movimentação já identificada' using errcode='55000',detail='IMPORT_IDENTITY_CONFLICT';end if;
   end if;
   if r->>'decision' in('income','expense') then
@@ -285,10 +297,21 @@ begin
    if r->>'decision'='duplicate' and not exists(select 1 from public.import_rows rw join public.import_batches ib on ib.id=rw.batch_id
     where rw.space_id=sid and rw.line_id=line and ib.account_id=account and not exists(select 1 from public.import_undos u where u.batch_id=ib.id)) then
     raise exception 'Duplicata sem observação anterior' using errcode='22023',detail='INVALID_INPUT';end if;
+   if (r->>'decision'<>'duplicate' or (d->>'source_digest' is not null and r->>'external_id' is not null))
+    and exists(select 1 from public.import_claims c where c.space_id=sid and c.line_id=line
+    and c.source_digest=coalesce(d->>'source_digest','') and c.active
+    and c.external_id is distinct from (case when d->>'source_digest' is not null then r->>'external_id' end)) then
+    raise exception 'Partida já possui outra identidade nesta fonte' using errcode='55000',detail='IMPORT_IDENTITY_CONFLICT';end if;
   end if;
   insert into public.import_rows(space_id,batch_id,ordinal,decision,effective_on,amount_minor,description,external_id,reason,entry_id,line_id,posting_request,rule_id,rule_revision)
    values(sid,p_request_id,(r->>'ordinal')::integer,r->>'decision',(r->>'date')::date,a,r->>'description',r->>'external_id',r->>'reason',entry,line,subrequest,(r->>'rule_id')::uuid,(r->>'rule_revision')::bigint) returning id into rowid;
-  if r->>'decision' in('income','expense','link') then insert into public.import_claims(space_id,row_id,account_id,source_digest,external_id,line_id)
+  -- The first strong duplicate observation owns its claim; later observations
+  -- reuse it instead of competing with the identity/line unique constraints.
+  if r->>'decision' in('income','expense','link') or (r->>'decision'='duplicate'
+   and d->>'source_digest' is not null and r->>'external_id' is not null
+   and not exists(select 1 from public.import_claims c where c.space_id=sid and c.account_id=account
+    and c.source_digest=d->>'source_digest' and c.external_id=r->>'external_id' and c.active)) then
+   insert into public.import_claims(space_id,row_id,account_id,source_digest,external_id,line_id)
    values(sid,rowid,account,coalesce(d->>'source_digest',''),case when d->>'source_digest' is not null then r->>'external_id' end,line);end if;
  end loop;
  return private.import_result(sid,p_request_id,false);
@@ -316,6 +339,14 @@ begin
  if not exists(select 1 from public.import_batches where space_id=sid and id=p_batch_id) then raise exception 'Lote indisponível' using errcode='22023',detail='RESOURCE_NOT_AVAILABLE';end if;
  if exists(select 1 from public.import_undos where batch_id=p_batch_id) then raise exception 'Lote já desfeito' using errcode='55000',detail='IMPORT_DEPENDENCY_CONFLICT';end if;
  perform 1 from public.accounts where space_id=sid order by id for share;
+ -- A claim introduced by a metadata-only duplicate must remain active while
+ -- another active batch observes it. Undo dependent observations first.
+ if exists(select 1 from public.import_claims c join public.import_rows owner on owner.id=c.row_id
+  join public.import_rows observation on observation.space_id=c.space_id and observation.line_id=c.line_id and observation.external_id=c.external_id
+  join public.import_batches ob on ob.id=observation.batch_id and ob.source_digest=c.source_digest
+  where c.space_id=sid and owner.batch_id=p_batch_id and c.active and c.external_id is not null
+   and observation.batch_id<>p_batch_id and not exists(select 1 from public.import_undos undone where undone.batch_id=observation.batch_id)) then
+  raise exception 'Identidade possui observações posteriores' using errcode='55000',detail='IMPORT_DEPENDENCY_CONFLICT';end if;
  for resource in select entry_id from public.import_rows where space_id=sid and batch_id=p_batch_id and decision in('income','expense') order by entry_id loop
   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('financeiro:s1d:original:'||sid||':'||resource,0));end loop;
  for resource in select l.id from public.journal_lines l join public.import_rows ir on ir.entry_id=l.entry_id where ir.batch_id=p_batch_id and ir.decision in('income','expense') order by l.id loop

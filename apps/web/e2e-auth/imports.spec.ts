@@ -71,6 +71,22 @@ test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');await consult(page);await confirm(page);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');
 });
 
+test('S3 P2: CSV sem identidade seguido por OFX e OFX sobreposto mantém uma postagem',async({page})=>{
+ const {user}=await setup(page);await upload(page,'Data;Descrição;Valor\n02/01/2020;Pix fictício;-50,00');
+ await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');await consult(page);await confirm(page);
+ const original=(await api(user,'get_personal_import',{})).items[0].rows[0].entry_id;
+ const ofx='OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>CONTA-FICTICIA-P2</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-50.00<FITID>000-P2<MEMO>Pix fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
+ for(const [index,contents] of [ofx,ofx+'\n'].entries()){
+  await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');await upload(page,contents,'sobreposicao-ficticia.ofx');
+  const decision=page.getByLabel('Decisão da linha 1');await expect(decision).toBeVisible();await consult(page);
+  if(index===1){await expect(page.getByText('Identidade bancária já observada',{exact:true})).toBeVisible();await expect(decision.locator('option[value="expense"]')).toHaveCount(0);}
+  await decision.selectOption('duplicate');await page.getByLabel('Registro existente da linha 1').selectOption(original);await confirm(page);
+ }
+ const history=(await api(user,'get_personal_import',{})).items;expect(history).toHaveLength(3);
+ expect(history.flatMap((b:{rows:{entry_id:string}[]})=>b.rows.map(r=>r.entry_id))).toEqual([original,original,original]);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('95000');
+});
+
 test('S3: desfazer com correção posterior é recusado sem efeito parcial',async({page})=>{
  const {user}=await setup(page);await upload(page,'Data;Descrição;Valor\n02/01/2020;Despesa fictícia;-50,00');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await consult(page);await page.getByLabel('Decisão da linha 2').selectOption('expense');await confirm(page);
  const batch=(await api(user,'get_personal_import',{})).items[0];await api(user,'correct_personal_movement',{p_request_id:randomUUID(),p_entry_id:batch.rows[0].entry_id,p_reason:'Correção posterior fictícia',p_replacement:null});

@@ -30,6 +30,12 @@ nova revisão, e o recibo conserva a condição histórica. Decisões:
 `exclude`; `review` só pode existir durante preparação e bloqueia confirmação.
 `exclude` persiste somente ordinal, decisão e motivo; campos brutos inválidos
 não integram o payload canônico armazenado. Não há DML direto financeiro.
+Uma `duplicate` com fonte/FITID confiáveis ainda não observados registra o claim
+na própria linha, após validar a partida existente. Observações seguintes da
+mesma identidade reutilizam esse claim, sem nova postagem nem novo claim único.
+Outra identidade na mesma partida/fonte e conteúdo divergente são conflitos.
+Sem identidade forte, duplicata explícita continua sendo apenas uma observação;
+movimentações fracas distintas continuam possíveis mediante revisão consciente.
 
 `snapshot` é o objeto integral da prévia. A confirmação consulta novamente sob
 locks os candidatos, identidades e estados relevantes e exige igualdade; não
@@ -50,6 +56,15 @@ de caixa e datas originais. Vínculos a manuais não apagam nem compensam os man
 Correção, reclassificação ou outro lote dependente bloqueia toda a operação.
 Reimportar após desfazer exige `reimport_of`, UUID novo e ausência de geração ativa.
 Replay antigo continua retornando o recibo antigo com estado atual do lote.
+O lote que introduziu um claim forte, inclusive uma `duplicate` sem efeito
+financeiro, não pode ser desfeito enquanto outro lote ativo observar essa
+identidade. Desfazer primeiro as observações dependentes mantém o claim ativo;
+desfazer depois seu lote de origem o desativa sem apagar histórico. Uma nova
+geração exige a reimportação explícita já contratada.
+Na confirmação, um claim desativado ainda protege seu fato financeiro enquanto
+esse fato continuar efetivo: admite novo vínculo compatível, mas recusa criação
+ou conteúdo divergente. A prévia continua distinguindo apenas claims ativos;
+desativar metadados não autoriza repostar um lançamento ainda efetivo.
 
 ## Regras pessoais
 

@@ -53,6 +53,64 @@ scenario('dependência posterior e última linha inválida recusam lote inteiro'
  await db.query('select public.correct_personal_movement($1,$2,$3,null)',[randomUUID(),r.rows[0].entry_id,'Correção posterior fictícia']);
  await rejected(db,()=>undo(db,r.batch_id),'IMPORT_DEPENDENCY_CONFLICT');assert.equal(await balance(db,f),'100000');
 });
+
+scenario('CSV sem identidade → duplicate OFX registra FITID e preserva observações e desfazer',async(db,f)=>{
+ const csv=await confirm(db,await prepared(db,data(f,[row()],{source_digest:null})));
+ const entry=csv.rows[0].entry_id;
+ const ofx=(digest,extra={})=>data(f,[row(1,{decision:'duplicate',entry_id:entry,external_id:'000-FITID',...extra})],{parser:'s3:1:ofx:102',file_digest:digest.repeat(64)});
+ // Even a privileged synthetic insertion cannot bypass the deferred claim guard.
+ await rejected(db,async()=>{
+  await db.query('reset role');const forged=randomUUID(),payload=ofx('2');
+  await db.query('insert into public.import_batches(id,space_id,account_id,request_payload,file_digest,parser,source_digest,created_by) values($1,$2,$3,$4,$5,$6,$7,$8)',[forged,f.space_id,f.first_asset_account_id,payload,payload.file_digest,payload.parser,payload.source_digest,f.actor]);
+  await db.query("insert into public.import_rows(space_id,batch_id,ordinal,decision,effective_on,amount_minor,description,external_id,entry_id,line_id) values($1,$2,1,'duplicate',$3,-5000,'Pix fictício','000-FITID',$4,$5)",[f.space_id,forged,day,entry,csv.rows[0].line_id]);
+  await db.query('set constraints all immediate');
+ },'IMPORT_INTEGRITY_ERROR');await identity(db,f.actor);
+ const firstPayload=await prepared(db,ofx('c')), first=await confirm(db,firstPayload);
+ const overlap=await prepared(db,ofx('d'));
+ assert.equal(overlap.snapshot.identities.length,1);
+ assert.equal(overlap.snapshot.identities[0].entry_id,entry);
+ assert.equal(overlap.snapshot.identities[0].external_id,'000-FITID');
+ assert.deepEqual(await confirm(db,firstPayload,first.batch_id),{...first,replayed:true});
+ await rejected(db,async()=>confirm(db,await prepared(db,ofx('e',{decision:'expense',entry_id:null,distinct:true}))),'IMPORT_IDENTITY_CONFLICT');
+ for(const change of [{amount_minor:'-4999'},{date:'2020-01-03'},{description:'Conteúdo divergente'}]){
+  await rejected(db,async()=>confirm(db,await prepared(db,ofx('e',change))),'IMPORT_IDENTITY_CONFLICT');
+ }
+ await rejected(db,async()=>confirm(db,await prepared(db,ofx('e',{external_id:'OUTRO-FITID'}))),'IMPORT_IDENTITY_CONFLICT');
+ const next=await confirm(db,overlap); // Repeated observation must not collide with the unique claims.
+ assert.equal((await db.query('select count(*) from public.import_claims where active and external_id=$1',['000-FITID'])).rows[0].count,'1');
+ assert.equal(await balance(db),'95000');
+ await rejected(db,()=>undo(db,first.batch_id),'IMPORT_DEPENDENCY_CONFLICT');
+ await rejected(db,()=>undo(db,csv.batch_id),'IMPORT_DEPENDENCY_CONFLICT');
+ await undo(db,next.batch_id);
+ const withoutId=await confirm(db,await prepared(db,ofx('3',{external_id:null})));
+ assert.equal(await balance(db),'95000');await undo(db,withoutId.batch_id);
+ assert.equal((await preview(db,ofx('e'))).identities.length,1);
+ await undo(db,first.batch_id);
+ assert.equal((await preview(db,ofx('e'))).identities.length,0);
+ assert.equal((await db.query('select count(*) from public.import_claims where not active and external_id=$1',['000-FITID'])).rows[0].count,'1');
+ assert.equal(await balance(db),'95000'); // Metadata-only undo never compensates the CSV posting.
+ for(const attempted of [ofx('e',{decision:'expense',entry_id:null,distinct:true}),
+  {...ofx('c',{decision:'expense',entry_id:null,distinct:true}),reimport_of:first.batch_id},
+  ofx('e',{description:'Conteúdo histórico divergente'})]){
+  await rejected(db,async()=>confirm(db,await prepared(db,attempted)),'IMPORT_IDENTITY_CONFLICT');
+ }
+ const reimport=await confirm(db,await prepared(db,{...ofx('c',{decision:'link'}),reimport_of:first.batch_id}));
+ assert.equal((await preview(db,ofx('e'))).identities.length,1);
+ await undo(db,reimport.batch_id);await undo(db,csv.batch_id);
+ assert.equal(await balance(db),'100000');
+ assert.equal((await confirm(db,firstPayload,first.batch_id)).undone,true);
+ // Once the original financial fact is actually neutralized, a new generation
+ // may post through explicit reimport, keeping both old identities historical.
+ const recreated=await confirm(db,await prepared(db,{...ofx('c',{decision:'expense',entry_id:null}),reimport_of:first.batch_id}));
+ assert.notEqual(recreated.rows[0].entry_id,entry);assert.equal(await balance(db),'95000');
+ await undo(db,recreated.batch_id);assert.equal(await balance(db),'100000');
+ // Weak overlap remains a conscious distinct movement, never a unique financial hash.
+ const weak=await confirm(db,await prepared(db,data(f,[row(1),row(2)],{source_digest:null,file_digest:'f'.repeat(64)})));
+ assert.notEqual(weak.rows[0].entry_id,weak.rows[1].entry_id);assert.equal(await balance(db),'90000');
+ await confirm(db,await prepared(db,data(f,[row(1,{distinct:true})],{source_digest:null,file_digest:'1'.repeat(64)})));
+ assert.equal(await balance(db),'85000');
+});
+
 scenario('snapshot obsoleto, ID forte repetido e dinheiro JSON numérico falham',async(db,f)=>{
  const d=await prepared(db,data(f));await db.query('select public.post_personal_movement($1,$2,$3,$4,$5,$6,$7,$8)',[randomUUID(),'expense',f.first_asset_account_id,null,'5000',day,'Manual concorrente',null]);
  await rejected(db,()=>confirm(db,d),'IMPORT_REVIEW_CONFLICT');
@@ -112,6 +170,27 @@ test('S3: falha diferida no COMMIT reverte lote, claims, diário e recibo',async
   await assert.rejects(db.query('commit'),{code:'23514'});
   await db.query('begin');await identity(db,f.actor);assert.equal(await balance(db),'100000');assert.equal((await db.query('select count(*) from public.import_batches')).rows[0].count,'0');
  }finally{await db.query('rollback');await db.end();}
+});
+
+test('S3 P2: observações fortes concorrentes reutilizam claim após nova revisão',async()=>{
+ const setup=await connect();let f,payloads;
+ try{
+  await setup.query('begin');f=await fixture(setup);
+  const csv=await confirm(setup,await prepared(setup,data(f,[row()],{source_digest:null})));
+  payloads=await Promise.all(['c','d'].map(digest=>prepared(setup,data(f,[row(1,{decision:'duplicate',entry_id:csv.rows[0].entry_id,external_id:'race-FITID'})],{parser:'s3:1:ofx:102',file_digest:digest.repeat(64)}))));
+  await setup.query('commit');
+ }finally{await setup.end();}
+ const clients=await Promise.all([connect(),connect()]);
+ const write=async(db,payload)=>{try{await db.query('begin');await identity(db,f.actor);const receipt=await confirm(db,payload);await db.query('commit');return receipt;}catch(e){await db.query('rollback');throw e;}};
+ try{
+  const outcomes=await Promise.allSettled(clients.map((db,i)=>write(db,payloads[i])));
+  assert.equal(outcomes.filter(r=>r.status==='fulfilled').length,1);
+  const loser=outcomes.findIndex(r=>r.status==='rejected');assert.equal(outcomes[loser].reason.detail,'IMPORT_REVIEW_CONFLICT');
+  const db=clients[loser];await db.query('begin');await identity(db,f.actor);const fresh=await prepared(db,payloads[loser]);await db.query('commit');
+  await write(db,fresh);await db.query('begin');await identity(db,f.actor);
+  assert.equal((await db.query('select count(*) from public.import_claims where active and external_id=$1',['race-FITID'])).rows[0].count,'1');
+  assert.equal(await balance(db),'95000');await db.query('rollback');
+ }finally{for(const db of clients){await db.query('rollback');await db.end();}}
 });
 
 scenario('regras versionadas, conflitos, arquivamento e remoção preservam o dinheiro',async(db,f)=>{
