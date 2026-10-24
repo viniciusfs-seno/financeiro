@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { OperationDialog } from './OperationDialog';
@@ -34,4 +34,33 @@ it('conflito de revisão exige sair e consultar novamente, sem outro envio', asy
   await user.click(screen.getByRole('button', { name: 'Preparar alteração' }));await user.click(screen.getByRole('button', { name: 'Confirmar registro' }));
   expect(screen.getByRole('alert')).toHaveTextContent('outra aba');expect(screen.queryByRole('button', { name: 'Verificar e tentar novamente' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Voltar e revisar' })).toBeDisabled();await user.click(screen.getByRole('button', { name: 'Fechar e conferir registros' }));expect(close).toHaveBeenCalledWith(false);expect(rpc).toHaveBeenCalledOnce();
+});
+
+it('não permite confirmar antes da prévia válida e permite recuperar erro sem gravar', async () => {
+  const user = userEvent.setup();
+  const prepare = vi.fn().mockRejectedValueOnce(new Error('Prévia indisponível')).mockResolvedValue(<p>Efeitos validados fictícios</p>);
+  const rpc = vi.fn<Rpc>(async (_method, params) => ({ version:1,space_id:space,operation:'category_create',request_id:params.p_request_id,
+    category_id:category,account_id:null,entry_id:null,classification_id:null,revision:null,replayed:false }));
+  render(<OperationDialog title="Operação com prévia" rpc={rpc} space={space} method="create_personal_category" operation="category_create"
+    prepareReview={prepare} close={() => undefined} signOut={() => undefined} restoreFocus={() => undefined}
+    form={review => <button onClick={() => review({ p_kind:'expense',p_name:'Categoria fictícia' })}>Preparar prévia</button>} review={() => <p>Revisão fictícia</p>} />);
+  await user.click(screen.getByRole('button',{name:'Preparar prévia'}));
+  await screen.findByRole('alert');expect(screen.getByRole('button',{name:'Confirmar registro'})).toBeDisabled();expect(rpc).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button',{name:'Recarregar revisão'}));
+  await screen.findByText('Efeitos validados fictícios');expect(screen.getByRole('button',{name:'Confirmar registro'})).toBeEnabled();
+  await user.click(screen.getByRole('button',{name:'Confirmar registro'}));await screen.findByText('Gravação confirmada pelo banco.');expect(rpc).toHaveBeenCalledOnce();
+});
+
+it('não rouba o foco de um campo quando o primeiro frame chega após a digitação', async () => {
+  const frames: FrameRequestCallback[] = [];
+  const schedule = vi.spyOn(globalThis,'requestAnimationFrame').mockImplementation(callback => { frames.push(callback); return frames.length; });
+  try {
+    const user = userEvent.setup();
+    render(<OperationDialog title="Formulário fictício" rpc={vi.fn()} space={space} method="create_personal_category" operation="category_create"
+      close={() => undefined} signOut={() => undefined} restoreFocus={() => undefined}
+      form={() => <label>Campo fictício<input /></label>} review={() => null} />);
+    const field = screen.getByRole('textbox',{name:'Campo fictício'});await user.type(field,'Exemplo');
+    await act(async () => { for (const frame of frames.splice(0)) frame(0); });
+    expect(field).toHaveFocus();expect(field).toHaveValue('Exemplo');
+  } finally { schedule.mockRestore(); }
 });

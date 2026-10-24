@@ -1,11 +1,12 @@
-# Estado atual — S1 incorporada; S2 em planejamento
+# Estado atual — S1 incorporada; S2 entregue para revisão
 
-**Referência: 15/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
+**Referência: 16/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
 PRs #6/#7/#8. S1 concluída e incorporada pelo proprietário no PR #9,
 merge `2789bdc`, incluindo a revisão P2. O contrato detalhado S1-D foi aprovado
-explicitamente e implementado. Próximo marco: planejamento consolidado S2,
-sem implementação autorizada ou merge automático.
+explicitamente e implementado. Plano S2 D1–D6 aprovado pelo proprietário na
+conversa; complemento de correções/integração S0 aprovado explicitamente em
+16/10/2026. Execução contínua em `feat/s2-cartoes`, no PR #11, sem novos checkpoints.
 Não há implantação, projeto Supabase hospedado ou dados reais.
 
 ## Implementado na main
@@ -69,9 +70,42 @@ registrada em C2 não é apagada por esta entrega; seu CI final passou antes do 
 [contratos S1-C](S1_C_CONTRATOS_FINANCEIROS.md) e
 [contrato S1-D aprovado](S1_D_CONTRATO_COMPENSACAO.md).
 
-## Não implementado / fora da autorização
+## Implementado na branch S2
 
-- S2: cartão, faturas, calendário, obrigações e projeções completos.
+- `cardCycleForDate`: janela civil semiaberta, fechamento/vencimento preferidos,
+  meses curtos, vencimento estritamente posterior e nenhum ajuste automático por feriado.
+- `planCardInstallments`: prévia exata, meses ancorados no dia preferido, 1–120
+  parcelas e falha se qualquer limite civil/monetário for ultrapassado.
+- Essas funções de domínio são puras para uma versão fixa. Seleção de vigência,
+  persistência e reconciliação pertencem às novas RPCs transacionais.
+- `npm run check` local: lint/tipagem aprovados, 19/19 testes de domínio, incluindo
+  as 11 regressões anteriores. Detalhes em [RELATORIO_S2.md](RELATORIO_S2.md).
+- SQL aditivo S2: passivos gerenciados, versões de ciclo, faturas, compras/parcelas,
+  pagamentos, estornos, correções e créditos com recibos imutáveis; RLS em nove tabelas.
+  Operações antigas preservadas para contas antigas; postagens sem agenda nos novos
+  passivos gerenciados são recusadas no COMMIT.
+- Prévia transacional usa o mesmo contrato, valida constraints e desfaz integralmente
+  seus efeitos antes de retornar. Nenhum rascunho ou recibo da prévia persiste.
+- Leituras por corte, consumo/fluxo de caixa, projeção conservadora e histórico de
+  cartão com cursor; valores agregados textuais. Interface conectada de cartões
+  e calendário implementada, reutilizando revisão, temas e modo discreto.
+- Regressão local PostgreSQL/API **66/66**, sem skips (114,24 s), incluindo os 51
+  testes anteriores e 15 novos, após recriação local do schema; SQL S0 aprovado.
+  `db:lint` aprovado. Splinter oficial: 36 achados, sem bloqueante; 11 WARN de
+  definers intencionais (oito antigos e três S2), 25 INFO de índices.
+- Cache privado de prova por transação/cartão evita repetir a guarda completa
+  por parcela; não armazena saldos e qualquer inserção invalida a prova. Testes
+  de bypass/COMMIT preservados; 120 parcelas passaram em 0,93 s na regressão final.
+- Web: tipagem/build local e verificação de bundle aprovados; 46/46 testes de
+  componentes/contratos. E2E Auth local S2/S1 compartilhado **20/20** em Chromium/WebKit;
+  demonstração 17 aprovados e uma captura duplicada pulada. Onze capturas S2,
+  [relatório](RELATORIO_S2.md) e [guia local](GUIA_USO_LOCAL_S2.md) disponíveis.
+  Concorrência ampliada por UUIDs distintos validada separadamente após a suíte completa.
+  CI integral do SHA final e decisão de aceite devem ser conferidos no PR #11.
+
+## Não implementado / limites atuais
+
+- S2: revisão/merge pelo proprietário; conferir CI integral do SHA final no PR #11.
 - Importadores, recorrências, planejamento, gamificação e Open Finance.
 - Google OAuth real, cadastro público, recuperação por e-mail, PWA offline e
   sincronização operacional entre dispositivos.
@@ -83,9 +117,15 @@ físicos continuam sem validação registrada.
 
 ## Próximo trabalho
 
-[S2 — cartões e calendário](S2_PLANO_IMPLEMENTACAO.md) é uma proposta técnica,
-não funcionalidade entregue. Consolidar aprovação de calendário, vigência,
-pagamentos, estornos e correção de cartões antes de programar. A execução futura
-poderá ser contínua, com commits pequenos e um PR consolidado, sem checkpoints
-artificiais por subdivisão. Nenhum código, migration ou banco foi alterado
-nesta preparação documental; testes S1 acima são resultados anteriores, não novas execuções.
+Retomada Windows em 23/10/2026: causa da falha da migration 160 comprovada como
+CRLF preservado no corpo PL/pgSQL versus marcador LF literal. Correção local,
+regressão LF/CRLF e auditoria npm separada em
+[DIAGNOSTICO_WINDOWS_S2.md](DIAGNOSTICO_WINDOWS_S2.md). O aceite do PR #11 continua
+dependendo da revisão do proprietário e do CI integral do novo SHA.
+
+O [plano S2](S2_PLANO_IMPLEMENTACAO.md) e o
+[complemento contratual](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md) foram aprovados.
+Revisar relatório, capturas, contratos e checks do SHA final no mesmo PR #11;
+nenhum merge automático ou avanço para S3. A entrega local é candidata ao encerramento
+após CI integral verde e revisão do proprietário.
+Operações de banco restritas ao ambiente local descartável; nenhuma operação remota.

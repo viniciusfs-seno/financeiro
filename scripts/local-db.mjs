@@ -106,7 +106,13 @@ async function main() {
              // S1-D: ready owner only, immutable original, atomic inverse/substitute.
              // SQL concurrency/rollback and real HTTP A/B/anon are required proofs.
              (r.metadata?.name === 'correct_personal_movement' &&
-              r.metadata?.arguments === 'p_request_id uuid, p_entry_id uuid, p_reason text, p_replacement jsonb')))));
+              r.metadata?.arguments === 'p_request_id uuid, p_entry_id uuid, p_reason text, p_replacement jsonb') ||
+             // S2: self-only managed cards; SQL/API A/B/anon + rollback tests.
+             // Reads reuse revoked private agenda helpers after ready-owner auth.
+             (['mutate_personal_card','preview_personal_card'].includes(r.metadata?.name) &&
+              r.metadata?.arguments === 'p_request_id uuid, p_card_id uuid, p_expected_revision text, p_action text, p_data jsonb') ||
+             (r.metadata?.name === 'get_personal_cards' &&
+              r.metadata?.arguments === 'p_as_of date, p_horizon date, p_card_id uuid, p_before uuid, p_limit integer, p_from date')))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }

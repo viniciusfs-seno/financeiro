@@ -83,11 +83,14 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-Revisar o [planejamento consolidado S2 — cartões e calendário](docs/S2_PLANO_IMPLEMENTACAO.md).
+Executar o [planejamento consolidado S2 — cartões e calendário](docs/S2_PLANO_IMPLEMENTACAO.md),
+cujas decisões D1–D6 e complemento contratual foram aprovados pelo proprietário.
+Domínio, SQL e interface S2 implementados em `feat/s2-cartoes`; veja o
+[relatório consolidado, testes e capturas](docs/RELATORIO_S2.md).
 A S1 já foi incorporada pelo PR #9; seu [relatório](docs/RELATORIO_S1.md) registra
-os testes e as limitações. As decisões de calendário, pagamentos, estornos e
-correções de cartões precisam de aprovação antes da implementação S2.
-O [guia local](docs/GUIA_USO_LOCAL_S1.md) descreve as jornadas e a recuperação de
+os testes e as limitações. O [complemento específico de correções e integridade](docs/S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md),
+reservado pelo plano, foi aprovado em 16/10/2026. A entrega continua no PR #11.
+O [guia local S2](docs/GUIA_USO_LOCAL_S2.md) descreve cartões, calendário e recuperação de
 falhas. `/demo/*` permanece independente; `/app/*` nunca usa fixtures como fallback.
-Não fazer merge automático nem implementar S2 antes da aprovação. Projetos hospedados, serviços pagos,
+Não fazer merge automático nem avançar para S3. Projetos hospedados, serviços pagos,
 implantação e uso com dados reais continuam sem autorização.

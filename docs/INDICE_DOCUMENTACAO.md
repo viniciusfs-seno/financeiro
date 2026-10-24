@@ -7,7 +7,11 @@
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | Implementado, testado, pendente e riscos |
-| `S2_PLANO_IMPLEMENTACAO.md` | Proposta consolidada: cartões/calendário, decisões financeiras para aprovação, contratos e matriz de aceite; sem implementação |
+| `S2_PLANO_IMPLEMENTACAO.md` | Plano D1–D6 aprovado: cartões/calendário, contratos e matriz de aceite; resultados no relatório consolidado |
+| `S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md` | Complemento aprovado: correções, créditos e prevenção de diário sem agenda |
+| `RELATORIO_S2.md` | Implementação consolidada S2, testes efetivos, avaliação de aceite e limitações |
+| `GUIA_USO_LOCAL_S2.md` | Cartões, calendário, prévia, pagamentos, estornos, correções e recuperação no ambiente descartável |
+| `RELATORIO_S2_EM_ANDAMENTO.md` | Histórico da primeira alteração de domínio, anterior à aprovação do complemento |
 | `RELATORIO_S1.md` | Conclusão consolidada S1, testes efetivos, capturas e avaliação de aceite |
 | `GUIA_USO_LOCAL_S1.md` | Jornadas locais fictícias e recuperação de falhas |
 | `S1_D_CONTRATO_COMPENSACAO.md` | Contrato aprovado de inversão e substituição atômicas, com trilha |

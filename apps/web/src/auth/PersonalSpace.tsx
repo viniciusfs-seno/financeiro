@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, LayoutDashboard, List, LogOut, Moon, RefreshCw, Settings2, ShieldCheck, Sun, Wallet, Waves } from 'lucide-react';
+import { CreditCard, Eye, EyeOff, LayoutDashboard, List, LogOut, Moon, RefreshCw, Settings2, ShieldCheck, Sun, Wallet, Waves } from 'lucide-react';
 import { usePreferences } from '../components/preferences';
 import { civilLabel, formatMinor } from '../lib/money';
 import type { AccountSnapshot } from './contracts';
@@ -10,12 +10,14 @@ import { NewMovement } from '../features/ledger/NewMovement';
 import { History } from '../features/ledger/History';
 import { Categories } from '../features/ledger/Categories';
 import { Dashboard } from '../features/ledger/Dashboard';
+import { Cards } from '../features/cards/Cards';
 import { envelope, movement, type Rpc } from '../features/ledger/contracts';
 
 const destinations = [
   { to: '/app', label: 'Panorama', icon: LayoutDashboard },
   { to: '/app/movimentacoes', label: 'Movimentações', icon: List },
   { to: '/app/contas', label: 'Contas', icon: Wallet },
+  { to: '/app/cartoes', label: 'Cartões', icon: CreditCard },
   { to: '/app/ajustes', label: 'Ajustes', icon: Settings2 },
 ];
 export function PersonalSpace({ rpc, snapshot, signOut, refresh, submitAccount, refreshAccounts }: {
@@ -45,10 +47,12 @@ export function PersonalSpace({ rpc, snapshot, signOut, refresh, submitAccount, 
         <div className="personal-heading"><div><span className="eyebrow">SEU ESPAÇO PESSOAL</span><h1 id="page-title" tabIndex={-1}>{title ?? 'Este caminho ainda não existe'}</h1><p>Seu dinheiro, com clareza e sem pressa.</p></div><div className="ledger-actions"><Link id="new-movement" className="button primary" to="/app/novo-lancamento">Novo lançamento</Link><button className="button secondary" onClick={refresh}><RefreshCw size={16} aria-hidden="true" />Atualizar saldos</button></div></div>
         {pathname === '/app' && <><section className="personal-balance"><div><span>SALDO DAS CONTAS MANUAIS</span><strong data-testid="personal-total">{amount(snapshot.total_balance_minor)}</strong><p>Realizado até {civilLabel(snapshot.as_of)} · {snapshot.timezone}</p></div><div className="balance-illustration" aria-hidden="true"><Waves size={64} /></div></section>
           <Dashboard rpc={rpc} snapshot={snapshot} />
+          <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} compact />
           <details className="panel personal-panel"><summary>Seu primeiro passo está registrado.</summary>{snapshot.opening ? <><p>Abertura original de <strong>{amount(snapshot.opening.amount_minor)}</strong> em {civilLabel(snapshot.opening.effective_on)}. Patrimônio não é receita.</p><Link className="text-button" to={`/app/movimentacoes/${snapshot.opening.id}`}>Consultar abertura e eventuais correções</Link></> : <p>Conta criada sem lançamento de abertura, com saldo inicial zero.</p>}<Link className="button secondary" to="/app/contas">Ver minhas contas</Link></details></>}
         {screen === '/app/contas' && <><div className="account-toolbar"><p className="account-scope">Saldos até {civilLabel(snapshot.as_of)}, no fuso {snapshot.timezone}. O total inclui contas arquivadas. Contas técnicas não aparecem como dinheiro disponível.</p><Link id="add-account" className="button primary" to="/app/contas/nova">Adicionar conta manual</Link></div><div className="personal-accounts">{snapshot.accounts.map(account => <article className="panel personal-panel" key={account.id} data-account-id={account.id}><span className="soft-icon"><Wallet aria-hidden="true" /></span><h2>{account.name}</h2><p>Conta manual · {account.currency}{account.archived_at ? ' · Arquivada' : ''}</p><strong className="account-amount">{amount(account.balance_minor)}</strong><details><summary>Identificação da conta</summary><p className="receipt-id">{account.id}</p></details></article>)}</div></>}
         {pathname === '/app/ajustes' && <div className="personal-grid"><section className="panel personal-panel"><h2>Seu jeito de visualizar</h2><p>Preferências ficam na memória e são reiniciadas ao recarregar.</p><button className="button secondary" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Usar tema {theme === 'light' ? 'escuro' : 'claro'}</button><button className="button secondary" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button><Link className="button secondary" to="/app/ajustes/categorias">Gerenciar categorias</Link></section><section className="panel personal-panel"><h2>Sessão e ambiente</h2><p>Somente a sessão Auth fica no sessionStorage desta aba. Nenhum saldo, rascunho ou senha é salvo pelo app no navegador.</p><p>Use somente dados fictícios. Este ambiente não conecta bancos nem projetos hospedados.</p><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></div>}
         {pathname === '/app/ajustes/categorias' && <Categories rpc={rpc} space={snapshot.space_id} signOut={signOut} />}
+        {pathname === '/app/cartoes' && <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} />}
         {screen === '/app/movimentacoes' && !newMovement && <History rpc={rpc} snapshot={snapshot} detailId={detailId} closeDetail={() => navigate('/app/movimentacoes')} afterWrite={refreshAccounts} signOut={signOut} />}
         {!title && <section className="panel personal-panel"><p>Este caminho não existe.</p><Link className="button primary" to="/app">Voltar ao Panorama</Link></section>}
       </main><footer className="workspace-footer"><span>Um passo de cada vez.</span><Link to="/demo">Demonstração separada ↗</Link></footer>

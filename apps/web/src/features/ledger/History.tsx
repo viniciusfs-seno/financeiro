@@ -8,6 +8,8 @@ import { usePage } from './usePage';
 import { MovementDetail } from './MovementDetail';
 
 function accountPath(item: Movement) {
+  if (item.kind.startsWith('card_')) return item.lines.filter(line => ['asset','liability'].includes(line.account_kind))
+    .sort((a,b) => BigInt(a.amount_minor)<BigInt(b.amount_minor) ? -1 : 1).map(line => line.account_name).join(' → ');
   const assets = item.lines.filter(line => line.account_kind === 'asset');
   if (item.kind === 'transfer') assets.sort((a, b) => BigInt(a.amount_minor) < BigInt(b.amount_minor) ? -1 : 1);
   return assets.map(line => line.account_name).join(' → ');
@@ -20,7 +22,7 @@ export function History({ rpc, snapshot, detailId, closeDetail, afterWrite, sign
   const page = usePage(rpc, 'list_personal_movements', { p_from: filters.p_from, p_to: filters.p_to, p_kind: filters.p_kind || null, p_account_id: filters.p_account_id || null,
     p_category_id: filters.category && filters.category !== 'none' ? filters.category : null, p_unclassified: filters.category === 'none', p_search: filters.p_search || null, p_limit: 30 }, snapshot.space_id, readMovements);
   const apply = (e: FormEvent) => { e.preventDefault(); setFilters({ ...draft }); page.reload(); };
-  return <><section className="panel ledger-filters"><form onSubmit={apply}>
+  return <><p className="ledger-caption">Filtros por categoria e não classificados abrangem receitas e despesas à vista. <Link to="/app/cartoes">Classificação de compras no cartão</Link></p><section className="panel ledger-filters"><form onSubmit={apply}>
     <div className="ledger-filter-grid"><label>De<input type="date" min="1900-01-01" max={snapshot.as_of} required value={draft.p_from} onChange={e => setDraft({ ...draft, p_from: e.target.value })} /></label><label>Até<input type="date" min="1900-01-01" max={snapshot.as_of} required value={draft.p_to} onChange={e => setDraft({ ...draft, p_to: e.target.value })} /></label>
       <label>Tipo<select value={draft.p_kind} onChange={e => setDraft({ ...draft, p_kind: e.target.value })}><option value="">Todos os tipos</option>{Object.entries(labels).map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select></label>
       <label>Conta do histórico<select value={draft.p_account_id} onChange={e => setDraft({ ...draft, p_account_id: e.target.value })}><option value="">Todas as contas</option>{snapshot.accounts.map(a => <option key={a.id} value={a.id}>{a.name} · {a.id.slice(-8)}{a.archived_at ? ' · Arquivada' : ''}</option>)}</select></label>

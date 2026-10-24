@@ -5,6 +5,18 @@ export class OperationError extends Error {
 }
 export function readReceipt(value: unknown, request: Params, space: string, operation: string): Params {
   const v = envelope(value, space);
+  if (operation === 'card_mutate') {
+    if (id(v.request_id) !== request.p_request_id || v.action !== request.p_action || typeof v.replayed !== 'boolean'
+      || (request.p_card_id !== null && id(v.card_id) !== request.p_card_id)
+      || BigInt(text(v.revision)) !== BigInt(text(request.p_expected_revision)) + 1n) throw invalid();
+    id(v.card_id); id(v.operation_id);
+    if (['purchase','payment','refund'].includes(String(request.p_action))) id(v.transaction_id);
+    if (request.p_action === 'correct') {
+      if (id(v.original_transaction_id) !== record(request.p_data).transaction_id) throw invalid();
+      id(v.reversal_transaction_id); nullableId(v.transaction_id);
+    }
+    return v;
+  }
   if (v.operation !== operation || id(v.request_id) !== request.p_request_id || typeof v.replayed !== 'boolean') throw invalid();
   if (operation === 'movement_correct') {
     if (id(v.original_entry_id) !== request.p_entry_id) throw invalid();
@@ -33,12 +45,19 @@ export async function runOperation(rpc: Rpc, method: string, operation: string, 
       if (e.details === 'IDEMPOTENCY_CONFLICT') throw new OperationError('conflict', 'Este pedido já foi usado com outros dados. Confira os registros antes de iniciar outro pedido.');
       if (e.details === 'CLASSIFICATION_CONFLICT') throw new OperationError('stale', 'A categoria foi alterada em outra aba. Feche e consulte a revisão atual antes de decidir novamente.');
       if (e.details === 'ALREADY_CORRECTED') throw new OperationError('stale', 'Este registro já foi corrigido. Feche e consulte os vínculos atuais; não repetiremos a compensação.');
+      if (operation === 'card_mutate') {
+        if (e.details === 'CARD_REVISION_CONFLICT') throw new OperationError('stale', 'Este cartão mudou em outra operação. Feche, atualize e revise os efeitos novamente.');
+        if (['INVALID_INPUT','RESOURCE_NOT_AVAILABLE','PAYMENT_EXCEEDS_OUTSTANDING','REFUND_EXCEEDS_PURCHASE','REFUND_DEPENDENCY_CONFLICT'].includes(String(e.details)))
+          throw new OperationError('input', e.details === 'REFUND_DEPENDENCY_CONFLICT' ? 'A correção conflita com um estorno vinculado. Revise o histórico; nenhuma parte foi gravada.' : 'O banco recusou esta operação. Confira valor, datas, fatura e vínculos antes de revisar.');
+      }
       throw error;
     }
   }
   try { return await post(); }
   catch (error) {
     if (error instanceof OperationError) throw error;
+    // Full server replay validates the payload; no payload-less receipt lookup.
+    if (operation === 'card_mutate') return await post();
     const lookup = record(await rpc(operation === 'movement_correct' ? 'get_personal_correction_receipt' : 'get_personal_operation_receipt', operation === 'movement_correct' ? { p_request_id: request.p_request_id } : { p_operation: operation, p_request_id: request.p_request_id }, signal));
     if (lookup.version !== 1) throw invalid();
     // Receipt IDs alone never validate the request payload. Server replay does.
