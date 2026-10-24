@@ -30,6 +30,11 @@ nova revisão, e o recibo conserva a condição histórica. Decisões:
 `exclude`; `review` só pode existir durante preparação e bloqueia confirmação.
 `exclude` persiste somente ordinal, decisão e motivo; campos brutos inválidos
 não integram o payload canônico armazenado. Não há DML direto financeiro.
+Motivo é exclusivo de `ignore`/`exclude`; as demais decisões exigem `reason:null`.
+Fora de `exclude` (que descarta os campos brutos), vínculo só é aceito em
+`link`/`duplicate`, categoria em `income`/`expense`/`review`, e `distinct:true`
+somente em criação. Prévia e confirmação recusam campos incompatíveis.
+
 Uma `duplicate` com fonte/FITID confiáveis ainda não observados registra o claim
 na própria linha, após validar a partida existente. Observações seguintes da
 mesma identidade reutilizam esse claim, sem nova postagem nem novo claim único.

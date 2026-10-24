@@ -81,7 +81,15 @@ export function Imports({ rpc, snapshot, afterWrite }: { rpc: Rpc; snapshot: Acc
       mapping:format==='csv'?{...mapping,encoding}:{statementIndex,encoding},reimport_of:reimport,
       rows:parsed.statement.rows.map((r,i)=>({...decisions[i],ordinal:r.ordinal,date:r.date,amount_minor:r.amount?.toString()??null,description:r.description,external_id:r.externalId}))};
   }
-  function edit(index:number,patch:Partial<Decision>){const clearRule=patch.decision?{category_id:null,rule_id:null,rule_revision:null}:patch.category_id!==undefined&&!('rule_id' in patch)?{rule_id:null,rule_revision:null}:{};setDecisions(old=>old.map((d,i)=>i===index?{...d,...clearRule,...patch}:d));setReview(false);request.current=null;}
+  function edit(index:number,patch:Partial<Decision>){
+    setDecisions(old=>old.map((d,i)=>{
+      if(i!==index)return d;
+      const reset=patch.decision!==undefined&&patch.decision!==d.decision
+        ?{entry_id:null,category_id:null,rule_id:null,rule_revision:null,reason:null,distinct:false}
+        :patch.category_id!==undefined&&!('rule_id' in patch)?{rule_id:null,rule_revision:null}:{};
+      return {...d,...reset,...patch};
+    }));setReview(false);request.current=null;
+  }
   async function consult() {
     if(pending.current)return;pending.current=true;setBusy(true);setError('');
     try {const result=record(await call('preview_personal_import',{p_data:data()})) as unknown as Preview;

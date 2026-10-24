@@ -93,3 +93,34 @@ test('S3: desfazer com correção posterior é recusado sem efeito parcial',asyn
  await page.getByRole('button',{name:/^Desfazer lote /}).click();await page.getByLabel('Motivo para desfazer').fill('Revisar dependência fictícia');await page.getByRole('button',{name:'Verificar dependências',exact:true}).click();await expect(page.getByRole('alert')).toHaveText('Há vínculos ou alterações posteriores incompatíveis. Nenhuma parte foi desfeita.');await expect(page.getByRole('button',{name:'Confirmar desfazer',exact:true})).toHaveCount(0);
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
 });
+
+for(const finalDecision of ['expense','link'])test(`S3 P2: trocar ignorar para ${finalDecision} limpa campos e confirma`,async({page})=>{
+ const {user,f}=await setup(page);
+ const manual=await api(user,'post_personal_movement',{p_request_id:randomUUID(),p_kind:'expense',p_account_id:f.first_asset_account_id,p_destination_account_id:null,p_amount_minor:'5000',p_effective_on:'2020-01-02',p_description:'Manual para troca fictícia',p_category_id:null});
+ const category=await api(user,'create_personal_category',{p_request_id:randomUUID(),p_kind:'expense',p_name:'Categoria para troca fictícia'});
+ // Reload so the category is available, then exercise fields from all decision families.
+ await page.reload();await upload(page,'Data;Descrição;Valor\n02/01/2020;Troca fictícia;-50,00\n02/01/2020;Linha inválida fictícia;inválido');
+ const decision=page.getByLabel('Decisão da linha 2');await expect(decision).toBeVisible();
+ const invalidDecision=page.getByLabel('Decisão da linha 3');await invalidDecision.selectOption('exclude');
+ await page.getByLabel('Motivo da linha 3').fill('Exclusão abandonada');await invalidDecision.selectOption('review');await invalidDecision.selectOption('exclude');
+ await expect(page.getByLabel('Motivo da linha 3')).toHaveValue('');await page.getByLabel('Motivo da linha 3').fill('Exclusão revisada');
+ await consult(page);
+ await decision.selectOption('expense');await page.getByLabel('Categoria da linha 2').selectOption(category.category_id);
+ await page.getByRole('checkbox',{name:'Confirmo que esta é uma movimentação distinta dos candidatos'}).check();
+ await decision.selectOption('link');await page.getByLabel('Registro existente da linha 2').selectOption(manual.entry_id);
+ await decision.selectOption('ignore');await page.getByLabel('Motivo da linha 2').fill('Motivo exclusivo da decisão abandonada');
+ await decision.selectOption('expense');await expect(page.getByLabel('Categoria da linha 2')).toHaveValue('');
+ await expect(page.getByRole('checkbox',{name:'Confirmo que esta é uma movimentação distinta dos candidatos'})).not.toBeChecked();
+ await decision.selectOption('ignore');await expect(page.getByLabel('Motivo da linha 2')).toHaveValue('');
+ await page.getByLabel('Motivo da linha 2').fill('Outro motivo abandonado');await decision.selectOption(finalDecision);
+ if(finalDecision==='link'){
+  await expect(page.getByLabel('Registro existente da linha 2')).toHaveValue('');await page.getByLabel('Registro existente da linha 2').selectOption(manual.entry_id);
+ }else await page.getByRole('checkbox',{name:'Confirmo que esta é uma movimentação distinta dos candidatos'}).check();
+ const sent=page.waitForRequest(r=>r.url().endsWith('/rpc/confirm_personal_import')&&r.method()==='POST');
+ await confirm(page);const submitted=(await sent).postDataJSON().p_data.rows[0];
+ expect(submitted.reason).toBeNull();expect(submitted.category_id).toBeNull();expect(submitted.rule_id??null).toBeNull();
+ expect(submitted.entry_id).toBe(finalDecision==='link'?manual.entry_id:null);expect(submitted.distinct).toBe(finalDecision==='expense');
+ const batch=(await api(user,'get_personal_import',{})).items[0];expect(batch.rows[0].decision).toBe(finalDecision);expect(batch.rows[0].reason).toBeNull();
+ expect(batch.rows[1].decision).toBe('exclude');expect(batch.rows[1].reason).toBe('Exclusão revisada');expect(batch.rows[1].amount_minor).toBeNull();
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe(finalDecision==='link'?'95000':'90000');
+});

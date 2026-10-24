@@ -111,6 +111,20 @@ scenario('CSV sem identidade → duplicate OFX registra FITID e preserva observa
  assert.equal(await balance(db),'85000');
 });
 
+scenario('servidor recusa campos de outra decisão antes da prévia e da confirmação',async(db,f)=>{
+ for(const decision of ['review','income','expense','link','duplicate']){
+  const bad=data(f,[row(1,{decision,amount_minor:decision==='income'?'5000':'-5000',entry_id:['link','duplicate'].includes(decision)?randomUUID():null,reason:'Motivo antigo'})]);
+  await rejected(db,()=>preview(db,bad),'INVALID_INPUT');
+  await rejected(db,()=>confirm(db,{...bad,snapshot:{}}),'INVALID_INPUT');
+ }
+ for(const change of [{entry_id:randomUUID()},{decision:'ignore',reason:'Revisão fictícia',category_id:randomUUID()},
+  {decision:'duplicate',entry_id:randomUUID(),distinct:true},{decision:'ignore'},{decision:'exclude',reason:' '}]){
+  const bad=data(f,[row(1,change)]);await rejected(db,()=>preview(db,bad),'INVALID_INPUT');
+  await rejected(db,()=>confirm(db,{...bad,snapshot:{}}),'INVALID_INPUT');
+ }
+ assert.equal(await balance(db),'100000');
+ assert.equal((await db.query('select count(*) from public.import_batches')).rows[0].count,'0');
+});
 scenario('snapshot obsoleto, ID forte repetido e dinheiro JSON numérico falham',async(db,f)=>{
  const d=await prepared(db,data(f));await db.query('select public.post_personal_movement($1,$2,$3,$4,$5,$6,$7,$8)',[randomUUID(),'expense',f.first_asset_account_id,null,'5000',day,'Manual concorrente',null]);
  await rejected(db,()=>confirm(db,d),'IMPORT_REVIEW_CONFLICT');

@@ -183,6 +183,10 @@ begin
    then raise exception 'Dados da linha inválidos' using errcode='22023',detail='INVALID_INPUT';end if;
   a:=(r->>'amount_minor')::bigint;
   if abs(a)>900000000000000 or (r->>'decision'='income' and a<0) or (r->>'decision'='expense' and a>0)
+   or (r->>'decision'<>'ignore' and r->>'reason' is not null)
+   or (r->>'decision' not in('link','duplicate') and r->>'entry_id' is not null)
+   or (r->>'decision' not in('income','expense','review') and r->>'category_id' is not null)
+   or (r->>'decision' not in('income','expense') and r->>'distinct'='true')
    or (r->>'decision' in('ignore') and char_length(btrim(coalesce(r->>'reason',''))) not between 1 and 300)
    or (r->>'distinct' is not null and jsonb_typeof(r->'distinct')<>'boolean') then raise exception 'Decisão inválida' using errcode='22023',detail='INVALID_INPUT';end if;
   if r->>'decision' in('link','duplicate') and r->>'entry_id' is null then raise exception 'Vínculo necessário' using errcode='22023',detail='INVALID_INPUT';end if;
