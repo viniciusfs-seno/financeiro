@@ -1,6 +1,9 @@
 # S3 — Importação, reconciliação e categorização
 
 24/10/2026. **Implementada e validada localmente; pronta para revisão.**
+Complemento desta revisão: [dois P2 do PR #13](#revisão-p2-do-pr-13--24102026).
+Os resultados da entrega inicial abaixo são históricos; os novos cenários têm
+execução e evidências próprias no complemento.
 Branch `feat/s3-importacao-extratos`, base main
 `90af98efccb27c520a8ec6bddf3a3a6753f7c9d0` (PR #12 incorporado).
 D1–D7 aprovadas pela resposta **“Aprovo”** ao checkpoint `e196e03`, registrada
@@ -208,3 +211,140 @@ desktop/mobile passaram nos dois motores, com checks Axe, foco por teclado e
 modo discreto. O aceite humano e o CI remoto continuam explicitamente pendentes,
 sem atribuir execução ou aprovação a eles. Stack encerrada, sem processos da suíte
 ou publicação iniciada pelo agente.
+
+## Revisão P2 do PR #13 — 24/10/2026
+
+Estado inicial conferido: branch `feat/s3-importacao-extratos`, árvore limpa,
+HEAD e head remoto do PR `3e397b60777672a276c21ca7046d21da8ed40d1f`.
+PR #13 aberto, não incorporado; base `90af98e`. As duas threads completas foram
+lidas pelo conector GitHub, sem publicar comentários nem alterar seu estado.
+D1–D7 e testes existentes revisados antes da implementação.
+
+### Identidade forte em decisões duplicate
+
+[Thread 4367220932](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4367220932).
+O fluxo inseria claims apenas para `income`/`expense`/`link`. Uma despesa CSV
+com `source_digest:null`, posteriormente reconhecida como `duplicate` em OFX,
+ficava sem claim da fonte/FITID recém-observados. As consultas de identidade
+leem claims; o próximo OFX não reconhecia o FITID nem protegia seu conteúdo.
+Regressão inicial falhou com **0 identidades, esperado 1**.
+
+A primeira `duplicate` com identidade forte nova passa a registrar seu próprio
+claim; as observações seguintes reutilizam o claim ativo, preservando ambas as
+constraints únicas existentes. Fonte/FITID ocupados não permitem nova postagem
+mesmo com `distinct:true`; data/valor/descrição divergentes e outro FITID na mesma
+partida/fonte são recusados. Guarda diferida exige claim compatível também para
+duplicatas fortes, inclusive contra inserção privilegiada sintética sem claim.
+
+Desfazer o lote que introduziu o claim exige desfazer antes as observações fortes
+dependentes. Observações posteriores não possuem claims redundantes; seu desfazer
+não desativa o claim original. Desfazer depois o lote de origem desativa seu claim
+com histórico intacto. Lotes somente de metadados não compensam dinheiro.
+Reimportação explícita e replay antigo preservados. Duplicata sem FITID continua
+permitida; a regra não torna semelhança uma chave financeira.
+
+Regressões SQL incluem CSV sem fonte → OFX/FITID → OFX sobreposto, replay,
+tentativa de segunda despesa, divergências, outra identidade para a partida,
+observações repetidas, desfazer em ordem de dependência, geração após desfazer,
+claim histórico inativo, duplicata sem ID e Pix fracos distintos em outro arquivo.
+Revisão posterior acrescentou uma prova que inicialmente falhou: após desfazer
+apenas o lote OFX, seu claim ficava inativo, mas o fato CSV continuava efetivo e
+podia ser repostado. A confirmação agora considera também claims históricos com
+evento ainda efetivo: só admite vínculo ao mesmo fato/conteúdo, nunca nova despesa
+ou divergência. A prévia continua listando identidades ativas. O teste recusa tanto
+OFX de bytes diferentes quanto reimportação explícita que tente criar de novo;
+também prova que, depois da compensação real do original, uma nova geração
+financeira por reimportação explícita volta a ser permitida.
+Teste com duas conexões reais disputa a primeira observação forte: uma confirma,
+a outra recebe conflito de revisão e, após nova prévia, reutiliza o mesmo claim.
+E2E adicional lê arquivos CSV/OFX reais fictícios pelo worker e confirma três
+lotes para uma única postagem; na sobreposição, a UI reconhece a identidade e
+não oferece criação de despesa.
+
+### Campos exclusivos ao trocar decisões
+
+[Thread 4367220936](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4367220936).
+`edit()` conservava `reason` e `distinct` ao trocar a decisão. O motivo antigo
+chegava à confirmação e violava o CHECK que exige motivo somente em
+`ignore`/`exclude`, revertendo todo o lote. A regressão de servidor inicialmente
+falhou porque a prévia aceitava o motivo incompatível; os dois novos E2E Chromium
+falharam também por conservar o checkbox de movimentação distinta.
+
+Trocar a decisão agora limpa motivo, vínculo, categoria, origem da regra e
+`distinct`, antes de aplicar os campos explicitamente informados pela nova ação
+(inclusive motivo das ações em lote). Alterar categoria manualmente continua
+limpando apenas a origem da sugestão. Servidor recusa motivo/vínculo/categoria/
+`distinct` incompatíveis já na normalização compartilhada por prévia e confirmação;
+o CHECK original permanece. `exclude` continua descartando campos brutos por D6.
+
+Dois cenários E2E por motor exercitam criar → vincular → ignorar com motivo →
+criar/vincular, revisam e confirmam de fato. Conferem campos enviados, recibo,
+histórico e saldo. Também exercitam excluir → revisar → excluir em linha inválida,
+exigindo motivo novo e confirmando a exclusão sem conteúdo financeiro persistido.
+
+### Migrations, arquivos e segurança
+
+Correção concentrada na migration S3 `20261024061811_s3_imports.sql`, ainda
+exclusiva do PR aberto, sem mudança de tabelas ou assinaturas públicas. Um índice
+adicional não único por espaço/conta/fonte/FITID atende a consulta histórica;
+os dois índices únicos ativos permanecem intactos.
+Editar essa migration antes do primeiro merge evita duplicar grandes definições
+em uma migration corretiva permanente para um schema ainda não publicado.
+Instalação vazia validada com `db:reset`, reaplicando as 21 migrations S0–S3;
+banco descartável que já aplicou a versão anterior precisa desse reset protegido.
+Não se trata de atualização em banco com dados reais ou hospedado.
+Nenhuma migration S0–S2 ou a segunda migration S3 foi alterada; SQL conserva LF.
+
+Outros arquivos: `imports.test.mjs` (três novos grupos SQL, incluindo concorrência),
+`Imports.tsx` (limpeza da decisão), `e2e-auth/imports.spec.ts` (três novas jornadas,
+seis execuções nos dois motores), contratos RPC efetivos e este relatório.
+Guardas contábeis, RLS, grants, recibos/replay, compensação S1-D, regras S2 e D1–D7
+preservados. Sem dependências, lockfile, workflow ou timeout alterados.
+
+### Validação efetiva da correção
+
+Windows 11, Docker/WSL2, Node **24.22.1**, undici nativo **7.30.1**;
+wrapper portátil verifica o runtime antes de cada comando npm. Somente stack
+`financeiro-s0-test`, container/rótulo conferidos e porta local **55422**.
+Suítes que compartilham banco/porta executadas sequencialmente.
+
+| Comando | Resultado desta revisão |
+| --- | --- |
+| `db:start` e `db:reset` | Aprovados; reaplicação integral do schema vazio, inclusive após ajuste final |
+| `check` | Aprovado: lint, tipagem do domínio e 29/29 testes |
+| `web:typecheck` | Aprovado |
+| `web:test` | 49/49 aprovados |
+| `web:build` | Aprovado |
+| `test:sql` | Aprovado; integração S0 com rollback |
+| `test:db` | **90/90**, sem skips, 44,70 s na rodada final após a proteção histórica; S0–S2 + S3, RLS, replay, concorrência e COMMIT; lote de 500 em 13,58 s |
+| `db:lint` | Aprovado, sem warnings |
+| `db:advisors` | 44 achados, sem bloqueante: 16 definers intencionais, 15 INFO de FKs antigas e 13 INFO de índices sem uso; nenhuma FK nova sem índice |
+| `web:e2e` | 17 aprovados, uma captura WebKit duplicada intencionalmente ignorada, 47,1 s |
+| `web:local:build` | Aprovado; verificação de bundle sem chave administrativa |
+| Novos E2E de troca de decisão | 4/4 em Chromium/WebKit, 17,3 s, antes da rodada integral |
+| `web:e2e:auth` integral | **76/76** em 6,3 min na rodada final após a proteção histórica, sem skips; inclui 16 execuções S3 e todas as 60 regressões S0–S2 anteriores |
+| `npm audit` / `npm audit --omit=dev` | Ambos com zero vulnerabilidades |
+| `db:stop` | Aprovado; stack local encerrada |
+
+Falhas intermediárias registradas, sem omissão: além das reproduções vermelhas
+acima, a primeira implementação SQL encontrou alias `u` ambíguo com a variável
+PL/pgSQL de undo; alias corrigido e schema recriado. A primeira ampliação do E2E
+consultava a prévia antes de excluir sua linha inválida: servidor recusou como
+deveria. Rodada interrompida, preparação corrigida para resolver a linha antes da
+consulta; rodada seguinte passou 4/4. Nenhuma asserção ou timeout reduzido/ampliado.
+
+Capturas históricas protegidas por backup ignorado antes das suítes; somente
+alterações geradas pelos testes foram restauradas, com diff vazio em
+`docs/evidencias/` contra `3e397b6`. Conferência final de oito arquivos textuais e
+29 links locais aprovada; nenhum literal de credencial detectado e SQL em LF.
+Sem traces/vídeos/storageState
+Auth nos artefatos. Revisão remota destas correções depende de push autorizado;
+as threads permanecem abertas no GitHub até avaliação/publicação pelo proprietário.
+Avaliação manual humana permanece pendente; não houve merge, deploy ou S4.
+
+Commits locais por assunto: `b786ef3` (identidades, história, dependências e
+regressões SQL/E2E), `c4289a0` (limpeza de decisões, validação de servidor e
+regressões). Relatório e instruções de estado consolidados em commit documental
+separado após terminar a validação. Nenhum commit contém artefatos Auth ou chaves.
+Não houve teste manual humano nem execução remota das correções; ambos permanecem
+pendentes e não substituem os resultados locais desta tabela.

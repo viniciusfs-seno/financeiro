@@ -11,10 +11,18 @@ S3 implementada na branch própria: parsing em worker, revisão, confirmação a
 vínculos, recibos, histórico, regras pessoais e desfazer conservador. Novas migrations
 aditivas 20261024061811/20261024062126. Guia em [GUIA_USO_LOCAL_S3.md](GUIA_USO_LOCAL_S3.md).
 Resultados próprios no relatório S3; medições abaixo são históricas S0–S2/manutenção.
-Validação S3: domínio 29/29, componentes 49/49, SQL/API 87/87, Auth 70/70 e
+Validação inicial S3: domínio 29/29, componentes 49/49, SQL/API 87/87, Auth 70/70 e
 demo 17 aprovados + uma captura duplicada ignorada; lint/advisors/builds aprovados.
 Auditorias npm sem achados; bundle sem chave administrativa; stack encerrada.
-Pendente revisão humana e CI após publicação autorizada, sem push/merge automático.
+PR #13 aberto em `3e397b6`; as correções locais dos dois P2 da revisão automática
+registram diagnóstico, regressões novas e resultados próprios no complemento do
+relatório S3. Para banco descartável que aplicou a migration S3 anterior, é
+necessário reset local protegido; S0–S2 e contrato D1–D7 permanecem preservados.
+Validação final dos P2: domínio 29/29, web 49/49, banco 90/90 e Auth integral
+76/76; SQL, lint, advisors e builds aprovados. Stack encerrada e capturas
+históricas preservadas. Falhas intermediárias estão registradas no relatório.
+Revisão humana e CI dos novos commits dependem da publicação autorizada;
+sem push/merge automático.
 
 **Referência: 24/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
