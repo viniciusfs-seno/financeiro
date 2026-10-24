@@ -5,7 +5,9 @@ Supabase hospedado, login na plataforma, link de projeto, deploy ou serviço pag
 
 ## Ferramentas fixadas
 
-- Node `24.14.0` em `.nvmrc`; npm usado na validação: `11.9.0`.
+- Node canônico `24.22.1 LTS` em `.nvmrc`; validação atual em
+  [RELATORIO_MANUTENCAO_POS_S2.md](RELATORIO_MANUTENCAO_POS_S2.md).
+  A validação histórica S0 usou Node `24.14.0` e npm `11.9.0`.
 - Supabase CLI `2.121.0`, TypeScript `5.9.3`, pg `8.23.1`, ESLint `10.12.0`,
   @eslint/js `10.0.1` e typescript-eslint `8.71.2`, com versões exatas e lockfile.
 - Runtime já existente utilizado: Rancher Desktop/rdctl `1.24.0`, Docker Engine

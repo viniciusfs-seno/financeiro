@@ -79,7 +79,9 @@ Não depende do sistema operacional do CI para exercitar CRLF.
 ## Validação desta reinstalação
 
 Node 24.20.0, npm 11.15.0, PostgreSQL 17.11, ferramentas do lockfile existente.
-A versão canônica continua sendo Node 24.14.0 em `.nvmrc`; não foi alterada.
+A versão canônica naquela execução era Node 24.14.0 em `.nvmrc`; não foi alterada
+na correção Windows. O complemento de 24/10 atualiza a versão atual para 24.22.1;
+os resultados novos estão no relatório de manutenção, sem reescrever esta medição.
 O erro foi reproduzido e corrigido no mesmo Node 24.20.0. A comparação de strings
 que falhava ocorre no PostgreSQL, com os bytes CRLF do checkout. Não há evidência
 de contribuição da diferença de Node para essa falha. Isso não equivale a uma

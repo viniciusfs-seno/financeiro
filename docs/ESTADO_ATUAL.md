@@ -1,6 +1,6 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
-**Referência: 23/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
+**Referência: 24/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
 PRs #6/#7/#8. S1 concluída e incorporada pelo proprietário no PR #9,
 merge `2789bdc`, incluindo a revisão P2. O contrato detalhado S1-D foi aprovado
@@ -124,9 +124,13 @@ A correção Windows CRLF/LF foi concluída, validada e incorporada no PR #11;
 [diagnóstico histórico](DIAGNOSTICO_WINDOWS_S2.md). A manutenção autorizada trata
 undici, Actions e documentação, preservando os contratos financeiros e migrations.
 Resultados efetivos e limites em [RELATORIO_MANUTENCAO_POS_S2.md](RELATORIO_MANUTENCAO_POS_S2.md).
-O pacote npm undici foi corrigido para 7.30.1. Há risco residual reproduzido no
-`fetch` do Node 24.14.0 (undici embutido 7.21.0); atualização do runtime proposta
-separadamente, mantendo a versão canônica exigida nesta manutenção.
+O pacote npm undici foi corrigido para 7.30.1. O complemento de 24/10 atualiza
+também o runtime canônico para Node 24.22.1 LTS (undici embutido 7.30.1), após
+autorização explícita. A reprodução anterior do defeito no Node 24.14.0 permanece
+histórica; os testes no novo runtime são registrados separadamente no relatório.
+Validação de 24/10 no Node 24.22.1: domínio 19/19, componentes 46/46, banco 73/73,
+Auth integral 60/60 e matriz SRI 8/8, sem mudança dos contratos financeiros.
+A pendência identificada no runtime anterior está encerrada no runtime canônico.
 
 O [checklist manual](CHECKLIST_VALIDACAO_MANUAL.md) está preparado para avaliação
 humana, sem itens presumidos aprovados. O CI do novo SHA de manutenção depende de

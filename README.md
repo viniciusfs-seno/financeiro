@@ -42,9 +42,13 @@ financeiro/
 ## Pré-requisitos de desenvolvimento
 
 - VS Code + Git
-- Node.js **24.14.0** (`.nvmrc`) e npm, para reproduzir a validação
+- Node.js **24.22.1 LTS** (`.nvmrc`) e npm, para reproduzir a validação
 - Conta GitHub apenas quando for publicar o repositório
 - Runtime compatível com Docker para a stack Supabase exclusivamente local
+
+Selecione o Node definido em `.nvmrc` no terminal antes dos comandos npm;
+o arquivo não substitui automaticamente uma instalação global existente.
+Confira `node --version` (`v24.22.1`) e `node -p process.versions.undici` (`7.30.1`).
 
 ## Executar os testes locais
 

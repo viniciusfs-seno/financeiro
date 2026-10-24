@@ -11,7 +11,7 @@ ficam somente em memória; resposta incerta conserva o UUID e consulta o recibo
 antes de repetir. Não há formulário conectado de lançamentos/categorias ainda.
 Veja [RELATORIO_S1_C2.md](../../docs/RELATORIO_S1_C2.md).
 
-Na raiz do repositório, com Node **24.14.0** e o lockfile versionado:
+Na raiz do repositório, com Node **24.22.1 LTS** (`.nvmrc`) e o lockfile versionado:
 
 ```sh
 npm ci --ignore-scripts

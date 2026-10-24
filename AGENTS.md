@@ -1,9 +1,12 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Estado e limite vigente — 23/10/2026:** S0, S1 e S2 concluídas e incorporadas à
+**Estado e limite vigente — 24/10/2026:** S0, S1 e S2 concluídas e incorporadas à
 `main`. S1: PR #9 (`2789bdc`); S2: PR #11, merge
 `38845f13ce72e23061e93c88095efa846e09ccf8`, workflow #80 aprovado nos quatro jobs.
 A correção Windows CRLF/LF e suas regressões também foram incorporadas.
+Node canônico atualizado para **24.22.1 LTS** em `.nvmrc`, incluindo undici
+embutido 7.30.1. Complemento de segurança autorizado na mesma branch de manutenção,
+preservando os quatro commits anteriores, com validação real no novo runtime.
 Manutenção técnica autorizada em `chore/s2-seguranca-ci-docs`: dependências,
 GitHub Actions, documentação pós-merge e checklist manual, com regressão completa
 e commits locais. Sem checkpoints adicionais dentro desse escopo. Não modificar

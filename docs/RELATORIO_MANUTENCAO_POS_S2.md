@@ -4,6 +4,11 @@ Referência: 23/10/2026. Trabalho exclusivamente local em
 `chore/s2-seguranca-ci-docs`, sem push, merge, deploy, Supabase hospedado ou S3.
 Somente fixtures fictícias e stack descartável `financeiro-s0-test`.
 
+**Complemento de 24/10/2026:** atualização canônica para Node 24.22.1 LTS
+autorizada na mesma branch, preservando os quatro commits anteriores. As medições
+de Node 24.14.0 abaixo são históricas da primeira rodada. Consulte a seção
+“Complemento final — Node 24.22.1” para os resultados efetivos no novo runtime.
+
 ## Base e autorização
 
 Árvore inicial limpa em `feat/s2-cartoes`, `6fcde07`, sincronizada com sua origem.
@@ -48,10 +53,10 @@ As duas auditorias retornaram código 0 e zero vulnerabilidades conhecidas.
 Isso descreve a base consultada nesta data, sem garantir ausência de falhas futuras
 ou cobrir o undici embutido no próprio Node como se fosse essa resolução npm.
 
-### Risco residual comprovado: undici do runtime Node
+### Risco identificado na primeira rodada: undici do runtime Node
 
-`process.versions.undici` retorna **7.21.0** no Node canônico 24.14.0 e 7.29.0 no
-Node global 24.20.0. São componentes distintos de `node_modules/undici`; a alteração
+Na rodada de 23/10, `process.versions.undici` retornou **7.21.0** no Node então
+canônico 24.14.0 e 7.29.0 no Node global 24.20.0. São componentes distintos de `node_modules/undici`; a alteração
 do lockfile não substitui o `fetch` nativo do Node. A versão embutida do runtime
 canônico se enquadra nos intervalos dos advisories consultados.
 
@@ -70,10 +75,10 @@ domínio e testes SQL/API não encontrou uso de `integrity:` ou `EventSource`;
 essa observação não demonstra ausência de exposição por dependências ou outros
 caminhos, nem elimina o defeito do runtime. Não foi realizado PoC de DoS.
 
-**Proposta separada, não implementada:** revisar uma release de segurança Node
+**Proposta original, agora autorizada no complemento de 24/10:** revisar uma release de segurança Node
 24.x que incorpore os patches dos advisories, verificar o componente embutido,
 atualizar a versão canônica em tarefa própria e repetir a regressão integral.
-Preservar `.nvmrc` foi requisito explícito desta manutenção. O Node 24.20.0
+Preservar `.nvmrc` foi requisito explícito da primeira rodada. O Node 24.20.0
 previamente instalado também embute versão abaixo de 7.30.1; simplesmente voltar
 a ele não comprova correção. Até essa revisão, zero achados npm se refere à árvore
 de pacotes auditada, **não ao runtime completo**.
@@ -91,8 +96,8 @@ Os SHAs completos foram confirmados por `git ls-remote` dos repositórios oficia
 
 Compatibilidade analisada:
 
-- As Actions usam runtime Node 24 do runner; isso é distinto do Node 24.14.0 do
-  projeto, ainda selecionado por `.nvmrc` nos quatro jobs. Requerem runner
+- As Actions usam runtime Node 24 do runner; isso é distinto da versão do projeto
+  selecionada por `.nvmrc` nos quatro jobs (antes 24.14.0, agora 24.22.1). Requerem runner
   >=2.327.1, compatível com os runners hospedados `ubuntu-latest` existentes.
   O log consultado do job first-use no workflow #80 registra runner **2.338.0**
   e Ubuntu 24.04.5, acima do mínimo; não foi adotado runner self-hosted.
@@ -168,7 +173,7 @@ S0–S2, erros/recuperação, responsividade, temas, privacidade, teclado, foco,
 contraste, leitor de tela, zoom e aparelhos físicos. Nenhum teste humano foi
 marcado como aprovado. Documentos históricos continuam identificados como tais.
 
-## Validação técnica desta manutenção
+## Validação técnica da primeira rodada — Node 24.14.0
 
 Windows 11/Docker Desktop com WSL 2. Para executar com a versão canônica sem
 alterar a instalação global Node 24.20.0, foi utilizado Node 24.14.0 portátil,
@@ -213,6 +218,87 @@ novo workflow permanecem pendentes; este último exige publicação não autoriz
 nesta tarefa. A falha inicial e a reprodução diagnóstica não foram apagadas ou
 declaradas aprovadas retroativamente.
 
+## Complemento final — Node 24.22.1
+
+**24/10/2026.** Atualização de segurança autorizada na mesma branch. Árvore limpa
+em `65f010c` no início deste complemento; os quatro commits anteriores foram
+preservados sem amend, reset ou rebase. A versão canônica em `.nvmrc` passa de
+24.14.0 para **24.22.1 LTS**. As referências operacionais no README raiz, README
+web e guias S0/S1-B foram alinhadas; referências a execuções antigas continuam
+históricas. Os quatro jobs do Actions continuam usando `node-version-file: .nvmrc`,
+sem versão concorrente em workflow ou alteração das Actions já fixadas.
+
+As [notas oficiais de 24.22.1](https://nodejs.org/en/blog/release/v24.22.1)
+confirmam o lançamento de segurança em 21/10/2026, undici 7.30.1, OpenSSL 3.5.9
+e c-ares 1.34.9, além de correções em TLS, DNS, Brotli, HTTP, crypto e permissões.
+Não se trata de uma atualização de dependências npm ou de contrato financeiro.
+
+### Instalação local e versão efetiva
+
+O Node global disponível no PATH era 24.20.0. Antes dos testes, foi preparada a
+distribuição oficial portátil Windows x64 sob
+`.supabase/tools/node-v24.22.1-win-x64/`, ignorada pelo Git. A instalação global
+não foi substituída: para desenvolvimento fora deste processo, selecionar Node
+24.22.1 antes de executar npm, pelo gerenciador de versões ou distribuição oficial.
+
+- ZIP `node-v24.22.1-win-x64.zip`, SHA-256 conferido contra o SHASUMS256 oficial:
+  `d2046d28c2c3dcd211ac5145c0bf30e2047ef9dfb306693c8c6e2eccd8b95fa5`.
+- Executável extraído também conferido contra a soma oficial:
+  `d702daa815eabbff763c7d3808e235cf031cf2ca70211b56847bc72f51e240e5`.
+- `process.version`: **v24.22.1**; `process.versions.undici`: **7.30.1**;
+  npm fornecido pela distribuição: **11.19.1**.
+- O executor local antepõe esse diretório ao PATH e recusa cada comando npm se
+  `node.exe` não informar exatamente `v24.22.1/7.30.1`. Assim os subprocessos dos
+  scripts também usam o runtime selecionado, sem depender do PATH global antigo.
+
+Uma sondagem inicial usou `npm exec -- node`, que resolveu o pacote npm
+`node@26.12.1` em cache em vez do executável pretendido. Seu resultado foi descartado, não foi usado como evidência
+de validação e nenhuma suíte foi executada por essa sondagem. O lockfile não foi
+alterado; a verificação passou a usar o executável/PATH protegido acima.
+
+### Validação específica do novo runtime
+
+As medições da primeira rodada não foram reaproveitadas como aprovação de Node
+24.22.1. Todos os comandos abaixo usam a distribuição local e o PATH protegido.
+
+| Verificação em Node 24.22.1 / undici 7.30.1 / npm 11.19.1 | Resultado |
+| --- | --- |
+| `npm ci --ignore-scripts` | Aprovado; lockfile inalterado |
+| `npm audit --json` | Código 0, zero vulnerabilidades |
+| `npm audit --omit=dev --json` | Código 0, zero vulnerabilidades |
+| `npm run check` | Lint/tipagem aprovados; domínio 19/19 |
+| `npm run web:typecheck` | Aprovado |
+| `npm run web:test` | 46/46, dez arquivos |
+| `npm run web:build` | Aprovado |
+| `npm run db:start` | Aprovado; somente `financeiro-s0-test` |
+| `npm run db:reset` | Aprovado; 19 migrations reaplicadas |
+| `npm run test:sql` | SQL S0 aprovado, ROLLBACK final |
+| `npm run test:db` | 73/73, sem falhas/skips; 34,25 s |
+| `npm run db:lint` | Aprovado, sem erro/warning |
+| `npm run db:advisors` | Aprovado: 36 achados, nenhum bloqueante; 11 WARN intencionais e 25 INFO, exceções preservadas |
+| `npm run web:e2e` | 17 aprovados, uma captura duplicada WebKit ignorada intencionalmente; 1,4 min |
+| `npm run web:local:build` | Aprovado; configuração pública presente e chave administrativa ausente do bundle |
+| `npm run web:e2e:auth` | 60/60 aprovados, sem falhas/skips; 6,6 min |
+| `npm run db:stop` | Aprovado; stack local encerrada após a suíte integral |
+| CI e configuração | Quatro jobs continuam usando `.nvmrc`; pacote npm undici permanece 7.30.1 |
+| Matriz SRI adicional, localhost sintético | 8/8 aprovados |
+| Links Markdown e diff | 40 destinos locais conferidos em oito documentos; sem erro de whitespace |
+
+A matriz SRI usa `fetch` nativo e undici npm, tokens `sha256`/`SHA256` e digest
+válido/divergente. Os quatro controles válidos foram aceitos e os quatro
+divergentes rejeitados, inclusive o caso que antes reproduzia o bypass no Node
+24.14.0. O servidor de porta efêmera foi encerrado pela própria sondagem. Isso
+valida a regressão observada; não é ensaio de exploração de todas as CVEs do release.
+
+Não há alteração de lockfile, workflows, código financeiro, migrations, RPCs,
+RLS, contratos contábeis, compensação ou idempotência em relação a `65f010c`.
+As 45 capturas fictícias atualizadas foram guardadas sob
+`.supabase/node24221-evidence/current/docs/evidencias/`; os 58 PNGs históricos
+foram preservados/restaurados byte a byte. Nenhum teste obrigatório foi omitido
+ou enfraquecido. Não houve falha funcional nesta rodada; a sondagem de instalação
+descartada foi registrada separadamente acima. O CI real do novo SHA continua
+dependendo de publicação autorizada, sem inferir aprovação a partir de runs antigos.
+
 ## Limites e pendências
 
 Sem alterações de migrations, domínio financeiro, RPCs, RLS, saldos, contratos de
@@ -224,8 +310,10 @@ integral do novo SHA, revisão/merge pelo proprietário. Permanecem os requisito
 futuros de beta (exportação/exclusão, privacidade, backup/restauração) e o ensaio
 de carga prolongado já documentado, fora desta manutenção. Auditorias devem ser
 repetidas quando a base de advisories ou as dependências mudarem.
-Também fica pendente a atualização de segurança do runtime Node descrita acima;
-esta entrega não deve ser apresentada como correção integral desse componente.
+A pendência de segurança do runtime identificada na primeira rodada está
+encerrada no complemento de 24/10: Node 24.22.1/undici 7.30.1 efetivamente usados,
+regressão integral aprovada e matriz SRI 8/8. A instalação global antiga não foi
+substituída; futuros terminais devem selecionar o runtime canônico antes de npm.
 
 ## Organização dos commits locais
 
@@ -234,6 +322,7 @@ esta entrega não deve ser apresentada como correção integral desse componente
   explícita dos artefatos Auth; comandos e cobertura preservados.
 - `1cf9b2e`: helper E2E usa o link real para Cartões e verifica a preservação do
   documento; guarda de exceções, reload e asserções financeiras mantidos.
-- Documentação e checklist em commit próprio, após concluir a validação integral.
+- `65f010c`: documentação e checklist, após concluir a validação integral inicial.
+- O quinto commit é exclusivo do complemento de atualização do Node e suas evidências.
 
 A branch parte de `38845f1`. Nenhum push, PR ou merge é aberto automaticamente.
