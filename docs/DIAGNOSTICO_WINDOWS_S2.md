@@ -5,6 +5,12 @@ Desktop/WSL 2 e Supabase descartável `financeiro-s0-test`; dados fictícios.
 
 ## Causa comprovada antes da edição
 
+**Atualização pós-merge:** correção incorporada à main pelo PR #11, merge
+`38845f13ce72e23061e93c88095efa846e09ccf8`; CI final #80 aprovado nos quatro jobs.
+A auditoria e as medições abaixo são históricas da correção Windows. A resolução
+da pendência undici e a nova validação estão no
+[relatório de manutenção](RELATORIO_MANUTENCAO_POS_S2.md).
+
 - Árvore inicial limpa e branch sincronizada com `origin/feat/s2-cartoes`,
   HEAD `d1f8ebe`. `core.autocrlf=true` vem da configuração de sistema do Git.
 - `git ls-files --eol supabase/migrations` mostrou `i/lf w/crlf`: o repositório
@@ -50,8 +56,9 @@ Supabase não identificou mudança pertinente a esse processamento SQL local.
   cabeçalho formatado pelo deparser. Qualquer mudança futura da 120 exige revisão
   explícita da otimização, sem recalcular o hash automaticamente.
 - A edição da 160 é necessária para instalações vazias: uma migration posterior
-  nunca seria alcançada quando a 160 falha. Ela pertence à S2 ainda não incorporada
-  à main. Nenhuma migration S0/S1, nem a função original da 120, foi reescrita.
+  nunca seria alcançada quando a 160 falha. Na data da correção, ela pertencia à S2
+  ainda não incorporada à main (agora incorporada no PR #11).
+  Nenhuma migration S0/S1, nem a função original da 120, foi reescrita.
   Bancos descartáveis que já aplicaram a 160 devem ser recriados pelos scripts
   locais; não há instrução de reparo de histórico remoto.
 - Contrato contábil, RLS, RPCs, compensação, idempotência, cache por transação e
@@ -72,7 +79,9 @@ Não depende do sistema operacional do CI para exercitar CRLF.
 ## Validação desta reinstalação
 
 Node 24.20.0, npm 11.15.0, PostgreSQL 17.11, ferramentas do lockfile existente.
-A versão canônica continua sendo Node 24.14.0 em `.nvmrc`; não foi alterada.
+A versão canônica naquela execução era Node 24.14.0 em `.nvmrc`; não foi alterada
+na correção Windows. O complemento de 24/10 atualiza a versão atual para 24.22.1;
+os resultados novos estão no relatório de manutenção, sem reescrever esta medição.
 O erro foi reproduzido e corrigido no mesmo Node 24.20.0. A comparação de strings
 que falhava ocorre no PostgreSQL, com os bytes CRLF do checkout. Não há evidência
 de contribuição da diferença de Node para essa falha. Isso não equivale a uma
@@ -124,8 +133,8 @@ para uma versão corrigida compatível com jsdom, em commit/PR próprio após ap
 conferir o diff do lockfile, repetir audit e regressão web/build/E2E. Atualizar Node
 não modifica essa resolução npm por si só.
 
-## Pendências do PR #11
+## Encerramento posterior do PR #11
 
-Revisão do proprietário e CI integral do novo SHA, incluindo os jobs web e
-first-use. Esta correção não altera a interface e não substitui os resultados
-históricos de E2E por uma nova execução. Sem push, merge, deploy ou S3.
+O proprietário incorporou a correção com a S2 após o workflow #80, incluindo web
+e first-use, passar. As medições locais acima permanecem históricas; a manutenção
+pós-S2 registra suas próprias execuções. Sem deploy ou S3.

@@ -3,7 +3,7 @@
 Não criar/vincular projeto hospedado. Somente usuários `example.invalid` e valores
 fictícios. O banco é descartável; não há importação bancária nem serviço pago.
 Leia também [AMBIENTE_LOCAL_S0.md](AMBIENTE_LOCAL_S0.md) para runtime, portas e
-versões fixadas. Node 24.14.0, Supabase CLI 2.121.0 e SDK JS 2.117.3;
+versões fixadas. Node canônico 24.22.1 LTS, Supabase CLI 2.121.0 e SDK JS 2.117.3;
 demais versões exatas no package.json/lockfile. Instalação: `npm ci --ignore-scripts`.
 
 ## Explorar o primeiro uso

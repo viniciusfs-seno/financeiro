@@ -1,4 +1,4 @@
-# S2 — execução em andamento
+# S2 — registro histórico da execução inicial
 
 **Registro histórico da primeira alteração, em 15/10/2026.** O complemento
 contratual foi aprovado em 16/10/2026 e a implementação avançou para SQL/interface.

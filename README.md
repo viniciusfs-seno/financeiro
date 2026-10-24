@@ -9,8 +9,12 @@
 > Planejamento S1-C, base SQL C1 e C2 incorporados pelos PRs #6/#7/#8.
 > S1 concluída e incorporada pelo PR #9 (`2789bdc`): lançamentos,
 > histórico, categorias, correção auditável aprovada e Panorama por período.
+> **S2 concluída e incorporada à `main` pelo PR #11**, merge `38845f1`:
+> cartões, compras parceladas, faturas, pagamentos, estornos, correções e calendário.
+> Correção Windows CRLF/LF incorporada; workflow #80 aprovado nos quatro jobs.
 > **Não implantada, sem dados reais.** Veja os relatórios
-> [S0](docs/RELATORIO_S0.md) e [S1 consolidada](docs/RELATORIO_S1.md).
+> [S0](docs/RELATORIO_S0.md), [S1](docs/RELATORIO_S1.md), [S2](docs/RELATORIO_S2.md)
+> e [manutenção pós-S2](docs/RELATORIO_MANUTENCAO_POS_S2.md).
 
 ## Comece por aqui
 
@@ -38,9 +42,13 @@ financeiro/
 ## Pré-requisitos de desenvolvimento
 
 - VS Code + Git
-- Node.js **24.14.0** (`.nvmrc`) e npm, para reproduzir a validação
+- Node.js **24.22.1 LTS** (`.nvmrc`) e npm, para reproduzir a validação
 - Conta GitHub apenas quando for publicar o repositório
 - Runtime compatível com Docker para a stack Supabase exclusivamente local
+
+Selecione o Node definido em `.nvmrc` no terminal antes dos comandos npm;
+o arquivo não substitui automaticamente uma instalação global existente.
+Confira `node --version` (`v24.22.1`) e `node -p process.versions.undici` (`7.30.1`).
 
 ## Executar os testes locais
 
@@ -83,13 +91,12 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-Executar o [planejamento consolidado S2 — cartões e calendário](docs/S2_PLANO_IMPLEMENTACAO.md),
-cujas decisões D1–D6 e complemento contratual foram aprovados pelo proprietário.
-Domínio, SQL e interface S2 implementados em `feat/s2-cartoes`; veja o
-[relatório consolidado, testes e capturas](docs/RELATORIO_S2.md).
-A S1 já foi incorporada pelo PR #9; seu [relatório](docs/RELATORIO_S1.md) registra
-os testes e as limitações. O [complemento específico de correções e integridade](docs/S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md),
-reservado pelo plano, foi aprovado em 16/10/2026. A entrega continua no PR #11.
+S0–S2 estão incorporadas à `main`; o PR #11 foi encerrado por merge
+[`38845f13ce72e23061e93c88095efa846e09ccf8`](https://github.com/viniciusfs-seno/financeiro/commit/38845f13ce72e23061e93c88095efa846e09ccf8).
+A manutenção técnica atualiza a resolução de undici, as Actions e a documentação;
+resultados efetivos e pendências em [RELATORIO_MANUTENCAO_POS_S2.md](docs/RELATORIO_MANUTENCAO_POS_S2.md).
+Avaliar a experiência real pelo [checklist manual](docs/CHECKLIST_VALIDACAO_MANUAL.md),
+sem considerar testes automatizados como aprovação humana.
 O [guia local S2](docs/GUIA_USO_LOCAL_S2.md) descreve cartões, calendário e recuperação de
 falhas. `/demo/*` permanece independente; `/app/*` nunca usa fixtures como fallback.
 Não fazer merge automático nem avançar para S3. Projetos hospedados, serviços pagos,

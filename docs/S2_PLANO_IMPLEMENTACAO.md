@@ -1,6 +1,6 @@
 # S2 — Cartões e calendário: proposta técnica consolidada
 
-**Referência:** 15/10/2026. **Status: plano D1–D6 aprovado na conversa; execução iniciada.**
+**Referência histórica:** 15/10/2026. **Status atual: plano implementado; S2 incorporada à main no PR #11, merge `38845f1`.**
 Entrega consolidada de domínio, banco e interface descrita em
 [RELATORIO_S2.md](RELATORIO_S2.md). O complemento específico reservado em D4 e na seção
 de compatibilidade está em [S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md),
