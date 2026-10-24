@@ -41,7 +41,8 @@ begin
  return new;
 end $$;
 do $migration$
-declare t text; definition text; before_marker text:=' select * into strict c from public.credit_cards where id=card;';
+declare t text; definition text; source_body text;
+ before_marker text:=' select * into strict c from public.credit_cards where id=card;';
  after_marker text:=E' return null;\nend';
 begin
  foreach t in array array['credit_cards','card_operations','card_settings','card_cycle_versions','card_invoices',
@@ -49,8 +50,17 @@ begin
   -- BEFORE is essential: invalidation must precede even an immediate constraint.
   execute format('create trigger card_integrity_dirty before insert on public.%I for each row execute function private.dirty_card_integrity()',t);
  end loop;
- definition:=pg_catalog.pg_get_functiondef('private.require_card_integrity()'::regprocedure);
- if position(before_marker in definition)=0 or position(after_marker in definition)=0 then
+ -- pg_get_functiondef preserves CRLF inside the dollar-quoted body. Normalize
+ -- only CRLF, not arbitrary whitespace or SQL, before checking and patching.
+ definition:=replace(pg_catalog.pg_get_functiondef('private.require_card_integrity()'::regprocedure),E'\r\n',E'\n');
+ select replace(prosrc,E'\r\n',E'\n') into strict source_body from pg_catalog.pg_proc
+  where oid='private.require_card_integrity()'::regprocedure;
+ -- Pin the ENTIRE reviewed body from migration 120, not the deparser's header.
+ -- A changed guard must be reviewed even when both insertion markers survive.
+ if pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(source_body,'UTF8')),'hex')
+    <> '09bcb7002e8ec80c15f355ed4eea1da7ea3d2fd09cf29ea9744de4bae40fd67c'
+  or (length(definition)-length(replace(definition,before_marker,'')))/length(before_marker)<>1
+  or (length(definition)-length(replace(definition,after_marker,'')))/length(after_marker)<>1 then
   raise exception 'Contrato da guarda S2 mudou; revisar otimização antes de aplicar';
  end if;
  definition:=replace(definition,before_marker,$patch$
