@@ -2,6 +2,7 @@ import {test,expect,type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {randomUUID} from 'node:crypto';
 import {mkdir} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {readLocalAuth,createLocalTestUser,type LocalTestUser} from '../../../scripts/local-auth.mjs';
 let auth:Awaited<ReturnType<typeof readLocalAuth>>;
 const exceptions=new WeakMap<Page,boolean>();
@@ -55,7 +56,7 @@ test('S3: OFX reconcilia manual e reimportação não duplica; arquivo malformad
  const {user,f}=await setup(page);
  const manual=await api(user,'post_personal_movement',{p_request_id:randomUUID(),p_kind:'expense',p_account_id:f.first_asset_account_id,p_destination_account_id:null,p_amount_minor:'5000',p_effective_on:'2020-01-02',p_description:'Manual Pix fictício',p_category_id:null});
  await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');
- const ofx='OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>CONTA-FICTICIA</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-50.00<FITID>pix-001<MEMO>Pix fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
+ const ofx='OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>CONTA-FICTICIA<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-50.00<FITID>pix-001<MEMO>Pix fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
  await upload(page,ofx,'ficticio.ofx');await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();await consult(page);await page.getByLabel('Decisão da linha 1').selectOption('link');await page.getByLabel('Registro existente da linha 1').selectOption(manual.entry_id);await confirm(page);
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('95000');
  await upload(page,ofx,'ficticio.ofx');await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();await consult(page);await page.getByLabel('Decisão da linha 1').selectOption('duplicate');await page.getByLabel('Registro existente da linha 1').selectOption(manual.entry_id);await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'já foi confirmado'})).toBeVisible();
@@ -75,7 +76,7 @@ test('S3 P2: CSV sem identidade seguido por OFX e OFX sobreposto mantém uma pos
  const {user}=await setup(page);await upload(page,'Data;Descrição;Valor\n02/01/2020;Pix fictício;-50,00');
  await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');await consult(page);await confirm(page);
  const original=(await api(user,'get_personal_import',{})).items[0].rows[0].entry_id;
- const ofx='OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>CONTA-FICTICIA-P2</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-50.00<FITID>000-P2<MEMO>Pix fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
+ const ofx='OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>CONTA-FICTICIA-P2<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-50.00<FITID>000-P2<MEMO>Pix fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
  for(const [index,contents] of [ofx,ofx+'\n'].entries()){
   await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');await upload(page,contents,'sobreposicao-ficticia.ofx');
   const decision=page.getByLabel('Decisão da linha 1');await expect(decision).toBeVisible();await consult(page);
@@ -123,4 +124,44 @@ for(const finalDecision of ['expense','link'])test(`S3 P2: trocar ignorar para $
  const batch=(await api(user,'get_personal_import',{})).items[0];expect(batch.rows[0].decision).toBe(finalDecision);expect(batch.rows[0].reason).toBeNull();
  expect(batch.rows[1].decision).toBe('exclude');expect(batch.rows[1].reason).toBe('Exclusão revisada');expect(batch.rows[1].amount_minor).toBeNull();
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe(finalDecision==='link'?'95000':'90000');
+});
+
+test('S3 D1: OFX recusado no worker não chama importação nem altera lote, diário, recibo ou saldo',async({page})=>{
+ const {user}=await setup(page);
+ const destination=await api(user,'create_personal_asset_account',{p_request_id:randomUUID(),p_name:'Outro ativo fictício',p_opening_amount_minor:'0',p_opening_on:'2020-01-02'});
+ await page.reload();await page.getByRole('combobox',{name:'Conta financeira',exact:true}).selectOption(destination.account_id);
+ await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');
+ async function financialState(){
+  const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
+  expect(login.ok).toBe(true);const token=(await login.json()).access_token;
+  const state:Record<string,string[]>={};
+  for(const [table,key] of [['import_batches','id'],['import_rows','id'],['import_claims','row_id'],['journal_entries','id'],['journal_lines','id'],['personal_operation_receipts','request_id']]){
+   const response=await fetch(`${auth.url}/rest/v1/${table}?select=${key}`,{headers:{apikey:auth.publicKey,Authorization:'Bearer '+token}});
+   expect(response.status).toBe(200);const rows=await response.json();expect(Array.isArray(rows)).toBe(true);
+   state[table]=rows.map((r:Record<string,string>)=>r[key]).sort();
+  }
+  return {state,balance:(await api(user,'get_personal_account_snapshot',{})).total_balance_minor};
+ }
+ const before=await financialState();expect(before.state.import_batches).toEqual([]);expect(before.balance).toBe('100000');
+ let importCalls=0;page.on('request',request=>{if(/\/rpc\/(?:preview_personal_import|confirm_personal_import|undo_personal_import)$/.test(request.url()))importCalls++;});
+ const fixture=readFileSync('packages/domain/tests/fixtures/s3-extrato-ficticio.ofx','utf8');
+ const body=fixture.slice(fixture.indexOf('<OFX>')).trim();
+ function profile(version:string,content:string){return ['102','160'].includes(version)
+  ?`OFXHEADER:100\nVERSION:${version}\n${content.replace(/<\/(?:TRNUID|CODE|SEVERITY|CURDEF|BANKID|ACCTID|ACCTTYPE|DTSTART|DTEND|TRNTYPE|DTPOSTED|TRNAMT|FITID|MEMO)>/g,'')}`
+  :`<?xml version="1.0"?><?OFX OFXHEADER="200" VERSION="${version}"?>${content}`;}
+ for(const version of ['102','160','203','230'])for(const type of ['CREDITLINE','CD','DESCONHECIDO',null]){
+  const content=type===null?body.replace('<ACCTTYPE>CHECKING</ACCTTYPE>',''):body.replace('CHECKING',type);
+  await upload(page,profile(version,content),'tipo-ficticio.ofx');
+  await expect(page.getByRole('alert')).toHaveText('Tipo de conta do extrato ausente ou não suportado. Aceitamos apenas conta corrente (CHECKING), poupança (SAVINGS) ou conta bancária MONEYMRKT.');
+  await expect(page.getByRole('button',{name:'Revisar confirmação',exact:true})).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Confirmar importação',exact:true})).toHaveCount(0);
+ }
+ // The asset destination cannot override the selected statement's liability type.
+ const multi=body.replace('CHECKING','CREDITLINE').replace('</OFX>',body.replace('CHECKING','SAVINGS').replace(/^<OFX>|<\/OFX>$/g,'')+'</OFX>');
+ await upload(page,profile('230',multi),'duas-contas-ficticias.ofx');
+ await expect(page.getByRole('alert')).toHaveText('Tipo de conta do extrato ausente ou não suportado. Aceitamos apenas conta corrente (CHECKING), poupança (SAVINGS) ou conta bancária MONEYMRKT.');
+ expect(importCalls).toBe(0);expect(await financialState()).toEqual(before);
+ await page.getByLabel('Número do extrato no arquivo').fill('2');await upload(page,profile('230',multi),'duas-contas-ficticias.ofx');
+ await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();
+ expect(importCalls).toBe(0);expect(await financialState()).toEqual(before);
 });

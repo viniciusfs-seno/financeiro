@@ -1,5 +1,18 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Complemento de revisão — 25/10/2026:** novo P2 do PR #13 em `d18c5df` corrigido
+no parser OFX: origem única do extrato selecionado e `ACCTTYPE` explícito restrito
+a CHECKING/SAVINGS/MONEYMRKT. CREDITLINE/CD/outros tipos e tipo ausente são
+recusados antes da revisão, sem presumir natureza pela conta de destino.
+Política detalhada no [guia S3](GUIA_USO_LOCAL_S3.md); regressões e resultados desta
+revisão no complemento de 25/10 do [relatório S3](RELATORIO_S3.md). Contrato D1–D7,
+migrations e correções P2 anteriores preservados. Os números de 24/10 abaixo são
+históricos e não substituem a nova validação.
+Validação desta revisão: domínio 41/41, componentes 49/49, SQL/API integral
+90/90 e E2E autenticado 78/78. Os quatro conjuntos CI foram reproduzidos
+localmente; builds, SQL, lint e advisors aprovados. Stack encerrada, capturas
+históricas preservadas; sem publicação automática nem aprovação humana presumida.
+
 **Atualização S3 — 24/10/2026:** manutenção incorporada pelo PR #12, merge
 `90af98efccb27c520a8ec6bddf3a3a6753f7c9d0`, confirmado na main após fetch/ff-only.
 S3 completa autorizada em `feat/s3-importacao-extratos`; preparação documental

@@ -1,5 +1,8 @@
 # S3 — Importação, reconciliação e categorização
 
+Complemento de **25/10/2026**, ao final: novo P2 sobre o tipo da conta de origem
+OFX, política conservadora de ACCTTYPE e validação própria dos quatro conjuntos CI.
+
 24/10/2026. **Implementada e validada localmente; pronta para revisão.**
 Complemento desta revisão: [dois P2 do PR #13](#revisão-p2-do-pr-13--24102026).
 Os resultados da entrega inicial abaixo são históricos; os novos cenários têm
@@ -348,3 +351,119 @@ regressões). Relatório e instruções de estado consolidados em commit documen
 separado após terminar a validação. Nenhum commit contém artefatos Auth ou chaves.
 Não houve teste manual humano nem execução remota das correções; ambos permanecem
 pendentes e não substituem os resultados locais desta tabela.
+
+## Revisão P2 — tipo da conta de origem OFX, 25/10/2026
+
+Base desta revisão: `d18c5df0eebe5dc51e20495fc8f26b0cda9d180b`, branch
+`feat/s3-importacao-extratos`, inicialmente limpa e sincronizada com a referência
+remota local. Os commits `b786ef3`, `c4289a0` e `d18c5df` foram preservados.
+[Thread completa 4372137299](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4372137299)
+lida antes da correção; PR aberto, sem merge, head confirmado em `d18c5df`.
+As duas threads anteriores constavam resolvidas pelo proprietário; o novo P2
+permanecia aberto. Nenhum comentário ou estado do PR foi alterado pelo agente.
+
+### Causa, política e implementação
+
+`parseOfx` recusava contêineres de cartão/investimento, mas apenas incluía
+`ACCTTYPE` na identidade da fonte. `BANKACCTFROM` com `CREDITLINE` era aceito
+como origem bancária de ativo, contrariando D1. O fato de estar em `STMTRS` não
+prova que a conta é de ativo: a [especificação OFX Banking 2.3, §11.3.1.1](https://financialdataexchange.org/wp-content/uploads/2025/12/OFX-Banking-Specification-v2.3.pdf#page=206)
+inclui `CREDITLINE` entre os tipos bancários. A seleção de uma conta de ativo na
+UI não resolve a natureza da origem.
+
+Política explícita do subset S3: somente `CHECKING`, `SAVINGS` e `MONEYMRKT`, com
+grafia OFX exata, em extrato bancário BRL. `CD` é um tipo previsto pela especificação,
+mas não homologado neste subset; permanece recusado, assim como `CREDITLINE`,
+outros tipos de crédito/empréstimo/investimento e tipos desconhecidos. Não há
+normalização para inventar tipo ou aceitar nome semelhante. `ACCTTYPE` ausente,
+vazio, repetido ou com conteúdo estrutural ambíguo impede interpretar o arquivo.
+`MONEYMRKT` bancário não habilita contêiner `INVSTMTRS`, que continua recusado.
+
+A origem deve ser um único `BANKACCTFROM` diretamente no `STMTRS` selecionado.
+Origem ausente, repetida ou deslocada/aninhada é recusada. Em múltiplos extratos,
+validar somente a origem do índice efetivamente selecionado, sem usar a primeira
+conta válida de outro extrato como fallback. O parser lança erro antes de retornar
+linhas; o worker entrega apenas a recusa e a UI não oferece revisão/confirmação.
+A mensagem explica os tipos aceitos sem interpolar banco, agência, conta ou FITID.
+
+Identidade, centavos, parser/versionamento e regras de correção mantidos para
+arquivos válidos. D1–D7, migrations S0–S3, RPCs, RLS, compensações, dependências,
+lockfile, workflow e timeouts não foram alterados. Esta é uma correção do subset
+já aprovado, sem importação de crédito, cartão, empréstimo ou investimento.
+
+### Arquivos e regressões próprias
+
+- `packages/domain/src/imports.ts`: guarda da origem/tipo no extrato selecionado.
+- `packages/domain/tests/imports.test.ts`: 12 grupos novos, três por perfil
+  102/160/203/230, além das regressões anteriores. Aceita os três tipos homologados;
+  recusa CREDITLINE/CD/CMA/CREDITCARD/LOAN/INVESTMENT/desconhecido/minúsculo/vazio/
+  ausente; verifica múltiplos extratos nas duas ordens, origem única e campos
+  ambíguos. Confere centavos e identidade canônica dos aceitos.
+- `apps/web/e2e-auth/imports.spec.ts`: nova jornada nos dois motores. Usa uma conta
+  de ativo escolhida explicitamente e arquivos recusados nos quatro perfis. Prova
+  ausência de RPCs de prévia/confirmação/desfazer, controles de confirmação e
+  alterações em lotes, linhas de importação, claims, eventos, partidas, recibos e
+  saldo, consultando a Data API real antes/depois. Também seleciona o extrato
+  SAVINGS válido após recusar o CREDITLINE do mesmo arquivo, sem postagem.
+- Fixtures OFX inline antigas agora declaram CHECKING explicitamente; asserções
+  antigas preservadas, inclusive as correções P2 de identidade e troca de decisão.
+  `tests/fixtures/s3-extrato-ficticio.ofx` já tinha CHECKING e permanece intacta.
+- Guia local e matriz de aceite: tipos, política de ausência e critério P13.
+  Estado atual e este relatório distinguem esta execução das evidências anteriores.
+
+Reprodução vermelha no código original: **4 grupos passaram e 8 falharam** entre
+os 12 novos, por falta da exceção esperada para CREDITLINE e seleção do extrato de
+passivo. Após a guarda, **22/22** testes do importador passaram na rodada focada.
+Os números das rodadas integrais são registrados separadamente abaixo.
+
+### Validação desta revisão
+
+Windows 11, Node portátil canônico 24.22.1/undici 7.30.1, Docker Desktop/WSL2.
+Somente stack descartável `financeiro-s0-test`, guardas de projeto/container/rótulo
+e porta local 55422 mantidas. Suítes com banco/porta compartilhados sequenciais.
+Reprodução local dos quatro conjuntos do CI: core, database, web e first-use;
+execução GitHub do novo commit depende de publicação autorizada.
+
+Falhas de preparação, sem omissão: primeira tentativa `db:start` e primeiro build
+conectado falharam porque o daemon Docker estava parado. Docker Desktop localizado
+na instalação por usuário e iniciado; daemon 29.9.2 e stack disponíveis em seguida.
+Uma tentativa de reset ocorreu antes do término do `npm ci`; falhou na resolução
+do pacote pg durante a reinstalação. A instalação terminou e o reset repetido
+passou, sem alterar scripts, dependências ou lockfile para contornar o problema.
+
+| Conjunto / comando | Resultado desta revisão |
+| --- | --- |
+| Instalação `npm ci --ignore-scripts` | Aprovada: 313 pacotes; auditoria automática sem vulnerabilidades |
+| Focado: testes do importador | 22/22 aprovados |
+| Focado: SQL/API S3 | 17/17 aprovados, 27,73 s; P2 anteriores incluídos |
+| Focado: E2E D1 | 2/2 aprovados em Chromium/WebKit, 22,2 s |
+| core: `check` | Lint e tipagem aprovados; domínio integral 41/41 |
+| database: `db:start` / `db:reset` | Aprovados após resolver o ambiente; schema vazio S0–S3 reaplicado |
+| database: `test:sql` | Aprovado; rollback integral |
+| database: `test:db` | 90/90, sem skips, 56,09 s; RLS, replay, concorrência, desfazer e guardas S0–S3 |
+| database: `db:lint` | Aprovado, sem warnings |
+| database: `db:advisors` | 44 achados conhecidos, sem bloqueante: 16 definers intencionais, 15 INFO de FKs antigas e 13 INFO de índices sem uso |
+| web: `web:typecheck` | Aprovado |
+| web: `web:test` | 49/49 aprovados, 8,50 s na rodada integral |
+| web: `web:build` | Aprovado |
+| web: `web:e2e` | 17 aprovados, uma captura WebKit duplicada intencionalmente ignorada; 1,2 min |
+| first-use: `web:local:build` | Aprovado após novo reset; bundle sem chave administrativa |
+| first-use: `web:e2e:auth` | **78/78 aprovados**, sem skips, 7,7 min; 18 execuções S3 e 60 regressões anteriores; sem traces/vídeos/storageState |
+| Limpeza `db:stop` | Aprovada; nenhum container ativo do projeto após encerrar |
+
+Os quatro conjuntos passaram localmente, sem relaxar asserções, suprimir exceções
+ou alterar timeouts. A única captura ignorada é a duplicação WebKit já prevista
+no E2E demonstrativo, sem mudança nesta tarefa.
+
+Capturas históricas protegidas por backup ignorado antes das suítes; somente os
+artefatos regenerados pelos testes foram restaurados. Diff vazio em
+`docs/evidencias/` contra `d18c5df`. Conferência final de sete arquivos textuais e
+38 links locais aprovada; nenhum literal de credencial detectado. Nenhuma
+migration, teste SQL, contrato D1–D7, dependência, lockfile, workflow ou correção
+anterior em `Imports.tsx` mudou em relação ao commit revisado.
+
+Correção organizada em um commit local específico, sem push, merge ou deploy.
+Nenhum teste manual humano ou CI remoto do novo SHA foi presumido; permanecem
+pendentes a publicação autorizada e sua revisão. A política não homologa bancos
+reais nem habilita os tipos de conta excluídos do subset. Sem S4, serviços pagos,
+infraestrutura hospedada ou dados financeiros reais. Stack local encerrada.

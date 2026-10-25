@@ -30,12 +30,12 @@ test('S3 normalização: centavos, limite, sinais, datas e encoding estritos', (
   assert.throws(() => decodeStatement(new Uint8Array(2097153), 'utf-8'));
 });
 const transaction = '<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>20200102</DTPOSTED><TRNAMT>-50.00</TRNAMT><FITID>001</FITID><MEMO>Pix fictício &amp; teste</MEMO></STMTTRN>';
-const body = (tx = transaction) => `<OFX><BANKMSGSRSV1><STMTTRNRS><STATUS><CODE>0</CODE></STATUS><STMTRS><CURDEF>BRL</CURDEF><BANKACCTFROM><BANKID>000</BANKID><ACCTID>FICTICIA</ACCTID></BANKACCTFROM><BANKTRANLIST>${tx}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+const body = (tx = transaction) => `<OFX><BANKMSGSRSV1><STMTTRNRS><STATUS><CODE>0</CODE></STATUS><STMTRS><CURDEF>BRL</CURDEF><BANKACCTFROM><BANKID>000</BANKID><ACCTID>FICTICIA</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM><BANKTRANLIST>${tx}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
 test('S3 OFX: perfis 102/160 SGML e 203/230 XML sem entidades externas', () => {
   assert.equal(parseOfx(readFileSync(new URL('./fixtures/s3-extrato-ficticio.ofx',import.meta.url),'utf8')).rows[0].amount,-5000n);
   for (const version of ['102','160','203','230']) {
     const sgml = ['102','160'].includes(version);
-    const text = sgml ? `OFXHEADER:100\nVERSION:${version}\n${body().replace(/<\/(?:TRNTYPE|DTPOSTED|TRNAMT|FITID|MEMO|CODE|CURDEF|BANKID|ACCTID)>/g, '')}` : `<?xml version="1.0"?><?OFX OFXHEADER="200" VERSION="${version}"?>${body()}`;
+    const text = sgml ? `OFXHEADER:100\nVERSION:${version}\n${body().replace(/<\/(?:TRNTYPE|DTPOSTED|TRNAMT|FITID|MEMO|CODE|CURDEF|BANKID|ACCTID|ACCTTYPE)>/g, '')}` : `<?xml version="1.0"?><?OFX OFXHEADER="200" VERSION="${version}"?>${body()}`;
     const result = parseOfx(text); assert.equal(result.rows[0].amount, -5000n); assert.equal(result.rows[0].externalId, '001'); assert.ok(result.source); assert.equal(result.rows[0].problem, null);
   }
   assert.throws(() => parseOfx('OFXHEADER:100\nVERSION:102\n' + body().slice(0, -6)));
@@ -84,3 +84,43 @@ test('S3 XML: rejeita entidades desconhecidas e declaração fora da raiz',()=>{
   assert.throws(()=>parseOfx(prefix+body().replace('<BANKTRANLIST>','').replace('</BANKTRANLIST>','')));
   assert.throws(()=>parseOfx(prefix+body().replace(/<\/?BANKMSGSRSV1>/g,'')));
 });
+
+const accountFixture = readFileSync(new URL('./fixtures/s3-extrato-ficticio.ofx',import.meta.url),'utf8');
+const accountBody = accountFixture.slice(accountFixture.indexOf('<OFX>')).trim();
+const accountTypeMessage = /Tipo de conta do extrato ausente ou não suportado\. Aceitamos apenas conta corrente \(CHECKING\), poupança \(SAVINGS\) ou conta bancária MONEYMRKT\./;
+function accountProfile(version:string,content=accountBody){
+ return ['102','160'].includes(version)
+  ?`OFXHEADER:100\nVERSION:${version}\n${content.replace(/<\/(?:TRNUID|CODE|SEVERITY|CURDEF|BANKID|ACCTID|ACCTTYPE|DTSTART|DTEND|TRNTYPE|DTPOSTED|TRNAMT|FITID|MEMO)>/g,'')}`
+  :`<?xml version="1.0"?><?OFX OFXHEADER="200" VERSION="${version}"?>${content}`;
+}
+for(const version of ['102','160','203','230']){
+ test(`S3 D1 OFX ${version}: CHECKING, SAVINGS e MONEYMRKT aceitos sem alterar identidade ou centavos`,()=>{
+  for(const type of ['CHECKING','SAVINGS','MONEYMRKT']){
+   const parsed=parseOfx(accountProfile(version,accountBody.replace('CHECKING',type)));
+   assert.equal(parsed.rows.length,1);assert.equal(parsed.rows[0].amount,-5000n);assert.equal(parsed.rows[0].problem,null);
+   assert.equal(parsed.parser,`s3:1:ofx:${version}`);
+   assert.deepEqual(JSON.parse(parsed.source!),['000-FICTICIO','','CONTA-FICTICIA',type]);
+  }
+ });
+ test(`S3 D1 OFX ${version}: passivo, investimento, desconhecido e tipo ausente recusados`,()=>{
+  for(const type of ['CREDITLINE','CD','CMA','CREDITCARD','LOAN','INVESTMENT','DESCONHECIDO','checking','',null]){
+   const content=type===null?accountBody.replace('<ACCTTYPE>CHECKING</ACCTTYPE>',''):accountBody.replace('CHECKING',type);
+   assert.throws(()=>parseOfx(accountProfile(version,content)),accountTypeMessage,`Tipo não homologado: ${type}`);
+  }
+ });
+ test(`S3 D1 OFX ${version}: valida a conta do extrato selecionado, sem fallback ou ambiguidade`,()=>{
+  const invalid=accountBody.replace('CHECKING','CREDITLINE').replace('CONTA-FICTICIA','PASSIVO-FICTICIO');
+  const combine=(first:string,second:string)=>first.replace('</OFX>',second.replace(/^<OFX>|<\/OFX>$/g,'')+'</OFX>');
+  for(const [content,validIndex] of [[combine(accountBody,invalid),0],[combine(invalid,accountBody),1]] as const){
+   assert.equal(parseOfx(accountProfile(version,content),validIndex).rows[0].amount,-5000n);
+   assert.throws(()=>parseOfx(accountProfile(version,content),1-validIndex),accountTypeMessage);
+  }
+  const account=/<BANKACCTFROM>[\s\S]*?<\/BANKACCTFROM>/.exec(accountBody)![0];
+  for(const content of [accountBody.replace(account,''),accountBody.replace(account,account+account),
+   accountBody.replace(account,`<BANKTRANLIST>${account}</BANKTRANLIST>`),
+   accountBody.replace('</ACCTTYPE>','</ACCTTYPE><ACCTTYPE>CREDITLINE</ACCTTYPE>'),
+   accountBody.replace('CHECKING</ACCTTYPE>','CHECKING<ACCTTYPE>CREDITLINE</ACCTTYPE></ACCTTYPE>')]){
+   assert.throws(()=>parseOfx(accountProfile(version,content)));
+  }
+ });
+}

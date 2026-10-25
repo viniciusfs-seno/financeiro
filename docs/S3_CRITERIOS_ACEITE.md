@@ -20,6 +20,7 @@ Nenhum resultado histórico S0–S2 aprova um critério novo.
 | P10 | Arquivo/linhas/campo/colunas/profundidade no limite e +1 | Limites antes de alocação; sem sucesso parcial | Domínio/DB/web |
 | P11 | Pending, CORRECTFITID, moeda/tipo não suportados | Não converter em realizado; resolução/exclusão explícita | Domínio/E2E |
 | P12 | Cancelar worker, trocar arquivo/sessão durante parse | Sem resultado tardio em outra revisão; referências liberadas | Web |
+| P13 | ACCTTYPE CHECKING/SAVINGS/MONEYMRKT e CREDITLINE/CD/desconhecido/ausente nos quatro perfis; múltiplos extratos | Só os três tipos bancários de ativo homologados; validar origem única do extrato selecionado; recusa no worker sem RPC, lote, diário, recibo ou saldo novo | Domínio/E2E/API |
 | F01 | Dois Pix de 5000 no mesmo dia sem ID | Duas ocorrências legítimas, sem deduplicação automática | Domínio/DB/E2E |
 | F02 | Mesmo arquivo, ID forte e extratos sobrepostos | Mesmo fato não duplica; casos fracos exigem decisão | DB/API/E2E |
 | F03 | Vincular receita/despesa manual com categoria | Mesmo diário/categoria, só vínculo novo | SQL/API/E2E |

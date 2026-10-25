@@ -132,8 +132,11 @@ export function parseOfx(text: string, statementIndex = 0): Statement {
     .flatMap(n => n.children.filter(c => c.name === 'STMTRS'));
   if (!Number.isInteger(statementIndex) || !statements[statementIndex]) fail('Selecione um extrato bancário existente.');
   const statement = statements[statementIndex]; if (field(statement, 'CURDEF') !== 'BRL') fail('Moeda diferente de BRL.');
-  const account = all(statement, 'BANKACCTFROM')[0];
-  const source = account && field(account, 'BANKID') && field(account, 'ACCTID') ? JSON.stringify([field(account, 'BANKID'), field(account, 'BRANCHID'), field(account, 'ACCTID'), field(account, 'ACCTTYPE')]) : null;
+  const accounts = statement.children.filter(n => n.name === 'BANKACCTFROM');
+  if (accounts.length !== 1 || all(statement, 'BANKACCTFROM').length !== 1) fail('Conta bancária de origem ausente ou ambígua no extrato selecionado.');
+  const account = accounts[0], accountType = field(account, 'ACCTTYPE');
+  if (!['CHECKING','SAVINGS','MONEYMRKT'].includes(accountType) || account.children.some(n => n.name === 'ACCTTYPE' && n.children.length)) fail('Tipo de conta do extrato ausente ou não suportado. Aceitamos apenas conta corrente (CHECKING), poupança (SAVINGS) ou conta bancária MONEYMRKT.');
+  const source = field(account, 'BANKID') && field(account, 'ACCTID') ? JSON.stringify([field(account, 'BANKID'), field(account, 'BRANCHID'), field(account, 'ACCTID'), accountType]) : null;
   const lists = statement.children.filter(n => n.name === 'BANKTRANLIST');
   if (lists.length !== 1) fail('Lista de movimentações bancárias ausente ou repetida.');
   const transactions = lists[0].children.filter(n => n.name === 'STMTTRN');

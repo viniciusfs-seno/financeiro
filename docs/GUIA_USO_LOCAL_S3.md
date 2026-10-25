@@ -98,7 +98,18 @@ conserva a condição original mesmo após editar ou remover a regra.
 
 CSV: `;`, vírgula ou tab, UTF-8/Windows-1252, datas BR/ISO estritas. OFX bancário:
 subset SGML 102/160 e XML 203/230. Isso não homologa bancos reais ou todos os campos
-dessas especificações. Limites: 2 MiB, 10000 registros estruturais, 64 colunas,
+dessas especificações. No extrato bancário selecionado, `BANKACCTFROM` deve ser
+único e informar explicitamente `ACCTTYPE=CHECKING` (corrente), `SAVINGS`
+(poupança) ou `MONEYMRKT` (conta bancária money market). O último não habilita
+extratos de investimento: contêineres `INVSTMTRS` continuam recusados.
+`CREDITLINE`, `CD` e qualquer outro tipo não homologado são recusados durante a
+interpretação. Tipo ausente/vazio, origem ausente/ambígua ou campo repetido também
+impedem prosseguir; não há tipo presumido. Solicite um extrato de origem compatível,
+sem editar o tipo para contornar a recusa. Escolher uma conta de ativo na interface
+não muda o tipo declarado pelo arquivo. Em arquivos com vários extratos, a
+verificação usa a origem do índice selecionado, sem buscar outra conta válida.
+
+Limites: 2 MiB, 10000 registros estruturais, 64 colunas,
 4096 caracteres por campo e 500 movimentações por lote. Arquivo maior exige um
 extrato menor; não há confirmação parcial escondida. Sem PDF, Excel ou Open Finance.
 
