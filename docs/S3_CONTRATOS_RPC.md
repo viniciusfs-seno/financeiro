@@ -42,6 +42,12 @@ Outra identidade na mesma partida/fonte e conteúdo divergente são conflitos.
 Sem identidade forte, duplicata explícita continua sendo apenas uma observação;
 movimentações fracas distintas continuam possíveis mediante revisão consciente.
 
+`opening` efetiva pode ser reconciliada somente pela partida da conta de ativo
+selecionada, com espaço, data civil, valor e sinal exatos. O vínculo não cria
+receita nem altera a abertura; originais corrigidos e compensações não são
+efetivos. Desfazer o lote apenas desativa esse vínculo, sem compensar a abertura.
+O histórico de identidade continua protegendo a abertura efetiva após desfazer.
+
 `snapshot` é o objeto integral da prévia. A confirmação consulta novamente sob
 locks os candidatos, identidades e estados relevantes e exige igualdade; não
 troca candidato ou categoria silenciosamente. No replay do mesmo UUID, compara

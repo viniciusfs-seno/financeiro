@@ -107,7 +107,7 @@ end $$;
 create function private.import_entry_effective(p_space uuid,p_entry uuid) returns boolean
 language sql stable set search_path='' as $$
  select exists(select 1 from public.journal_entries e where e.space_id=p_space and e.id=p_entry
-  and e.kind in('income','expense','transfer','card_payment')
+  and e.kind in('opening','income','expense','transfer','card_payment')
   and not exists(select 1 from public.personal_corrections c where c.space_id=p_space and c.original_entry_id=e.id)
   and not exists(select 1 from public.card_transactions t join public.card_transactions r on r.reversal_of=t.id where t.space_id=p_space and t.entry_id=e.id));
 $$;

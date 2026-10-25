@@ -18,6 +18,48 @@ async function balance(db){return (await db.query('select public.get_personal_ac
 async function rejected(db,fn,detail){await db.query('savepoint expected');try{await assert.rejects(fn,e=>!detail||e.detail===detail);}finally{await db.query('rollback to savepoint expected');}}
 function scenario(name,fn){test('S3: '+name,async()=>{const db=await connect();try{await db.query('begin');const f=await fixture(db);await fn(db,f);await db.query('set constraints all immediate');}finally{await db.query('rollback');await db.end();}});}
 
+scenario('P2 abertura: candidata efetiva, vínculo, replay, identidade histórica e desfazer sem receita',async(db,f)=>{
+ const opening=(await db.query("select id from public.journal_entries where space_id=$1 and kind='opening'",[f.space_id])).rows[0].id;
+ const summary=async()=>(await db.query('select public.get_personal_period_summary($1,$1) v',[day])).rows[0].v;
+ const before=await summary(),journal=(await db.query('select count(*) from public.journal_entries')).rows[0].count;
+ const d=await prepared(db,data(f,[row(1,{decision:'link',amount_minor:'100000',entry_id:opening,external_id:'opening-001'})]));
+ assert.equal(d.snapshot.candidates.length,1);assert.equal(d.snapshot.candidates[0].kind,'opening');
+ const receipt=await confirm(db,d);assert.equal(receipt.rows[0].entry_id,opening);assert.equal(await balance(db),'100000');
+ assert.deepEqual(await summary(),before);assert.equal(before.income_minor,'0');
+ assert.equal((await db.query('select count(*) from public.journal_entries')).rows[0].count,journal);
+ assert.equal((await confirm(db,d,receipt.batch_id)).replayed,true);
+ await rejected(db,async()=>confirm(db,await prepared(db,data(f,[row(1,{decision:'income',amount_minor:'100000',external_id:'opening-001',distinct:true})],{file_digest:'c'.repeat(64)}))),'IMPORT_IDENTITY_CONFLICT');
+ const overlap=await confirm(db,await prepared(db,data(f,[row(1,{decision:'duplicate',amount_minor:'100000',entry_id:opening,external_id:'opening-001'})],{file_digest:'c'.repeat(64)})));
+ await rejected(db,()=>undo(db,receipt.batch_id),'IMPORT_DEPENDENCY_CONFLICT');await undo(db,overlap.batch_id);
+ const undone=await undo(db,receipt.batch_id);assert.deepEqual(undone.effects,[]);assert.deepEqual(undone.reversals,[]);
+ assert.equal((await db.query('select count(*) from public.import_claims where active')).rows[0].count,'0');
+ assert.equal((await confirm(db,d,receipt.batch_id)).undone,true);
+ await rejected(db,async()=>confirm(db,await prepared(db,{...data(f,[row(1,{decision:'income',amount_minor:'100000',external_id:'opening-001',distinct:true})]),reimport_of:receipt.batch_id})),'IMPORT_IDENTITY_CONFLICT');
+ await confirm(db,await prepared(db,{...data(f,[row(1,{decision:'link',amount_minor:'100000',entry_id:opening,external_id:'opening-001'})]),reimport_of:receipt.batch_id}));
+ assert.deepEqual(await summary(),before);assert.equal(await balance(db),'100000');
+});
+
+scenario('P2 abertura: conta, espaço, data, valor, sinal e original corrigido não autorizam vínculo',async(db,f)=>{
+ const opening=(await db.query("select id from public.journal_entries where space_id=$1 and kind='opening'",[f.space_id])).rows[0].id;
+ const other=(await db.query('select public.create_personal_asset_account($1,$2,$3,$4) v',[randomUUID(),'Outra conta fictícia','0',day])).rows[0].v.account_id;
+ for(const change of [{date:'2020-01-03'},{amount_minor:'99999'},{amount_minor:'-100000'}]){
+  await rejected(db,async()=>confirm(db,await prepared(db,data(f,[row(1,{decision:'link',entry_id:opening,amount_minor:'100000',...change})]))),'RESOURCE_NOT_AVAILABLE');
+ }
+ const wrongAccount=data(f,[row(1,{decision:'link',entry_id:opening,amount_minor:'100000'})],{account_id:other});
+ assert.deepEqual((await preview(db,wrongAccount)).candidates,[]);
+ await rejected(db,async()=>confirm(db,await prepared(db,wrongAccount)),'RESOURCE_NOT_AVAILABLE');
+ const foreign=await fixture(db);
+ const foreignOpening=(await db.query("select id from public.journal_entries where space_id=$1 and kind='opening'",[foreign.space_id])).rows[0].id;
+ await identity(db,f.actor);
+ await rejected(db,async()=>confirm(db,await prepared(db,data(f,[row(1,{decision:'link',amount_minor:'100000',entry_id:foreignOpening})]))),'IMPORT_DEPENDENCY_CONFLICT');
+ await rejected(db,()=>preview(db,data(f,[row()],{account_id:foreign.first_asset_account_id})),'RESOURCE_NOT_AVAILABLE');
+ await db.query('select public.correct_personal_movement($1,$2,$3,null)',[randomUUID(),opening,'Neutralizar abertura fictícia']);
+ const corrected=data(f,[row(1,{decision:'link',entry_id:opening,amount_minor:'100000'})]);
+ assert.deepEqual((await preview(db,corrected)).candidates,[]);
+ await rejected(db,async()=>confirm(db,await prepared(db,corrected)),'IMPORT_DEPENDENCY_CONFLICT');
+ assert.equal(await balance(db),'0');
+});
+
 scenario('prévia pura, dois Pix legítimos, replay integral, desfazer e reimportar explícito',async(db,f)=>{
  const d=await prepared(db,data(f,[row(1),row(2)]));assert.equal(await balance(db,f),'100000');
  const id=randomUUID(),r=await confirm(db,d,id);assert.equal(r.rows.length,2);assert.equal(await balance(db,f),'90000');

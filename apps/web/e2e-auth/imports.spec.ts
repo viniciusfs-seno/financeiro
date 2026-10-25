@@ -165,3 +165,21 @@ test('S3 D1: OFX recusado no worker não chama importação nem altera lote, di�
  await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();
  expect(importCalls).toBe(0);expect(await financialState()).toEqual(before);
 });
+
+test('S3 P2 abertura: vincular e desfazer saldo inicial não cria receita nem segunda abertura',async({page})=>{
+ const {user,f}=await setup(page);const csv='Data;Descrição;Valor\n02/01/2020;Abertura fictícia;1000,00';
+ const summary=()=>api(user,'get_personal_period_summary',{p_from:'2020-01-02',p_to:'2020-01-02'});
+ expect((await summary()).income_minor).toBe('0');await upload(page,csv);await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await consult(page);
+ await page.getByLabel('Decisão da linha 2').selectOption('link');
+ await expect(page.getByLabel('Registro existente da linha 2').locator(`option[value="${f.opening_entry_id}"]`)).toHaveJSProperty('disabled',false);
+ await page.getByLabel('Registro existente da linha 2').selectOption(f.opening_entry_id);await confirm(page);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');expect((await summary()).income_minor).toBe('0');
+ expect((await api(user,'get_personal_import',{})).items[0].rows[0].entry_id).toBe(f.opening_entry_id);
+ await page.getByRole('button',{name:/^Desfazer lote /}).click();await page.getByLabel('Motivo para desfazer').fill('Desativar vínculo fictício');
+ await page.getByRole('button',{name:'Verificar dependências',exact:true}).click();await expect(page.getByText('Somente vínculos serão desativados; nenhuma compensação financeira.',{exact:true})).toBeVisible();
+ await page.getByRole('button',{name:'Confirmar desfazer',exact:true}).click();await expect(page.getByRole('button',{name:/^Desfazer lote /})).toHaveCount(0);
+ await upload(page,csv);await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await consult(page);
+ await page.getByRole('checkbox',{name:'Reimportar após desfazer explicitamente'}).check();await page.getByLabel('Decisão da linha 2').selectOption('link');
+ await page.getByLabel('Registro existente da linha 2').selectOption(f.opening_entry_id);await confirm(page);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');expect((await summary()).income_minor).toBe('0');
+});

@@ -35,6 +35,10 @@ memória; recarregar ou sair também a descarta. Não há recuperação de rascu
 
 ## OFX e reconciliação
 
+Abertura já registrada pode ser **vinculada**, sem criar uma receita ou outra
+abertura. Conta, data, valor e sinal devem coincidir; abertura corrigida ou
+neutralizada não pode ser usada como se ainda fosse efetiva.
+
 Escolha OFX e o [extrato fictício](../packages/domain/tests/fixtures/s3-extrato-ficticio.ofx), UTF-8 e
 extrato número 1. OFX de múltiplas contas exige escolher seu índice e revisar a
 conta financeira de destino; não há adoção automática por número bancário.
