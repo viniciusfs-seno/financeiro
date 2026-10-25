@@ -25,6 +25,7 @@ Nenhum resultado histórico S0–S2 aprova um critério novo.
 | F02 | Mesmo arquivo, ID forte e extratos sobrepostos | Mesmo fato não duplica; casos fracos exigem decisão | DB/API/E2E |
 | F03 | Vincular receita/despesa manual com categoria | Mesmo diário/categoria, só vínculo novo | SQL/API/E2E |
 | F03-A | Vincular abertura efetiva de R$ 1.000; replay, sobreposição e desfazer | Mesma conta/espaço/data/valor/sinal; nenhuma segunda abertura ou receita; histórico/claims preservados; original corrigido não elegível | SQL/API/E2E |
+| F03-B | Candidatos ±0/1/2/3 dias, ±4, sinal/conta distintos e várias linhas | Confirmação distinta obrigatória só na janela da linha; data exata para vínculo; duas ocorrências legítimas aceitas conscientemente; snapshot alterado exige revisão | SQL/API/E2E |
 | F04 | Duas contas de transferência própria | Vincular cada partida sem novo patrimônio ou receita | SQL/API/E2E |
 | F05 | Pagamento de fatura existente e linha de compra de cartão | Pagamento vincula sem segunda despesa; compra não vira saída bancária | SQL/API/E2E |
 | F06 | Manual corrigido, substituto e datas divergentes | Não vincular original neutralizado nem deslocar datas silenciosamente | SQL/API/E2E |

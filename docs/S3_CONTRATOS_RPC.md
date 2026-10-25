@@ -48,6 +48,14 @@ receita nem altera a abertura; originais corrigidos e compensações não são
 efetivos. Desfazer o lote apenas desativa esse vínculo, sem compensar a abertura.
 O histórico de identidade continua protegendo a abertura efetiva após desfazer.
 
+Candidatos de uma linha usam a mesma conta, valor assinado e janela inclusiva
+de ±3 dias civis. Qualquer candidato relevante exige `distinct:true` para criar
+receita/despesa, mesmo com data diferente. A confirmação filtra individualmente
+o snapshot revalidado sob os locks existentes; candidatos de outra linha não
+impõem decisões indevidas. `link`/`duplicate` continuam exigindo data exata, e
+`distinct` nunca contorna identidade forte. A UI aplica essa mesma janela ao
+filtro, às opções e à revisão, explicando datas divergentes e o fluxo de correção.
+
 `snapshot` é o objeto integral da prévia. A confirmação consulta novamente sob
 locks os candidatos, identidades e estados relevantes e exige igualdade; não
 troca candidato ou categoria silenciosamente. No replay do mesmo UUID, compara

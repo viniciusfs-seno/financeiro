@@ -39,6 +39,13 @@ Abertura já registrada pode ser **vinculada**, sem criar uma receita ou outra
 abertura. Conta, data, valor e sinal devem coincidir; abertura corrigida ou
 neutralizada não pode ser usada como se ainda fosse efetiva.
 
+Possíveis correspondências usam valor e sinal iguais na mesma conta e até três
+dias antes/depois da linha. Se as datas divergirem, a interface mostra as datas
+e bloqueia o vínculo direto. Corrija o registro anterior pelo fluxo financeiro
+aprovado e consulte novamente, ou confirme conscientemente que é uma movimentação
+distinta antes de criar. Uma linha distante no mesmo lote não herda candidatos
+das demais. Sem identidade forte, semelhança continua sendo somente sugestão.
+
 Escolha OFX e o [extrato fictício](../packages/domain/tests/fixtures/s3-extrato-ficticio.ofx), UTF-8 e
 extrato número 1. OFX de múltiplas contas exige escolher seu índice e revisar a
 conta financeira de destino; não há adoção automática por número bancário.

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { AccountSnapshot } from '../../auth/contracts';
 import { Money } from '../../components/ui';
 import { envelope, record, readCategories, type Category, type Params, type Rpc } from '../ledger/contracts';
-import { suggestCategory, type ClassificationRule, type CsvMapping, type Statement } from '../../../../../packages/domain/src/imports.ts';
+import { suggestCategory, type ClassificationRule, type CsvMapping, type ImportRow, type Statement } from '../../../../../packages/domain/src/imports.ts';
 import { readImportReceipt } from './contracts';
 
 type Decision = { decision: string; entry_id: string | null; category_id: string | null; reason: string | null; distinct: boolean; rule_id?: string | null; rule_revision?: string | null };
@@ -97,10 +97,20 @@ export function Imports({ rpc, snapshot, afterWrite }: { rpc: Rpc; snapshot: Acc
       if(alive.current){setPreview(result);setReview(false);request.current=null;}}
     catch(e){if(alive.current)setError(message(e));}finally{pending.current=false;if(alive.current)setBusy(false);}
   }
+  // The server scopes this snapshot to the batch's immutable destination account.
+  // Compare civil dates at UTC midnight, without applying the browser timezone.
+  function candidatesFor(r:ImportRow){
+    if(!r.date||r.amount===null)return [];
+    const amount=r.amount.toString(),date=Date.parse(`${r.date}T00:00:00Z`);
+    return preview?.candidates.filter(c=>c.amount_minor===amount&&Math.abs(Date.parse(`${c.date}T00:00:00Z`)-date)<=3*86400000)??[];
+  }
   function prepare(){
     if(!preview||!parsed)return;
     const invalid=parsed.statement.rows.some((r,i)=>decisions[i].decision==='review'||(r.problem&&decisions[i].decision!=='exclude')||(['ignore','exclude'].includes(decisions[i].decision)&&!decisions[i].reason?.trim())||(['link','duplicate'].includes(decisions[i].decision)&&!decisions[i].entry_id));
     if(invalid){setError('Resolva todas as linhas e informe o motivo para ignorar ou excluir.');return;}
+    if(parsed.statement.rows.some((r,i)=>['income','expense'].includes(decisions[i].decision)&&candidatesFor(r).length>0&&!decisions[i].distinct)){
+      setError('Há possíveis correspondências. Confirme explicitamente que cada criação com candidatos é uma movimentação distinta.');return;
+    }
     request.current={id:crypto.randomUUID(),data:{...data(),snapshot:preview}};setReview(true);setError('');
   }
   async function confirm(){
@@ -118,7 +128,7 @@ export function Imports({ rpc, snapshot, afterWrite }: { rpc: Rpc; snapshot: Acc
       if(result.batch_id!==undoTarget.batch_id||!Array.isArray(result.effects))throw new Error('Recibo inválido');confirmed=!previewOnly;if(alive.current){if(previewOnly){setUndoEffects(result.effects as typeof undoEffects);setUndoReady(true);}else{setBatches(old=>old.map(b=>b.batch_id===undoTarget.batch_id?{...b,undone:true}:b));setUndoTarget(null);setUndoReady(false);await afterWrite();await history();}}}
     catch(e){if(alive.current)setError(confirmed?'Lote desfeito pelo recibo. Não foi possível atualizar os saldos. Use Atualizar saldos para consultar novamente.':message(e));}finally{pending.current=false;if(alive.current)setBusy(false);}
   }
-  const filtered=parsed?.statement.rows.map((r,index)=>({r,index})).filter(({r,index})=>filter==='all'||(filter==='errors'?!!r.problem:filter==='review'?decisions[index].decision==='review':!!preview?.candidates.some(c=>c.amount_minor===r.amount?.toString())))??[];
+  const filtered=parsed?.statement.rows.map((r,index)=>({r,index})).filter(({r,index})=>filter==='all'||(filter==='errors'?!!r.problem:filter==='review'?decisions[index].decision==='review':candidatesFor(r).length>0))??[];
   const visible=filtered.slice(page*20,(page+1)*20);
   const totals=parsed?.statement.rows.reduce((s,r)=>({income:s.income+(r.amount&&r.amount>0n?r.amount:0n),expense:s.expense+(r.amount&&r.amount<0n?-r.amount:0n)}),{income:0n,expense:0n});
   return <section className="panel personal-panel imports"><h2>Importar extrato</h2><p>Somente arquivos fictícios OFX/CSV de conta bancária BRL. O arquivo é lido neste computador. Nenhum saldo muda antes da confirmação.</p>
@@ -145,11 +155,12 @@ export function Imports({ rpc, snapshot, afterWrite }: { rpc: Rpc; snapshot: Acc
         {(['income','expense'] as const).map(nature=><button key={nature} type="button" onClick={()=>{parsed.statement.rows.forEach((r,i)=>{if(selected.has(i)&&!r.problem&&r.amount!==null&&(nature==='income'?r.amount>0n:r.amount<0n)&&!preview?.identities.some(c=>parsed.sourceDigest&&r.externalId&&c.external_id===r.externalId))edit(i,{decision:nature,entry_id:null});});}}>Marcar selecionadas como {nature==='income'?'receitas':'despesas'}</button>)}
         <label>Motivo para ignorar selecionadas<input maxLength={300} value={bulkReason} onChange={e=>setBulkReason(e.target.value)}/></label><button type="button" disabled={!bulkReason.trim()} onClick={()=>{parsed.statement.rows.forEach((r,i)=>{if(selected.has(i)&&!r.problem)edit(i,{decision:'ignore',reason:bulkReason,entry_id:null});});}}>Ignorar selecionadas com motivo</button>
       </fieldset>
-      <ol className="import-lines">{visible.map(({r,index})=>{const d=decisions[index];const candidates=preview?.candidates.filter(c=>c.amount_minor===r.amount?.toString())??[];
+      <ol className="import-lines">{visible.map(({r,index})=>{const d=decisions[index];const candidates=candidatesFor(r);
         const strong=r.externalId&&parsed.sourceDigest?preview?.identities.find(c=>c.external_id===r.externalId):null;
         const suggestion=suggestCategory(r,rules,new Set(categories.map(c=>c.id)));
         return <li key={r.ordinal}><label><input type="checkbox" checked={selected.has(index)} onChange={e=>setSelected(old=>{const next=new Set(old);if(e.target.checked)next.add(index);else next.delete(index);return next;})}/>Selecionar linha {r.ordinal}</label><h3>Linha {r.ordinal}: {r.description||'Sem descrição'}</h3><p>{r.date??'Data inválida'} · {r.amount!==null?<Money minor={r.amount.toString()}/>:'Valor inválido'}</p>
           {r.problem&&<p role="alert">{r.problem}</p>}<p>{!preview?'Consulte correspondências antes de confirmar':strong?'Identidade bancária já observada':candidates.length?'Possível correspondência; semelhança não prova duplicidade':'Aparentemente nova; revise a natureza'}</p>
+          {candidates.some(c=>c.date!==r.date)&&<p>Possíveis correspondências em {[...new Set(candidates.filter(c=>c.date!==r.date).map(c=>c.date))].join(', ')}. Não é possível vincular com datas diferentes. Corrija o registro anterior pelo fluxo financeiro aprovado e consulte novamente, ou confirme que é uma movimentação distinta.</p>}
           <label>Decisão da linha {r.ordinal}<select disabled={busy} value={d.decision} onChange={e=>edit(index,{decision:e.target.value,entry_id:null})}>{(r.problem?['review','exclude']:['review',...(strong?[]:['income','expense']), 'link','duplicate','ignore']).map(v=><option key={v} value={v}>{labels[v]}</option>)}</select></label>
           {['link','duplicate'].includes(d.decision)&&<label>Registro existente da linha {r.ordinal}<select value={d.entry_id??''} onChange={e=>edit(index,{entry_id:e.target.value||null})}><option value="">Selecione um registro com mesma conta, data, valor e sinal</option>{candidates.map(c=><option key={c.line_id} value={c.entry_id} disabled={c.date!==r.date}>{c.date} · {c.kind==='opening'?'abertura':c.kind} · {c.description}{c.date!==r.date?' · data divergente':''}</option>)}</select></label>}
           {['income','expense'].includes(d.decision)&&<><label>Categoria da linha {r.ordinal}<select value={d.category_id??''} onChange={e=>edit(index,{category_id:e.target.value||null})}><option value="">Não classificado</option>{categories.filter(c=>c.kind===d.decision).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>

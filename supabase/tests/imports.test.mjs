@@ -60,6 +60,41 @@ scenario('P2 abertura: conta, espaço, data, valor, sinal e original corrigido n
  assert.equal(await balance(db),'0');
 });
 
+scenario('P2 datas próximas: ±0..3 exigem distinto; ±4 não, com data exata para vínculos',async(db)=>{
+ for(const kind of ['income','expense'])for(const offset of [-4,-3,-2,-1,0,1,2,3,4]){
+  const f=await fixture(db),date=`2020-01-${String(10+offset).padStart(2,'0')}`;
+  const amount=kind==='income'?'5000':'-5000',manualBalance=kind==='income'?'105000':'95000',doubleBalance=kind==='income'?'110000':'90000';
+  const manual=(await db.query('select public.post_personal_movement($1,$2,$3,$4,$5,$6,$7,$8) v',[randomUUID(),kind,f.first_asset_account_id,null,'5000','2020-01-10','Pix manual fictício',null])).rows[0].v.entry_id;
+  const d=await prepared(db,data(f,[row(1,{date,decision:kind,amount_minor:amount})],{source_digest:null}));
+  assert.equal(d.snapshot.candidates.length,Math.abs(offset)<=3?1:0);
+  if(Math.abs(offset)<=3){
+   await rejected(db,()=>confirm(db,d),'IMPORT_REVIEW_CONFLICT');assert.equal(await balance(db),manualBalance);
+  }
+  if(offset!==0)for(const decision of ['link','duplicate'])await rejected(db,async()=>confirm(db,await prepared(db,data(f,[row(1,{date,decision,entry_id:manual,amount_minor:amount})]))),'RESOURCE_NOT_AVAILABLE');
+  const receipt=await confirm(db,{...d,rows:d.rows.map(r=>({...r,distinct:Math.abs(offset)<=3}))});
+  assert.notEqual(receipt.rows[0].entry_id,manual);assert.equal(await balance(db),doubleBalance);
+  await undo(db,receipt.batch_id);assert.equal(await balance(db),manualBalance);
+ }
+});
+
+scenario('P2 datas próximas: candidatos por linha, conta e sinal sem contaminação do lote',async(db,f)=>{
+ const other=(await db.query('select public.create_personal_asset_account($1,$2,$3,$4) v',[randomUUID(),'Outro ativo fictício','0',day])).rows[0].v.account_id;
+ for(const [kind,account,amount,date] of [['expense',f.first_asset_account_id,'5000','2020-01-10'],['income',f.first_asset_account_id,'6000','2020-01-10'],['expense',other,'7000','2020-01-10']]){
+  await db.query('select public.post_personal_movement($1,$2,$3,$4,$5,$6,$7,$8)',[randomUUID(),kind,account,null,amount,date,'Candidato fictício',null]);
+ }
+ const d=await prepared(db,data(f,[row(1,{date:'2020-01-11',distinct:true}),row(2,{date:'2020-02-10'}),row(3,{date:'2020-01-10',amount_minor:'-6000'}),row(4,{date:'2020-01-10',amount_minor:'-7000'})],{source_digest:null}));
+ assert.equal(d.snapshot.candidates.length,1);
+ const receipt=await confirm(db,d);assert.equal(receipt.rows.length,4);assert.equal(await balance(db),'71000');
+});
+
+scenario('P2 datas próximas: candidato corrigido após prévia exige revisão nova sob locks',async(db,f)=>{
+ const manual=(await db.query('select public.post_personal_movement($1,$2,$3,$4,$5,$6,$7,$8) v',[randomUUID(),'expense',f.first_asset_account_id,null,'5000','2020-01-10','Pix posterior fictício',null])).rows[0].v.entry_id;
+ const d=await prepared(db,data(f,[row(1,{date:'2020-01-11',distinct:true})]));
+ await db.query('select public.correct_personal_movement($1,$2,$3,null)',[randomUUID(),manual,'Correção fictícia após prévia']);
+ await rejected(db,()=>confirm(db,d),'IMPORT_REVIEW_CONFLICT');assert.equal(await balance(db),'100000');
+ await confirm(db,await prepared(db,d));assert.equal(await balance(db),'95000');
+});
+
 scenario('prévia pura, dois Pix legítimos, replay integral, desfazer e reimportar explícito',async(db,f)=>{
  const d=await prepared(db,data(f,[row(1),row(2)]));assert.equal(await balance(db,f),'100000');
  const id=randomUUID(),r=await confirm(db,d,id);assert.equal(r.rows.length,2);assert.equal(await balance(db,f),'90000');

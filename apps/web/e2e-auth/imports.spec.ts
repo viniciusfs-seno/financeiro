@@ -183,3 +183,28 @@ test('S3 P2 abertura: vincular e desfazer saldo inicial não cria receita nem se
  await page.getByLabel('Registro existente da linha 2').selectOption(f.opening_entry_id);await confirm(page);
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');expect((await summary()).income_minor).toBe('0');
 });
+
+test('S3 P2 datas próximas: janela por linha, data divergente explicada e criação distinta consciente',async({page})=>{
+ const {user,f}=await setup(page);
+ const other=await api(user,'create_personal_asset_account',{p_request_id:randomUUID(),p_name:'Outra conta fictícia P2',p_opening_amount_minor:'0',p_opening_on:'2020-01-02'});
+ const manual=await api(user,'post_personal_movement',{p_request_id:randomUUID(),p_kind:'expense',p_account_id:f.first_asset_account_id,p_destination_account_id:null,p_amount_minor:'5000',p_effective_on:'2020-01-10',p_description:'Pix manual próximo',p_category_id:null});
+ for(const [kind,account,amount] of [['income',f.first_asset_account_id,'6000'],['expense',other.account_id,'7000']])await api(user,'post_personal_movement',{p_request_id:randomUUID(),p_kind:kind,p_account_id:account,p_destination_account_id:null,p_amount_minor:amount,p_effective_on:'2020-01-10',p_description:'Outro movimento fictício',p_category_id:null});
+ await upload(page,'Data;Descrição;Valor\n11/01/2020;Pix próximo;-50,00\n10/02/2020;Pix distante;-50,00\n10/01/2020;Sinal oposto;-60,00\n10/01/2020;Outra conta;-70,00');
+ await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await consult(page);
+ await page.getByRole('combobox',{name:'Filtrar revisão'}).selectOption('probable');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();
+ await expect(page.getByLabel('Decisão da linha 3')).toHaveCount(0);await expect(page.getByLabel('Decisão da linha 4')).toHaveCount(0);await expect(page.getByLabel('Decisão da linha 5')).toHaveCount(0);
+ await page.getByRole('combobox',{name:'Filtrar revisão'}).selectOption('all');
+ const near=page.locator('.import-lines > li').filter({has:page.getByRole('heading',{name:'Linha 2: Pix próximo',exact:true})});
+ await expect(near.getByText(/Não é possível vincular com datas diferentes/)).toContainText('2020-01-10');
+ await page.getByLabel('Decisão da linha 2').selectOption('link');
+ const mismatched=page.getByLabel('Registro existente da linha 2').locator(`option[value="${manual.entry_id}"]`);
+ await expect(mismatched).toHaveAttribute('disabled','');await expect(mismatched).toHaveJSProperty('disabled',true);await expect(mismatched).toContainText('data divergente');
+ await page.getByLabel('Decisão da linha 3').selectOption('link');await expect(page.getByLabel('Registro existente da linha 3').locator(`option[value="${manual.entry_id}"]`)).toHaveCount(0);
+ for(const ordinal of [2,3,4,5])await page.getByLabel(`Decisão da linha ${ordinal}`).selectOption('expense');
+ let writes=0;page.on('request',r=>{if(r.url().endsWith('/rpc/confirm_personal_import')&&r.method()==='POST')writes++;});
+ await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'Confirme explicitamente'})).toBeVisible();
+ await expect(page.getByRole('button',{name:'Confirmar importação',exact:true})).toHaveCount(0);expect(writes).toBe(0);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('94000');
+ await near.getByRole('checkbox',{name:'Confirmo que esta é uma movimentação distinta dos candidatos'}).check();await confirm(page);
+ expect(writes).toBe(1);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('71000');
+});

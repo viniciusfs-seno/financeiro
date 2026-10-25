@@ -287,7 +287,8 @@ begin
      or rule.category_id is distinct from (r->>'category_id')::uuid or rule.direction is distinct from r->>'decision' then
      raise exception 'Regra mudou desde a revisão' using errcode='55000',detail='IMPORT_REVIEW_CONFLICT';end if;
    end if;
-   if exists(select 1 from jsonb_array_elements(snapshot->'candidates') c where c->>'date'=r->>'date' and c->>'amount_minor'=r->>'amount_minor')
+   if exists(select 1 from jsonb_array_elements(snapshot->'candidates') c where c->>'amount_minor'=r->>'amount_minor'
+    and (c->>'date')::date between (r->>'date')::date-3 and (r->>'date')::date+3)
     and coalesce((r->>'distinct')::boolean,false) is not true then raise exception 'Revise a possível duplicata' using errcode='55000',detail='IMPORT_REVIEW_CONFLICT';end if;
    subrequest:=gen_random_uuid();posted:=public.post_personal_movement(subrequest,r->>'decision',account,null,abs(a)::text,(r->>'date')::date,r->>'description',(r->>'category_id')::uuid);
    entry:=(posted->>'entry_id')::uuid;
