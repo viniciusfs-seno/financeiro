@@ -2,6 +2,8 @@
 
 Complemento de **25/10/2026**, ao final: novo P2 sobre o tipo da conta de origem
 OFX, política conservadora de ACCTTYPE e validação própria dos quatro conjuntos CI.
+Revisão subsequente do SHA `f143f68`, também ao final: abertura efetiva e
+confirmação distinta para candidatos em datas próximas, com execução própria.
 
 24/10/2026. **Implementada e validada localmente; pronta para revisão.**
 Complemento desta revisão: [dois P2 do PR #13](#revisão-p2-do-pr-13--24102026).
@@ -467,3 +469,126 @@ Nenhum teste manual humano ou CI remoto do novo SHA foi presumido; permanecem
 pendentes a publicação autorizada e sua revisão. A política não homologa bancos
 reais nem habilita os tipos de conta excluídos do subset. Sem S4, serviços pagos,
 infraestrutura hospedada ou dados financeiros reais. Stack local encerrada.
+
+## Revisão P2 — abertura efetiva e candidatos próximos, 25/10/2026
+
+Base `f143f6851b2164c67f97e7ee03d928270483b803`, branch
+`feat/s3-importacao-extratos` inicialmente limpa e sincronizada. As duas novas
+threads completas foram lidas antes de implementar:
+[abertura 4372332691](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4372332691)
+e [datas próximas 4372332700](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4372332700).
+Os resultados anteriores 41/49/90/78 são históricos; validação própria abaixo.
+
+### Diagnóstico e alterações pontuais
+
+`private.import_entry_effective` excluía `opening` do conjunto elegível. Como a
+descoberta e a confirmação de vínculo usam essa função, a abertura não aparecia
+e nem o vínculo explícito era aceito. Adicionado somente `opening` ao conjunto;
+continuam excluídos originais corrigidos e eventos neutralizados, inclusive os
+estornos S2. A partida só pode ser usada na conta de ativo do lote, no mesmo
+espaço/data/valor/sinal, pelas validações já existentes. Compensações continuam
+fora do conjunto. Não há mudança em RPCs S0/S1 ou autorização de correção.
+
+Consumidores conferidos: descoberta de candidatos; confirmação de link/duplicate;
+claims históricos com fato ainda efetivo; e prévia/desfazer de criações S3.
+O histórico de recibos continua imutável. Um vínculo de abertura é `link`, não
+`income`/`expense`, portanto desfazer desativa o claim sem entrar no laço de
+compensações. A abertura efetiva continua protegida por sua identidade histórica
+após desfazer o vínculo; não pode virar nova receita usando o mesmo FITID.
+
+A descoberta já usava ±3 dias, mas a guarda de criação comparava apenas data
+exata. A confirmação agora filtra o snapshot completo por valor assinado e janela
+da linha atual, depois da revalidação sob os locks existentes, exigindo
+`distinct:true` para qualquer candidato relevante. A conta já é fixada pelo lote
+e pelo servidor ao construir esse snapshot. Não foram adicionados truncamentos,
+queries repetidas por linha ou índices: reutiliza-se o array já validado.
+
+Na UI, um único filtro por valor e ±3 dias civis alimenta lista de candidatos,
+filtro de possíveis correspondências e revisão. Datas são comparadas a meia-noite
+UTC, sem deslocamento pelo timezone do navegador; dinheiro continua textual/bigint.
+A UI mostra as datas divergentes, mantém as opções incompatíveis desabilitadas e
+explica corrigir pelo fluxo aprovado/revisar novamente ou declarar fato distinto.
+A criação não chega ao resumo final sem essa confirmação consciente. A validação
+obrigatória no banco permanece, inclusive se o cliente contornar a UI.
+
+### Provas antes e depois
+
+Cinco grupos SQL novos: ciclo completo da abertura com saldo/receitas/diário
+inalterados, replay, sobreposição, claim histórico e desfazer; recusas por conta,
+espaço, valor, sinal e data e abertura corrigida; matriz −4..+4 para receitas e
+despesas; lote com várias linhas/sinais/contas sem contaminação; candidato corrigido
+após a prévia exige nova revisão. A matriz aceita conscientemente as duas
+ocorrências legítimas, recusa link/duplicate com data diferente e desfaz só a criada.
+
+Na versão revisada original, a primeira rodada SQL teve **3 falhas e 2 aprovados**:
+nenhuma candidata de abertura (esperado uma); abertura incompatível recusada pela
+exclusão de natureza antes da validação específica; e ausência da rejeição para
+criação próxima sem distinct. Os novos E2E Chromium falharam nos dois pontos:
+opção de abertura ausente e uma linha distante presente no filtro de correspondências.
+Após a correção, os cinco grupos SQL passaram e os novos E2E passaram **4/4** nos
+dois motores, com confirmação real, saldos e indicador de receitas conferidos.
+
+Falha intermediária registrada: primeira rodada E2E pós-correção 2/4. O matcher
+`toBeDisabled` retargetava a opção dentro do label para o select habilitado;
+o DOM já tinha `option disabled`. Conferido no `coreBundle.js` do Playwright
+instalado (`retarget`/`elementState`). A prova passou a exigir atributo disabled,
+propriedade nativa `disabled=true` e texto de data divergente, sem remover a
+recusa SQL nem alterar timeout. Para a opção de abertura válida, propriedade
+`disabled=false` e seleção/confirmação efetiva também são exigidas.
+
+### Histórico de migrations e escopo
+
+Alterada a própria `20261024061811_s3_imports.sql`, exclusiva do PR #13 ainda não
+incorporado: uma inclusão de natureza e uma guarda por janela. Instalação vazia
+reproduzida por reset do banco descartável protegido `financeiro-s0-test`.
+Quem já aplicou a versão anterior nesse ambiente deve refazer esse reset local;
+editar o arquivo não reaplica funções a um banco já inicializado. Nenhuma
+migration S0–S2 ou a segunda migration S3 foi alterada; SQL permanece LF.
+
+Outros arquivos: `supabase/tests/imports.test.mjs`, `Imports.tsx`,
+`e2e-auth/imports.spec.ts`, contratos RPC efetivos, guia, matriz de aceite,
+estado atual e este relatório. Assinaturas, grants/RLS, constraints, idempotência,
+lock order, compensação S1-D, cartões S2 e todas as correções P2 anteriores
+preservados. D1–D7 não foram redefinidos. Sem dependências, lockfile, workflow,
+timeouts, merge, push, deploy, migração remota, dados reais ou S4.
+
+### Validação desta correção
+
+Windows 11, Node canônico portátil 24.22.1/undici 7.30.1; apenas stack local com
+guardas de projeto/container/rótulo/porta 55422. Testes que compartilham banco/porta
+sequenciais. A primeira integral SQL passou 95/95; depois a matriz foi ampliada
+para receitas e despesas e a integral foi repetida, com os resultados abaixo.
+
+| Comando / cobertura | Resultado desta revisão |
+| --- | --- |
+| Novos SQL isolados | 5/5 aprovados após reset |
+| Novos E2E isolados | 4/4 Chromium/WebKit, 20,8 s |
+| `db:start` / `db:reset` | Aprovados; migrations S0–S3 reaplicadas desde schema vazio |
+| `test:sql` | Aprovado; rollback integral S0 |
+| `test:db` integral final | **95/95**, sem skips, 79,91 s; matriz final com receitas/despesas; lote máximo de 500 em 17,61 s incluindo prévia/postagem/constraints |
+| `db:lint` | Aprovado, sem warnings |
+| `db:advisors` | 43 achados, sem bloqueante: 16 definers intencionais, 15 INFO de FKs antigas e 12 INFO de índices sem uso; variação de uso, sem alteração de índices |
+| `check` | Lint/tipagem aprovados; domínio **41/41** |
+| `web:typecheck` | Aprovado |
+| `web:test` | **49/49**, 9,36 s |
+| `web:build` | Aprovado |
+| `web:e2e` | 17 aprovados e uma captura duplicada WebKit intencionalmente ignorada, 1,2 min |
+| `web:local:build` | Aprovado após novo reset; bundle sem chave administrativa |
+| `web:e2e:auth` | **82/82**, sem skips, 7,9 min; 22 execuções S3 e 60 regressões anteriores |
+| `npm audit` / `npm audit --omit=dev` | Ambos com zero vulnerabilidades |
+| `db:stop` | Aprovado; nenhum container do projeto permanece ativo |
+
+Commits específicos de código: `d3688b1` (abertura) e `de33cf2` (janela por linha).
+Este complemento e o estado atual consolidados em commit documental após terminar
+a validação. Capturas históricas protegidas por backup ignorado; somente artefatos
+regenerados pelos testes restaurados, com diff vazio em `docs/evidencias/` contra
+`f143f68`. Conferência final: nove arquivos textuais, 39 links locais válidos e
+nenhum literal de credencial detectado. Comparação exata da migration comprovou
+somente os dois trechos de guarda previstos, com LF; migrations S0–S2, domínio,
+contrato D1–D7, dependências, lockfile e workflow inalterados. Sem publicação automática.
+
+Não foi identificado novo risco financeiro nos cenários executados. Uma prévia
+pendente que passe a reconhecer abertura pode exigir nova revisão pelo snapshot,
+conforme o contrato. Correspondência fraca continua sem provar duplicidade;
+não há deduplicação automática nem migração de datas. Revisão humana, novo CI
+remoto e publicação autorizada continuam pendentes.

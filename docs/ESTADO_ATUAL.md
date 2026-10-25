@@ -1,5 +1,20 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Revisão adicional — abertura e datas próximas, 25/10/2026:** P2 apontados em
+`f143f68` corrigidos na branch S3. Abertura efetiva pode ser vinculada pela
+partida bancária exata, sem criar receita nem compensação ao desfazer o vínculo.
+Candidatos ±3 dias exigem confirmação distinta para criar, por linha/conta/valor
+assinado; link/duplicate mantêm data exata. A interface aplica a mesma janela e
+explica datas divergentes. Diagnóstico e execução própria no novo complemento do
+[relatório S3](RELATORIO_S3.md); números dos complementos anteriores são históricos.
+Migration S3 ainda não incorporada ajustada: banco descartável anteriormente
+inicializado precisa de reset local protegido. D1–D7 e migrations S0–S2 preservados.
+Validação própria: SQL/API 95/95, domínio 41/41, componentes 49/49, Auth 82/82;
+demo 17 aprovados e uma captura duplicada ignorada. SQL, lint, advisors, builds e
+auditorias npm aprovados. Stack encerrada e capturas históricas preservadas;
+sem push, merge ou aprovação humana presumida. Detalhes e falhas intermediárias
+no relatório, sem usar resultados anteriores como validação desta revisão.
+
 **Complemento de revisão — 25/10/2026:** novo P2 do PR #13 em `d18c5df` corrigido
 no parser OFX: origem única do extrato selecionado e `ACCTTYPE` explícito restrito
 a CHECKING/SAVINGS/MONEYMRKT. CREDITLINE/CD/outros tipos e tipo ausente são
