@@ -1,5 +1,20 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Decodificação OFX — rodada sobre `2b53b6a`, 26/10/2026:** corrigidos o P2 de
+dupla interpretação de entidades e cinco defeitos relacionados comprovados
+(espaços codificados, estrutura textual, Unicode/referências, finais XML e
+TRNAMT ambíguo). FITID/fonte preservam conteúdo lógico e distinções legítimas;
+exclusão explícita de linhas problemáticas continua sem conteúdo bruto no banco.
+Worker/UI, claims e reconciliações S1/S2 têm regressões próprias; nenhuma
+migration, RPC, contrato D1–D7 ou dependência foi alterado. Resultados e limites
+desta rodada no complemento do [relatório S3](RELATORIO_S3.md) e na
+[auditoria preventiva](AUDITORIA_PREVENTIVA_S3.md#complemento-de-decodificação-ofx).
+Rodada final: domínio 82/82, componentes 61/61, banco 155/155, demo 17 + uma
+captura duplicada ignorada e Auth 114/114 (57 por motor). Auditorias npm zeradas,
+bundle sem chave administrativa, stack encerrada e capturas preservadas. CI e
+revisão remotos dependem de publicação autorizada; checklist humano pendente.
+Os números e a ocorrência WebKit da seção seguinte são históricos.
+
 **Claim ativo após correção — rodada sobre `4d60211`, 26/10/2026:** três P2
 comprovados: reconciliação de claim ativo corrigido e timeout no desfazer de 500
 criações via HTTP, além de ordem instável de identidades no snapshot entre planos

@@ -209,3 +209,49 @@ aceitação e confirmação explícitas; não reclassifica eventos manuais vincu
 Sem identidade externa confiável, semelhança continua apenas sugestão: duas linhas
 com a mesma data/valor/descrição podem ser legítimas. Nenhuma promessa de deduplicação
 infalível entre arquivos diferentes ou diante de postagem manual indistinguível.
+
+## Interpretação OFX e identidade textual — revisão de 26/10/2026
+
+Os perfis continuam sendo SGML 102/160 e XML 203/230, somente conta de ativo
+CHECKING/SAVINGS/MONEYMRKT em BRL. Não se trata de um leitor XML genérico nem de
+homologação de bancos reais. Encoding UTF-8 ou Windows-1252 é escolhido explicitamente.
+
+- Entidades `amp`, `lt`, `gt`, `quot`, `apos` e referências numéricas decimais/hexadecimais
+  são substituídas **uma única vez no texto original**. `&#49;` representa `1`, mas
+  `&amp;#49;` representa o identificador literal `&#49;`. Nenhuma segunda interpretação
+  ocorre em `field`, worker, UI ou RPC. FITID não recebe NFC, conversão numérica ou
+  alteração de caixa/zeros.
+- A remoção periférica de espaços já existente é aplicada ao texto interpretado,
+  igualmente para espaços literais ou codificados; espaços internos continuam
+  significativos. Assim, ` 001 ` e `&#32;001&#32;` produzem `001`; a sequência literal
+  `&amp;#32;001&amp;#32;` permanece `&#32;001&#32;`. Não se adicionou outra normalização
+  semântica de FITID. A mesma regra vale para os componentes da fonte bancária.
+- XML normaliza CRLF/CR literais para LF **antes** de interpretar referências,
+  conforme [XML 1.0, §2.11](https://www.w3.org/TR/xml/#sec-line-ends).
+  `&#13;` interno continua CR. SGML conserva seu tratamento anterior de fins de linha,
+  ampersand literal e fechamento omitido de escalares; não herda todas as regras XML.
+- Referências numéricas malformadas, NUL, surrogates isolados e pontos fora de Unicode
+  são recusados. XML também recusa caracteres fora de seu intervalo permitido,
+  entidades desconhecidas/incompletas e tags dentro de campos textuais consumidos.
+  DTD, entidades externas, CDATA, atributos de tags e XInclude continuam fora do subset.
+  A recusa estrutural não revela o valor bancário nem permite confirmar parte de um
+  arquivo que não pode ser interpretado com segurança.
+- `TRNAMT` no subset homologado usa sinal opcional, dígitos e ponto decimal opcional
+  com uma ou duas casas; sem símbolo de moeda ou agrupamento de milhares. Sintaxe
+  ambígua como `-1,234` vira problema da linha, nunca `-123400` centavos. Não se passa
+  a importar outro formato decimal OFX automaticamente. CSV mantém o mapping decimal
+  aprovado. Centavos, sinais e limites dos valores válidos não mudaram.
+- O limite estrutural de campo continua 4096 unidades UTF-16 **antes** da substituição,
+  sem expansão por entidades externas. Identificadores/descrições são limitados a 300
+  pontos de código **depois** dela, em acordo com `char_length` do PostgreSQL.
+  NAME e MEMO compõem uma única descrição, incluindo o separador. Comprimento excessivo
+  ou valor/data inválidos preservam a linha revisável para exclusão explícita com motivo.
+  A UI envia somente ordinal/decisão/motivo das excluídas; o servidor continua validando
+  todas as demais linhas. Fonte bruta nunca sai do worker; somente seu digest chega à RPC.
+
+Não há mudança de schema, assinaturas RPC ou D1–D7; o identificador de versão
+do parser permanece `s3:1`. A correção não reescreve
+claims já produzidos por versões defeituosas: para reproduzir a instalação limpa,
+foi resetada exclusivamente a stack descartável. Um banco local anterior com esses
+casos sintéticos requer revisão explícita; não se deve fabricar equivalências ou
+remapear automaticamente identidades históricas.

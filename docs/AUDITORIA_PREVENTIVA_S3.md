@@ -1,5 +1,7 @@
 # S3 — Auditoria preventiva do PR #13, 26/10/2026
 
+Complemento mais recente: [decodificação OFX, identidade e validação](#complemento-de-decodificação-ofx).
+
 Base inspecionada: `87b77adcc5573531093e6a4527873ffef264453d`, branch
 `feat/s3-importacao-extratos`, árvore inicialmente limpa e igual ao remoto.
 Somente fixtures sintéticas e Supabase local descartável `financeiro-s0-test`.
@@ -313,3 +315,88 @@ repetição integral. Não se alterou timeout, seletor, layout ou assertiva para
 obter verde. O relatório conserva essa falha e a execução final separadamente.
 
 Referência: [PostgreSQL 17 — triggers e validação diferida](https://www.postgresql.org/docs/17/sql-createtrigger.html).
+
+## Complemento de decodificação OFX
+
+26/10/2026. Base desta rodada: `2b53b6a15d2a61f22b1f26a8d80516cd6abcb5c8`, árvore limpa,
+branch `feat/s3-importacao-extratos`. Comentário completo
+[P2 da revisão](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4379554055)
+lido antes das alterações. Inspeção de parser, fixtures, worker, UI, normalização
+SQL, claims, reconciliações e testes existentes; nenhuma alteração especulativa
+no modelo financeiro. **Seis defeitos confirmados: o P2 e cinco adicionais**,
+contando moeda/tipo/status/fonte como efeitos da mesma dupla decodificação.
+
+| Item | Reprodução anterior | Severidade | Correção | Regressão | Risco residual |
+| --- | --- | --- | --- | --- | --- |
+| Entidades OFX em duas passagens | `1`, `&#49;`, `&amp;#49;` e `&amp;#x31;` colapsam em `1`; duas linhas legítimas viram repetição | P2 | Uma substituição no texto original do tokenizer; `field` não decodifica novamente | Quatro perfis no domínio; integração 203/230 com COMMIT; worker real nos dois motores | Claims antigos não são reinterpretados automaticamente |
+| Moeda/tipo/status codificados e fonte | Parser completo aceita `&amp;#66;RL`, `&amp;#67;HECKING`, `&amp;#48;`; BANKID/ACCTID literais distintos produzem mesma fonte | Mesmo P2, não contado novamente | Mesma correção central; comparação das allowlists sobre conteúdo lógico | Casos positivos numéricos, negativos escapados; worker não chama prévia/confirmação nos recusados; digests equivalentes/distintos | Apenas o subset documentado é homologado |
+| Espaços codificados em FITID/fonte | ` 001 ` produz `001`, mas `&#32;001&#32;` conserva espaços e gera outra identidade/fonte | P2 adicional | Aplicar o trim periférico preexistente depois da interpretação, sem nova normalização de caixa, zeros ou NFC | Quatro perfis, FITID/BANKID/BRANCHID/ACCTID; entidades aninhadas literais continuam distintas | Bancos com identidades antigas defeituosas exigem revisão explícita |
+| Estrutura dentro de campo textual | `<FITID>1<X>2</X></FITID>` vira `1`; CURDEF `BRL<X>USD</X>` é aceito | P2 adicional | Recusar filhos em campo textual consumido; não reparar estrutura | Probes no parser anterior; negativos em FITID/fonte/moeda/status/MEMO; recusa no worker | Não se implementou validador de todos os message sets OFX |
+| Unicode/referências inválidas | XML aceita `&#1;`, `&#xFFFE;`, controle literal e surrogate isolado; SGML aceita referência numérica malformada como texto | P2 adicional | Validar escalares, gramática numérica e intervalo XML; SGML mantém ampersand literal e entidades nomeadas desconhecidas como texto | Fronteiras Unicode válidas, emoji, zero, surrogates, >U+10FFFF, desconhecidas/incompletas XML, campo não consumido | Erro estrutural recusa o arquivo inteiro; não inventa linhas financeiras a partir dele |
+| Fins de linha XML | FITID, MEMO, BANKID e ACCTID com CRLF/CR literal diferem dos equivalentes LF | P2 adicional | Normalizar finais XML antes das referências; preservar CR gerado por `&#13;` e o comportamento SGML | XML 203/230 positivo/negativo; SGML conserva CRLF | Não normalizar indiscriminadamente espaços internos ou Unicode |
+| Valor OFX lido com regra CSV | `TRNAMT=-1,234` é aceito como −123400 centavos; aceita também agrupamento e símbolo monetário | P2 adicional | Guarda lexical do subset OFX com ponto e até duas casas; linha problemática pode ser excluída | Quatro perfis, negativos e valores legítimos exatos; worker exclui valor ambíguo e ID longo antes de confirmar restante | Vírgula decimal OFX não foi adicionada como funcionalidade |
+| Limites após decodificação | Limites de 300 pontos de código já funcionavam; referência para emoji não equivale a duas posições PostgreSQL | Sem novo defeito de comprimento | Preservar validações; contador estrutural mantém limite bruto antes da interpretação | 299/300/301, 4095/4096/4097, NAME+MEMO, misto válido/inválido, 499/500/501 | Exclusão continua explícita e motivada, sem dado bruto persistido |
+
+### Evidência anterior e posterior
+
+As novas regressões foram executadas contra o código do SHA base em cópia isolada
+sob `.supabase`, trocando somente os caminhos de imports/fixture para conseguir
+carregá-lo. Nenhuma substituição temporária da árvore Git ou migration foi usada.
+No parser anterior, os 28 testes novos produzem **23 falhas e 5 aprovações**;
+o grupo inicial de três testes de integração produz **2 falhas e 1 aprovação**. As falhas de
+integração ocorrem antes de postar dinheiro: a linha legítima é marcada como
+repetição pelo parser. Probes independentes confirmam todos os campos de controle,
+os caracteres inválidos e as tags internas, inclusive onde uma assertiva anterior
+de um grupo já interrompia aquele teste. Depois: 28/28 no domínio e 3/3 no grupo
+inicial de integração. A ampliação final passou 4/4: também usa representações
+escapadas equivalentes após correções S1-D e substituição de pagamento S2, com
+claim ativo, evento em `import_claim_reconciliations`, desfazer só o vínculo,
+histórico inativo ainda protetor, recusa de `distinct` e recibo antigo preservado.
+Resultados da integral e falhas intermediárias permanecem no relatório, separados
+destas reproduções.
+
+### Fronteiras revisadas e hipóteses descartadas
+
+- A expansão de menos de 300 caracteres originais para mais de 300 pontos de código
+  é impossível com estas referências: cada substituição emite no máximo um escalar
+  e consome mais caracteres. NAME+MEMO pode exceder 300 pela concatenação/separador,
+  e já era tratado como problema da linha. Não foi atribuído outro bug a esse caso.
+- Limites anteriores de ID longo, FITID ausente, descrição Unicode, CSV com NUL,
+  aspas/multiline, datas civis e centavos continuam valendo. Não há truncamento de ID,
+  conversão forte→fraca ou descarte silencioso. CSV não passa a interpretar entidades.
+- SGML não foi convertido em XML: `A & B &unknown;`, omissão de tags escalares e CRLF
+  seguem o comportamento homologado. XML continua recusando DTD, entidades externas,
+  CDATA, XInclude e sintaxe não suportada. Não há acesso à rede pelo parser.
+- Case, zeros e Unicode composto/decomposto permanecem identidades distintas.
+  Apenas regras de classificação, não identidades, usam NFC/caixa normalizada.
+- O worker calcula SHA-256 de `[conta, fonte interpretada]`, elimina a fonte bruta
+  da resposta e não decodifica de novo. UI/RPC transportam FITID como string; JSON
+  não resolve entidades XML. Claims mantêm a identidade exata recebida, autorização,
+  unicidade e comparação do conteúdo canônico. As guardas não foram afrouxadas.
+- Replay, claims ativos/inativos, CSV→OFX, fontes/contas diferentes, correções S1-D,
+  substituições de pagamento S2 e `import_claim_reconciliations` são exercitados pela
+  regressão financeira existente junto dos casos novos. Nenhum novo defeito dessa
+  cadeia foi demonstrado nesta rodada; não confundir isso com prova formal de ausência.
+- Banco não atesta que o cliente realmente leu um arquivo OFX: valida payload
+  autorizado e canônico, com tipos/limites/locks/snapshot. Reanalisar entidades na RPC
+  criaria a mesma colisão novamente. Não se alterou esse limite de confiança.
+
+### Decisões e impacto
+
+Uma função central interpreta cada token textual uma vez. O contador do campo
+continua medindo o texto original, sem relaxar 4096/depth/bytes/tokens/linhas.
+O ROOT exige whitespace bruto, evitando aceitar referência como texto fora da raiz.
+`field` só valida cardinalidade/estrutura e remove espaços periféricos já previstos.
+Identidade forte ocupada continua impedindo segunda postagem, mesmo com `distinct`.
+Dados excluídos continuam limitados a ordinal, decisão e motivo, com COMMIT real.
+
+**Nenhuma migration S0–S3, índice, trigger, RPC, contrato D1–D7, lockfile ou timeout
+foi alterado.** O reset protegido serve para a regressão limpa; não há migração de
+schema nova. Claims sintéticos já interpretados incorretamente em um banco anterior
+não devem ser remapeados automaticamente. Não há infraestrutura hospedada nem dados
+financeiros reais. A documentação dos formatos está no complemento do
+[contrato RPC](S3_CONTRATOS_RPC.md).
+
+Referências técnicas primárias: [XML 1.0 — caracteres, referências e fins de linha](https://www.w3.org/TR/xml/),
+[OFX Banking 2.3](https://financialdataexchange.org/wp-content/uploads/2025/12/OFX-Banking-Specification-v2.3.pdf),
+seções de elementos textuais, espaços, caracteres especiais e valores.

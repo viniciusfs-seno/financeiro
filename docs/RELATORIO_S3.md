@@ -1,7 +1,9 @@
 # S3 — Importação, reconciliação e categorização
 
-Rodada mais recente, sobre `4d60211`, ao final: claim ativo após correção,
-transição auditável de identidade e matriz de cadeia financeira com COMMIT real.
+Rodada mais recente, sobre `2b53b6a`, ao final: decodificação OFX em passagem
+única, identidade textual e auditoria de validação. Rodada anterior sobre
+`4d60211`: claim ativo após correção, transição auditável de identidade e
+matriz de cadeia financeira com COMMIT real.
 Resultados das rodadas anteriores são históricos.
 
 Complemento de **25/10/2026**, ao final: novo P2 sobre o tipo da conta de origem
@@ -1230,3 +1232,180 @@ passaram; isso não substitui o workflow remoto nem o checklist humano. Alteraç
 organizadas em commits locais de backend/regressões, interface/E2E, determinismo
 do snapshot e documentação.
 Branch mantida, sem push, merge, deploy ou operação em banco remoto.
+
+## Revisão de decodificação OFX e auditoria de parsing — 26/10/2026
+
+Base `2b53b6a15d2a61f22b1f26a8d80516cd6abcb5c8`, branch
+`feat/s3-importacao-extratos`, inicialmente limpa e sincronizada. Histórico
+preservado; somente commits locais novos. Node efetivo 24.22.1 / undici integrado
+7.30.1. O [comentário P2](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4379554055)
+foi lido integralmente antes de editar. D1–D7, parser/fixtures, worker/UI,
+normalização SQL e a cadeia de claims/reconciliações foram inspecionados.
+
+### Causa, reprodução e solução
+
+`field()` substituía entidades nomeadas e depois referências numéricas. Assim,
+`1` e `&#49;` corretamente representavam `1`, mas `&amp;#49;` e `&amp;#x31;`
+eram indevidamente reinterpretados como o mesmo `1`, em vez dos literais
+`&#49;` e `&#x31;`. Isso marcava duas movimentações legítimas como repetição.
+O parser completo também aceitava falso BRL/CHECKING/status zero e gerava fontes
+iguais a partir de BANKID/ACCTID distintos. São efeitos do mesmo P2, não três
+defeitos independentes adicionais.
+
+A substituição central agora ocorre **uma vez por token textual original**,
+com uma expressão que reúne as cinco entidades nomeadas e referências decimais/
+hexadecimais. O texto resultante nunca volta ao decodificador; `field()` só
+verifica estrutura/cardinalidade e aplica o trim existente. Caracteres gerados
+por `&lt;` não viram tags; não há DTD, acesso externo ou interpretador XML genérico.
+
+Foram comprovados e corrigidos **cinco P2 adicionais**, totalizando seis:
+
+1. Espaços codificados eram removidos diferentemente dos literais, alterando
+   FITID/fonte: a regra periférica existente agora opera após a interpretação.
+2. Tags dentro de campos textuais eram silenciosamente ignoradas: são recusadas.
+3. Caracteres proibidos pelo XML e referências numéricas SGML malformadas eram
+   aceitos: validação de Unicode/gramática sem banir escalares XML válidos.
+4. Fins de linha XML equivalentes produziam conteúdos distintos: CRLF/CR bruto
+   vira LF antes das referências; `&#13;` interno e o comportamento SGML permanecem.
+5. `TRNAMT` reutilizava sintaxe CSV: `-1,234` virava −123400 centavos e símbolos/
+   milhares eram aceitos. A guarda lexical OFX recusa a linha para exclusão,
+   preservando centavos/sinais dos valores homologados. Não se adicionou vírgula
+   decimal OFX nem se mudou o parser CSV.
+
+A [matriz de auditoria](AUDITORIA_PREVENTIVA_S3.md#complemento-de-decodificação-ofx)
+registra evidência, severidade, solução, regressão e risco de cada hipótese.
+Os [formatos e as fronteiras](S3_CONTRATOS_RPC.md) foram detalhados sem mudar D1–D7.
+
+### Prova anterior e novos cenários completos
+
+Cópia isolada do parser do SHA base, carregada com os mesmos testes novos:
+**28 testes de domínio: 23 falhas/5 aprovações; integração: 2 falhas/1 aprovação**.
+As duas falhas de integração são o bloqueio da segunda linha legítima pelo parser,
+antes de qualquer nova postagem. Probes separados confirmaram a aceitação indevida
+de todos os campos de controle e dos campos com tags/Unicode inválido.
+No código corrigido, os 28 testes novos e o grupo inicial de três integrações
+passaram. A ampliação final passou 4/4, incluindo identidade escapada na cadeia
+S1-D e em pagamento S2 substituído, com claim ativo, reconciliação auditável,
+desfazer só do vínculo e proteção histórica inativa contra `distinct:true`.
+
+Integração XML 203/230: interpretar dois FITIDs distintos, confirmar duas despesas
+legítimas, COMMIT, conferir claims `1`/`&#49;` separados, saldo 90000 a partir de
+100000, sobreposição com representações equivalentes sem novo dinheiro, colisão
+de conteúdo recusada, replay, desfazer observação, desfazer criações, histórico
+preservado, saldo 100000, reimportação explícita e nova geração válida. A terceira
+integração comprova exclusão mínima e recusa server-side de ID longo sem exclusão.
+
+Cinco novos cenários E2E executam o worker real em Chromium/WebKit: dois perfis
+com identidade/equivalência/fontes e desfazer; recusa de campos de controle,
+Unicode e estrutura antes de qualquer RPC financeira; dois perfis com ID longo
+decodificado e valor ambíguo, exclusão motivada e confirmação somente do restante.
+Prévia não grava; payload/recibo das excluídas não contêm o conteúdo bruto.
+
+### Falhas intermediárias preservadas
+
+- Primeiro `db:start` falhou porque o Docker Desktop estava fechado. Destino
+  conferido pelos scripts; iniciado Docker Desktop local, `db:start` e reset
+  protegido passaram. Nenhuma chamada a banco remoto.
+- Primeira execução de lint recusou regex com caracteres de controle. O código
+  passou a conferir pontos de código explicitamente; nenhuma regra ESLint foi
+  desativada. A integral posterior inclui lint/tipagem aprovados.
+- Primeiro E2E novo: 8/10; dois casos aguardaram “Confirmar desfazer” após a guarda
+  correta recusar dependência. O teste assumia erroneamente ordem cronológica em
+  uma lista ordenada por UUID e selecionava o lote original antes da observação.
+  Corrigida a identificação por ID/decisão, reforçando a asserção de duplicatas.
+  Não é falha da guarda financeira nem o timeout de navegação WebKit histórico.
+  Rodada direcionada seguinte: 10/10 em 41,2 s, sem mudar timeout/assertivas do
+  produto. O teste final também verifica fontes equivalentes e distintas no worker.
+
+### Hipóteses descartadas e limites
+
+Uma referência suportada não expande menos de 300 caracteres em mais de 300
+pontos de código; cada referência produz um escalar. O comprimento combinado de
+NAME/MEMO e o limite pós-decodificação já eram validados. Mantidos FITID ausente,
+Unicode não normalizado, IDs com caixa/zeros distintos e a separação de SGML/XML.
+CSV não passa a interpretar entidades. Nenhum novo defeito de SQL/RLS/claims,
+reconciliação, correção ou desfazer foi demonstrado nesta auditoria; a regressão
+integral conserva seus casos, inclusive COMMIT/concorrência e limites HTTP.
+
+Nenhuma migration S0–S3, constraint, índice, trigger, assinatura RPC, contrato
+financeiro, dependência, lockfile ou timeout foi alterado. O reset descartável
+foi usado para testar instalação limpa, não por uma nova exigência de schema.
+Não há remapeamento retroativo de claims de um parser defeituoso; bancos locais
+anteriores com esses casos fictícios exigem revisão explícita. Sem dado real,
+push, merge, deploy, projeto hospedado ou S4.
+
+### Resultados efetivos desta rodada
+
+Suítes que compartilham banco/portas executadas sequencialmente. Os quatro
+conjuntos locais correspondentes ao CI foram exercitados; **não houve CI remoto**.
+A primeira integral teve 154 testes de banco; após ampliar a composição parser +
+correção S1/S2, a suíte SQL/API completa foi repetida com 155, sem mudar produção.
+
+| Comando/verificação | Resultado atual |
+| --- | --- |
+| `npm ci --ignore-scripts` | Aprovado, 313 pacotes instalados; lockfile inalterado |
+| `npm run check` | Aprovado: ESLint, tipagem de domínio e **82/82** testes, sendo 28 novos |
+| `npm run lint` após ampliação da integração | Aprovado, sem supressão de regras |
+| `npm run web:typecheck` | Aprovado |
+| `npm run web:test` | **61/61**, 14 arquivos |
+| `npm run web:build` | Aprovado |
+| `npm run db:start` / `npm run db:reset` | Aprovados após iniciar Docker Desktop; destino validado `financeiro-s0-test`, porta 55422; migrations S0–S3 reaplicadas integralmente |
+| `npm run test:sql` | S0 original aprovado com `ON_ERROR_STOP`; rollback previsto da fixture |
+| Integração OFX nova isolada, após ampliação | **4/4**, COMMIT real, incluindo S1-D/S2 e histórico inativo |
+| `npm run test:db` final | **155/155**, zero falhas/skip; inclui SQL/API, RLS, concorrência, cache de datas, cadeia de claims, constraints diferidas e CRLF/LF S2 |
+| `npm run db:lint` | Aprovado |
+| `npm run db:advisors` | 43 achados conhecidos, nenhum bloqueante: 15 FKs sem índice, 12 índices sem uso e 16 funções definer estreitas autorizadas pela allowlist existente; nenhum achado novo/schema alterado |
+| `npm run web:e2e` | **17 aprovados**, uma captura duplicada intencionalmente ignorada; nenhum teste novo desativado |
+| `npm run web:local:build` | Aprovado; configuração pública presente e **chave administrativa ausente** no bundle |
+| `npm run web:e2e:auth` | **114/114**, 57 Chromium + 57 WebKit, em 10,1 min; sem retries ou mudanças de timeout |
+| `npm audit` / `npm audit --omit=dev` | **Zero vulnerabilidades** em ambas |
+| Comparação de migrations/contratos/configuração | Diff vazio em todas as migrations S0–S3, D1–D7, lockfile, package.json, .nvmrc e workflow; sem literais novos de credenciais/JWT |
+| Evidências e limpeza | 48 PNGs regeneradas restauradas ao SHA base, preservando capturas históricas; nenhuma evidência Auth sensível no Git; `npm run db:stop` aprovado e nenhum container ativo do projeto |
+
+O teste HTTP real de 500 inclui criação, primeira observação forte, sobreposição,
+COMMIT, replay, desfazer das observações e compensação financeira dos 500 criados.
+Latências abaixo são **HTTP fim a fim**, não medições isoladas do tempo SQL:
+
+| Execução | Criar 500 | Primeira observação | Sobreposição | Desfazer 500 criações |
+| --- | ---: | ---: | ---: | ---: |
+| Primeira integral (154) | 7851 ms | 4401 ms | 4780 ms | 1275 ms |
+| Integral ampliada (155) | 8815 ms | 5276 ms | 5428 ms | 1452 ms |
+| Verificação isolada 1 | 1822 ms | 1889 ms | 3060 ms | 1494 ms |
+| Verificação isolada 2 | 3093 ms | 2300 ms | 2954 ms | 1601 ms |
+
+Todas concluíram com HTTP 200 no limite existente de cada requisição, sem alterar
+o `AbortSignal` de 15 s ou configurações SQL. As duas verificações adicionais
+foram motivadas pela latência da primeira integral e ocorreram após encerrar o
+E2E, em sequência. Não foi reproduzido timeout; a variação de latência não tem
+causa isolada demonstrada e não é apresentada como outro defeito corrigido.
+Continuar observando esse custo no CI; passar nestas amostras não garante prazo
+em toda máquina/carga.
+
+O timeout histórico de navegação WebKit não reapareceu: seu cenário em
+`first-use.spec.ts:186` passou em 12,2 s (Chromium 8,3 s). A causa daquela
+ocorrência anterior permanece inconclusiva; não foi declarada resolvida.
+
+### Arquivos, commits e parecer
+
+- `packages/domain/src/imports.ts`: única alteração em código de produção;
+  decodificador central, estrutura/Unicode/finais de linha e guarda lexical OFX.
+- `packages/domain/tests/ofx-decoding.test.ts`: 28 testes nos quatro perfis,
+  fronteiras, equivalência/distinção, encoding e formato monetário.
+- `supabase/tests/imports-ofx-decoding.test.mjs`: quatro integrações reais,
+  identidade, replay/desfazer, exclusão e cadeias S1/S2 auditáveis.
+- `apps/web/e2e-auth/imports.spec.ts`: cinco cenários novos por motor, worker
+  verdadeiro e conferência de saldo/claims/canonicalização no banco local.
+- `docs/RELATORIO_S3.md`, `docs/AUDITORIA_PREVENTIVA_S3.md`,
+  `docs/S3_CRITERIOS_ACEITE.md`, `docs/S3_CONTRATOS_RPC.md` e
+  `docs/ESTADO_ATUAL.md`: diagnóstico, matriz, formatos e resultados atuais,
+  preservando as evidências históricas.
+
+Commits locais separados por parser/domínio, regressões integradas/E2E e documentação.
+Nenhum script temporário ou log entrou no Git. A branch permanece a mesma.
+
+**Parecer:** pronto para publicar os commits quando autorizado e solicitar nova
+revisão técnica do PR #13, executando CI remoto no novo SHA. Sem permissão para
+push/merge, nenhuma publicação foi feita. Pendências: revisão remota, checklist
+humano, observação da variação de latência e investigação futura do timeout
+WebKit histórico se voltar a ocorrer. Nenhuma dessas hipóteses foi contabilizada
+como bug corrigido nem usada para relaxar uma garantia financeira.

@@ -10,6 +10,12 @@ Nenhum resultado histórico S0–S2 aprova um critério novo.
 | --- | --- | --- | --- |
 | P01 | OFX SGML 102/160 e XML 203/230 bancários | Perfis explicitamente homologados, campos e totais exatos | Domínio/worker |
 | P02 | FITID ausente, repetido e divergente | Sem ID inventado; multiplicidade preservada; colisão forte bloqueia | Domínio/DB |
+| P02a | FITID `1`, `&#49;`, `&amp;#49;`, `&amp;#x31;` nos quatro perfis | Referências interpretadas uma única vez; equivalência real compartilha identidade, literais escapados continuam distintos | Domínio/worker/DB/E2E |
+| P02b | Espaços codificados, Unicode e CRLF/CR XML | Trim periférico existente após interpretação; sem NFC/caixa/zeros; XML normaliza finais literais antes das referências; SGML mantém seu perfil | Domínio/worker |
+| P02c | Moeda/tipo/status duplamente escapados, fonte distinta e tags dentro de escalares | Não aceitar falso BRL/CHECKING/sucesso nem colapsar fonte; estrutura textual inválida recusa o arquivo sem mutação | Domínio/worker/E2E |
+| P02d | Referências inválidas, NUL, surrogate, >U+10FFFF e controles XML | Recusa sem expor campo bancário; emoji/escalares permitidos continuam válidos; sem entidades externas | Domínio/worker |
+| P02e | ID/descrição após decodificação: 299/300/301 e campo bruto 4095/4096/4097 | PostgreSQL conta pontos de código; manter limite estrutural bruto; linha longa permite só revisão/exclusão motivada, sem conteúdo bruto no banco | Domínio/DB/E2E |
+| P02f | TRNAMT com agrupamento/símbolo/vírgula ambígua e valores válidos | Sintaxe não homologada vira problema, sem reinterpretar dinheiro; excluir com motivo e confirmar apenas o restante; CSV permanece configurável | Domínio/worker/E2E |
 | P03 | DTPOSTED com hora/fuso, bissexto, data impossível e futura | Data civil não muda por UTC; inválida/futura não posta | Domínio/DB |
 | P04 | CSV `;`, `,`, tab, CRLF/LF, aspas, escapes e multiline | Colunas/ordinais corretos; truncamento e aspas abertas falham | Domínio |
 | P05 | UTF-8/BOM, Windows-1252 e bytes inválidos | Encoding explícito; não esconder substituição de caracteres | Domínio/web |
@@ -181,3 +187,24 @@ CI futuro só é aprovado quando realmente executado no SHA publicado com autori
 
 Checklist humano da S3 será preenchido somente após execução humana. Axe e
 Playwright não comprovam por si só uso real com leitor de tela ou aparelho físico.
+
+## Registro da revisão de decodificação OFX — 26/10/2026
+
+O registro anterior sobre `4d60211` permanece histórico. Esta execução parte de
+`2b53b6a`, na mesma branch, com Node 24.22.1 / undici 7.30.1.
+
+| Campo | Resultado efetivo |
+| --- | --- |
+| Reprodução anterior | 28 testes novos contra parser do SHA base: 23 falhas/5 aprovações; grupo inicial SQL/API: 2 falhas/1 aprovação |
+| Parser/domínio | 28 regressões novas passaram; integral **82/82**, lint e tipagem aprovados |
+| Web | Tipagem/builds aprovados; componentes **61/61**; worker real cobre entidades/fontes, recusa e exclusão |
+| Banco | S0 SQL original aprovado; integração ampliada **4/4** com COMMIT; integral final **155/155**, incluindo RLS/concorrência/replay/desfazer/S1/S2 |
+| Navegadores | Demo **17 + 1 captura duplicada ignorada**; Auth **114/114**, 57 por motor |
+| Limite HTTP | 500 criações/observações, replay e desfazer passaram nas duas integrais e em duas verificações isoladas, sem aumentar timeouts; latências reais no relatório |
+| Segurança | SQL lint/advisors sem bloqueante novo; auditorias npm completa/produção zeradas; bundle sem chave administrativa |
+| Preservação | Migrations S0–S3, D1–D7, lockfile/configuração inalterados; capturas históricas preservadas; stack local encerrada |
+| Pendências | CI/revisão remotos após push autorizado, checklist humano; latência variável e causa do timeout WebKit histórico continuam observações, não bugs declarados corrigidos |
+
+Seis defeitos comprovados e corrigidos nesta rodada. Matriz de evidências e
+hipóteses descartadas na [auditoria](AUDITORIA_PREVENTIVA_S3.md#complemento-de-decodificação-ofx)
+e resultados detalhados no complemento do [relatório](RELATORIO_S3.md).
