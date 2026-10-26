@@ -244,3 +244,21 @@ test('S3 cadeia: observação anterior à correção continua dependente do clai
   await conflict(()=>post(db,f,data(f,row({distinct:true}))));assert.equal(await balance(db,f),'95000');
  }finally{await db.end();}
 });
+
+test('S3 snapshot: planos de consulta distintos não mudam ordem das identidades nem recusam observação legítima',async()=>{
+ const setup=await connect();let f,payload,before;
+ try{
+  f=await fixture(setup);const rows=[7,2,9,1,4].map((value,i)=>row({ordinal:i+1,amount_minor:String(-1000-i),external_id:'PLANO-FICTICIO-'+value}));
+  const original=await post(setup,f,data(f,rows[0],{rows}));before=await balance(setup,f);
+  payload=data(f,rows[0],{rows:rows.map((r,i)=>({...r,decision:'duplicate',entry_id:original.rows[i].entry_id}))});
+ }finally{await setup.end();}
+ const a=await connect(),b=await connect();try{
+  for(const db of [a,b]){await db.query('begin');await db.query("set local statement_timeout='8s'");await db.query('set local role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,true)",[f.actor]);}
+  await a.query('set local enable_seqscan=off');await a.query('set local enable_bitmapscan=off');await a.query('set local enable_hashjoin=off');await a.query('set local enable_mergejoin=off');
+  await b.query('set local enable_indexscan=off');await b.query('set local enable_bitmapscan=off');
+  const left=await preview(a,payload),right=await preview(b,payload),canonical=snapshot=>({...snapshot,identities:[...snapshot.identities].sort((x,y)=>x.external_id.localeCompare(y.external_id))});
+  assert.deepEqual(canonical(left),canonical(right),'Mesmo conjunto financeiro, nenhuma mutação entre consultas');
+  assert.deepEqual(left,right,'Snapshot de identidades deve ser determinístico independentemente do plano');await a.query('commit');
+  const receipt=await confirm(b,{...payload,snapshot:left});await b.query('commit');assert.equal(receipt.rows.length,5);assert.equal(await balance(a,f),before);
+ }finally{await a.query('rollback');await b.query('rollback');await a.end();await b.end();}
+});

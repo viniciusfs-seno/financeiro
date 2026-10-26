@@ -327,7 +327,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('external_id',r.external_id,'date',r.effective_on,'amount_minor',r.amount_minor::text,
   'description',r.description,'entry_id',r.entry_id,'active',c.active,
   'corrected',not private.import_entry_effective(sid,r.entry_id),
-  'effective_entry_ids',coalesce((select jsonb_agg(path.entry_id order by path.entry_id) from private.import_identity_entries(sid,r.entry_id) path),'[]'::jsonb))),'[]') into identities
+  'effective_entry_ids',coalesce((select jsonb_agg(path.entry_id order by path.entry_id) from private.import_identity_entries(sid,r.entry_id) path),'[]'::jsonb)) order by c.external_id,c.row_id),'[]') into identities
  from public.import_claims c join public.import_rows r on r.id=c.row_id
  where c.space_id=sid and c.account_id=(d->>'account_id')::uuid and c.source_digest=d->>'source_digest' and c.active
   and c.external_id in(select value->>'external_id' from jsonb_array_elements(d->'rows'));
