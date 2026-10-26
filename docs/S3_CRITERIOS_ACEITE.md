@@ -91,6 +91,45 @@ dos registros históricos não aprovam os casos novos automaticamente.
 
 ## Validação final sequencial
 
+### Complemento: claim ativo após correção (`4d60211`)
+
+- FITID importado e claim ainda ativo: corrigir com substituto compatível,
+  selecionar `link` explicitamente e executar COMMIT; sem dinheiro adicional.
+- Novo claim único no substituto, predecessor histórico desativado somente sob
+  transição imutável; autoria/IDs/conteúdo original preservados. Índices únicos
+  originais intactos; outro FITID na mesma partida/fonte continua recusado.
+- Claim ativo/inativo, original efetivo/corrigido/neutralizado, três substituições,
+  receita/despesa/abertura/duas partidas de transferência/pagamento S2: positivos
+  e negativos no arquivo independente `imports-chain.test.mjs`, com COMMIT real.
+- Rejeitar alvo arbitrário, intermediário corrigido, data/conta/valor/sinal
+  incompatíveis e conteúdo bancário divergente; permitir nova correção compatível.
+- `duplicate` não substitui `link` ao mudar para descendente; repetidas observações
+  do alvo atual reutilizam claim e não produzem transições redundantes.
+- Desfazer vínculo sem dinheiro, dependentes antes do predecessor, original
+  criado/corrigido protegido, replay/recibo antigo e reimportação explícita.
+- COMMIT recusado por claim novo ausente ou fonte forjada; rollback integral.
+- Dez ordens concorrentes com correção/classificação/undo/arquivo/outro vínculo,
+  conexões reais e espera de lock observada; snapshots alterados exigem revisão.
+- Observação anterior à correção continua dependente do predecessor mesmo após
+  desativar sua projeção e desfazer o vínculo ao substituto. Desfazer em ordem
+  inversa não libera a identidade do fato financeiro ainda efetivo.
+- Prévia por planos de leitura diferentes precisa produzir o mesmo snapshot de
+  identidades; confirmar em outra conexão com COMMIT é aceito sem mudança real.
+  Comparação estrita de snapshots continua detectando alterações financeiras.
+- UI apresenta original/cadeia e somente descendentes compatíveis, explica falta
+  de alvo e conserva origem no recibo/histórico. Chromium/WebKit com despesa,
+  transferência e pagamento; resposta perdida após COMMIT recuperada por replay.
+- HTTP real: 500 criações, 500 primeiras observações fortes e 500 sobrepostas,
+  mantendo deadlines, cache de datas, saldo exato e diário sem duplicação.
+  Desfazer as observações e depois as 500 criações deve confirmar integralmente
+  no mesmo deadline, com 500 inversões, saldo zero e replays sem novas inversões.
+  Prévia de undo não grava prova de fuso; helper de datas permanece intacto.
+
+Este complemento corresponde ao mesmo contrato D1–D7. Comparar todos os arquivos
+de migrations anteriores, inclusive cache de datas: somente a primeira S3 foi
+ajustada. Catálogo de segurança deve incluir a nova tabela com RLS/grants exatos.
+Resultados finais e falhas intermediárias no último complemento do relatório.
+
 Regressão P2 de IDs externos (25/10/2026): CSV mapeado e OFX 102/160/203/230
 aceitam 300 e marcam 301 caracteres Unicode como problema por linha, inclusive
 ID longo repetido e arquivos mistos. Ausência de ID mantém a semântica fraca.
@@ -134,9 +173,9 @@ CI futuro só é aprovado quando realmente executado no SHA publicado com autori
 
 | Campo | Preencher após executar |
 | --- | --- |
-| SHA, Node/undici e data | Auditoria de 87b77ad; commits locais específicos; Node 24.22.1 / undici 7.30.1, 26/10/2026 |
-| Comando/cenário e contagem efetiva | Domínio 54/54, componentes 59/59, banco 121/121, Auth 98/98 (49 por engine); demo 17 + uma captura duplicada ignorada; comandos no complemento de auditoria do relatório |
-| Resultado e evidência sintética | Regressão local aprovada; seis defeitos com regressões próprias, HTTP 500 com COMMIT/replay, auditorias npm zeradas, bundle sem chave administrativa, stack encerrada e capturas históricas preservadas; resultados anteriores continuam no relatório |
+| SHA, Node/undici e data | Rodada sobre 4d60211; commits locais específicos; Node 24.22.1 / undici 7.30.1, 26/10/2026 |
+| Comando/cenário e contagem efetiva | Domínio 54/54, componentes 61/61, banco 151/151, Auth final 104/104 (52 por engine); demo 17 + uma captura duplicada ignorada; comandos no complemento de claim ativo do relatório |
+| Resultado e evidência sintética | Três P2 com reproduções anteriores: claim ativo/corrigido e COMMIT real, undo de 500 e snapshot entre planos; auditorias npm zeradas, bundle sem chave administrativa, stack encerrada e capturas históricas preservadas; resultados anteriores e falha intermediária WebKit continuam no relatório |
 | Falha, causa e correção | Histórico de falhas intermediárias preservado no relatório S3 |
 | Limitação humana ou não executado e motivo | Leitor de tela humano, aparelhos físicos, avaliação humana de zoom e CI remoto pendentes |
 

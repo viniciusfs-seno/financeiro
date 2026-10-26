@@ -199,3 +199,117 @@ Referências técnicas consultadas: [PostgreSQL 17: EXCEPTION/DETAIL/HINT](https
 e [CTEs recursivas e deduplicação por UNION](https://www.postgresql.org/docs/17/queries-with.html).
 Changelog Supabase consultado; nenhuma atualização de SDK/CLI ou recurso hospedado
 foi necessária. Versões fixadas, lockfile e workflow permanecem preservados.
+
+## Rodada sobre `4d60211`: claim ativo e cadeia financeira
+
+Esta rodada não substitui os seis achados históricos acima. **Três P2
+confirmados**: reconciliação de claim ativo corrigido e desfazer de 500 criações
+que excedia o deadline HTTP, além de snapshot cuja ordem dependia do plano SQL.
+No primeiro, a RPC
+exigia `duplicate` contra o original, que deixou de ser efetivo. A lacuna da
+matriz anterior era testar o descendente após desfazer a observação, sem combinar
+claim ainda ativo e original corrigido. O novo arquivo `imports-chain.test.mjs`
+usa transações independentes com COMMIT real em cada fase, sem compartilhar o
+helper anterior que verifica constraints e termina em rollback.
+
+| Hipótese | Evidência / resultado anterior | Gravidade | Solução / decisão | Resultado posterior | Risco residual |
+| --- | --- | --- | --- | --- | --- |
+| Claim ativo impede reconciliar substituto | Importar FITID → corrigir → link: `55000/IMPORT_IDENTITY_CONFLICT`; criar com distinct também recusado | P2 confirmado | Transição imutável entre linhas/claims, novo link explícito e única projeção ativa | Teste positivo com COMMIT; despesa, receita, abertura, transferência e pagamento S2 | Exige reset da S3 local anterior |
+| Liberar apenas a decisão resolve | Prova local transacional: permitir link causa `23505` em `import_claims_identity_idx` | Não é solução válida | Preservar os dois índices únicos existentes | Claim anterior fica histórico; novo claim único no alvo | Sem relaxar constraints |
+| Suprimir claim do link resolve | Prova local: RPC retorna, mas COMMIT falha `23514/IMPORT_INTEGRITY_ERROR` | Não é solução válida | Cada link continua com claim próprio | Guardas novas conferem transição e projeção completa | Sem tornar duplicate equivalente a link |
+| Claim inativo libera dinheiro | CSV → OFX → undo, com/sem correção: tentativa de criar recusada | Nenhum novo bypass reproduzido | Manter proteção histórica, aceitar somente link compatível | COMMIT positivo e negativo nos estados ativo/inativo | Identidade fraca continua sugestão |
+| Cadeia com 2–3 substituições perde identidade | Reconciliações sucessivas, duplicatas, fonte divergente e alvo arbitrário | Nenhum defeito adicional confirmado | IDs/canon bancário preservados; origem → descendente comprovado | Link exato aceito; arbitrary/duplicate de alvo novo recusados | Matriz finita, não produto cartesiano irrestrito |
+| Conta/data/valor/sinal divergentes podem vincular | Alterar cada dimensão pela S1-D, depois tentar link | Recusa intencional | Não mudar D2; nova correção compatível pode ser vinculada | Quatro negativos e quatro recuperações legítimas no COMMIT | Descrição manual pode mudar; conteúdo bancário divergente segue recusado |
+| Undo apaga correção ou libera identidade | Desfazer vínculos em ordem inversa, originais criados corrigidos e observações repetidas | Nenhum efeito financeiro indevido reproduzido | Dependências incluem transições; UPDATE somente em claims ativos | Só metadados desativados; original corrigido continua bloqueando undo financeiro | Não reativar claims antigos; histórico protege fato efetivo |
+| Projeção incompleta passa no COMMIT | Inserções privilegiadas sintéticas com claim ausente ou fonte errada | Guarda necessária à nova estrutura | Trigger diferido em claims/transições | COMMIT recusa e reverte lote, transição e desativação antiga | Não é alegação de acesso DML da API |
+| Fonte/conta diferentes colidem indevidamente | Mesmo FITID em duas fontes; duas partidas de transferência em contas diferentes | Comportamento intencional | Preservar namespaces e unicidade por partida/fonte | Casos legítimos aceitos; outro FITID na mesma partida/fonte recusado | Sem deduplicação universal entre fontes independentes |
+| Corrida deixa link obsoleto ou deadlock | Correção, classificação, undo, arquivo e outro link, nas duas ordens | Nenhum defeito adicional reproduzido | Mesmos locks/ordem; snapshot revalidado | Dez cenários com espera real em pg_stat_activity e COMMIT | Não prova todas as intercalações possíveis |
+| Cadeia/recibo confundem a UI | Prévia antiga só trazia identidade do original; estado corrigido sem ação válida | Parte do mesmo P2 | `corrected`, `effective_entry_ids`, origem no recibo e história; escolha explícita | Componentes e seis E2E próprios nos dois motores | Leitor de tela/usabilidade humanos pendentes |
+| Recursão/cache regressam limite HTTP | 500 criações, 500 primeiras observações fortes e 500 sobrepostas | Nenhuma regressão reproduzida | Cache de datas e deadlines intactos | Três COMMITs HTTP, replay e saldo exato; tempos finais no relatório | CI remoto precisa medir o novo SHA |
+| Desfazer financeiro de 500 excede deadline | Após desfazer as duas observações, undo das 500 criações falhou duas vezes, HTTP 500/57014; segunda medida 8009 ms, saldo/diário integralmente preservados | P2 adicional confirmado | Preparar a prova transacional já existente também no undo financeiro, depois dos locks/dependências; helper e migration de cache intactos | Regressão HTTP exige 500 inversões, COMMIT, saldo zero, replay e recibo original recuperável | Sem elevar os limites temporais |
+| Plano SQL muda snapshot sem mudar dados | Duas conexões, mesmos objetos financeiros; identidades sem ORDER BY nas permutações [3,1,4,0,2] e [0,1,2,3,4]; confirmação devolve falso IMPORT_REVIEW_CONFLICT. Definição exata de 4d60211 em funções temporárias também reproduziu | P2 adicional confirmado | ORDER BY external_id,row_id na agregação, preservando comparação integral do snapshot | Teste próprio falhou antes; depois, snapshots iguais e confirmação com COMMIT aceita, sem dinheiro novo | Não alterar outros comportamentos por mera suspeita |
+
+### Modelo mínimo e integridade
+
+`import_claim_reconciliations` é um evento imutável de metadados: espaço, linha
+nova, linha/claim anterior, autor e instante. FKs compostas provam mesmo espaço;
+RLS e SELECT de proprietário; nenhum DML da API. A nova linha preserva a decisão
+`link` e o alvo explicitamente escolhido. O claim anterior só muda `active` de
+true para false sob evidência válida; IDs, fonte, FITID, partida e autoria
+histórica permanecem. Nunca reatribuir ou reativar um claim antigo.
+
+O novo claim possui a mesma identidade e aponta à partida do descendente. Os
+índices `import_claims_identity_idx` e `import_claims_line_idx` ficam literalmente
+iguais. A unicidade extra `(space_id,row_id)` só suporta a FK composta. A guarda
+de UPDATE continua unidirecional e exige undo ou transição válida. Guardas
+diferidas validam claim/linha/lote, fonte, identidade, estado e a cadeia auditável;
+não basta a RPC retornar. O conteúdo bancário canônico é comparado antes da
+transição, mesmo se a descrição manual do substituto for diferente.
+
+`import_entry_lineage` enumera a cadeia comprovada S1-D/S2; UNION remove
+repetições e termina defensivamente em ciclos. `import_identity_entries` filtra
+somente os efetivos. RPCs S1-D/S2, unicidade por original/substituto e imutabilidade
+impedem ramificações/ciclos via API. O servidor verifica efetividade, mesma conta,
+data e valor sob locks; guards históricas usam pertencimento à cadeia, sem
+invalidar retroativamente vínculos após correções legítimas posteriores.
+
+A revisão posterior à primeira integral detectou uma lacuna intermediária da
+nova modelagem: a dependência de uma observação feita antes da correção não pode
+desaparecer quando o predecessor fica inativo por transição. Teste próprio falhou
+com ausência da recusa após desfazer o vínculo ao substituto. A consulta de
+dependências agora inclui o claim histórico, independentemente de `active`;
+desfazer a observação antiga libera o predecessor. Sem efeito financeiro ou
+liberação de FITID. Essa regressão da implementação foi corrigida antes da entrega,
+sem ser contada como outro defeito da base `4d60211`.
+
+Nenhum lock novo foi introduzido: transições passam pelo lock S3 do espaço,
+depois pelos mesmos locks ordenados de S2/categorias/regras/contas/originais/linhas.
+FKs apenas referenciam linhas imutáveis; correções S1/S2 não atualizam claims.
+Os cenários em ordens opostas verificam os pontos compartilhados com conexões
+reais. A limpeza concorrente do cache de datas continua com SKIP LOCKED.
+
+O teste HTTP foi estendido até desfazer financeiramente as 500 criações. Isso
+comprovou uma omissão pré-existente: o undo chamava S1 500 vezes sem preparar a
+prova privada do nome de fuso. O cache da confirmação pertence a outra transação
+e não o autoriza. A nova chamada prepara a prova **somente no undo financeiro
+efetivo**, depois de validar dependências, sem alterar helper/cache/deadlines.
+Cada correção S1 continua verificando dono e dia financeiro. Prévia de undo e
+undo só de metadados não preparam prova; um teste confere que a prévia não grava.
+
+O snapshot de identidades agora tem ordem explícita. A prova não confundiu
+mudança financeira com plano: os conjuntos completos eram iguais e somente a
+ordem diferia. A comparação de snapshots continua estrita, sem remover campos,
+aceitar revisão obsoleta ou escolher outro alvo. O teste permanente confirma
+entre dois planos e executa COMMIT real.
+
+Depois de desfazer o link, nenhum dinheiro é neutralizado. O claim novo é
+desativado; o predecessor não é reativado. O histórico impede repostagem enquanto
+qualquer descendente for efetivo. Dependentes devem ser desfeitos antes do lote
+anterior. Recibos antigos preservam alvo/origem, mesmo após nova correção; replay
+com payload igual devolve o recibo, divergência continua conflito.
+
+### Segurança, escopo e limitações
+
+Nova tabela/histórico só do proprietário, helpers sem EXECUTE da API, mesmo
+search_path vazio. Identificadores financeiros de resposta pertencem ao espaço
+autorizado; mensagens não ecoam FITID/fonte/arquivo. Nenhum storage, log,
+telemetria ou artefato Auth novo. UI usa somente memória, valida recibo e mantém
+o UUID/payload em resposta perdida; E2E confirma COMMIT seguido de abort HTTP e
+replay sem segundo evento. Futuras, exclusão D6, colisões e snapshots antigos
+continuam cobertos pelas regressões anteriores.
+
+Somente a primeira migration S3 ainda não incorporada foi ajustada. Migrations
+S0–S2, a migration S3 de regras, a de cache de datas e D1–D7 ficam intactos.
+Reset local descartável obrigatório para quem aplicou a versão anterior; nunca
+reset remoto. Assinaturas RPC e modelo contábil permanecem iguais. Não se
+introduziu nova funcionalidade financeira nem foi necessária nova decisão D1–D7.
+Avaliação humana e novo CI remoto continuam pendentes; nenhuma hipótese sem
+reprodução foi declarada outro bug corrigido. Resultados finais no relatório.
+
+Uma ocorrência de timeout em navegação/resize do primeiro uso WebKit foi
+registrada na segunda integral (103 aprovados/1 falha). Causa inconclusiva;
+mesmo teste passou três vezes isoladamente sem alterações e foi incluído na
+repetição integral. Não se alterou timeout, seletor, layout ou assertiva para
+obter verde. O relatório conserva essa falha e a execução final separadamente.
+
+Referência: [PostgreSQL 17 — triggers e validação diferida](https://www.postgresql.org/docs/17/sql-createtrigger.html).

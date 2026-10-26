@@ -15,6 +15,11 @@ de data atual. A tabela tem RLS, política restritiva de negação aos clientes 
 todos os privilégios API revogados. Prévia não grava prova e nenhum timeout é
 ampliado. Reset local protegido é necessário para bancos com a S3 antiga.
 
+A prova é preparada também no desfazer financeiro de lotes, depois dos locks e
+da validação integral de dependências. Cada inversão continua passando pela S1
+e validando dono/dia atuais. Prévia de desfazer e lote só de vínculos não gravam
+prova. Helper e migration de cache de datas não foram alterados nesta rodada.
+
 ## Importação
 
 | Assinatura | Comportamento |
@@ -90,6 +95,8 @@ locks os candidatos, identidades e estados relevantes e exige igualdade; não
 troca candidato ou categoria silenciosamente. No replay do mesmo UUID, compara
 payload integral antes de consultar arquivamento/estado atual. Autorização continua
 obrigatória. Pedido diferente para arquivo ativo já confirmado falha.
+Identidades são agregadas em ordem explícita por identificador e linha do claim,
+para que planos SQL diferentes não produzam falso conflito sem mudança de dados.
 
 O recibo contém versão, espaço, conta, pedido/lote, parser, instante, estado atual
 `undone`, replay e todas as decisões por ordinal, com IDs de evento/partida
@@ -99,6 +106,19 @@ o mesmo pedido integral é o caminho de recuperação. O histórico identifica c
 destino, sem apresentar ignorados/excluídos como registros criados.
 O parser do recibo e o motivo canônico de cada linha também devem corresponder
 ao pedido; decisões financeiras exigem motivo null. Divergência não é sucesso.
+
+Reconciliação de claim cujo original foi corrigido: cada identidade ativa da
+prévia acrescenta `corrected` e `effective_entry_ids` (descendentes do mesmo
+espaço). Candidatos continuam limitados à conta/valor/janela; a UI cruza os dois
+conjuntos e exige escolha explícita com data exata. Sem compatível, orienta
+revisar a cadeia no fluxo financeiro aprovado. Nenhum alvo é seguido ou escolhido
+automaticamente; mudança da cadeia altera o snapshot e exige nova revisão.
+
+O recibo/histórico acrescenta `reconciled_from_entry_id` nullable por linha.
+Somente `link` a um descendente distinto recebe essa referência imutável ao
+evento observado anteriormente. A UI valida o UUID e a origem contra a identidade
+revisada quando disponível. Esse campo é resposta, nunca autorização enviada
+pelo cliente; assinaturas e payloads financeiros permanecem iguais.
 
 Desfazer exige motivo 1–300 caracteres, compensa somente criações S1 e desativa
 claims do lote. Recibo específico com IDs das compensações; prévia retorna efeitos
@@ -117,9 +137,23 @@ ou conteúdo divergente. A prévia continua distinguindo apenas claims ativos;
 desativar metadados não autoriza repostar um lançamento ainda efetivo.
 Essa proteção inclui descendentes efetivos de substituições S1-D/S2, mesmo em
 cadeia. Vínculo ao descendente exige escolha explícita e compatibilidade exata;
-o helper privado não escolhe nem troca o alvo enviado. Uma identidade ativa
-continua ligada ao registro observado, sem migração automática. Depois de toda
-a cadeia neutralizada e observações desativadas, mantém-se a reimportação D5.
+o helper privado não escolhe nem troca o alvo enviado. Para claim ativo ou inativo,
+um descendente distinto exige `link`, nunca `duplicate`. A transição imutável em
+`import_claim_reconciliations` referencia a linha anterior e a nova, com espaço,
+autor e instante. Quando o predecessor está ativo, apenas seu campo de projeção
+`active` é desativado sob essa evidência; todos os demais campos ficam imutáveis.
+A linha nova possui seu próprio claim ativo. Os índices únicos originais por
+identidade e por partida/fonte não são relaxados. Observações repetidas do alvo
+efetivo usam `duplicate` e reutilizam o claim, sem nova transição ou postagem.
+
+Desfazer a reconciliação desativa somente seu claim, sem reativar o antigo nem
+alterar dinheiro. O histórico continua protegendo descendentes efetivos contra
+criação; não haver claim ativo não autoriza duplicação. Transições posteriores e
+observações ativas bloqueiam desfazer o predecessor: remover dependências em ordem
+inversa. Claims já desativados não recebem UPDATE redundante. Depois de toda a
+cadeia neutralizada e observações desativadas, mantém-se a reimportação D5.
+Uma observação anterior à correção continua dependente do predecessor mesmo
+quando seu claim está inativo por reconciliação; a flag não apaga essa relação.
 
 ## Regras pessoais
 
@@ -139,15 +173,21 @@ aceitação e confirmação explícitas; não reclassifica eventos manuais vincu
 
 ## Integridade, limites e segurança
 
-- Tabelas: `import_batches`, `import_rows`, `import_undos`, `import_claims` e
+- Tabelas: `import_batches`, `import_rows`, `import_undos`, `import_claims`,
+  `import_claim_reconciliations` e
   `classification_rule_versions`. Todas com RLS de proprietário, FKs por espaço
   e grants SELECT mínimos. Claims ativos são projeção de vínculos auditáveis,
-  nunca saldos. Desativação exige registro imutável de desfazer.
+  nunca saldos. Desativação exige registro imutável de desfazer ou reconciliação
+  explícita a descendente. Transições têm FKs de mesmo espaço, autoria conferida,
+  RLS de proprietário, SELECT mínimo e proibição de DML da API.
 - Índices cobrem busca por conta/data/lote/ordinal, exclusividade ativa por
   fonte/ID e por partida/fonte, replay e FKs. Advisor confirmou nenhuma FK nova
   sem índice. Índices não são removidos por aparecerem sem uso no banco descartável.
 - Guardas diferidas conferem lote completo e vínculo exato a evento, partida,
   conta, data, sinal, descrição/natureza e recibo S1 quando criado.
+  `claim_integrity` e `reconciliation_integrity` conferem também origem da
+  transição, conteúdo bancário preservado, cadeia comprovada e projeção completa
+  no COMMIT. Transição sem claim novo ou com fonte divergente reverte tudo.
 - Locks: pedido S3 → espaço S3 → cartões relacionados ordenados → categorias
   ordenadas → regras versionadas ordenadas → contas ordenadas → originais S1-D
   ordenados → classificações.

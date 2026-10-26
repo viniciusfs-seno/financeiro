@@ -1,8 +1,12 @@
 # S3 — Importação, reconciliação e categorização
 
+Rodada mais recente, sobre `4d60211`, ao final: claim ativo após correção,
+transição auditável de identidade e matriz de cadeia financeira com COMMIT real.
+Resultados das rodadas anteriores são históricos.
+
 Complemento de **25/10/2026**, ao final: novo P2 sobre o tipo da conta de origem
 OFX, política conservadora de ACCTTYPE e validação própria dos quatro conjuntos CI.
-Complemento mais recente ao final: identificadores externos longos e fronteiras D6.
+Complemento de 25/10 ao final: identificadores externos longos e fronteiras D6.
 Revisão subsequente do SHA `f143f68`, também ao final: abertura efetiva e
 confirmação distinta para candidatos em datas próximas, com execução própria.
 
@@ -982,3 +986,247 @@ Riscos residuais limitados à cobertura finita descrita acima; nenhuma hipótese
 de dinheiro/isolamento sem reprodução foi declarada corrigida. Checklist humano
 permanece pendente. Branch de implementação mantida, com commits locais separados
 por backend/regressões, interface/E2E e documentação.
+
+## P2 de claim ativo e auditoria da cadeia — 26/10/2026
+
+Base `4d60211c6ab7301de7ec4f81d61e9f85f8582a91`, branch
+`feat/s3-importacao-extratos`, árvore inicialmente limpa e sincronizada. PR #13
+consultado: aberto, não incorporado, head igual à base acima, main `90af98e`.
+Thread não resolvida `PRRT_kwDOVJ8_Gc6wQ-aP`, comentário
+[4377399524](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4377399524),
+“Allow explicit reconciliation to a corrected strong-identity entry”. Nenhuma
+thread foi respondida/resolvida automaticamente e nenhuma operação remota de banco.
+
+### Causa e reprodução anterior à correção
+
+Três P2 confirmados: reconciliação de claim ativo corrigido, timeout de undo
+com 500 criações e snapshot de identidades dependente do plano de consulta. As outras
+hipóteses não comprovaram defeito independente nesta rodada.
+A matriz anterior exercitava claim inativo depois de desfazer a observação OFX.
+Faltava combinar claim **ativo** de uma despesa importada com original corrigido.
+As três barreiras foram reproduzidas, não inferidas apenas do código:
+
+1. Novo `imports-chain.test.mjs`: abertura 100000 centavos; importar despesa
+   5000 com fonte/FITID; COMMIT; corrigir com substituto compatível; COMMIT;
+   criar outra despesa com distinct recusado; link explícito ao substituto falha
+   `55000/IMPORT_IDENTITY_CONFLICT`. O teste positivo falhou na base original.
+2. Prova transacional isolada: retirar apenas a condição de decisão permite
+   avançar, mas falha `23505` em `import_claims_identity_idx` ao criar o claim.
+3. Prova isolada sem inserir claim do link: RPC retorna, porém o **COMMIT** falha
+   `23514/IMPORT_INTEGRITY_ERROR`. As definições temporárias foram revertidas e
+   conferidas iguais à original após rollback; nenhum índice/trigger foi removido.
+
+Não basta permitir link nem transformar link em duplicate. O modelo precisa
+representar a nova reconciliação explicitamente e preservar sua projeção única.
+
+### Solução, autoria e unicidade
+
+Na primeira migration S3, adicionar `import_claim_reconciliations`: evento
+imutável contendo espaço, linha nova, linha/claim anterior, autor e instante.
+FKs compostas impedem referências entre espaços; índices cobrem as novas FKs;
+RLS e SELECT somente do proprietário, nenhum DML da API. `import_rows` continua
+imutável e mantém a decisão `link` e o alvo explicitamente selecionado.
+
+Confirmar exige que o alvo seja descendente comprovado S1-D/S2, efetivo, com
+mesma conta/data/valor assinado; conteúdo bancário canônico deve continuar igual.
+Original/lançamentos/correções/autoria não são reescritos. O claim anterior
+preserva todos os campos históricos e só muda `active` de true para false sob
+evidência da reconciliação. O novo link possui seu próprio claim ativo. Os índices
+únicos originais por identidade e por partida/fonte ficam literalmente iguais;
+uma nova UNIQUE `(space_id,row_id)` apenas suporta a FK composta do evento.
+
+`guard_import_claim` continua unidirecional e agora aceita essa evidência além
+do undo. `require_import_integrity` reconhece a projeção histórica supersedida.
+Novos triggers diferidos `claim_integrity` e `reconciliation_integrity` conferem
+claim/linha/lote/fonte/canon bancário/estado e relação de descendência no COMMIT.
+Testes com claim ausente e fonte adulterada falham no COMMIT e revertem lote,
+evento e desativação anterior. Não há bypass por GUC ou flag de cliente.
+
+O helper de cadeia foi dividido: `import_entry_lineage` mantém as mesmas arestas
+S1-D/S2 e UNION defensivo, enquanto `import_identity_entries` filtra efetivos.
+`import_entry_effective` e `import_candidates` não mudaram. Não seguir cadeia na
+confirmação: `entry_id` recebido deve ser um alvo elegível escolhido na revisão.
+Descendente distinto exige `link`; duplicate só observa o alvo atual já efetivo.
+Repetições reutilizam claim e não criam transições redundantes.
+
+Prévia acrescenta `corrected` e `effective_entry_ids` por identidade ativa,
+sempre no espaço autorizado. UI apresenta original/cadeia, filtra os candidatos
+compatíveis e explica falta de alvo. Não oferece criar/duplicate para substituir
+um original corrigido. Uma escolha tornada inválida não prepara confirmação;
+mudança concorrente de cadeia/snapshot é revalidada sob os locks existentes.
+Recibo/histórico acrescentam `reconciled_from_entry_id` nullable; frontend valida
+origem e destino e permite consultar o histórico. Nenhuma assinatura RPC mudou.
+
+### Desfazer, replay e matriz independente
+
+Desfazer a reconciliação desativa só o claim que o lote criou. Não reativa o
+anterior, compensa o substituto ou cancela a correção. Histórico inativo continua
+protegendo fatos efetivos contra nova postagem. Dependentes incluem transições
+e observações posteriores; desfazer em ordem inversa. O UPDATE de undo alcança
+somente claims ativos, preservando a guarda que recusa desativação redundante.
+Importação criadora posteriormente corrigida continua impedida de undo financeiro.
+Replays preservam UUID, payload integral, alvo e origem mesmo após novas mudanças.
+
+O arquivo novo usa COMMIT real por fase. Matriz: claim ativo/inativo; original
+efetivo/corrigido/neutralizado; três substituições; despesa/receita/abertura/
+transferência (duas contas)/pagamento S2; alvo arbitrário, conteúdo divergente,
+conta/data/valor/sinal incompatíveis e correção posterior compatível; fontes
+distintas; repetições; undo inverso; reimportação explícita; recibo antigo;
+RLS A/B/anon, helpers privados, imutabilidade e rollback no COMMIT.
+
+Dez cenários novos de concorrência: correção, reclassificação, undo, arquivo e
+outro link, antes/depois da reconciliação. Duas conexões, espera de lock observada
+em pg_stat_activity, COMMIT e conflito/aceitação apropriados, sem deadlock
+reproduzido. Os locks e sua ordem não foram alterados. Ciclos/ramificações não são
+estados criáveis pelas RPCs aprovadas: IDs de substitutos novos, originais únicos
+e histórico imutável; UNION também termina defensivamente em repetição.
+
+Seis E2E próprios passaram nos dois motores: despesa importada, transferência e
+pagamento S2, escolha explícita, origem no recibo, histórico e undo sem dinheiro.
+O caso despesa aborta HTTP depois do COMMIT e recupera o mesmo pedido por replay.
+O HTTP de 500 linhas conserva o caso CSV original e agora verifica também 500
+primeiras observações fortes e 500 sobrepostas, sem novos eventos financeiros.
+
+Falhas intermediárias registradas: alias SQL `u` introduzido no undo colidia com
+variável PL/pgSQL e foi renomeado; um teste enviava distinct em decisões que não
+o aceitam e passou a construir os payloads corretamente, mantendo a recusa do
+servidor. A primeira integral teve 146/147: somente a lista fechada de tabelas do
+catálogo precisava incluir a nova tabela. Foi adicionada mantendo a igualdade
+exata e todas as assertivas de RLS/search_path/grants. Nenhuma exceção, teste ou
+timeout foi suprimido. Primeira matriz direcionada: 29/29, incluindo o HTTP; E2E
+direcionado 6/6, 29,6 s. São evidências próprias, não resultados do CI anterior.
+
+A revisão do modelo após a primeira integral verde (149/149 e Auth 104/104)
+encontrou uma lacuna intermediária: observação anterior à correção permanecia
+ativa, mas a dependência era filtrada por `claim.active`, agora falso por
+supersessão. Novo teste falhou por ausência da recusa após desfazer o link ao
+substituto. A consulta de dependências passou a considerar o claim histórico,
+sem exigir flag ativa. O teste então passou; desfazer primeiro a observação antiga
+libera o predecessor sem afetar o descendente. Não é outro defeito da base antiga.
+
+### Achado adicional: desfazer financeiro de 500 pelo HTTP
+
+Não bastou medir confirmação e observações. O teste HTTP agora desfaz os dois
+lotes de observações em ordem inversa e depois as 500 criações. O último pedido
+falhou duas vezes com status 500/código 57014; a segunda medida foi **8009 ms**.
+As assertivas confirmaram rollback: saldo 450000000000000000 e 500 eventos,
+sem inversões parciais. A exigência de status 200 continuou falhando.
+
+O caminho já existia em `4d60211`: undo chama `correct_personal_movement` por
+criação, que valida data/fuso, mas só confirm preparava a prova transacional de
+nome de fuso. A prova de outra transação não pode ser reutilizada. A correção
+mínima prepara a mesma prova no undo financeiro, após validar locks/dependências.
+Nenhum helper temporal, migration de cache, regra financeira ou timeout mudou.
+Prévia e undo de metadados não preparam prova. O teste exige COMMIT das 500
+inversões, saldo zero, replay de undo sem inversão nova e replay da confirmação
+original com recibo antigo/undone true. A integral foi repetida após os dois ajustes.
+Matriz direcionada ampliada: **30/30**, incluindo a dependência histórica e o
+desfazer máximo. Undo de 500 após correção: status 200, 1181 ms no direcionado;
+as duas falhas anteriores e o rollback não foram omitidos.
+
+Na segunda integral, banco 150/150 e demo 17 passaram, mas Auth terminou em
+**103 aprovados / 1 falha**, 10,8 min. Caso antigo WebKit
+`first-use.spec.ts:186`, “leitura integral e navegação nos viewports restantes”:
+timeout global de 90000 ms em locator.click do link Ajustes da navegação principal,
+esperando visível/habilitado/estável. O DOM reconhecia o link. Não foi uma recusa
+RPC de importação; a causa do timeout não foi estabelecida. CSS/breakpoint e o
+teste não mudaram nesta tarefa. O mesmo caso havia passado em 10,3 s na primeira
+integral; três execuções isoladas posteriores passaram em 13,0/12,8/12,0 s.
+Nenhum force, timeout maior, exceção suprimida ou mudança especulativa de layout
+foi aplicado. Reset protegido e build autenticado foram repetidos para nova
+execução integral de ambos os motores. A falha permanece registrada como risco
+de execução não reproduzido nos direcionados, não como bug corrigido.
+
+### Validação integral final e limites
+
+Node efetivo 24.22.1, undici embutido 7.30.1. Scripts conferiram projeto/container/
+rótulo `financeiro-s0-test` e porta 55422 antes dos resets locais. Execução
+sequencial dos recursos compartilhados; capturas históricas protegidas em backup.
+
+| Comando / conjunto | Resultado desta rodada |
+| --- | --- |
+| `npm ci --ignore-scripts` | Aprovado, 313 pacotes, cerca de 1 min; lockfile intacto |
+| `npm run check` | Lint/tipagem aprovados; domínio 54/54 |
+| `web:typecheck` | Aprovado |
+| `web:test` | 61/61, 14 arquivos, 12,22 s |
+| `web:build` | Aprovado |
+| `db:start` e `db:reset` | Aprovados; S0–S3 desde banco vazio |
+| `test:sql` | Aprovado, integração SQL S0 |
+| `test:db` | 151/151, 135,02 s, sem skips; RLS, API, snapshots entre planos e concorrência incluídos |
+| HTTP real de 500 + COMMIT | Criação 3847 ms; primeira observação forte 5168 ms; sobreposição 5685 ms; undo financeiro 5335 ms; limites inalterados |
+| `db:lint` | Aprovado, sem warnings |
+| `db:advisors` | 43 achados, nenhum bloqueante: 16 WARN de definers intencionais, 15 INFO de FKs históricas e 12 INFO de índices sem uso na amostra |
+| `web:e2e` | 17 aprovados, 1,4 min; uma captura duplicada historicamente ignorada |
+| `web:local:build` / bundle | Aprovado; configuração pública presente, chave administrativa ausente |
+| `web:e2e:auth` | Final 104/104, 9,7 min, Chromium 52/52 e WebKit 52/52; anteriores 103/104, diagnóstico 3/3 e repetição 104/104 preservados |
+| Auditorias npm completa/produção | Repetidas após todos os ajustes: ambas com zero vulnerabilidades |
+| Diff de migrations/contratos | S0–S2, regras S3, cache de datas, D1–D7 e assinaturas preservados |
+| Capturas / `db:stop` | Capturas históricas preservadas, diff vazio; stack encerrada e nenhum container ativo do projeto |
+
+Os 15 achados de FK não são da tabela nova: todas as novas FKs têm índices.
+O filtro dos advisors ficou intacto; contagem de índices sem uso depende das
+estatísticas do banco descartável e não justificou remoção de índices.
+O INFO novo `import_claim_reconciliations_author_idx` indica ausência de uso na
+amostra, não erro de integridade: ele cobre a FK de autoria e foi preservado.
+As latências máximas variaram entre rodadas; a criação de 500 chegou a 7985 ms
+na segunda integral, com status 200 e COMMIT, sem alterar deadlines. O novo CI
+precisa executar o mesmo limite no SHA publicado; não se promete margem temporal
+idêntica em qualquer carga/hardware nem se classifica variação isolada como bug.
+
+Arquivos de produção: primeira migration S3, `Imports.tsx` e `imports/contracts.ts`.
+Testes: novo `imports-chain.test.mjs`, catálogo de `foundation.test.mjs`, HTTP de
+limite, componentes/contratos e E2E de imports. Documentação: este relatório,
+auditoria, critérios, contratos RPC, guia S3, índice e estado atual.
+
+Migration de cache de datas foi comparada e permanece intacta. Suas guardas de
+contrato, LF/CRLF, privacidade, revalidação S1/S2 e limpeza concorrente voltaram a
+passar. Nenhum helper temporal foi alterado nesta rodada. Somente a primeira
+migration S3 ainda exclusiva do PR foi ajustada: reset protegido obrigatório
+para bancos locais com versão anterior. Nenhuma migration/garantia S0–S2 ou
+decisão D1–D7 foi reescrita.
+
+Limites: cenários concorrentes finitos não provam toda intercalação imaginável.
+Neutralização sem substituto não é um fato efetivo elegível para D2; claim ainda
+ativo não autoriza repostagem. Reabrir uma correção sem descendente por um fluxo
+novo exigiria decisão financeira separada; não foi implementado. Ausência de
+identidade forte não permite deduplicação universal. Avaliação humana e CI remoto
+no SHA publicado permanecem pendentes; não foram declarados aprovados por esta
+execução local. Hipóteses descartadas e evidências na nova seção da auditoria.
+
+### Achado adicional: snapshot dependia da ordem do plano SQL
+
+A verificação final entre duas conexões variou somente os planos locais de leitura
+(índice versus sequencial), mantendo o mesmo espaço, payload e dados. A coleção
+de identidades saiu nas permutações de ordinais `[3,1,4,0,2]` e `[0,1,2,3,4]`.
+Depois de ordenar apenas para comparação, os snapshots eram integralmente iguais;
+sem ordenar, a confirmação rejeitou a observação legítima com
+`55000/IMPORT_REVIEW_CONFLICT`. Nenhum candidato/claim/valor havia mudado.
+
+A causa é `jsonb_agg` de identidades sem ORDER BY. A definição exata da prévia
+do SHA `4d60211` foi exercitada em funções temporárias isoladas, nas duas
+conexões: reproduziu as mesmas permutações. Nenhuma função pública foi substituída
+por essa prova. Regressão permanente `S3 snapshot: planos de consulta distintos...`
+falhou antes da correção por snapshots diferentes e passou após acrescentar
+`ORDER BY c.external_id,c.row_id` à agregação. A confirmação cruzando os planos
+também executou COMMIT, sem dinheiro adicional. O teste usa o mesmo teto local
+de 8 s, sem mudar configuração persistente do servidor ou índices.
+
+Correção restrita à ordenação dessa coleção de metadados. A comparação integral
+de snapshots não foi retirada; mudanças financeiras reais continuam exigindo
+revisão. Nenhum campo/ID foi normalizado ou descartado e não há query truncada.
+A integral foi repetida após esse último ajuste; contagens finais na tabela acima.
+O teste de navegação WebKit anteriormente falho passou em 12,0 s nessa última
+integral. A ocorrência isolada de timeout continua documentada com causa
+inconclusiva; não foi contada como bug corrigido nem ocultada pelo resultado final.
+
+Comparação final: 16 arquivos de texto diretamente afetados; nenhum literal novo
+de credencial/JWT, links locais válidos e diff de whitespace limpo. PNGs geradas
+pelas suítes foram restauradas ao SHA inicial, mantendo diff vazio em evidências.
+Nenhum trace/vídeo/storageState Auth integra os commits.
+
+Parecer: pronto para nova revisão técnica após publicação autorizada e novo CI
+remoto sobre estes commits. Os quatro conjuntos locais correspondentes ao CI
+passaram; isso não substitui o workflow remoto nem o checklist humano. Alterações
+organizadas em commits locais de backend/regressões, interface/E2E, determinismo
+do snapshot e documentação.
+Branch mantida, sem push, merge, deploy ou operação em banco remoto.

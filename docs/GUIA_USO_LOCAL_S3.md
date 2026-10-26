@@ -46,6 +46,21 @@ não eliminam dúvidas nem aceitam similaridade automaticamente. Valores agregad
 continuam exatos em centavos. **Cancelar e limpar arquivo** descarta a revisão em
 memória; recarregar ou sair também a descarta. Não há recuperação de rascunho salvo.
 
+## Identidade já observada e registro corrigido
+
+Se o lançamento antes vinculado foi corrigido, consulte correspondências de novo.
+A tela oferece **Vincular existente** e mostra somente os substitutos efetivos
+compatíveis daquela cadeia. Abra **Ver original e cadeia de correções** para
+conferir o histórico e escolha explicitamente o substituto; nenhuma data, valor
+ou registro é ajustado automaticamente. Se não houver compatível, revise a
+correção no fluxo financeiro próprio e consulte outra vez.
+
+O recibo registra o vínculo ao substituto e o histórico conserva sua origem.
+Desfazer esse lote desativa somente o vínculo, sem compensar o substituto ou
+desfazer a correção. Lotes e observações posteriores dependentes precisam ser
+desfeitos primeiro. A ausência de vínculo ativo não libera nova postagem do
+mesmo FITID enquanto o fato financeiro continuar efetivo.
+
 ## Datas futuras e resumo da revisão
 
 O parser preserva a data civil do arquivo. **Consultar correspondências** pergunta

@@ -1,5 +1,31 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Claim ativo após correção — rodada sobre `4d60211`, 26/10/2026:** três P2
+comprovados: reconciliação de claim ativo corrigido e timeout no desfazer de 500
+criações via HTTP, além de ordem instável de identidades no snapshot entre planos
+SQL. Correções na mesma branch S3. Uma reconciliação
+explícita ao descendente compatível agora cria evento imutável de metadados,
+desativa só a projeção ativa anterior e estabelece o único claim ativo no alvo
+escolhido. Índices únicos originais preservados; nenhum lançamento financeiro
+adicional, alteração de original/correção ou migração automática de alvo.
+Histórico/recibo registram origem; undo atua só no vínculo, respeita dependentes
+e não libera identidade de fato ainda efetivo. Prévia e UI identificam correção
+e exigem escolha explícita; detalhes no [relatório S3](RELATORIO_S3.md) e na
+[auditoria preventiva](AUDITORIA_PREVENTIVA_S3.md).
+
+Primeira migration S3 ajustada com `import_claim_reconciliations`, RLS/grants
+mínimos e guardas diferidas. Reset protegido do banco local descartável necessário
+para a versão anterior. Arquivos S0–S2, regras S3, cache de datas, assinaturas,
+locks e D1–D7 preservados. Rodada final: domínio 54/54, componentes 61/61, banco
+151/151, demo 17 + uma captura duplicada ignorada; Auth 104/104 nos dois motores.
+Auditorias npm completa/produção zeradas; builds, SQL e advisors sem bloqueante,
+bundle sem chave administrativa, stack encerrada e capturas históricas preservadas.
+Uma ocorrência anterior de timeout WebKit permanece registrada no relatório,
+sem causa conclusiva e sem alteração de prazos/testes; isolados e integrais
+posteriores passaram. Não foi classificada como outro defeito corrigido.
+Avaliação humana e CI remoto não são
+presumidos. Sem push, merge, deploy, banco remoto, dados reais ou avanço funcional.
+
 **Auditoria preventiva S3 — 26/10/2026:** revisão do PR #13 sobre `87b77ad`,
 na mesma branch `feat/s3-importacao-extratos`. Seis defeitos confirmados:
 exclusão de datas futuras sem usar relógio/snapshot antigo do navegador;
