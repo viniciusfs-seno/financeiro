@@ -112,6 +112,25 @@ language sql stable set search_path='' as $$
   and not exists(select 1 from public.card_transactions t join public.card_transactions r on r.reversal_of=t.id where t.space_id=p_space and t.entry_id=e.id));
 $$;
 
+-- An inactive observation must still protect a fact replaced through S1-D/S2.
+-- Enumerate only effective descendants; never choose a link target for the user.
+create function private.import_identity_entries(p_space uuid,p_entry uuid) returns table(entry_id uuid)
+language sql stable set search_path='' as $$
+ with recursive edges(original,replacement) as (
+  select c.original_entry_id,c.replacement_entry_id from public.personal_corrections c
+   where c.space_id=p_space and c.replacement_entry_id is not null
+  union all
+  select original.entry_id,replacement.entry_id from public.card_transactions original
+   join public.card_transactions inverse on inverse.space_id=original.space_id and inverse.reversal_of=original.id
+   join public.card_transactions replacement on replacement.space_id=inverse.space_id and replacement.operation_id=inverse.operation_id
+    and replacement.kind=original.kind
+   where original.space_id=p_space and original.entry_id is not null and replacement.entry_id is not null
+ ), lineage(id) as (
+  select p_entry union select e.replacement from lineage l join edges e on e.original=l.id
+ )
+ select id from lineage where private.import_entry_effective(p_space,id);
+$$;
+
 create function private.import_result(p_space uuid,p_batch uuid,p_replay boolean) returns jsonb
 language plpgsql stable set search_path='' as $$
 declare result jsonb;
@@ -160,9 +179,13 @@ begin
  if p_data->>'account_id' is null then raise exception 'Conta necessária' using errcode='22023',detail='INVALID_INPUT';end if;
  if jsonb_typeof(p_data->'mapping')='object' then
   if exists(select 1 from jsonb_each(p_data->'mapping') m where
-   (key in('header','date','description','amount','credit','debit','id','statementIndex') and (jsonb_typeof(value)<>'number' or value::text !~ '^[0-9]{1,5}$'))
-   or (key='delimiter' and value#>>'{}' not in(';',',',E'\t')) or (key='decimal' and value#>>'{}' not in(',', '.'))
-   or (key='dateFormat' and value#>>'{}' not in('br','iso')) or (key='encoding' and value#>>'{}' not in('utf-8','windows-1252'))
+   (key in('date','description','amount','credit','debit','id') and (jsonb_typeof(value)<>'number' or value::text !~ '^([0-9]|[1-5][0-9]|6[0-3])$'))
+   or (key='header' and (jsonb_typeof(value)<>'number' or value::text !~ '^[0-9]{1,4}$'))
+   or (key='statementIndex' and (jsonb_typeof(value)<>'number' or value::text !~ '^[0-9]{1,5}$'))
+   or (key='delimiter' and (jsonb_typeof(value)<>'string' or value#>>'{}' not in(';',',',E'\t')))
+   or (key='decimal' and (jsonb_typeof(value)<>'string' or value#>>'{}' not in(',', '.')))
+   or (key='dateFormat' and (jsonb_typeof(value)<>'string' or value#>>'{}' not in('br','iso')))
+   or (key='encoding' and (jsonb_typeof(value)<>'string' or value#>>'{}' not in('utf-8','windows-1252')))
    or (key='invert' and jsonb_typeof(value)<>'boolean')) then raise exception 'Mapping inválido' using errcode='22023',detail='INVALID_INPUT';end if;
  end if;
  for r in select value from jsonb_array_elements(p_data->'rows') loop
@@ -207,6 +230,7 @@ end $$;
 create function public.preview_personal_import(p_data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare sid uuid; d jsonb; latest date; identities jsonb; previous jsonb; candidates jsonb;
+ zone text; financial_today date; future_ordinals jsonb;
 begin
  sid:=private.personal_operation_space();d:=private.import_normalize(p_data);
  if not exists(select 1 from public.accounts where space_id=sid and id=(d->>'account_id')::uuid and kind='asset' and archived_at is null) then
@@ -214,9 +238,29 @@ begin
  -- Every date was strictly normalized and bounded above/below already. Checking
  -- the greatest date proves the whole batch is nonfuture without repeating the
  -- expensive timezone catalog enumeration for each line. S1 still revalidates
- -- each actual posting independently; no S0-S2 helper is replaced.
+ -- each actual posting independently. The additive S3 proof-cache migration
+ -- optimizes catalog lookup only; ownership and financial day stay live.
  select max((value->>'date')::date) into latest from jsonb_array_elements(d->'rows') where value->>'decision'<>'exclude';
- if latest is not null then perform private.validate_operation_date(sid,latest);end if;
+ if latest is not null then
+  begin
+   perform private.validate_operation_date(sid,latest);
+  exception when invalid_parameter_value then
+   -- Keep S1's rejection and authority intact. Only add scoped recovery metadata,
+   -- never raw rows/identifiers; confirmation calls this again under its locks.
+   select timezone into zone from public.financial_spaces where id=sid and owner_user_id=auth.uid();
+   if (position('/' in zone)>0 or zone='UTC') and exists(select 1 from pg_catalog.pg_timezone_names where name=zone) then
+    financial_today:=(statement_timestamp() at time zone zone)::date;
+    if latest>financial_today then
+     select jsonb_agg((value->>'ordinal')::integer order by (value->>'ordinal')::integer) into future_ordinals
+      from jsonb_array_elements(d->'rows') where value->>'decision'<>'exclude' and (value->>'date')::date>financial_today;
+     raise exception 'Data futura não permitida' using errcode='22023',detail='INVALID_INPUT',
+      hint=jsonb_build_object('version',1,'code','IMPORT_FUTURE_ROWS','space_id',sid,'account_id',d->>'account_id',
+       'timezone',zone,'as_of',financial_today,'ordinals',future_ordinals)::text;
+    end if;
+   end if;
+   raise;
+  end;
+ end if;
  candidates:=private.import_candidates(sid,(d->>'account_id')::uuid,d->'rows');
  if jsonb_array_length(candidates)>1000 then raise exception 'Muitos candidatos; use um extrato menor' using errcode='22023',detail='IMPORT_CANDIDATE_LIMIT';end if;
  select coalesce(jsonb_agg(jsonb_build_object('external_id',r.external_id,'date',r.effective_on,'amount_minor',r.amount_minor::text,
@@ -262,6 +306,11 @@ begin
   raise exception 'Reimportação indisponível' using errcode='55000',detail='IMPORT_DEPENDENCY_CONFLICT';end if;
  if exists(select 1 from public.import_batches x where x.space_id=sid and x.account_id=account and x.file_digest=d->>'file_digest'
   and (not exists(select 1 from public.import_undos u where u.batch_id=x.id) or old is null)) then raise exception 'Arquivo já confirmado; consulte o lote' using errcode='55000',detail='IMPORT_FILE_EXISTS';end if;
+ -- The additive S3 proof-cache migration supplies this private helper. Existing
+ -- local S3 checkouts must reset the disposable database to apply both versions.
+ if exists(select 1 from jsonb_array_elements(d->'rows') j where j->>'decision' in('income','expense')) then
+  perform private.prime_import_date_validation(sid);
+ end if;
  insert into public.import_batches(id,space_id,account_id,request_payload,file_digest,parser,source_digest,created_by)
  values(p_request_id,sid,account,d,d->>'file_digest',d->>'parser',d->>'source_digest',auth.uid());
  for r in select value from jsonb_array_elements(d->'rows') loop
@@ -273,11 +322,13 @@ begin
    -- again, but cannot authorize a second posting or divergent content.
    select c.line_id,c.active,rw.entry_id,rw.effective_on,rw.amount_minor,rw.description into existing from public.import_claims c join public.import_rows rw on rw.id=c.row_id
     where c.space_id=sid and c.account_id=account and c.source_digest=coalesce(d->>'source_digest','') and c.external_id=r->>'external_id'
-     and (c.active or private.import_entry_effective(sid,rw.entry_id)) order by c.active desc,rw.id limit 1;
+     and (c.active or exists(select 1 from private.import_identity_entries(sid,rw.entry_id))) order by c.active desc,rw.id limit 1;
    if found and (existing.effective_on is distinct from (r->>'date')::date or existing.amount_minor is distinct from a or existing.description is distinct from r->>'description') then
     raise exception 'Identificador bancário divergente' using errcode='55000',detail='IMPORT_IDENTITY_CONFLICT';end if;
    if found and ((existing.active and r->>'decision'<>'duplicate')
-    or (not existing.active and r->>'decision' not in('link','duplicate')) or (r->>'entry_id')::uuid is distinct from existing.entry_id) then
+    or (not existing.active and r->>'decision' not in('link','duplicate'))
+    or (existing.active and (r->>'entry_id')::uuid is distinct from existing.entry_id)
+    or (not existing.active and not exists(select 1 from private.import_identity_entries(sid,existing.entry_id) effective where effective.entry_id=(r->>'entry_id')::uuid))) then
     raise exception 'Movimentação já identificada' using errcode='55000',detail='IMPORT_IDENTITY_CONFLICT';end if;
   end if;
   if r->>'decision' in('income','expense') then
@@ -378,6 +429,6 @@ begin
 end $$;
 
 -- Definer endpoints are intentionally narrow; helper execution is private.
-revoke all on function private.import_entry_effective(uuid,uuid),private.import_result(uuid,uuid,boolean),private.import_candidates(uuid,uuid,jsonb),private.import_normalize(jsonb) from public,anon,authenticated;
+revoke all on function private.import_entry_effective(uuid,uuid),private.import_identity_entries(uuid,uuid),private.import_result(uuid,uuid,boolean),private.import_candidates(uuid,uuid,jsonb),private.import_normalize(jsonb) from public,anon,authenticated;
 revoke all on function public.preview_personal_import(jsonb),public.confirm_personal_import(uuid,jsonb),public.get_personal_import(uuid,uuid),public.undo_personal_import(uuid,uuid,text,boolean) from public,anon,authenticated;
 grant execute on function public.preview_personal_import(jsonb),public.confirm_personal_import(uuid,jsonb),public.get_personal_import(uuid,uuid),public.undo_personal_import(uuid,uuid,text,boolean) to authenticated;

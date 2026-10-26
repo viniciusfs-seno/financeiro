@@ -4,6 +4,26 @@ import { readFileSync } from 'node:fs';
 import { decodeStatement, importDate, parseImportMoney, readCsv, parseCsv, parseOfx, suggestCategory, type CsvMapping } from '../src/imports.ts';
 
 const mapping: CsvMapping = { delimiter: ';', header: 0, date: 0, description: 1, amount: 2, decimal: ',', dateFormat: 'br', invert: false };
+
+test('S3 auditoria: bytes, campo, colunas e registros imediatamente abaixo/no/acima do limite',()=>{
+ for(const delta of [-1,0,1]){
+  const bytes=new Uint8Array(2097152+delta).fill(65);
+  if(delta<=0)assert.equal(decodeStatement(bytes,'utf-8').length,bytes.length);else assert.throws(()=>decodeStatement(bytes,'utf-8'));
+  const field='x'.repeat(4096+delta),columns=Array(64+delta).fill('x').join(';'),records='\n'.repeat(10000+delta);
+  if(delta<=0){assert.equal(readCsv(field,';')[0][0].length,field.length);assert.equal(readCsv(columns,';')[0].length,64+delta);assert.equal(readCsv(records,';').length,10000+delta);}
+  else for(const value of [field,columns,records])assert.throws(()=>readCsv(value,';'));
+ }
+});
+test('S3 auditoria: 499/500/501 ocorrências, centavos e texto Unicode 299/300/301',()=>{
+ for(const delta of [-1,0,1]){
+  const csv='Data;Descrição;Valor\n'+Array(500+delta).fill('02/01/2020;Pix legítimo;-1,00').join('\n');
+  if(delta<=0)assert.equal(parseCsv(csv,mapping).rows.length,500+delta);else assert.throws(()=>parseCsv(csv,mapping));
+  const amount=900000000000000n+BigInt(delta),raw=(amount/100n).toString()+','+(amount%100n).toString().padStart(2,'0');
+  if(delta<=0)assert.equal(parseImportMoney(raw,','),amount);else assert.throws(()=>parseImportMoney(raw,','));
+  const parsed=parseCsv(`Data;Descrição;Valor;ID\n02/01/2020;${'😀'.repeat(300+delta)};-1,00;${'é'.repeat(300+delta)}`,{...mapping,id:3}).rows[0];
+  if(delta<=0)assert.equal(parsed.problem,null);else assert.ok(parsed.problem);
+ }
+});
 test('S3 CSV: aspas, separadores, multiline e dois Pix iguais conservam multiplicidade', () => {
   const result = parseCsv('Data;Descrição;Valor\r\n02/01/2020;"Pix; mercado";-50,00\r\n02/01/2020;"Pix; mercado";-50,00', mapping);
   assert.equal(result.rows.length, 2); assert.equal(result.rows[0].amount, -5000n); assert.equal(result.rows[0].description, 'Pix; mercado');
