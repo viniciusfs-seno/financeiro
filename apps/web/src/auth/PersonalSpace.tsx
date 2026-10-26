@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { CreditCard, Eye, EyeOff, LayoutDashboard, List, LogOut, Moon, RefreshCw, Settings2, ShieldCheck, Sun, Wallet, Waves } from 'lucide-react';
 import { usePreferences } from '../components/preferences';
@@ -35,7 +35,8 @@ export function PersonalSpace({ rpc, snapshot, signOut, refresh, submitAccount, 
   const screen = newAccount ? '/app/contas' : newMovement || detailId || importing ? '/app/movimentacoes' : pathname.startsWith('/app/ajustes/') ? '/app/ajustes' : pathname;
   const title = destinations.find(d => d.to === screen)?.label;
   const previous = useRef(pathname);
-  useEffect(() => {
+  // Focus before paint so navigation cannot interrupt the first field edit (WebKit).
+  useLayoutEffect(() => {
     const wasDialog = ['/app/contas/nova', '/app/novo-lancamento'].includes(previous.current) || previous.current.startsWith('/app/movimentacoes/');
     if (previous.current !== pathname && !newAccount && !newMovement && !detailId && !wasDialog) document.getElementById('page-title')?.focus();
     previous.current = pathname;
