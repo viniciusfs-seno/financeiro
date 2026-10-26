@@ -29,6 +29,75 @@ async function consult(page:Page){await page.getByRole('button',{name:'Consultar
 async function confirm(page:Page){await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();}
 async function accessible(page:Page){const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(violations.map(v=>v.id)).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
 
+for(const version of ['203','230'])test(`S3 OFX XML ${version}: worker preserva identidades literais, sobreposição e desfazer`,async({page})=>{
+ const {user,f}=await setup(page);
+ const fixture=readFileSync('packages/domain/tests/fixtures/s3-extrato-ficticio.ofx','utf8');
+ const body=fixture.slice(fixture.indexOf('<OFX>')).trim(),trn=/<STMTTRN>[\s\S]*?<\/STMTTRN>/.exec(body)![0];
+ const file=(ids:string[],bank='1')=>`<?xml version="1.0"?><?OFX VERSION="${version}"?>`+body.replace(/<BANKID>[\s\S]*?<\/BANKID>/,`<BANKID>${bank}</BANKID>`).replace(trn,ids.map(id=>trn.replace(/<FITID>[\s\S]*?<\/FITID>/,`<FITID>${id}</FITID>`)).join(''));
+ const requests:{rows:{external_id?:string;decision:string}[];source_digest:string}[]=[];
+ page.on('request',request=>{if(request.url().endsWith('/rpc/preview_personal_import'))requests.push(request.postDataJSON().p_data);});
+ await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');
+ await upload(page,file(['1','&amp;#49;']),'entidades-ficticias.ofx');
+ await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();
+ for(const ordinal of [1,2])await page.getByLabel(`Decisão da linha ${ordinal}`).selectOption('expense');
+ for(const checkbox of await page.getByLabel('Confirmo que esta é uma movimentação distinta dos candidatos').all())await checkbox.check();
+ await consult(page);expect(requests.at(-1)!.rows.map(row=>row.external_id)).toEqual(['1','&#49;']);
+ await confirm(page);
+ const first=(await api(user,'get_personal_import',{})).items[0];
+ expect(first.rows.map((row:{decision:string})=>row.decision)).toEqual(['expense','expense']);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');
+ const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
+ expect(login.ok).toBe(true);const token=(await login.json()).access_token;
+ const claims=await fetch(auth.url+`/rest/v1/import_claims?select=external_id,active&account_id=eq.${f.first_asset_account_id}&order=external_id`,{headers:{apikey:auth.publicKey,Authorization:'Bearer '+token}});
+ expect(claims.ok).toBe(true);expect(await claims.json()).toEqual([{external_id:'&#49;',active:true},{external_id:'1',active:true}]);
+ await upload(page,file(['&#49;','&#38;#49;'],'&#49;'),'sobreposto-ficticio.ofx');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await consult(page);
+ expect(requests.at(-1)!.source_digest).toBe(requests[0].source_digest);
+ expect(requests.at(-1)!.rows.map(row=>row.external_id)).toEqual(['1','&#49;']);
+ for(const ordinal of [1,2]){await page.getByLabel(`Decisão da linha ${ordinal}`).selectOption('duplicate');await page.getByLabel(`Registro existente da linha ${ordinal}`).selectOption(first.rows[ordinal-1].entry_id);}
+ await confirm(page);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');
+ const overlap=(await api(user,'get_personal_import',{})).items.find((batch:{batch_id:string})=>batch.batch_id!==first.batch_id);
+ expect(overlap.rows.map((row:{decision:string})=>row.decision)).toEqual(['duplicate','duplicate']);
+ await upload(page,file(['1','&amp;#49;'],'&amp;#49;'),'outra-fonte-ficticia.ofx');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();
+ const otherPreview=page.waitForResponse(response=>response.url().endsWith('/rpc/preview_personal_import'));await consult(page);
+ expect((await (await otherPreview).json()).identities).toEqual([]);expect(requests.at(-1)!.source_digest).not.toBe(requests[0].source_digest);
+ await page.getByRole('button',{name:'Cancelar e limpar arquivo',exact:true}).click();
+ for(const batch of [overlap,first]){
+  await page.getByRole('button',{name:`Desfazer lote ${batch.batch_id.slice(-8)}`,exact:true}).click();await page.getByLabel('Motivo para desfazer').fill('Desfazer fictício de entidades');
+  await page.getByRole('button',{name:'Verificar dependências',exact:true}).click();await page.getByRole('button',{name:'Confirmar desfazer',exact:true}).click();await expect(page.getByRole('region',{name:'Desfazer importação',exact:true})).toHaveCount(0);
+ }
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+ expect((await api(user,'get_personal_import',{p_batch_id:first.batch_id})).rows.map((row:{entry_id:string})=>row.entry_id)).toEqual(first.rows.map((row:{entry_id:string})=>row.entry_id));
+});
+
+test('S3 XML: campos codificados inválidos são recusados no worker antes de qualquer RPC financeira',async({page})=>{
+ const {user}=await setup(page);await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');
+ const fixture=readFileSync('packages/domain/tests/fixtures/s3-extrato-ficticio.ofx','utf8'),body=fixture.slice(fixture.indexOf('<OFX>')).trim();
+ let calls=0;page.on('request',request=>{if(/\/rpc\/(?:preview_personal_import|confirm_personal_import)$/.test(request.url()))calls++;});
+ for(const [field,value,message] of [['CURDEF','&amp;#66;RL','Moeda diferente'],['ACCTTYPE','&amp;#67;HECKING','Tipo de conta'],['CODE','&amp;#48;','falha de processamento'],['FITID','&#1;','Unicode inválido'],['FITID','1<X>2</X>','textual']]){
+  const text='<?xml version="1.0"?><?OFX VERSION="230"?>'+body.replace(new RegExp(`<${field}>[\\s\\S]*?</${field}>`),`<${field}>${value}</${field}>`);
+  await upload(page,text,'recusado-ficticio.ofx');await expect(page.getByRole('alert').filter({hasText:message})).toBeVisible();await expect(page.getByLabel('Decisão da linha 1')).toHaveCount(0);
+ }
+ expect(calls).toBe(0);expect((await api(user,'get_personal_import',{})).items).toEqual([]);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+});
+
+for(const version of ['203','230'])test(`S3 XML ${version}: ID decodificado longo segue exclusão explícita no worker e no banco`,async({page})=>{
+ const {user}=await setup(page),invalid='é'.repeat(301),reason='Excluir identidade longa fictícia';
+ const fixture=readFileSync('packages/domain/tests/fixtures/s3-extrato-ficticio.ofx','utf8'),body=fixture.slice(fixture.indexOf('<OFX>')).trim(),trn=/<STMTTRN>[\s\S]*?<\/STMTTRN>/.exec(body)![0];
+ const badAmount=trn.replace(/<FITID>[\s\S]*?<\/FITID>/,'<FITID>valor-invalido-ficticio</FITID>').replace('-50.00','-1,234');
+ const text=`<?xml version="1.0"?><?OFX VERSION="${version}"?>`+body.replace(trn,trn.replace(/<FITID>[\s\S]*?<\/FITID>/,`<FITID>${'&#233;'.repeat(301)}</FITID>`)+badAmount+trn);
+ await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');await upload(page,text,'limite-xml-ficticio.ofx');
+ await expect(page.getByRole('alert').filter({hasText:'Identificador externo maior que 300 caracteres.'})).toBeVisible();
+ await expect(page.getByRole('alert').filter({hasText:'Valor OFX inválido.'})).toBeVisible();
+ for(const ordinal of [1,2]){const decision=page.getByLabel(`Decisão da linha ${ordinal}`);expect(await decision.locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value))).toEqual(['review','exclude']);await decision.selectOption('exclude');}
+ await page.getByLabel('Decisão da linha 3').selectOption('expense');await consult(page);
+ await expect(page.getByRole('button',{name:'Revisar confirmação',exact:true})).toBeDisabled();
+ for(const ordinal of [1,2])await page.getByLabel(`Motivo da linha ${ordinal}`).fill(reason);const sent=page.waitForRequest(request=>request.url().endsWith('/rpc/preview_personal_import'));await consult(page);
+ const payload=(await sent).postDataJSON().p_data;expect(payload.rows.slice(0,2)).toEqual([1,2].map(ordinal=>({ordinal,decision:'exclude',reason})));expect(JSON.stringify(payload).includes(invalid)).toBe(false);expect(JSON.stringify(payload).includes('valor-invalido-ficticio')).toBe(false);
+ await confirm(page);const batch=(await api(user,'get_personal_import',{})).items[0];
+ for(const row of batch.rows.slice(0,2))expect(row).toMatchObject({decision:'exclude',reason,entry_id:null,description:null,amount_minor:null});expect(JSON.stringify(batch).includes(invalid)).toBe(false);expect(JSON.stringify(batch).includes('valor-invalido-ficticio')).toBe(false);
+ expect(batch.rows[2].decision).toBe('expense');expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('95000');
+});
+
 for(const operation of ['expense','transfer','payment'])test(`S3 claim ativo corrigido: ${operation}, escolha explícita, recibo e desfazer`,async({page})=>{
  const {user,f}=await setup(page);let entry:string|undefined,destination:string|null=null,card:string|undefined,transaction:string|undefined,invoice:string|undefined;
  if(operation==='transfer'){
