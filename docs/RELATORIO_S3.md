@@ -777,3 +777,208 @@ e esta documentação. Todos os commits anteriores foram preservados. Branch
 dos 13 arquivos: 40 links locais válidos, nenhum literal de credencial detectado;
 comparação exata da migration confirma somente as duas guardas do tipo do motivo,
 com LF, e os demais contratos/configurações protegidos permanecem inalterados.
+
+## Auditoria preventiva e P2 de datas futuras — 26/10/2026
+
+Base `87b77adcc5573531093e6a4527873ffef264453d`, branch S3 igual ao remoto e
+árvore inicialmente limpa. Lida a [thread completa](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4373454499),
+AGENTS, D1–D7, contratos RPC, critérios e implementação das camadas. O relatório
+[AUDITORIA_PREVENTIVA_S3.md](AUDITORIA_PREVENTIVA_S3.md) contém a tabela de cada
+suspeita, cenários, severidade, decisões, matriz abaixo/no/acima dos limites e
+evidências de segurança/concorrência. Não usar números históricos como resultado novo.
+
+### Defeitos confirmados e recusas intencionais
+
+Seis defeitos reais encontrados: fluxo de exclusão de datas futuras (P2),
+ambiguidade entre bruto e novas postagens nos totais (P3), validação de mapping
+RPC incompatível com o parser (P3), conferência incompleta de parser/motivo no
+recibo (P2), identidade histórica que não protegia um substituto efetivo (P1) e
+lote de 500 inviável no timeout vigente da Data API (P2).
+
+| Item | Evidência | Severidade | Decisão | Teste | Resultado |
+| --- | --- | --- | --- | --- | --- |
+| Datas futuras | CSV e OFX 102 no navegador recusados pelo servidor sem oferecer exclusão; seis grupos SQL sem contexto recuperável | P2 | Manter erro, acrescentar hint autorizado e tornar a linha revisável/excluível | SQL datas/fuso, componente, cinco formatos E2E em dois motores | Falhou antes; direcionados aprovados após correção |
+| Totais | Excluir 9900 de duas saídas 1000/9900 mantém 10900 sem indicar bruto | P3 | Separar bruto de receitas/despesas selecionadas; links não criam valores | Componente e E2E com bruto 13400 e seleção 3500 | Reprodução do resumo antigo; regressões aprovadas |
+| Prévia mantida | Snapshot com candidata excluída é recusado no banco; review bloqueia preparação na UI | Sem bug financeiro reproduzido | Preservar candidatos, replay incerto e comparação server-side; invalidar após prévia válida ou recusa temporal conhecida | SQL e componentes próprios | Guardas já funcionavam; não contar como bug corrigido |
+| Mapping | Cópia temporária exata de `import_normalize` do SHA original aceitou 11 mappings inválidos: quatro enums null, seis índices 64 e header 10000 | P3 | Alinhar tipos/fronteiras de campos fornecidos | SQL mapping, controles válidos nos limites | Falhou antes e passou depois; probe isolado terminou em rollback |
+| Recibo | Parser e motivo divergentes não provocavam rejeição na UI | P2 | Conferir conteúdo canônico aprovado, sem presumir sucesso | Dois grupos novos de contrato | Falharam antes e passaram depois |
+| Identidade histórica | Observação desfeita + correção com substituto vivo permitia postar o FITID outra vez, também no pagamento S2 | P1 | Proteger descendentes efetivos; permitir só vínculo explícito compatível | SQL S1/S2, duas substituições, neutralização/reimportação; E2E próprio | Duas reproduções falharam por ausência de rejeição; recusas e casos legítimos passaram após correção |
+| Limite HTTP de 500 | SQL direto passava, mas duas chamadas HTTP foram canceladas em ~8 s com 57014 e nenhuma gravação. Perfil: 502 validações temporais consumindo ~12,3 s | P2 | Prova privada transacional do nome do fuso; preservar validação de dono/dia a cada operação, sem elevar timeout | HTTP máximo/replay/ledger; cache LF/CRLF, permissões, fuso/dono/dia e concorrência | Falhou antes; após correção, 500 + COMMIT em ~1,3–2,3 s nos testes direcionados |
+
+Não reproduzidos como defeitos: igualdade estrita para link, distinct obrigatório
+na janela ±3, recusa de ±4 como candidato, Pix legítimos repetidos, conflito de ID
+forte divergente, abertura neutralizada inelegível, RLS A/B/anon, rollback no COMMIT,
+replay e dependências de undo. Esses comportamentos continuam na regressão integral.
+
+### Solução e invariantes
+
+`snapshot.as_of/timezone` pode estar antigo. A data civil não é convertida nem
+comparada ao relógio do computador para autorizar dinheiro. O servidor continua
+chamando a função temporal S1 com o mesmo contrato e um fast path privado de
+existência do nome do fuso descrito abaixo; uma recusa futura mantém SQLSTATE 22023
+e `INVALID_INPUT` e acrescenta apenas versão/código, espaço/conta autorizados,
+fuso/dia financeiro e ordinais em hint fechado. Conta alheia não recebe hint.
+Nenhum identificador/descrição bruta entra nessa resposta. A UI restringe essas
+linhas a review/exclude e exige motivo; somente ordinal/decisão/motivo é enviado
+e persistido na excluída. Nova consulta revalida a linha devolvida explicitamente
+a review, sem apagar decisões de outras linhas. Confirmar revalida sob os locks;
+erro temporal invalida a revisão, sem sucesso presumido. Replay concluído continua
+antes de exigir estado temporal atual. CSV E2E também perde a resposta após COMMIT
+e recupera o mesmo pedido sem segunda postagem.
+
+O helper novo privado invoker `import_identity_entries` consulta descendentes
+S1-D/S2 no mesmo espaço. Não escolhe automaticamente um substituto, não altera
+RPCs financeiras, não converte pagamento em despesa e não segue cadeia para
+trocar a decisão recebida. A criação com FITID associado a fato ainda efetivo
+é recusada mesmo com distinct. Link a descendente requer seleção explícita e
+continua exigindo conta/data/sinal/valor exatos e conteúdo bancário compatível.
+Neutralizar toda a cadeia e desativar observações permite reimportação legítima
+como previsto por D5. Identidade fraca e Pix distintos não recebem chave única nova.
+
+A suspeita de snapshot foi testada diretamente no banco e na UI. Manter candidatos
+após escolher natureza/categoria não é autorização financeira; o snapshot é
+revalidado. Excluir uma candidata por chamada direta muda o snapshot e falha sem
+nova consulta. Uma inválida devolvida a review não passa pela preparação da UI.
+Falha de leitura conserva o pedido eventualmente incerto para replay integral;
+somente uma nova prévia válida ou recusa temporal conhecida invalida a revisão.
+
+### Reproduções e falhas intermediárias
+
+Primeira rodada dos nove grupos SQL de auditoria: sete falhas (seis por ausência
+do novo contexto temporal e uma por mapping aceito) e dois aprovados (snapshot e
+fronteiras JSON/2 MiB). CSV e OFX 102 falharam em E2E original pela ausência do
+fluxo de exclusão; parsers continuavam exibindo a linha como válida. Testes de
+recibo também falharam por aceitar divergência. As duas reproduções financeiras
+falharam antes da mudança da guarda por não recusar segunda contabilização.
+Após corrigir e ampliar casos legítimos, os 16 grupos SQL isolados passaram.
+E2E direcionado futuro: 10/10, 37 s; identidade histórica: 2/2, 14,1 s.
+
+Preparação de testes corrigida: matcher singular de alertas na UI apontava dois
+alertas e o teste usava a opção Playwright `exact` numa chamada Testing Library;
+a tipagem detectou quatro ocorrências. Consultas ficaram específicas e o matcher
+usa correspondência textual exata padrão. Nenhuma exceção, assert ou timeout foi
+suprimido. O changelog Markdown não abriu no leitor web por Content-Type; a
+consulta oficial foi concluída via fetch HTTP 200, sem atualizar dependências.
+
+Um teste preventivo adicional detectou uma regressão intermediária da própria
+implementação: descartar revisão/pedido no início da consulta perdia o UUID de
+replay quando confirmação e consulta tinham falhas de rede sucessivas. A mudança
+foi retirada. O teste exige reenviar exatamente o mesmo pedido integral; falhou
+antes dessa retirada e passou depois. Não é um defeito adicional do SHA original.
+
+### Limite de 500: prova pelo HTTP, não somente por conexão SQL
+
+Mesmo depois de uma integral verde 54/59/115/98, a investigação do limite máximo
+pelo HTTP encontrou uma falha real adicional. Dois pedidos integrais idênticos
+foram cancelados pelo servidor em 8012/8022 ms, status 500/código 57014. Não houve
+lote/recibo nem saldo parcial. A regressão permanente também falhou antes da
+correção. Perfil transacional: `validate_operation_date`, 502 chamadas, 12323,99 ms
+de tempo próprio; o custo era enumerar o catálogo de fusos repetidamente.
+
+Nova migration aditiva `20261026010000_s3_date_validation_cache.sql`: prova
+privada unlogged por xid8/espaço/nome de fuso, preparada somente na confirmação
+S3 que criará dinheiro, depois da revisão e dos locks. O helper S1 é otimizado
+em runtime, mantendo assinatura, STABLE, search_path, ACL e as regras de dono,
+fuso e data atual do servidor. A prova só evita repetir a validação do nome no
+catálogo. Não guarda proprietário, dia, data da linha, valores ou arquivo; GUCs
+e objetos temporários não a forjam. Sem prova, S1 segue a consulta original.
+Trocar fuso/dono ou pedir data futura continua revalidado; prévia não grava prova.
+Limpeza com SKIP LOCKED não remove nem aguarda provas de transações ativas.
+
+O contrato original S1 é verificado por metadados e fingerprint do corpo
+normalizado LF/CRLF antes da otimização. Definição, volatilidade ou definer
+inesperados abortam a migration. Arquivos históricos S0–S2 não são editados.
+O limite do servidor observado (~8 s) e o prazo cliente de 15 s não mudaram.
+Testes direcionados após correção: seis aprovados; HTTP 500 + COMMIT em
+2341 ms e 1268 ms, replay, 500 eventos/1000 partidas e saldo textual exato.
+Uma preparação SQL de teste usava alias reservado `day`; corrigida para
+`financial_day`, sem mudança de produto ou timeout. A integral é repetida após
+essa otimização; resultados abaixo são os efetivamente medidos na rodada final.
+
+A primeira repetição integral passou 121/121 testes de banco, mas parou nos
+advisors: a nova tabela privada tinha RLS sem política explícita
+(`rls_enabled_no_policy`). Embora os privilégios dos clientes já estivessem
+revogados, o verificador exige tratar o achado. Foi acrescentada política
+restritiva `FOR ALL` de negação para anon/authenticated, sem ampliar acesso nem
+alterar o filtro dos advisors. A rodada integral foi reiniciada após a correção.
+
+Quatro cenários novos de concorrência usam duas conexões e espera observada em
+`pg_stat_activity`, não sleeps para pressupor ordenação: correção/categoria antes
+da importação causam conflito de revisão; importação antes preserva o vínculo e
+a operação posterior mantém trilha. Desfazer esse vínculo só desativa metadata.
+Nenhum deadlock ou alteração financeira adicional foi reproduzido nessas ordens.
+
+Inspeção local de logs: `log_statement=ddl`, parâmetros de erro com comprimento
+0, `pgaudit.log=none` e `pgaudit.log_parameter=off`. Código novo não adiciona logs,
+storage financeiro ou artefatos Auth. Isso não é uma garantia sobre toda possível
+configuração externa; nenhuma infraestrutura hospedada foi consultada.
+
+### Migrations, contratos e limitações
+
+Uma migration S3 ainda exclusiva do PR foi ajustada: hint de recusa temporal,
+tipos/limites do mapping, helper privado de identidade histórica e sua guarda/
+revogação explícita, além da chamada à preparação da prova privada. A migration
+aditiva de cache acima completa a otimização; ambas precisam estar aplicadas.
+Necessário reset protegido do banco descartável para quem
+aplicou a versão antiga. Instalação desde schema vazio integra a validação abaixo.
+Constraints/tabelas financeiras, RLS/grants públicos, assinaturas RPC, compensações,
+locks e arquivos de migrations S0–S2 permanecem preservados; D1–D7 não mudou.
+O helper temporal S1 recebe apenas a otimização contratualmente equivalente em
+runtime pela migration nova. Domínio/parser e
+worker de produção não foram modificados: classificação temporal depende do RPC.
+Os testes de domínio ganharam a matriz de fronteiras, sem introduzir relógio local.
+
+Limites: testes não provam todas as ordens concorrentes imagináveis. Virada de dia
+foi coberta por contextos sucessivos na UI e pelas datas reais do servidor entre
+fusos financeiros opostos, sem alterar relógio do sistema ou funções S1. Sem
+identidade forte não há garantia de deduplicação perfeita de CSV/manual indistinguível.
+Avaliação humana, formatos bancários não homologados e novo CI remoto continuam
+pendentes. Não registrar essas limitações como bugs corrigidos.
+
+### Validação integral desta rodada
+
+Node portátil canônico 24.22.1 / undici 7.30.1; somente stack descartável protegida,
+com projeto/container/rótulo e porta 55422 verificados pelos scripts. Execução
+sequencial das suítes que compartilham banco/portas; capturas históricas em backup.
+
+| Comando / conjunto | Resultado efetivo |
+| --- | --- |
+| `npm ci --ignore-scripts` | Aprovado, 313 pacotes; lockfile inalterado |
+| `check` | Lint/tipagem aprovados; domínio **54/54** |
+| `web:typecheck` | Aprovado |
+| `web:test` | **59/59**, 14 arquivos, 7,08 s |
+| `web:build` | Aprovado |
+| `db:start` / `db:reset` | Aprovados; S0–S3 reaplicadas desde schema vazio |
+| `test:sql` | Aprovado, rollback da integração S0 |
+| `test:db` | **121/121**, sem skips, 68,16 s; HTTP de 500 + COMMIT em 5342 ms |
+| `db:lint` | Aprovado, sem warnings |
+| `db:advisors` | Aprovado: 44 achados sem bloqueante, detalhados abaixo |
+| `web:e2e` | **17 aprovados**, 50,6 s; uma captura duplicada intencionalmente ignorada |
+| `web:local:build` / bundle | Aprovado; configuração pública presente e chave administrativa ausente |
+| `web:e2e:auth` | **98/98**, 7,8 min; Chromium 49/49 e WebKit 49/49, sem skips |
+| Auditorias npm completa/produção | Ambas aprovadas, **zero vulnerabilidades** |
+| Comparação de migrations/contratos | Aprovada; arquivos S0–S2, D1–D7, dependências, workflow, parser e worker de produção preservados |
+| `db:stop` | Aprovado; nenhum container ativo do projeto descartável |
+
+Advisors: 16 WARN de execução autenticada dos definers públicos explicitamente
+revisados pelo filtro existente, 15 INFO de FKs sem índice e 13 INFO de índices
+não utilizados na amostra. Todos os índices indicados já existiam; não há novo
+achado da tabela privada. A contagem de uso varia com a amostra/estatísticas;
+não foram removidos índices nem ampliadas exceções para aprovar esta rodada.
+
+Capturas históricas preservadas: somente PNGs regeneradas pelas suítes foram
+restauradas ao SHA inicial, conferindo diff vazio em `docs/evidencias`. Código,
+testes e documentos desta rodada permanecem no diff; nenhum artefato Auth ou
+credencial integra os commits. Verificação final de texto: 18 arquivos, links
+locais resolvidos e nenhum literal de chave administrativa/JWT novo.
+
+### Encaminhamento do PR #13
+
+Recomendado para nova revisão técnica após publicar estes commits com autorização
+e executar o CI no novo SHA. Os quatro conjuntos locais correspondentes ao CI
+foram executados sequencialmente; isso não é aprovação do workflow remoto ainda
+não executado. Nenhum push, merge, deploy ou operação remota de banco realizado.
+Riscos residuais limitados à cobertura finita descrita acima; nenhuma hipótese
+de dinheiro/isolamento sem reprodução foi declarada corrigida. Checklist humano
+permanece pendente. Branch de implementação mantida, com commits locais separados
+por backend/regressões, interface/E2E e documentação.

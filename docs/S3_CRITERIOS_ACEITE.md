@@ -57,6 +57,38 @@ Nenhum resultado histórico S0–S2 aprova um critério novo.
 | W05 | Chromium e WebKit com guardas de pageerror | Nenhuma exceção ignorada; capturas fictícias S3 próprias | E2E |
 | R01 | Base S0–S2 integral + novas suítes | Sem reduzir testes/asserções, alterar contratos ou reescrever migrations | Todas |
 
+## Auditoria preventiva de 26/10/2026
+
+Revisão do SHA `87b77ad`, com diagnóstico por suspeita e evidências em
+[AUDITORIA_PREVENTIVA_S3.md](AUDITORIA_PREVENTIVA_S3.md). Seis defeitos confirmados:
+exclusão de futuras, resumo ambíguo, fronteiras de mapping RPC, conferência de
+recibo, identidade histórica com substituto efetivo e lote máximo que falhava no
+HTTP apesar de passar no SQL direto. Retenção de candidatos após
+edit não foi comprovada como bypass: servidor revalida snapshot e UI bloqueia review.
+
+- Datas atuais/futuras: CSV e OFX 102/160/203/230, fuso financeiro distinto do
+  computador, contexto atualizado, ignore/review/income/expense/link/duplicate
+  recusados quando futuros; exclude exige motivo e só conserva metadados mínimos.
+- Vários válidos/um futuro e lote só de excluídas; saldo, receita e diário exatos;
+  erro temporal na confirmação não presume sucesso. Pedido incerto permanece
+  disponível para replay integral mesmo após falha de consulta.
+- Identidade inativa com duas substituições S1-D ou pagamento S2 substituído:
+  distinct não autoriza nova postagem; vínculo explícito ao descendente exato é
+  aceito. Neutralização completa/reimportação legítima continua aceita.
+- Resumos bruto versus novas postagens, recibo com parser/motivo divergente,
+  mapping null/índices fora dos limites, JSON desconhecido, 2 MiB e 499/500/501,
+  Unicode e centavos nas fronteiras: regressões próprias.
+- Correção e categoria concorrentes antes/depois da importação: espera por locks
+  reais, conflito/revisão quando pertinente e nenhum deadlock reproduzido. RLS,
+  grants, imutabilidade, COMMIT atômico e S0–S2 permanecem na suíte integral.
+- Lote HTTP de 500 com os limites vigentes, replay e saldo/diário exatos. Cache
+  privado guarda só prova do nome de fuso por transação, nunca dono/dia/dinheiro;
+  prévia sem gravação, API sem forja, troca de fuso/dono/dia revalidada e limpeza
+  concorrente testada. Contrato S1 inesperado aborta a otimização; LF/CRLF aceitos.
+
+Resultados finais desta rodada no novo complemento do relatório; contagens abaixo
+dos registros históricos não aprovam os casos novos automaticamente.
+
 ## Validação final sequencial
 
 Regressão P2 de IDs externos (25/10/2026): CSV mapeado e OFX 102/160/203/230
@@ -102,9 +134,9 @@ CI futuro só é aprovado quando realmente executado no SHA publicado com autori
 
 | Campo | Preencher após executar |
 | --- | --- |
-| SHA, Node/undici e data | Revisão de 532bd73; commits locais específicos; Node 24.22.1 / undici 7.30.1, 25/10/2026 |
-| Comando/cenário e contagem efetiva | Domínio 52/52, componentes 51/51, banco 99/99, Auth 86/86; demo 17 + uma captura duplicada ignorada; comandos no complemento de IDs longos do relatório |
-| Resultado e evidência sintética | Regressão local aprovada; testes próprios de IDs/exclusão/foco, capturas históricas preservadas; resultados anteriores continuam no relatório |
+| SHA, Node/undici e data | Auditoria de 87b77ad; commits locais específicos; Node 24.22.1 / undici 7.30.1, 26/10/2026 |
+| Comando/cenário e contagem efetiva | Domínio 54/54, componentes 59/59, banco 121/121, Auth 98/98 (49 por engine); demo 17 + uma captura duplicada ignorada; comandos no complemento de auditoria do relatório |
+| Resultado e evidência sintética | Regressão local aprovada; seis defeitos com regressões próprias, HTTP 500 com COMMIT/replay, auditorias npm zeradas, bundle sem chave administrativa, stack encerrada e capturas históricas preservadas; resultados anteriores continuam no relatório |
 | Falha, causa e correção | Histórico de falhas intermediárias preservado no relatório S3 |
 | Limitação humana ou não executado e motivo | Leitor de tela humano, aparelhos físicos, avaliação humana de zoom e CI remoto pendentes |
 

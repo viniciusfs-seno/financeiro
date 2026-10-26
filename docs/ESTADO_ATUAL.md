@@ -1,5 +1,33 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Auditoria preventiva S3 — 26/10/2026:** revisão do PR #13 sobre `87b77ad`,
+na mesma branch `feat/s3-importacao-extratos`. Seis defeitos confirmados:
+exclusão de datas futuras sem usar relógio/snapshot antigo do navegador;
+identidade histórica após substituição efetiva; resumo bruto ambíguo;
+fronteiras de mapping RPC; conferência incompleta do recibo; lote máximo de
+500 linhas que excedia o limite HTTP existente. Diagnóstico, reproduções
+anteriores às correções e suspeitas não confirmadas estão na
+[auditoria preventiva](AUDITORIA_PREVENTIVA_S3.md) e no
+[relatório S3](RELATORIO_S3.md). Retenção da prévia não foi comprovada como
+bypass; comparação de snapshots no servidor e replay integral foram preservados.
+
+Migration S3 ainda não incorporada ajustada, com nova migration técnica privada
+de prova de fuso por transação. Esta otimiza o helper temporal S1 em runtime,
+sob verificação do contrato original, mantendo dono/dia/fuso revalidados e sem
+aumentar timeouts. Arquivos de migrations S0–S2, contratos D1–D7, constraints
+financeiras, RLS/grants públicos, assinaturas, compensações e lockfile preservados.
+Quem já aplicou a S3 anterior precisa de reset **somente do banco local
+descartável protegido**. Nenhuma migração remota ou infraestrutura hospedada.
+
+Validação desta rodada em Node 24.22.1 / undici 7.30.1: domínio 54/54,
+componentes 59/59, banco 121/121; demo 17 aprovados e uma captura duplicada
+intencionalmente ignorada; Auth 98/98 em Chromium e WebKit. Builds, lint/tipagem,
+SQL, advisors sem bloqueante e bundle sem chave administrativa aprovados.
+Auditorias npm completa/produção com zero vulnerabilidades. Stack encerrada e
+capturas históricas preservadas; resultados e falhas intermediárias no relatório.
+Sem push, merge, deploy, dados reais ou avanço funcional. Avaliação humana e
+novo CI remoto no SHA publicado permanecem pendentes.
+
 **Revisão P2 — identificadores externos, 25/10/2026:** apontamento de `532bd73`
 corrigido na mesma branch S3. CSV/OFX marcam IDs acima de 300 pontos de código
 Unicode como problema, sem truncar nem enfraquecer a identidade; exclusão exige

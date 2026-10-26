@@ -46,6 +46,27 @@ não eliminam dúvidas nem aceitam similaridade automaticamente. Valores agregad
 continuam exatos em centavos. **Cancelar e limpar arquivo** descarta a revisão em
 memória; recarregar ou sair também a descarta. Não há recuperação de rascunho salvo.
 
+## Datas futuras e resumo da revisão
+
+O parser preserva a data civil do arquivo. **Consultar correspondências** pergunta
+ao servidor se ela está dentro do dia financeiro atual, no fuso do seu espaço;
+não usa o relógio do computador nem presume que uma leitura anterior continua atual.
+Se houver data futura, a linha recebe aviso com fuso/dia autorizado e permite
+somente revisar ou **Excluir linha inválida**, com motivo. Marcar **Ignorar** não
+autoriza contabilizar uma data futura. Exclua explicitamente e consulte de novo
+para confirmar só as válidas. Um lote composto só de excluídas registra decisões,
+sem lançar dinheiro e sem guardar conteúdo bruto das linhas.
+
+Após a virada de dia, devolva a linha de excluída para **Revisar** e consulte
+novamente se quiser reavaliá-la; nada é lançado ou tem a data alterada automaticamente.
+Se o fuso/dia mudar antes da confirmação, o banco revalida e pode exigir revisão.
+
+**Movimentação bruta interpretada** inclui valores de linhas ignoradas, excluídas
+e vinculadas. Não é variação de saldo ou total de receitas/despesas. **Novas receitas
+e despesas selecionadas** soma somente as decisões de criar elegíveis, ainda
+sujeitas à validação do banco. Transferências, aberturas, pagamentos de fatura e
+outros vínculos não geram novas receitas/despesas no resumo da seleção.
+
 ## OFX e reconciliação
 
 Abertura já registrada pode ser **vinculada**, sem criar uma receita ou outra

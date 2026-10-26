@@ -1,9 +1,19 @@
 # S3 — Contratos implementados das RPCs locais
 
 Versão 1, contrato financeiro D1–D7 aprovado. Migrations
-`20261024061811_s3_imports.sql` e `20261024062126_s3_rules.sql`, sem modificar
+`20261024061811_s3_imports.sql`, `20261024062126_s3_rules.sql` e
+`20261026010000_s3_date_validation_cache.sql`, sem editar arquivos de
 migrations S0–S2. Todas as RPCs abaixo autenticam o proprietário pelo contexto
 pessoal pronto no servidor; nenhuma aceita `space_id` autorizador do navegador.
+
+A terceira migration otimiza o helper privado S1 de data em runtime, após
+verificar seu contrato original por metadados e fingerprint LF/CRLF. Uma prova
+privada por transação/espaço/nome de fuso evita repetir a consulta ao catálogo
+de fusos nos lotes de até 500 linhas. Dono, fuso vigente e dia financeiro do
+servidor continuam verificados a cada chamada; não há cache de autorização ou
+de data atual. A tabela tem RLS, política restritiva de negação aos clientes e
+todos os privilégios API revogados. Prévia não grava prova e nenhum timeout é
+ampliado. Reset local protegido é necessário para bancos com a S3 antiga.
 
 ## Importação
 
@@ -41,6 +51,19 @@ Fora de `exclude` (que descarta os campos brutos), vínculo só é aceito em
 `link`/`duplicate`, categoria em `income`/`expense`/`review`, e `distinct:true`
 somente em criação. Prévia e confirmação recusam campos incompatíveis.
 
+Datas futuras continuam recusadas com SQLSTATE 22023 / `INVALID_INPUT`. O HINT
+opcional `IMPORT_FUTURE_ROWS` é um objeto fechado com `version:1`, `space_id`,
+`account_id`, `timezone`, `as_of` e `ordinals`, sem linhas brutas/IDs bancários.
+É calculado no servidor com o fuso autorizado atual; a UI o valida para oferecer
+somente revisão/exclusão com motivo. `snapshot.as_of` não autoriza data futura.
+Nova consulta revalida linhas devolvidas a review; erro temporal na confirmação
+invalida a revisão. Falha de leitura/rede não descarta o pedido incerto de replay.
+Não foi criada outra RPC, nem alterada a assinatura ou o sucesso da prévia.
+
+Mapping continua opcional/null. Se fornecido, enums exigem strings dos valores
+suportados; índices CSV de coluna são 0–63 e header é 0–9999. A UI mostra esses
+índices como 1–64 e 1–10000. Mapping não atesta autenticidade do arquivo ou banco.
+
 Uma `duplicate` com fonte/FITID confiáveis ainda não observados registra o claim
 na própria linha, após validar a partida existente. Observações seguintes da
 mesma identidade reutilizam esse claim, sem nova postagem nem novo claim único.
@@ -74,6 +97,8 @@ quando aplicável. A UI compara as linhas completas com o pedido, além do UUID.
 Lookup sem payload não transforma uma resposta perdida em confirmação: repetir
 o mesmo pedido integral é o caminho de recuperação. O histórico identifica cada
 destino, sem apresentar ignorados/excluídos como registros criados.
+O parser do recibo e o motivo canônico de cada linha também devem corresponder
+ao pedido; decisões financeiras exigem motivo null. Divergência não é sucesso.
 
 Desfazer exige motivo 1–300 caracteres, compensa somente criações S1 e desativa
 claims do lote. Recibo específico com IDs das compensações; prévia retorna efeitos
@@ -90,6 +115,11 @@ Na confirmação, um claim desativado ainda protege seu fato financeiro enquanto
 esse fato continuar efetivo: admite novo vínculo compatível, mas recusa criação
 ou conteúdo divergente. A prévia continua distinguindo apenas claims ativos;
 desativar metadados não autoriza repostar um lançamento ainda efetivo.
+Essa proteção inclui descendentes efetivos de substituições S1-D/S2, mesmo em
+cadeia. Vínculo ao descendente exige escolha explícita e compatibilidade exata;
+o helper privado não escolhe nem troca o alvo enviado. Uma identidade ativa
+continua ligada ao registro observado, sem migração automática. Depois de toda
+a cadeia neutralizada e observações desativadas, mantém-se a reimportação D5.
 
 ## Regras pessoais
 

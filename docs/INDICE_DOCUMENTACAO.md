@@ -11,6 +11,7 @@
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |
 | `RELATORIO_S3.md` | Implementação S3, testes efetivos, falhas corrigidas, evidências e limites |
+| `AUDITORIA_PREVENTIVA_S3.md` | Auditoria de 26/10: seis defeitos comprovados, suspeitas não reproduzidas, fronteiras, segurança e limite HTTP |
 | `RELATORIO_S3_PREPARACAO.md` | Histórico do checkpoint anterior à aprovação D1–D7 |
 | `S3_CONTRATOS_RPC.md` | Assinaturas, payloads, replay, locks, guardas e privacidade |
 | `GUIA_USO_LOCAL_S3.md` | Importar exemplos fictícios, revisar, vincular, confirmar, reimportar e desfazer |
