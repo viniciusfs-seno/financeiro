@@ -30,6 +30,13 @@ export function readImportReceipt(raw:unknown,request:{id:string;data:Params},sp
   const excluded=row.decision==='exclude';
   const reason=['ignore','exclude'].includes(String(row.decision))?text(source.reason).replace(/^ +| +$/g,''):null;
   if(row.reason!==reason)throw new Error('Motivo divergente.');
+  if(row.reconciled_from_entry_id!==null&&row.reconciled_from_entry_id!==undefined){
+   id(row.reconciled_from_entry_id);
+   if(row.decision!=='link'||row.reconciled_from_entry_id===row.entry_id)throw new Error('Reconciliação divergente.');
+   const identities=record(request.data.snapshot??{}).identities;
+   const identity=Array.isArray(identities)?identities.map(record).find(identity=>identity.external_id===source.external_id):undefined;
+   if(identity&&identity.entry_id!==row.reconciled_from_entry_id)throw new Error('Origem da reconciliação divergente.');
+  }
   if(row.amount_minor!==(excluded?null:source.amount_minor)||row.date!==(excluded?null:source.date)||row.description!==(excluded?null:text(source.description).replace(/^ +| +$/g,'')))throw new Error('Conteúdo divergente.');
   if((row.rule_id??null)!==(excluded?null:source.rule_id??null)||(row.rule_revision??null)!==(excluded?null:source.rule_revision??null))throw new Error('Origem da classificação divergente.');
   if(['income','expense','link','duplicate'].includes(String(row.decision))){id(row.entry_id);id(row.line_id);if(['link','duplicate'].includes(String(row.decision))&&row.entry_id!==source.entry_id)throw new Error('Vínculo divergente.');}

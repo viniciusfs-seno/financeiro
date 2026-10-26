@@ -29,6 +29,47 @@ async function consult(page:Page){await page.getByRole('button',{name:'Consultar
 async function confirm(page:Page){await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();}
 async function accessible(page:Page){const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(violations.map(v=>v.id)).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
 
+for(const operation of ['expense','transfer','payment'])test(`S3 claim ativo corrigido: ${operation}, escolha explícita, recibo e desfazer`,async({page})=>{
+ const {user,f}=await setup(page);let entry:string|undefined,destination:string|null=null,card:string|undefined,transaction:string|undefined,invoice:string|undefined;
+ if(operation==='transfer'){
+  destination=(await api(user,'create_personal_asset_account',{p_request_id:randomUUID(),p_name:'Destino fictício da cadeia',p_opening_amount_minor:'0',p_opening_on:'2020-01-02'})).account_id;
+  entry=(await api(user,'post_personal_movement',{p_request_id:randomUUID(),p_kind:'transfer',p_account_id:f.first_asset_account_id,p_destination_account_id:destination,p_amount_minor:'5000',p_effective_on:'2020-01-02',p_description:'Transferência fictícia',p_category_id:null})).entry_id;
+ }
+ if(operation==='payment'){
+  card=(await api(user,'mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Cartão fictício da cadeia',closing_day:10,due_day:17}})).card_id;
+  await api(user,'mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card,p_expected_revision:'1',p_action:'purchase',p_data:{amount_minor:'30000',effective_on:'2020-01-02',description:'Compra fictícia'}});
+  invoice=(await api(user,'get_personal_cards',{p_as_of:'2020-01-02',p_from:'2020-01-02'})).cards[0].agenda.invoices[0].id;
+  transaction=(await api(user,'mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card,p_expected_revision:'2',p_action:'payment',p_data:{amount_minor:'15000',effective_on:'2020-01-02',description:'Pagamento fictício',invoice_id:invoice,account_id:f.first_asset_account_id}})).transaction_id;
+  entry=(await api(user,'get_personal_cards',{p_card_id:card,p_as_of:'2020-01-02',p_from:'2020-01-02'})).cards[0].transactions.find((t:{id:string})=>t.id===transaction).entry_id;
+ }
+ const amount=operation==='payment'?'15000':'5000';
+ const ofx=`OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>CADEIA-FICTICIA<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-${operation==='payment'?'150.00':'50.00'}<FITID>FITID-ATIVO-FICTICIO<MEMO>Fato bancário fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+ await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');await upload(page,ofx,'primeiro-ficticio.ofx');await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();await consult(page);
+ await page.getByLabel('Decisão da linha 1').selectOption(operation==='expense'?'expense':'link');if(entry)await page.getByLabel('Registro existente da linha 1').selectOption(entry);await confirm(page);
+ const original=(await api(user,'get_personal_import',{})).items[0];entry=original.rows[0].entry_id;
+ let target:string;
+ if(operation==='payment'){
+  const replacement=await api(user,'mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card,p_expected_revision:'3',p_action:'correct',p_data:{transaction_id:transaction,reason:'Corrigir fictício',replacement:{kind:'payment',amount_minor:amount,effective_on:'2020-01-02',description:'Pagamento substituto fictício',invoice_id:invoice,account_id:f.first_asset_account_id}}});
+  target=(await api(user,'get_personal_cards',{p_card_id:card,p_as_of:'2020-01-02',p_from:'2020-01-02'})).cards[0].transactions.find((t:{id:string})=>t.id===replacement.transaction_id).entry_id;
+ }else target=(await api(user,'correct_personal_movement',{p_request_id:randomUUID(),p_entry_id:entry,p_reason:'Corrigir fictício',p_replacement:{version:1,kind:operation,account_id:f.first_asset_account_id,destination_account_id:destination,category_id:null,amount_minor:amount,effective_on:'2020-01-02',description:'Substituto fictício'}})).replacement_entry_id;
+ const before=(await api(user,'get_personal_account_snapshot',{})).total_balance_minor;
+ await upload(page,ofx+'\n','sobreposto-ficticio.ofx');await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();await consult(page);
+ await expect(page.getByText(/registro anteriormente observado foi corrigido/)).toBeVisible();
+ const choice=page.getByLabel('Decisão da linha 1');expect(await choice.locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value))).toEqual(['review','link']);
+ await choice.selectOption('link');const options=page.getByLabel('Registro existente da linha 1');await expect(options.locator(`option[value="${entry}"]`)).toHaveCount(0);await options.selectOption(target);
+ if(operation==='expense'){
+  let lost=false;await page.route('**/rest/v1/rpc/confirm_personal_import',async route=>{if(lost){await route.continue();return;}lost=true;await route.fetch();await route.abort('failed');});
+  await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('alert').filter({hasText:'repita este mesmo pedido'})).toBeVisible();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();
+ }else await confirm(page);
+ await expect(page.getByText('Linha 1: vínculo explícito ao substituto registrado; identidade histórica preservada.')).toBeVisible();
+ const history=(await api(user,'get_personal_import',{})).items,linked=history.find((b:{rows:{entry_id:string}[]})=>b.rows[0].entry_id===target);
+ expect(linked.rows[0].reconciled_from_entry_id).toBe(entry);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe(before);
+ await page.getByRole('button',{name:`Desfazer lote ${linked.batch_id.slice(-8)}`,exact:true}).click();await page.getByLabel('Motivo para desfazer').fill('Desfazer somente vínculo fictício');
+ await page.getByRole('button',{name:'Verificar dependências',exact:true}).click();await page.getByRole('button',{name:'Confirmar desfazer',exact:true}).click();
+ await expect(page.getByRole('region',{name:'Desfazer importação',exact:true})).toHaveCount(0);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe(before);
+ expect((await api(user,'get_personal_import',{p_batch_id:original.batch_id})).rows[0].entry_id).toBe(entry);
+});
+
 test.describe('S3 auditoria de datas futuras',()=>{
  test.use({timezoneId:'America/Adak'});
  for(const profile of ['csv','102','160','203','230'])test(`dia financeiro e exclusão explícita ${profile}`,async({page})=>{

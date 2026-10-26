@@ -16,11 +16,11 @@ const statement:Statement={parser:'s3:1:csv',source:null,currency:'BRL',rows:[
 ]};
 const preview={version:1,space_id:space,candidates:[],identities:[],previous:[]};
 afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
-async function start(value=statement,inspect?:(data:Params)=>unknown){
+async function start(value=statement,inspect?:(data:Params)=>unknown,sourceDigest:string|null=null){
  const user=userEvent.setup();
  class WorkerFixture{
   onmessage:((event:unknown)=>void)|null=null;onerror=null;terminate=vi.fn();
-  postMessage(){this.onmessage?.({data:{ok:true,statement:value,fileDigest:'a'.repeat(64),sourceDigest:null}});}
+  postMessage(){this.onmessage?.({data:{ok:true,statement:value,fileDigest:'a'.repeat(64),sourceDigest}});}
  }
  vi.stubGlobal('Worker',WorkerFixture);
  const rpc=vi.fn<Rpc>(async(method,params)=>method==='preview_personal_import'?inspect?inspect(params.p_data as Params):preview:{version:1,space_id:space,items:[],next_cursor:null});
@@ -30,6 +30,19 @@ async function start(value=statement,inspect?:(data:Params)=>unknown){
  await screen.findByLabelText('Decisão da linha 2');return {user,rpc};
 }
 async function consult(user:ReturnType<typeof userEvent.setup>){await user.click(screen.getByRole('button',{name:'Consultar correspondências'}));await waitFor(()=>expect(screen.queryByText('Processando…')).not.toBeInTheDocument());}
+
+it('claim ativo corrigido oferece só descendente explícito; cadeia alterada invalida a escolha',async()=>{
+ const original='10000000-0000-4000-8000-000000000010',target='10000000-0000-4000-8000-000000000011';let available=true;
+ const value:Statement={...statement,rows:[{...statement.rows[0],externalId:'FITID-FICTICIO'}]};
+ const candidate={entry_id:target,line_id:'10000000-0000-4000-8000-000000000012',date:'2020-01-02',amount_minor:'-1000',kind:'expense',description:'Substituto fictício',claimed:false};
+ const {user,rpc}=await start(value,()=>({...preview,candidates:available?[candidate]:[],identities:[{external_id:'FITID-FICTICIO',entry_id:original,corrected:true,effective_entry_ids:available?[target]:[]}]}),'b'.repeat(64));
+ await consult(user);expect(screen.getByText(/registro anteriormente observado foi corrigido/)).toBeInTheDocument();
+ const choice=screen.getByLabelText('Decisão da linha 2');expect(within(choice).queryByRole('option',{name:'Criar despesa'})).not.toBeInTheDocument();expect(within(choice).queryByRole('option',{name:'Já observado'})).not.toBeInTheDocument();
+ await user.selectOptions(choice,'link');const entries=screen.getByLabelText('Registro existente da linha 2');expect(within(entries).queryByRole('option',{name:original})).not.toBeInTheDocument();await user.selectOptions(entries,target);
+ available=false;await consult(user);expect(screen.getByText(/Não há substituto efetivo compatível/)).toBeInTheDocument();await user.click(screen.getByRole('button',{name:'Revisar confirmação'}));
+ expect(screen.getByRole('alert')).toHaveTextContent('A cadeia foi corrigida');expect(rpc.mock.calls.some(([name])=>name==='confirm_personal_import')).toBe(false);
+ available=true;await consult(user);await user.selectOptions(screen.getByLabelText('Registro existente da linha 2'),target);await user.click(screen.getByRole('button',{name:'Revisar confirmação'}));expect(screen.getByRole('button',{name:'Confirmar importação'})).toBeInTheDocument();
+});
 
 it('datas futuras usam somente o dia do servidor; exclusão mínima, decisões preservadas e nova consulta após virada',async()=>{
  let today='2020-01-02';
