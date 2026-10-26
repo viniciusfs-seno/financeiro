@@ -4,6 +4,8 @@ import {randomUUID} from 'node:crypto';
 import {mkdir} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';
 import {readLocalAuth,createLocalTestUser,type LocalTestUser} from '../../../scripts/local-auth.mjs';
+import {parseOfx,type ImportRow,type Statement} from '../../../packages/domain/src/imports.ts';
+import {ofxStatement,formatOfx} from '../../../packages/domain/tests/fixtures/ofx-formatting.ts';
 let auth:Awaited<ReturnType<typeof readLocalAuth>>;
 const exceptions=new WeakMap<Page,boolean>();
 test.beforeAll(async()=>{auth=await readLocalAuth();});
@@ -28,6 +30,58 @@ async function upload(page:Page,text:string,name='ficticio.csv'){await page.getB
 async function consult(page:Page){await page.getByRole('button',{name:'Consultar correspondências',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Processando'})).toHaveCount(0);}
 async function confirm(page:Page){await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();}
 async function accessible(page:Page){const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(violations.map(v=>v.id)).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+
+for(const version of ['160','230'] as const)test(`S3 estrutura OFX ${version}: worker e HTTP reais com 500 linhas, replay e desfazer`,async({page})=>{
+ // Observe the real UI worker without changing its input, messages or lifecycle.
+ await page.addInitScript(()=>{const NativeWorker=window.Worker;window.Worker=class extends NativeWorker{
+  constructor(url:string|URL,options?:WorkerOptions){super(url,options);this.addEventListener('message',event=>{
+   (window as unknown as {__ofxWorker:unknown}).__ofxWorker=JSON.parse(JSON.stringify(event.data,(_,value)=>typeof value==='bigint'?value.toString():value));
+  });}
+ };});
+ const {user,f}=await setup(page),compact=ofxStatement(version),text=formatOfx(compact,'          ','\r\n',true,version==='160');
+ const expected=parseOfx(compact),projection=JSON.parse(JSON.stringify(expected.rows,(_,value)=>typeof value==='bigint'?value.toString():value));
+ type WorkerResult={ok:boolean;fileDigest:string;sourceDigest:string;statement:Omit<Statement,'rows'>&{rows:(Omit<ImportRow,'amount'>&{amount:string|null})[]}};
+ const workerResult=async()=>await page.evaluate(()=>(window as unknown as {__ofxWorker:unknown}).__ofxWorker) as WorkerResult;
+ await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');await upload(page,text,'500-indentadas-ficticias.ofx');await expect(page.getByLabel(/^Decisão da linha 1(?!\d)/)).toBeVisible();
+ const worker=await workerResult();expect(worker.ok).toBe(true);expect(worker.statement.rows).toEqual(projection);expect(worker.statement.source).toBeNull();
+ // Review every generated decision against the known fixture; no production auto-classification.
+ const data={version:1,account_id:f.first_asset_account_id,file_digest:worker.fileDigest,source_digest:worker.sourceDigest,parser:worker.statement.parser,mapping:null,
+  rows:worker.statement.rows.map((row,i)=>({ordinal:row.ordinal,decision:i%2===0?'income':'expense',date:row.date,amount_minor:row.amount,description:row.description,external_id:row.externalId,entry_id:null,category_id:null,reason:null,distinct:false}))};
+ expect(data.rows).toHaveLength(500);expect(new Set(data.rows.map(row=>row.external_id)).size).toBe(500);
+ const snapshot=await api(user,'preview_personal_import',{p_data:data});expect(snapshot.candidates).toEqual([]);expect(snapshot.identities).toEqual([]);
+ expect((await api(user,'get_personal_import',{})).items).toEqual([]);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+ const id=randomUUID(),prepared={...data,snapshot},first=await api(user,'confirm_personal_import',{p_request_id:id,p_data:prepared});
+ expect(first.rows).toHaveLength(500);expect(new Set(first.rows.map((row:{entry_id:string})=>row.entry_id)).size).toBe(500);
+ const replay=await api(user,'confirm_personal_import',{p_request_id:id,p_data:prepared});expect(replay.replayed).toBe(true);expect(replay.rows).toEqual(first.rows);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('99750');
+ const period=await api(user,'get_personal_period_summary',{p_from:'2020-01-02',p_to:'2020-01-02'});expect(period.income_minor).toBe('62500');expect(period.expense_minor).toBe('62750');
+ const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
+ expect(login.ok).toBe(true);const token=(await login.json()).access_token;
+ async function table(name:string,query:string){const response=await fetch(`${auth.url}/rest/v1/${name}?${query}`,{headers:{apikey:auth.publicKey,Authorization:'Bearer '+token}});expect(response.ok).toBe(true);return response.json();}
+ const claims=await table('import_claims','select=external_id,active&order=external_id');expect(claims).toEqual(data.rows.map(row=>({external_id:row.external_id,active:true})));
+ expect(await table('journal_entries','select=id')).toHaveLength(501);
+ await page.getByRole('button',{name:'Cancelar e limpar arquivo',exact:true}).click();
+ await upload(page,compact,'500-compactas-ficticias.ofx');await expect(page.getByLabel(/^Decisão da linha 1(?!\d)/)).toBeVisible();const equivalent=await workerResult();
+ expect(equivalent.statement.rows).toEqual(worker.statement.rows);expect(equivalent.sourceDigest).toBe(worker.sourceDigest);expect(equivalent.fileDigest).not.toBe(worker.fileDigest);
+ const observed=await api(user,'preview_personal_import',{p_data:{...data,file_digest:equivalent.fileDigest}});expect(observed.identities).toHaveLength(500);expect(observed.candidates).toHaveLength(500);
+ const undoId=randomUUID();const undone=await api(user,'undo_personal_import',{p_request_id:undoId,p_batch_id:id,p_reason:'Desfazer 500 fatos fictícios',p_preview:false});expect(undone.effects).toHaveLength(500);expect(undone.reversals).toHaveLength(500);
+ const undoReplay=await api(user,'undo_personal_import',{p_request_id:undoId,p_batch_id:id,p_reason:'Desfazer 500 fatos fictícios',p_preview:false});expect(undoReplay.replayed).toBe(true);expect(undoReplay.effects).toEqual(undone.effects);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+ const after=await api(user,'get_personal_period_summary',{p_from:'2020-01-02',p_to:'2020-01-02'});expect(after.income_minor).toBe('0');expect(after.expense_minor).toBe('0');
+ expect(await table('import_claims','select=external_id,active&order=external_id')).toEqual(claims.map((claim:{external_id:string})=>({...claim,active:false})));
+ const count=await fetch(auth.url+'/rest/v1/journal_entries?select=id',{headers:{apikey:auth.publicKey,Authorization:'Bearer '+token,Prefer:'count=exact',Range:'0-0'}});expect(count.ok).toBe(true);expect(count.headers.get('content-range')).toBe('0-0/1001');
+ const receipt=await api(user,'get_personal_import',{p_batch_id:id});expect(receipt.undone).toBe(true);expect(receipt.rows).toEqual(first.rows);
+});
+
+test('S3 estrutura: conteúdo inesperado é recusado no worker antes de produzir fatos financeiros',async({page})=>{
+ const {user}=await setup(page);await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');let calls=0;
+ page.on('request',request=>{if(/\/rpc\/(?:preview_personal_import|confirm_personal_import)$/.test(request.url()))calls++;});
+ const base=ofxStatement('230',1);
+ for(const [text,message] of [[base.replace('<BANKTRANLIST>','<BANKTRANLIST>INESPERADO'),'estrutural'],['INESPERADO'+base,'cabeçalho'],[base.replace('</STMTRS>','<EXTRA>A<X>B</X></EXTRA></STMTRS>'),'textual']]){
+  await upload(page,text,'malformado-ficticio.ofx');await expect(page.getByRole('alert').filter({hasText:message})).toBeVisible();await expect(page.getByLabel('Decisão da linha 1')).toHaveCount(0);
+ }
+ expect(calls).toBe(0);expect((await api(user,'get_personal_import',{})).items).toEqual([]);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+});
 
 for(const version of ['203','230'])test(`S3 OFX XML ${version}: worker preserva identidades literais, sobreposição e desfazer`,async({page})=>{
  const {user,f}=await setup(page);
