@@ -15,9 +15,9 @@ async function api(user:LocalTestUser,method:string,body:unknown){
  const response=await fetch(auth.url+'/rest/v1/rpc/'+method,{method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
  if(!response.ok)throw new Error(`RPC fictícia ${method}: HTTP ${response.status}, corpo omitido`);return response.json();
 }
-async function setup(page:Page,width=1440){
+async function setup(page:Page,width=1440,timezone='UTC'){
  const user=await createLocalTestUser(auth);
- const f=await api(user,'complete_personal_onboarding',{p_request_id:randomUUID(),p_space_name:'Importação fictícia',p_timezone:'UTC',p_account_name:'Conta fictícia S3',p_opening_amount_minor:'100000',p_opening_on:'2020-01-02'});
+ const f=await api(user,'complete_personal_onboarding',{p_request_id:randomUUID(),p_space_name:'Importação fictícia',p_timezone:timezone,p_account_name:'Conta fictícia S3',p_opening_amount_minor:'100000',p_opening_on:'2020-01-02'});
  await page.setViewportSize({width,height:900});await page.goto('/entrar');await page.getByLabel('E-mail de teste').fill(user.email);await page.getByLabel('Senha local').fill(user.password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await page.waitForURL('**/app');await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.000,00');
  const nav=width<768?'Navegação no celular':'Navegação principal';await page.getByRole('navigation',{name:nav}).getByRole('link',{name:'Movimentações',exact:true}).click();
@@ -28,6 +28,75 @@ async function upload(page:Page,text:string,name='ficticio.csv'){await page.getB
 async function consult(page:Page){await page.getByRole('button',{name:'Consultar correspondências',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Processando'})).toHaveCount(0);}
 async function confirm(page:Page){await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();}
 async function accessible(page:Page){const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(violations.map(v=>v.id)).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+
+test.describe('S3 auditoria de datas futuras',()=>{
+ test.use({timezoneId:'America/Adak'});
+ for(const profile of ['csv','102','160','203','230'])test(`dia financeiro e exclusão explícita ${profile}`,async({page})=>{
+  const {user}=await setup(page,1440,'Pacific/Kiritimati');
+  const today=(await api(user,'get_personal_account_snapshot',{})).as_of;
+  const tomorrow=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+  const br=(d:string)=>d.split('-').reverse().join('/');
+  const futureId='FUTURO-FICTICIO-NAO-PERSISTIR';
+  let contents:string;
+  if(profile==='csv'){
+   await page.getByLabel('Coluna do identificador (opcional)').fill('4');await expect(page.getByLabel('Coluna do identificador (opcional)')).toHaveValue('4');
+   contents=`Data;Descrição;Valor;ID\n02/01/2020;Histórica fictícia;-25,00;historica\n${br(today)};Hoje fictício;-10,00;hoje\n${br(tomorrow)};Futura fictícia;-99,00;${futureId}`;
+  }else{
+   await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');
+   const tx=(date:string,amount:string,id:string)=>`<STMTTRN><TRNTYPE>DEBIT</TRNTYPE><DTPOSTED>${date.replaceAll('-','')}</DTPOSTED><TRNAMT>${amount}</TRNAMT><FITID>${id}</FITID><MEMO>Movimento fictício</MEMO></STMTTRN>`;
+   const body=`<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL</CURDEF><BANKACCTFROM><BANKID>000</BANKID><ACCTID>FICTICIA-FUTURO</ACCTID><ACCTTYPE>CHECKING</ACCTTYPE></BANKACCTFROM><BANKTRANLIST>${tx('2020-01-02','-25.00','historica')}${tx(today,'-10.00','hoje')}${tx(tomorrow,'-99.00',futureId)}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+   contents=['102','160'].includes(profile)?`OFXHEADER:100\nVERSION:${profile}\n${body.replace(/<\/(?:CURDEF|BANKID|ACCTID|ACCTTYPE|TRNTYPE|DTPOSTED|TRNAMT|FITID|MEMO)>/g,'')}`:`<?xml version="1.0"?><?OFX OFXHEADER="200" VERSION="${profile}"?>${body}`;
+  }
+  const first=profile==='csv'?2:1,second=first+1,future=first+2;
+  await upload(page,contents,`datas-ficticias.${profile==='csv'?'csv':'ofx'}`);
+  await expect(page.getByLabel(`Decisão da linha ${future}`)).toBeVisible();
+  for(const ordinal of [first,second])await page.getByLabel(`Decisão da linha ${ordinal}`).selectOption('expense');
+  await page.getByLabel(`Decisão da linha ${future}`).selectOption('ignore');await page.getByLabel(`Motivo da linha ${future}`).fill('Ignorar não autoriza futuro');
+  await consult(page);
+  await expect(page.getByRole('alert').filter({hasText:'Data futura no fuso financeiro'})).toBeVisible();
+  const choice=page.getByLabel(`Decisão da linha ${future}`);
+  expect(await choice.locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value))).toEqual(['review','exclude']);
+  await expect(page.getByRole('heading',{name:new RegExp('^Linha '+future+':')}).locator('..').getByText(new RegExp(tomorrow))).toBeVisible();
+  expect((await api(user,'get_personal_import',{})).items).toHaveLength(0);
+  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+  await choice.selectOption('exclude');await consult(page);await expect(page.getByRole('button',{name:'Revisar confirmação',exact:true})).toBeDisabled();
+  await page.getByLabel(`Motivo da linha ${future}`).fill('Excluir previsão fictícia');await consult(page);
+  await expect(page.getByRole('region',{name:'Movimentação bruta interpretada'})).toContainText('134,00');
+  await expect(page.getByRole('region',{name:'Novas receitas e despesas selecionadas'})).toContainText('35,00');
+  await expect(page.getByRole('region',{name:'Novas receitas e despesas selecionadas'})).not.toContainText('134,00');
+  await expect(page.getByLabel(`Decisão da linha ${first}`)).toHaveValue('expense');await expect(page.getByLabel(`Decisão da linha ${second}`)).toHaveValue('expense');
+  let lost=false;
+  if(profile==='csv')await page.route('**/rpc/confirm_personal_import',async route=>{if(!lost){lost=true;const response=await route.fetch();expect(response.status()).toBe(200);await route.abort('connectionfailed');}else await route.continue();});
+  if(profile==='csv'){
+   await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();
+   await expect(page.getByRole('alert').filter({hasText:'repita este mesmo pedido'})).toBeVisible();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();expect(lost).toBe(true);
+  }else await confirm(page);
+  const batches=(await api(user,'get_personal_import',{})).items;expect(batches).toHaveLength(1);
+  const excluded=batches[0].rows[2];expect(excluded.decision).toBe('exclude');expect(excluded.date).toBeNull();expect(excluded.description).toBeNull();expect(excluded.entry_id).toBeNull();
+  expect(JSON.stringify(batches).includes(futureId)).toBe(false);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('96500');
+ });
+});
+
+test('S3 auditoria identidade histórica: correção não libera FITID para outra despesa, mas admite vínculo explícito ao substituto',async({page})=>{
+ const {user,f}=await setup(page);await upload(page,'Data;Descrição;Valor\n02/01/2020;Pix fictício;-50,00');
+ await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');await consult(page);await confirm(page);
+ const original=(await api(user,'get_personal_import',{})).items[0].rows[0].entry_id;
+ const ofx='OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>FICTICIA-AUDITORIA<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-50.00<FITID>AUDITORIA-FITID<MEMO>Pix fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
+ await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');await upload(page,ofx,'auditoria-ficticia.ofx');await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();await consult(page);
+ await page.getByLabel('Decisão da linha 1').selectOption('duplicate');await page.getByLabel('Registro existente da linha 1').selectOption(original);await confirm(page);
+ const observation=(await api(user,'get_personal_import',{})).items.find((b:{parser:string})=>b.parser==='s3:1:ofx:102');
+ await api(user,'undo_personal_import',{p_request_id:randomUUID(),p_batch_id:observation.batch_id,p_reason:'Desfazer observação fictícia',p_preview:false});
+ const correction=await api(user,'correct_personal_movement',{p_request_id:randomUUID(),p_entry_id:original,p_reason:'Substituir fictício',p_replacement:{version:1,kind:'expense',account_id:f.first_asset_account_id,destination_account_id:null,category_id:null,amount_minor:'5000',effective_on:'2020-01-02',description:'Pix corrigido fictício'}});
+ await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');await upload(page,ofx+'\n','sobreposicao-com-outros-bytes.ofx');await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();await consult(page);
+ await page.getByLabel('Decisão da linha 1').selectOption('expense');await page.getByLabel('Confirmo que esta é uma movimentação distinta dos candidatos').check();
+ await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();
+ await expect(page.getByRole('alert').filter({hasText:'Identificador bancário já observado ou divergente'})).toBeVisible();
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('95000');expect((await api(user,'get_personal_import',{})).items).toHaveLength(2);
+ await page.getByLabel('Decisão da linha 1').selectOption('link');await page.getByLabel('Registro existente da linha 1').selectOption(correction.replacement_entry_id);await consult(page);await confirm(page);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('95000');
+ const linked=(await api(user,'get_personal_import',{})).items.find((b:{rows:{decision:string;entry_id:string}[]})=>b.rows[0].decision==='link');
+ expect(linked.rows[0].entry_id).toBe(correction.replacement_entry_id);expect(linked.rows[0].entry_id).not.toBe(original);
+});
 
 for(const format of ['csv','ofx'])test(`S3 P2 ID longo: ${format} exclui explicitamente sem conteúdo bruto e confirma linha válida`,async({page})=>{
  const {user}=await setup(page),valid='😀'.repeat(300),invalid=valid+'x',reason='Excluir linha fictícia inválida';
