@@ -59,6 +59,15 @@ Nenhum resultado histórico S0–S2 aprova um critério novo.
 
 ## Validação final sequencial
 
+Regressão P2 de IDs externos (25/10/2026): CSV mapeado e OFX 102/160/203/230
+aceitam 300 e marcam 301 caracteres Unicode como problema por linha, inclusive
+ID longo repetido e arquivos mistos. Ausência de ID mantém a semântica fraca.
+Exclusão explícita com motivo permite confirmar só as válidas, sem campos brutos
+no pedido canônico/recibo e sem fatos financeiros das excluídas. E2E autenticado
+CSV/OFX nos dois motores verifica o fluxo e o banco; RPC continua recusando IDs
+longos em decisões não excluídas. Fronteiras de descrição/data/valor/ordinal e
+tipo textual obrigatório de motivo têm regressões próprias no domínio e SQL/API.
+
 Selecionar Node 24.22.1 e conferir `process.versions.undici` 7.30.1. Preservar
 capturas históricas antes de E2E. Na stack `financeiro-s0-test`, conferir config,
 container/rótulo e porta 55422 pelos scripts existentes antes de qualquer reset.
@@ -93,9 +102,9 @@ CI futuro só é aprovado quando realmente executado no SHA publicado com autori
 
 | Campo | Preencher após executar |
 | --- | --- |
-| SHA, Node/undici e data | Commits no relatório S3; Node 24.22.1 / undici 7.30.1, 24/10/2026 |
-| Comando/cenário e contagem efetiva | Domínio 29/29, web 49/49, banco 87/87, Auth 70/70 e regressão S3 final 10/10; comandos no relatório |
-| Resultado e evidência sintética | Regressão local aprovada; capturas próprias em `docs/evidencias/s3/` |
+| SHA, Node/undici e data | Revisão de 532bd73; commits locais específicos; Node 24.22.1 / undici 7.30.1, 25/10/2026 |
+| Comando/cenário e contagem efetiva | Domínio 52/52, componentes 51/51, banco 99/99, Auth 86/86; demo 17 + uma captura duplicada ignorada; comandos no complemento de IDs longos do relatório |
+| Resultado e evidência sintética | Regressão local aprovada; testes próprios de IDs/exclusão/foco, capturas históricas preservadas; resultados anteriores continuam no relatório |
 | Falha, causa e correção | Histórico de falhas intermediárias preservado no relatório S3 |
 | Limitação humana ou não executado e motivo | Leitor de tela humano, aparelhos físicos, avaliação humana de zoom e CI remoto pendentes |
 

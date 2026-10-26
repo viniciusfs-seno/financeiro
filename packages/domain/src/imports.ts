@@ -6,6 +6,11 @@ export interface ImportRow { ordinal: number; date: ISODate | null; amount: bigi
 export interface Statement { rows: ImportRow[]; source: string | null; currency: 'BRL'; parser: string; }
 export interface CsvMapping { delimiter: ';' | ',' | '\t'; header: number; date: number; description: number; amount?: number; credit?: number; debit?: number; id?: number; decimal: ',' | '.'; dateFormat: 'br' | 'iso'; invert: boolean; }
 const fail = (message: string): never => { throw new Error(message); };
+// PostgreSQL char_length counts Unicode code points, not UTF-16 code units.
+function externalIdentifierProblem(value:string|null):string|null {
+  if(value?.includes('\u0000'))return 'Identificador externo contém caractere não suportado.';
+  return value!==null&&[...value].length>300?'Identificador externo maior que 300 caracteres.':null;
+}
 export function decodeStatement(bytes: Uint8Array, encoding: 'utf-8' | 'windows-1252'): string {
   if (!bytes.length || bytes.length > IMPORT_LIMITS.bytes) fail('Arquivo vazio ou maior que 2 MiB.');
   try { return new TextDecoder(encoding, { fatal: true }).decode(bytes).replace(/^\uFEFF/, ''); }
@@ -66,6 +71,7 @@ export function parseCsv(text: string, mapping: CsvMapping): Statement {
     if (cells.length === header.length && cells.every((v, k) => v === header[k])) return;
     let date: ISODate | null = null, amount: bigint | null = null, problem: string | null = null;
     const description = (cells[mapping.description] ?? '').trim();
+    const externalId = mapping.id === undefined ? null : cells[mapping.id]?.trim() || null;
     try {
       if (cells.length !== header.length || indexes.some(n => n >= cells.length)) fail('Número de colunas incompatível.');
       date = importDate(cells[mapping.date], mapping.dateFormat);
@@ -78,8 +84,10 @@ export function parseCsv(text: string, mapping: CsvMapping): Statement {
       if (mapping.invert) amount = -amount;
       if (!amount) fail('Valor zero não é movimentação.');
       if ([...description].length > 300) fail('Descrição maior que 300 caracteres.');
+      if (description.includes('\u0000')) fail('Descrição contém caractere não suportado.');
+      const idProblem=externalIdentifierProblem(externalId);if(idProblem)fail(idProblem);
     } catch (error) { problem = (error as Error).message; }
-    rows.push({ ordinal, date, amount, description, externalId: mapping.id === undefined ? null : cells[mapping.id]?.trim() || null, problem });
+    rows.push({ ordinal, date, amount, description, externalId, problem });
   });
   if (!rows.length || rows.length > IMPORT_LIMITS.rows) fail('Use um extrato com 1 a 500 movimentações.');
   return { rows, source: null, currency: 'BRL', parser: `${IMPORT_VERSION}:csv` };
@@ -145,18 +153,22 @@ export function parseOfx(text: string, statementIndex = 0): Statement {
   const rows = transactions.map((trn, i): ImportRow => {
     let date: ISODate | null = null, amount: bigint | null = null, problem: string | null = null;
     const description = [field(trn, 'NAME'), field(trn, 'MEMO')].filter(Boolean).join(' · ');
+    const externalId = field(trn, 'FITID') || null;
     try {
       date = importDate(field(trn, 'DTPOSTED'), 'ofx'); amount = parseImportMoney(field(trn, 'TRNAMT'), '.');
       if (!amount || [...description].length > 300) fail('Valor zero ou descrição longa.');
+      const idProblem=externalIdentifierProblem(externalId);if(idProblem)fail(idProblem);
       if (field(trn, 'CORRECTFITID')) fail('Correção bancária exige revisão fora do importador.');
       const type = field(trn, 'TRNTYPE');
       if ((type === 'DEBIT' && amount > 0n) || (type === 'CREDIT' && amount < 0n)) fail('Sinal contradiz o tipo da transação.');
     } catch (error) { problem = (error as Error).message; }
-    return { ordinal: i + 1, date, amount, description, externalId: field(trn, 'FITID') || null, problem };
+    return { ordinal: i + 1, date, amount, description, externalId, problem };
   });
   if (source) {
     const identities = new Map<string, string>();
-    for (const row of rows) if (row.externalId) {
+    // Invalid identifiers remain on review rows for explicit exclusion, never as usable identities.
+    // Keep checking valid IDs even when a different field makes their row problematic.
+    for (const row of rows) if (row.externalId && !externalIdentifierProblem(row.externalId)) {
       const content = JSON.stringify([row.date,row.amount?.toString(),row.description]);
       const existing = identities.get(row.externalId);
       if (existing !== undefined && existing !== content) fail('Identificador bancário repetido com conteúdo divergente. Revise o arquivo de origem.');

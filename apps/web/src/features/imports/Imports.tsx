@@ -79,7 +79,9 @@ export function Imports({ rpc, snapshot, afterWrite }: { rpc: Rpc; snapshot: Acc
     if(!parsed)throw new Error('Sem prévia');
     return {version:1,account_id:account,file_digest:parsed.fileDigest,source_digest:parsed.sourceDigest,parser:parsed.statement.parser,
       mapping:format==='csv'?{...mapping,encoding}:{statementIndex,encoding},reimport_of:reimport,
-      rows:parsed.statement.rows.map((r,i)=>({...decisions[i],ordinal:r.ordinal,date:r.date,amount_minor:r.amount?.toString()??null,description:r.description,external_id:r.externalId}))};
+      rows:parsed.statement.rows.map((r,i)=>decisions[i].decision==='exclude'
+        ?{ordinal:r.ordinal,decision:'exclude',reason:decisions[i].reason}
+        :{...decisions[i],ordinal:r.ordinal,date:r.date,amount_minor:r.amount?.toString()??null,description:r.description,external_id:r.externalId})};
   }
   function edit(index:number,patch:Partial<Decision>){
     setDecisions(old=>old.map((d,i)=>{

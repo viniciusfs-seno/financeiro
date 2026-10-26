@@ -124,3 +124,62 @@ for(const version of ['102','160','203','230']){
   }
  });
 }
+
+const identifierMessage=/Identificador externo maior que 300 caracteres/;
+const unicodeIds=['a'.repeat(300),'😀'.repeat(300),'e\u0301'.repeat(150)];
+test('S3 P2 ID CSV: 300/301 caracteres Unicode, arquivo misto, isolado e ID opcional',()=>{
+ for(const valid of unicodeIds){
+  const invalid=valid+'x',csv=`Data;Descrição;Valor;ID\n02/01/2020;Inválida;-50,00;${invalid}\n02/01/2020;Válida;-25,00; ${valid} `;
+  const parsed=parseCsv(csv,{...mapping,id:3});assert.equal(parsed.rows.length,2);
+  assert.match(parsed.rows[0].problem??'',identifierMessage);assert.equal(parsed.rows[0].externalId,invalid);
+  assert.equal(parsed.rows[0].date,'2020-01-02');assert.equal(parsed.rows[0].amount,-5000n);
+  assert.equal(parsed.rows[1].problem,null);assert.equal(parsed.rows[1].externalId,valid);
+  const isolated=parseCsv(csv.split('\n').slice(0,2).join('\n'),{...mapping,id:3});
+  assert.equal(isolated.rows.length,1);assert.match(isolated.rows[0].problem??'',identifierMessage);
+ }
+ const absent=parseCsv('Data;Descrição;Valor\n02/01/2020;Sem ID;-1,00',mapping).rows[0];
+ assert.equal(absent.externalId,null);assert.equal(absent.problem,null);
+ assert.equal(parseCsv('Data;Descrição;Valor;ID\n02/01/2020;ID vazio;-1,00; ',{...mapping,id:3}).rows[0].externalId,null);
+});
+test('S3 P2 ID CSV: NUL em descrição ou ID é problema revisável, sem apagar o conteúdo',()=>{
+ for(const [description,id] of [['Texto\u0000inválido','id-ficticio'],['Descrição válida','id\u0000inválido']]){
+  const parsed=parseCsv(`Data;Descrição;Valor;ID\n02/01/2020;${description};-1,00;${id}\n02/01/2020;Válida;-2,00;ok`,{...mapping,id:3});
+  assert.match(parsed.rows[0].problem??'',/caractere não suportado/);assert.equal(parsed.rows[0].description,description);assert.equal(parsed.rows[0].externalId,id);
+  assert.equal(parsed.rows[0].amount,-100n);assert.equal(parsed.rows[1].problem,null);
+ }
+});
+for(const version of ['102','160','203','230']){
+ test(`S3 P2 ID OFX ${version}: 300/301 Unicode, misto e FITID ausente`,()=>{
+  for(const valid of unicodeIds){
+   const invalid=valid+'x',bad=transaction.replace('<FITID>001</FITID>',`<FITID>${invalid}</FITID>`),good=transaction.replace('<FITID>001</FITID>',`<FITID>${valid}</FITID>`).replace('-50.00','-25.00');
+   const parsed=parseOfx(accountProfile(version,body(bad+good)));
+   assert.match(parsed.rows[0].problem??'',identifierMessage);assert.equal(parsed.rows[0].externalId,invalid);
+   assert.equal(parsed.rows[0].date,'2020-01-02');assert.equal(parsed.rows[0].amount,-5000n);
+   assert.equal(parsed.rows[1].problem,null);assert.equal(parsed.rows[1].externalId,valid);
+   assert.match(parseOfx(accountProfile(version,body(bad))).rows[0].problem??'',identifierMessage);
+  }
+  const absent=parseOfx(accountProfile(version,body(transaction.replace('<FITID>001</FITID>','')))).rows[0];
+  assert.equal(absent.externalId,null);assert.equal(absent.problem,null);
+ });
+ test(`S3 P2 ID OFX ${version}: ID longo repetido não impede exclusão; colisão válida continua bloqueada`,()=>{
+  const bad=transaction.replace('<FITID>001</FITID>',`<FITID>${'X'.repeat(301)}</FITID>`);
+  for(const duplicate of [bad.replace('-50.00','-49.00'),bad]){
+   const parsed=parseOfx(accountProfile(version,body(bad+duplicate+transaction)));
+   assert.equal(parsed.rows.length,3);assert.match(parsed.rows[0].problem??'',identifierMessage);assert.match(parsed.rows[1].problem??'',identifierMessage);
+   assert.equal(parsed.rows[2].problem,null);assert.equal(parsed.rows[0].externalId,'X'.repeat(301));
+  }
+  assert.throws(()=>parseOfx(accountProfile(version,body(transaction+transaction.replace('-50.00','-49.00')))),/conteúdo divergente/);
+  assert.throws(()=>parseOfx(accountProfile(version,body(transaction+transaction.replace('Pix fictício','X'.repeat(301))))),/conteúdo divergente/);
+ });
+}
+test('S3 fronteiras estáticas: descrição Unicode, data, valor e ordinal alinhados à RPC',()=>{
+ const csv=(description:string,date='02/01/2020',amount='-1,00')=>`Data;Descrição;Valor\n${date};${description};${amount}`;
+ assert.equal(parseCsv(csv('😀'.repeat(300)),mapping).rows[0].problem,null);
+ assert.ok(parseCsv(csv('😀'.repeat(301)),mapping).rows[0].problem);
+ assert.equal(parseCsv(csv(''),mapping).rows[0].description,'');
+ for(const date of ['01/01/1899','01/01/10000','31/02/2020',''])assert.ok(parseCsv(csv('Data inválida',date),mapping).rows[0].problem);
+ assert.equal(parseCsv(csv('Limite','02/01/2020','9000000000000,00'),mapping).rows[0].amount,900000000000000n);
+ for(const amount of ['9000000000000,01','0,00','NaN',''])assert.ok(parseCsv(csv('Valor inválido','02/01/2020',amount),mapping).rows[0].problem);
+ const last=['Data;Descrição;Valor',...Array(9998).fill(''),'02/01/2020;Última linha;-0,01'].join('\n');
+ assert.equal(parseCsv(last,mapping).rows[0].ordinal,10000);assert.throws(()=>parseCsv(last+'\n02/01/2020;Extra;-0,01',mapping));
+});

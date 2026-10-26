@@ -1,5 +1,22 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Revisão P2 — identificadores externos, 25/10/2026:** apontamento de `532bd73`
+corrigido na mesma branch S3. CSV/OFX marcam IDs acima de 300 pontos de código
+Unicode como problema, sem truncar nem enfraquecer a identidade; exclusão exige
+motivo e envia/persiste somente ordinal, decisão e motivo. NUL CSV e motivos
+JSON não textuais também têm regressões. Duas falhas WebKit na primeira integral
+levaram à correção do foco inicial de navegação, antes da pintura, com dois
+testes de componente que reproduziam o defeito. Diagnóstico e falhas intermediárias
+preservados no [relatório S3](RELATORIO_S3.md).
+Validação própria final: domínio 52/52, componentes 51/51, banco 99/99, Auth 86/86;
+demo 17 aprovados e uma captura duplicada intencionalmente ignorada. Lint/tipagem,
+SQL, builds, bundle sem chave administrativa, advisors sem bloqueante e auditorias
+npm com zero vulnerabilidades. Node 24.22.1/undici 7.30.1. Stack encerrada e
+capturas históricas preservadas. Só duas guardas de tipo do motivo na migration
+S3 ainda não incorporada foram ajustadas; reset local descartável necessário para
+bancos já inicializados. D1–D7 e garantias financeiras/migrations S0–S2 preservados.
+Sem push, merge, deploy ou aprovação humana/CI remoto presumidos.
+
 **Revisão adicional — abertura e datas próximas, 25/10/2026:** P2 apontados em
 `f143f68` corrigidos na branch S3. Abertura efetiva pode ser vinculada pela
 partida bancária exata, sem criar receita nem compensação ao desfazer o vínculo.

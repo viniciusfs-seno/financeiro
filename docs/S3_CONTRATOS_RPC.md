@@ -31,6 +31,12 @@ nova revisão, e o recibo conserva a condição histórica. Decisões:
 `exclude` persiste somente ordinal, decisão e motivo; campos brutos inválidos
 não integram o payload canônico armazenado. Não há DML direto financeiro.
 Motivo é exclusivo de `ignore`/`exclude`; as demais decisões exigem `reason:null`.
+O motivo deve ser uma string JSON com 1–300 caracteres após `btrim`, sem coerção
+de números, booleanos, objetos ou arrays. Identificador externo presente deve ser
+string de 1–300 caracteres PostgreSQL; descrições aceitam 0–300. Parsers contam
+pontos de código Unicode para o mesmo limite. A interface serializa `exclude`
+somente com ordinal, decisão e motivo, antes do transporte JSON; o servidor
+também mantém essa canonicalização e não flexibiliza IDs inválidos nas outras decisões.
 Fora de `exclude` (que descarta os campos brutos), vínculo só é aceito em
 `link`/`duplicate`, categoria em `income`/`expense`/`review`, e `distinct:true`
 somente em criação. Prévia e confirmação recusam campos incompatíveis.

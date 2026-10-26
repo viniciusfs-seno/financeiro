@@ -172,7 +172,7 @@ begin
    or (r->>'ordinal')::integer>10000 then raise exception 'Linha inválida' using errcode='22023',detail='INVALID_INPUT';end if;
   ord:=(r->>'ordinal')::integer;
   if r->>'decision'='exclude' then
-   if char_length(btrim(coalesce(r->>'reason',''))) not between 1 and 300 then raise exception 'Motivo necessário' using errcode='22023',detail='INVALID_INPUT';end if;
+   if jsonb_typeof(r->'reason') is distinct from 'string' or char_length(btrim(coalesce(r->>'reason',''))) not between 1 and 300 then raise exception 'Motivo necessário' using errcode='22023',detail='INVALID_INPUT';end if;
    rows:=rows||jsonb_build_array(jsonb_build_object('ordinal',ord,'decision','exclude','reason',btrim(r->>'reason'))); continue;
   end if;
   d:=r->>'date';
@@ -187,7 +187,7 @@ begin
    or (r->>'decision' not in('link','duplicate') and r->>'entry_id' is not null)
    or (r->>'decision' not in('income','expense','review') and r->>'category_id' is not null)
    or (r->>'decision' not in('income','expense') and r->>'distinct'='true')
-   or (r->>'decision' in('ignore') and char_length(btrim(coalesce(r->>'reason',''))) not between 1 and 300)
+   or (r->>'decision' in('ignore') and (jsonb_typeof(r->'reason') is distinct from 'string' or char_length(btrim(coalesce(r->>'reason',''))) not between 1 and 300))
    or (r->>'distinct' is not null and jsonb_typeof(r->'distinct')<>'boolean') then raise exception 'Decisão inválida' using errcode='22023',detail='INVALID_INPUT';end if;
   if r->>'decision' in('link','duplicate') and r->>'entry_id' is null then raise exception 'Vínculo necessário' using errcode='22023',detail='INVALID_INPUT';end if;
   perform (r->>'entry_id')::uuid;perform (r->>'category_id')::uuid;

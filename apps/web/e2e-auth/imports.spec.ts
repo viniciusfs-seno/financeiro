@@ -28,6 +28,58 @@ async function upload(page:Page,text:string,name='ficticio.csv'){await page.getB
 async function consult(page:Page){await page.getByRole('button',{name:'Consultar correspondências',exact:true}).click();await expect(page.getByRole('status').filter({hasText:'Processando'})).toHaveCount(0);}
 async function confirm(page:Page){await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();await expect(page.getByRole('heading',{name:'Importação confirmada',exact:true})).toBeVisible();}
 async function accessible(page:Page){const {violations}=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(violations.map(v=>v.id)).toEqual([]);expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);}
+
+for(const format of ['csv','ofx'])test(`S3 P2 ID longo: ${format} exclui explicitamente sem conteúdo bruto e confirma linha válida`,async({page})=>{
+ const {user}=await setup(page),valid='😀'.repeat(300),invalid=valid+'x',reason='Excluir linha fictícia inválida';
+ const ordinals=format==='csv'?[2,3]:[1,2],validOrdinal=format==='csv'?4:3;
+ let contents:string;
+ if(format==='csv'){
+  await page.getByLabel('Coluna do identificador (opcional)').fill('4');
+  await expect(page.getByLabel('Coluna do identificador (opcional)')).toHaveValue('4');
+  contents=`Data;Descrição;Valor;ID\n02/01/2020;Bruto excluído fictício;-10,00;${invalid}\n02/01/2020;Descrição\u0000fictícia;-20,00;id-nulo-ficticio\n02/01/2020;Válida fictícia;-25,00;${valid}`;
+ }else{
+  await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');
+  const tx=(id:string,amount:string)=>`<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>${amount}<FITID>${id}<MEMO>Bruto fictício</STMTTRN>`;
+  contents=`OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>FICTICIA-LIMITE<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST>${tx(invalid,'-10.00')}${tx(invalid,'-20.00')}${tx(valid,'-25.00')}</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>`;
+ }
+ await upload(page,contents,`limites-ficticios.${format}`);
+ await expect(page.getByRole('alert').filter({hasText:'Identificador externo maior que 300 caracteres.'})).toHaveCount(format==='csv'?1:2);
+ await expect(page.getByRole('button',{name:'Revisar confirmação',exact:true})).toBeDisabled();
+ for(const ordinal of ordinals){
+  const decision=page.getByLabel(`Decisão da linha ${ordinal}`);
+  expect(await decision.locator('option').evaluateAll(options=>options.map(o=>(o as HTMLOptionElement).value))).toEqual(['review','exclude']);
+  await decision.selectOption('exclude');
+ }
+ await page.getByLabel(`Decisão da linha ${validOrdinal}`).selectOption('expense');
+ await consult(page);await expect(page.getByRole('button',{name:'Revisar confirmação',exact:true})).toBeDisabled();
+ expect((await api(user,'get_personal_import',{})).items).toHaveLength(0);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+ for(const ordinal of ordinals)await page.getByLabel(`Motivo da linha ${ordinal}`).fill(reason);
+ const previewRequest=page.waitForRequest(r=>r.url().endsWith('/rpc/preview_personal_import'));
+ await consult(page);const payload=(await previewRequest).postDataJSON().p_data;
+ for(const [index,ordinal] of ordinals.entries())expect(payload.rows[index]).toEqual({ordinal,decision:'exclude',reason});
+ expect(JSON.stringify(payload).includes(invalid)).toBe(false);expect(JSON.stringify(payload).includes('id-nulo-ficticio')).toBe(false);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+ await confirm(page);
+ const batch=(await api(user,'get_personal_import',{})).items[0];expect(batch.rows).toHaveLength(3);
+ for(const r of batch.rows.slice(0,2)){expect(r.decision).toBe('exclude');expect(r.reason).toBe(reason);expect(r.entry_id).toBeNull();expect(r.description).toBeNull();expect(r.amount_minor).toBeNull();}
+ expect(batch.rows[2].decision).toBe('expense');expect(batch.rows[2].entry_id).toBeTruthy();
+ expect(JSON.stringify(batch).includes(invalid)).toBe(false);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('97500');
+ // Read persisted canonical payload with this fictitious owner's RLS credentials.
+ const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
+ expect(login.ok).toBe(true);const token=(await login.json()).access_token;
+ const stored=await fetch(auth.url+`/rest/v1/import_batches?select=request_payload&id=eq.${batch.batch_id}`,{headers:{apikey:auth.publicKey,Authorization:'Bearer '+token}});
+ expect(stored.ok).toBe(true);const canonical=(await stored.json())[0].request_payload;
+ expect(canonical.rows.slice(0,2)).toEqual(ordinals.map(ordinal=>({ordinal,decision:'exclude',reason})));
+ expect(JSON.stringify(canonical).includes(invalid)).toBe(false);
+ await upload(page,contents,`limites-ficticios.${format}`);await expect(page.getByLabel(`Decisão da linha ${validOrdinal}`)).toBeVisible();
+ for(const ordinal of ordinals){await page.getByLabel(`Decisão da linha ${ordinal}`).selectOption('exclude');await page.getByLabel(`Motivo da linha ${ordinal}`).fill(reason);}
+ await page.getByLabel(`Decisão da linha ${validOrdinal}`).selectOption('expense');await consult(page);
+ await page.getByLabel(`Decisão da linha ${validOrdinal}`).selectOption('duplicate');await page.getByLabel(`Registro existente da linha ${validOrdinal}`).selectOption(batch.rows[2].entry_id);
+ await page.getByRole('button',{name:'Revisar confirmação',exact:true}).click();await page.getByRole('button',{name:'Confirmar importação',exact:true}).click();
+ await expect(page.getByRole('alert').filter({hasText:'já foi confirmado'})).toBeVisible();
+ expect((await api(user,'get_personal_import',{})).items).toHaveLength(1);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('97500');
+});
 for(const width of [390,1440])test(`S3: CSV, dois Pix, prévia, recibo e desfazer ${width}px`,async({page})=>{
  const {user}=await setup(page,width);await upload(page,'Data;Descrição;Valor\r\n02/01/2020;Pix fictício A;-50,00\r\n02/01/2020;Pix fictício A;-50,00');
  await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');await page.getByLabel('Decisão da linha 3').selectOption('expense');await consult(page);
@@ -65,7 +117,7 @@ test('S3: OFX reconcilia manual e reimportação não duplica; arquivo malformad
 test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=>{
  const {user}=await setup(page);const cat=await api(user,'create_personal_category',{p_request_id:randomUUID(),p_kind:'expense',p_name:'Academia fictícia'});
  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Regras de categorias',exact:true}).click();
- await page.getByLabel('Texto da regra').fill('MP *ACADEMIA');await page.getByRole('combobox',{name:'Categoria sugerida',exact:true}).selectOption(cat.category_id);await page.getByRole('button',{name:'Revisar regra',exact:true}).click();await page.getByRole('button',{name:'Confirmar regra',exact:true}).click();await expect(page.getByRole('button',{name:'Editar regra MP *ACADEMIA'})).toBeVisible();
+ await page.getByLabel('Texto da regra').fill('MP *ACADEMIA');await expect(page.getByLabel('Texto da regra')).toHaveValue('MP *ACADEMIA');await page.getByRole('combobox',{name:'Categoria sugerida',exact:true}).selectOption(cat.category_id);await page.getByRole('button',{name:'Revisar regra',exact:true}).click();await page.getByRole('button',{name:'Confirmar regra',exact:true}).click();await expect(page.getByRole('button',{name:'Editar regra MP *ACADEMIA'})).toBeVisible();
  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();
  await upload(page,'Data;Descrição;Valor\n02/01/2020;MP *ACADEMIA;-100,00');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');
  await expect(page.getByText(/Sugestão: regra/)).toBeVisible();await page.getByRole('button',{name:'Aceitar sugestão da linha 2'}).click();await expect(page.getByLabel('Categoria da linha 2')).toHaveValue(cat.category_id);

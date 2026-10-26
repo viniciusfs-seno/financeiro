@@ -2,6 +2,7 @@
 
 Complemento de **25/10/2026**, ao final: novo P2 sobre o tipo da conta de origem
 OFX, política conservadora de ACCTTYPE e validação própria dos quatro conjuntos CI.
+Complemento mais recente ao final: identificadores externos longos e fronteiras D6.
 Revisão subsequente do SHA `f143f68`, também ao final: abertura efetiva e
 confirmação distinta para candidatos em datas próximas, com execução própria.
 
@@ -592,3 +593,187 @@ pendente que passe a reconhecer abertura pode exigir nova revisão pelo snapshot
 conforme o contrato. Correspondência fraca continua sem provar duplicidade;
 não há deduplicação automática nem migração de datas. Revisão humana, novo CI
 remoto e publicação autorizada continuam pendentes.
+
+## Revisão P2 — identificadores externos longos e fronteiras D6, 25/10/2026
+
+### Diagnóstico e reprodução
+
+Revisão de `532bd73a8f06d91e959f843c7c7e720fe3acdf84`, árvore inicialmente limpa,
+branch `feat/s3-importacao-extratos`, igual ao remoto. Lido o
+[comentário completo do P2](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4372576303),
+AGENTS, contrato D1–D7/D6, contratos RPC, critérios e testes relacionados.
+
+CSV mapeado e FITID OFX retornavam `problem:null` para identificadores maiores
+que 300 caracteres. O banco corretamente recusava essas linhas inclusive em
+`ignore`, enquanto a interface só oferecia `exclude` para linhas problemáticas.
+No OFX, dois IDs longos iguais com conteúdo divergente ainda causavam falha geral
+na análise de colisões, antes da revisão individual. Assim, o usuário não podia
+excluir conscientemente a linha e confirmar o restante do arquivo.
+
+Os novos testes de domínio reproduziram **10 falhas e um aprovado** no código
+original: IDs longos não eram problemáticos e NUL CSV também passava. Depois,
+colocando primeiro o caso de repetição divergente, os quatro perfis OFX falharam
+com a exceção geral de colisão. Uma preparação inicial de fixture substituía
+`001` também dentro da data; foi corrigida para substituir a tag FITID inteira
+antes de registrar a reprodução válida acima. Após a correção, os 11 grupos
+novos passaram, cobrindo inclusive 300 emojis (600 unidades UTF-16), ASCII e
+acentos combinantes, arquivos isolados/mistos e IDs ausentes.
+
+### Correção e privacidade
+
+Os dois parsers validam o identificador normalizado com contagem de pontos de
+código (`[...value].length`), compatível com `char_length` do PostgreSQL UTF-8.
+Acima de 300 gera `problem` genérico, sem copiar o ID para mensagem. O valor
+original normalizado continua só na revisão em memória, sem truncamento, descarte
+automático ou conversão em identidade fraca. Data, valor e descrição já analisados
+são preservados. No OFX, apenas identificadores inválidos deixam de participar
+do mapa de colisões; IDs válidos divergentes continuam recusados, inclusive
+quando outro campo da linha é problemático. Os perfis 102/160/203/230 são cobertos.
+
+O fluxo existente da UI restringe linhas problemáticas a revisão/exclusão e exige
+motivo. A serialização de `exclude` agora envia **apenas ordinal, decisão e motivo**,
+antes do transporte JSON, além da canonicalização obrigatória existente no banco.
+Assim, nenhum ID inválido ou conteúdo bruto da excluída chega ao payload canônico,
+recibo, metadados ou fatos financeiros. Prévia permanece sem mutação e a confirmação
+das válidas continua atômica. ID de 300 caracteres continua utilizável; em CSV sem
+fonte confiável, a identidade continua fraca conforme o contrato.
+
+A revisão preventiva comprovou dois problemas diretamente relacionados:
+
+- CSV com U+0000 em descrição/ID também parecia válido, mas PostgreSQL text/jsonb
+  não representa esse caractere. Agora gera problema revisável; envio mínimo da
+  excluída evita falhar na decodificação JSONB antes da canonicalização. OFX
+  estruturalmente inválido continua recusado integralmente, sem relaxar sua análise.
+- `->>` convertia motivos JSON numéricos/objetos/booleanos/arrays em texto. Dois
+  grupos SQL novos falharam no código anterior por ausência da rejeição esperada.
+  `import_normalize` agora exige `jsonb_typeof(reason)='string'` para ignore/exclude,
+  mantendo `btrim` e 1–300 caracteres; 300 emojis são aceitos. Não se alterou a
+  validação de identificador externo nem se passou a aceitar IDs longos.
+
+### Revisão dirigida das fronteiras
+
+| Campo | Parser / interface | RPC / persistência e resultado |
+| --- | --- | --- |
+| Identificador externo | Opcional; trim; 1–300 pontos de código; acima/NUL gera problema, sem truncar | String não vazia até 300 ou null; exclusão remove todo conteúdo; regressões 300/301 e deduplicação |
+| Descrição | Trim CSV; composição NAME/MEMO OFX; 0–300 pontos de código; NUL CSV inválido | String obrigatória até 300, vazia permitida; inválidas só excluídas; regressões Unicode, null/número e vazio |
+| Data | BR/ISO/OFX estritos, data civil válida, ano 1900–9999 | String ISO, mesma faixa e regra adicional de não futuro na zona financeira; regra temporal de negócio continua no servidor |
+| Valor | BigInt em centavos, formato explícito, não zero, módulo até 900000000000000 | Texto inteiro assinado não zero, mesmo teto; números JSON recusados; regressões limite/zero/overflow |
+| Motivo | Exigido para ignore/exclude; input maxLength 300 em unidades UTF-16 é subconjunto conservador, sem ampliar limite | String JSON obrigatória, btrim 1–300 pontos de código; sem coerção; outras decisões não carregam motivo |
+| Ordinal | Inteiro 1–10000; CSV conserva linha física e OFX enumera transações | Número JSON inteiro no mesmo intervalo, único no lote; string/zero/10001 recusados |
+
+Guardas de recursos continuam: 2 MiB, até 500 linhas de movimentação e 10000
+registros físicos; limite de campo 4096 unidades UTF-16 é conservador e anterior
+às validações financeiras. Não foi introduzida funcionalidade ou alterada a
+semântica financeira para acomodar entradas inválidas. Além dos defeitos acima,
+não foi comprovada outra incompatibilidade nesse recorte.
+
+### Regressões e migrations
+
+Novos grupos: 11 no domínio, quatro SQL/API e dois E2E executados em Chromium e
+WebKit (quatro execuções). Os E2E leem CSV/OFX pelo worker, detectam problemas,
+comprovam que só há revisão/exclusão e que exclusão sem motivo bloqueia a prévia,
+excluem com motivo e confirmam uma única despesa válida. Saldo, recibo, histórico
+e `request_payload` persistido são conferidos com as credenciais do proprietário
+fictício sob RLS; reimportar não duplica. CSV ainda exercita NUL; OFX exercita dois
+FITIDs longos iguais com conteúdo divergente, sem falha geral.
+
+A primeira integral Auth terminou **84/86**, com duas falhas WebKit: CSV sem
+aviso de ID longo e regra sem abrir confirmação. Os snapshots mostraram a coluna
+de ID não aplicada e o texto da regra vazio; o parser não tinha recebido o mapping
+esperado. A navegação de `PersonalSpace` focava o título em efeito passivo, podendo
+interromper a primeira edição após a pintura. Dois novos testes de componente,
+nas rotas de importação e regras, reproduziram deterministicamente o foco roubado
+para `page-title`. A mudança para `useLayoutEffect` antecipa somente esse foco,
+mantendo os mesmos destinos e condições; ambos passaram. E2E agora também exige
+explicitamente os valores preenchidos antes de prosseguir, sem retry automático,
+sleep ou timeout maior. A suíte de componentes passa a 51 casos. A execução
+integral posterior e seus resultados são registrados abaixo.
+
+SQL/API testa também tentativa direta de prévia/confirmação sem exclusão, nenhum
+lote/efeito prévio, ausência de conteúdo bruto na excluída, replay, nova sobreposição
+forte válida e recusa de postagem duplicada. `char_length` do banco é comparado
+explicitamente com IDs Unicode de 300/301 caracteres.
+
+A única alteração SQL são as duas guardas do tipo do motivo na migration S3
+`20261024061811_s3_imports.sql`, ainda exclusiva do PR #13 não incorporado.
+É necessário reset **somente do banco descartável local protegido** para quem
+já aplicou a versão anterior. Reaplicação integral desde schema vazio foi executada.
+Migrations S0–S2, segunda migration S3, contrato aprovado D1–D7, assinaturas RPC,
+RLS/grants, constraints financeiras, locks, claims, compensações e idempotência
+não foram alterados. As correções P2 anteriores permanecem na regressão integral.
+
+Arquivos desta correção:
+
+- `packages/domain/src/imports.ts` e `packages/domain/tests/imports.test.ts`:
+  validação por linha, tratamento seguro de colisões e regressões de fronteira.
+- `apps/web/src/features/imports/Imports.tsx` e `apps/web/e2e-auth/imports.spec.ts`:
+  envio mínimo de excluídas e comprovação do fluxo completo nos dois motores.
+- `apps/web/src/auth/PersonalSpace.tsx` e `apps/web/src/auth/PersonalSpace.test.tsx`:
+  foco inicial antes da pintura, com regressão das duas rotas afetadas.
+- `supabase/migrations/20261024061811_s3_imports.sql` e
+  `supabase/tests/imports.test.mjs`: motivo textual obrigatório e proteção RPC/
+  persistência/deduplicação, sem ampliar limite de identificador.
+- `docs/GUIA_USO_LOCAL_S3.md`, `docs/S3_CONTRATOS_RPC.md`,
+  `docs/S3_CRITERIOS_ACEITE.md`, `docs/ESTADO_ATUAL.md` e este relatório:
+  política, matriz de fronteiras, evidências e estado efetivo desta revisão.
+
+### Resultados desta execução
+
+Resultados finais registrados após concluir a regressão completa, sem substituir
+as evidências históricas dos complementos anteriores.
+
+Falha operacional intermediária: uma tentativa de `check` foi iniciada enquanto
+`npm ci` ainda reinstalava ferramentas e terminou com ESLint não encontrado.
+A instalação terminou normalmente (313 pacotes, 49 s, zero vulnerabilidades);
+depois `check` completo passou e foi repetido após reforçar as asserções de
+colisão válida, novamente 52/52. Nenhum timeout, exceção, assert ou teste foi
+relaxado para resolver essa falha de coordenação.
+
+Windows 11, Node portátil canônico **24.22.1**, undici embutido **7.30.1**.
+Somente `financeiro-s0-test`, com config/container/rótulo/porta 55422 conferidos
+pelas guardas existentes; testes com banco/porta compartilhados sequenciais.
+
+| Comando / cobertura | Resultado desta revisão |
+| --- | --- |
+| `npm ci --ignore-scripts` | Aprovado; lockfile inalterado, zero vulnerabilidades |
+| Novos grupos de domínio isolados | 11/11 após correção |
+| Novos SQL/API isolados | 4/4 após reset protegido |
+| Novos E2E isolados | 4/4 inicialmente; após corrigir foco, seis casos afetados 6/6, 29,7 s |
+| `check` | Lint e tipagem aprovados; domínio **52/52**, inclusive após as últimas alterações |
+| `web:typecheck` | Aprovado |
+| `web:test` final | **51/51**, 13 arquivos, 8,68 s; inclui os dois testes de foco que falhavam antes |
+| `web:build` | Aprovado após correção de foco |
+| `db:start` / `db:reset` | Aprovados; migrations S0–S3 aplicadas desde schema vazio; reset adicional antes de Auth |
+| `test:sql` | Aprovado, rollback integral da integração S0 |
+| `test:db` integral | **99/99**, sem skips, 70,96 s; lote de 500 em 18,27 s incluindo prévia/postagem/constraints |
+| `db:lint` | Aprovado, sem warnings |
+| `db:advisors` | 43 achados sem bloqueante: 16 definers intencionais, 15 INFO de FKs antigas, 12 INFO de índices sem uso |
+| `web:e2e` final | 17 aprovados e uma captura duplicada intencionalmente ignorada, 1,1 min |
+| `web:local:build` | Aprovado após novo reset; configuração pública presente e chave administrativa ausente |
+| `web:e2e:auth` final | **86/86**, sem skips, 8,1 min; primeira integral 84/86 preservada no diagnóstico e corrigida com regressão própria |
+| `npm audit` / `npm audit --omit=dev` | Ambos com zero vulnerabilidades |
+| `db:stop` | Aprovado; nenhum container do projeto permanece ativo |
+
+Os quatro conjuntos CI foram reproduzidos **localmente** (`core`, `database`,
+`web`, `first-use`). CI remoto deste novo código não foi executado: não houve push.
+Capturas históricas protegidas por backup ignorado; 46 PNGs regenerados foram
+conferidos e restaurados, com diff vazio contra `532bd73` em `docs/evidencias`.
+Revisão React aplicada aos dois componentes alterados: dependências primitivas
+do efeito, foco sem busca/atualização de estado no layout e envio mínimo sem nova
+persistência ou requisição. Sem pacotes, lockfile, workflow ou timeouts alterados.
+
+Pendências: avaliação humana de usabilidade/acessibilidade e novo CI remoto após
+publicação autorizada. Os 43 advisors são informativos/definers revisados já
+existentes, não vulnerabilidades npm; não foram removidos ou ignorados testes
+para aprovar. Regras contextuais de conta/data/categoria continuam sob autoridade
+do servidor. Quem aplicou a migration S3 anterior precisa do reset descartável
+local descrito acima; nenhum procedimento remoto foi executado. Sem merge,
+deploy, dados financeiros reais ou avanço funcional.
+
+Organização local: `c4ae2ce` isola o reparo de foco e sua regressão; o commit
+seguinte reúne a correção de IDs/exclusões, a guarda de motivo, os testes próprios
+e esta documentação. Todos os commits anteriores foram preservados. Branch
+`feat/s3-importacao-extratos`, sem push/merge; stack encerrada. Conferência final
+dos 13 arquivos: 40 links locais válidos, nenhum literal de credencial detectado;
+comparação exata da migration confirma somente as duas guardas do tipo do motivo,
+com LF, e os demais contratos/configurações protegidos permanecem inalterados.

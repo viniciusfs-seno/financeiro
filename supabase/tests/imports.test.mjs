@@ -18,6 +18,50 @@ async function balance(db){return (await db.query('select public.get_personal_ac
 async function rejected(db,fn,detail){await db.query('savepoint expected');try{await assert.rejects(fn,e=>!detail||e.detail===detail);}finally{await db.query('rollback to savepoint expected');}}
 function scenario(name,fn){test('S3: '+name,async()=>{const db=await connect();try{await db.query('begin');const f=await fixture(db);await fn(db,f);await db.query('set constraints all immediate');}finally{await db.query('rollback');await db.end();}});}
 
+scenario('P2 ID longo: servidor recusa sem exclusão e persiste só metadados mínimos da excluída',async(db,f)=>{
+ const valid='😀'.repeat(300),invalid=valid+'x',reason='Excluir identificador fictício inválido';
+ assert.equal((await db.query('select char_length($1)::integer n',[valid])).rows[0].n,300);
+ assert.equal((await db.query('select char_length($1)::integer n',[invalid])).rows[0].n,301);
+ for(const decision of ['review','expense','ignore']){
+  const bad=data(f,[row(1,{decision,external_id:invalid,reason:decision==='ignore'?'Ignorar fictício':null})]);
+  await rejected(db,()=>preview(db,bad),'INVALID_INPUT');await rejected(db,()=>confirm(db,{...bad,snapshot:{}}),'INVALID_INPUT');
+ }
+ assert.equal(await balance(db),'100000');assert.equal((await db.query('select count(*) from public.import_batches')).rows[0].count,'0');
+ const d=await prepared(db,data(f,[row(1,{decision:'exclude',external_id:invalid,description:'Conteúdo bruto excluído fictício',reason}),row(2,{external_id:valid,amount_minor:'-2500',description:'Linha válida fictícia'})],{parser:'s3:1:ofx:102'}));
+ const receipt=await confirm(db,d);assert.equal(await balance(db),'97500');
+ const canonical=(await db.query('select request_payload from public.import_batches where id=$1',[receipt.batch_id])).rows[0].request_payload;
+ assert.deepEqual(canonical.rows[0],{ordinal:1,decision:'exclude',reason});
+ const excluded=(await db.query('select * from public.import_rows where batch_id=$1 and ordinal=1',[receipt.batch_id])).rows[0];
+ for(const key of ['effective_on','amount_minor','description','external_id','entry_id','line_id','posting_request'])assert.equal(excluded[key],null,key);
+ assert.equal(receipt.rows[0].description,null);assert.equal(receipt.rows[0].entry_id,null);
+ assert.equal(JSON.stringify({canonical,receipt,excluded}).includes(invalid),false);
+ assert.equal(JSON.stringify({canonical,receipt}).includes('Conteúdo bruto excluído fictício'),false);
+ assert.equal((await db.query('select count(*) from public.journal_entries')).rows[0].count,'2');
+ assert.deepEqual((await db.query('select external_id from public.import_claims')).rows.map(r=>r.external_id),[valid]);
+ assert.equal((await confirm(db,d,receipt.batch_id)).replayed,true);
+ const overlap=data(f,[row(1,{decision:'duplicate',entry_id:receipt.rows[1].entry_id,external_id:valid,amount_minor:'-2500',description:'Linha válida fictícia'})],{file_digest:'c'.repeat(64),parser:'s3:1:ofx:102'});
+ await confirm(db,await prepared(db,overlap));assert.equal(await balance(db),'97500');
+ await rejected(db,async()=>confirm(db,await prepared(db,{...overlap,file_digest:'d'.repeat(64),rows:[row(1,{external_id:valid,amount_minor:'-2500',description:'Linha válida fictícia',distinct:true})]})),'IMPORT_IDENTITY_CONFLICT');
+});
+
+scenario('S3 fronteiras RPC: descrição, data, valor e ordinal preservam limites e tipos',async(db,f)=>{
+ for(const change of [{description:'😀'.repeat(301)},{description:null},{description:123},{date:null},{date:'2020-1-2'},{date:'1899-12-31'},
+  {amount_minor:-5000},{amount_minor:'0'},{amount_minor:'-900000000000001'},{ordinal:'1'},{ordinal:0},{ordinal:10001}]){
+  const bad=data(f,[row(1,change)]);await rejected(db,()=>preview(db,bad),'INVALID_INPUT');
+ }
+ for(const change of [{description:'😀'.repeat(300)},{description:''},{date:'1900-01-01'},{amount_minor:'-900000000000000'},{ordinal:10000}])await preview(db,data(f,[row(1,change)]));
+ assert.equal(await balance(db),'100000');
+});
+
+for(const decision of ['ignore','exclude'])scenario(`S3 fronteiras motivo ${decision}: texto Unicode 1..300, sem coerção de tipos`,async(db,f)=>{
+ for(const reason of [17,true,{},[],null,'',' ','x'.repeat(301),'😀'.repeat(301)]){
+  const bad=data(f,[row(1,{decision,reason})]);await rejected(db,()=>preview(db,bad),'INVALID_INPUT');
+  await rejected(db,()=>confirm(db,{...bad,snapshot:{}}),'INVALID_INPUT');
+ }
+ const reason='😀'.repeat(300),d=await prepared(db,data(f,[row(1,{decision,reason})]));
+ const receipt=await confirm(db,d);assert.equal(receipt.rows[0].reason,reason);assert.equal(await balance(db),'100000');
+});
+
 scenario('P2 abertura: candidata efetiva, vínculo, replay, identidade histórica e desfazer sem receita',async(db,f)=>{
  const opening=(await db.query("select id from public.journal_entries where space_id=$1 and kind='opening'",[f.space_id])).rows[0].id;
  const summary=async()=>(await db.query('select public.get_personal_period_summary($1,$1) v',[day])).rows[0].v;

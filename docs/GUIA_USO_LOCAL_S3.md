@@ -28,6 +28,19 @@ linha. Windows-1252 deve ser escolhido conscientemente; confira os acentos na pr
 Saldo/rodapé não é movimentação: uma linha inválida precisa de exclusão explícita
 com motivo. Cabeçalhos repetidos idênticos e linhas vazias não viram lançamentos.
 
+ID externo CSV e FITID OFX são opcionais. Quando presentes, aceitam até 300
+caracteres Unicode após remover espaços nas extremidades, contando pontos de
+código como o banco: 😀 conta como um; acentos combinantes e emojis compostos
+podem conter vários. Identificador
+maior não é truncado nem convertido em identidade fraca: a linha fica problemática,
+com mensagem sem o identificador, e só permite aguardar revisão ou **Excluir**
+com motivo. Exclua explicitamente antes de consultar correspondências e confirmar
+as demais linhas. O lote conserva apenas ordinal, decisão e motivo da excluída;
+seus campos brutos não são enviados ao RPC nem geram registros financeiros.
+Descrição ou ID CSV com caractere NUL também exigem exclusão explícita. Erros
+estruturais OFX continuam recusando o arquivo inteiro; colisões divergentes de
+identificadores válidos continuam bloqueadas.
+
 Use filtros de revisão e seleção individual para ações em lote. Ações de natureza
 não eliminam dúvidas nem aceitam similaridade automaticamente. Valores agregados
 continuam exatos em centavos. **Cancelar e limpar arquivo** descarta a revisão em
