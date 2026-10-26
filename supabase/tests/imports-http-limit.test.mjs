@@ -4,7 +4,7 @@ import {randomUUID,randomBytes} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 import {readLocalAuth,createLocalTestUser} from '../../scripts/local-auth.mjs';
 
-test('S3 HTTP: 500 postagens cabem no limite vigente da API, COMMIT atômico e replay sem duplicação',async()=>{
+test('S3 HTTP: 500 postagens e observações, desfazer, COMMIT e replay no limite vigente',async()=>{
  const auth=await readLocalAuth(),user=await createLocalTestUser(auth);
  const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password}),signal:AbortSignal.timeout(15000)});
  assert.equal(login.status,200);const token=(await login.json()).access_token;
@@ -26,4 +26,32 @@ test('S3 HTTP: 500 postagens cabem no limite vigente da API, COMMIT atômico e r
  const snapshot=await rpc('get_personal_account_snapshot',{});assert.equal(snapshot.status,200);assert.equal(snapshot.data.total_balance_minor,'450000000000000000');
  const entries=await request('/rest/v1/journal_entries?select=id');assert.equal(entries.status,200);assert.equal(entries.data.length,500);
  const lines=await request('/rest/v1/journal_lines?select=id');assert.equal(lines.status,200);assert.equal(lines.data.length,1000);
+ // Exercise the new identity preview on 500 strong observations as well as money creation.
+ const strong={...payload,file_digest:randomBytes(32).toString('hex'),source_digest:'b'.repeat(64),parser:'s3:1:ofx:102',snapshot:null,
+  rows:payload.rows.map((row,i)=>({...row,decision:'duplicate',entry_id:first.data.rows[i].entry_id,external_id:'LIMITE-FICTICIO-'+i}))};
+ const observations=[];
+ for(const generation of ['first strong observation','overlapping strong observation']){
+  strong.file_digest=randomBytes(32).toString('hex');const current=await rpc('preview_personal_import',{p_data:strong});assert.equal(current.status,200);strong.snapshot=current.data;
+  const observedStart=performance.now(),observed=await rpc('confirm_personal_import',{p_request_id:randomUUID(),p_data:strong});assert.equal(observed.status,200,`500 ${generation} must fit unchanged timeout`);assert.equal(observed.data.rows.length,500);
+  console.log('S3 HTTP 500:',generation,'+ COMMIT em ms',Math.round(performance.now()-observedStart));
+  observations.push(observed.data.batch_id);
+ }
+ const claims=await request('/rest/v1/import_claims?select=row_id&source_digest=eq.'+'b'.repeat(64));assert.equal(claims.status,200);assert.equal(claims.data.length,500);
+ assert.equal((await rpc('get_personal_account_snapshot',{})).data.total_balance_minor,'450000000000000000');
+ assert.equal((await request('/rest/v1/journal_entries?select=id')).data.length,500);assert.equal((await request('/rest/v1/journal_lines?select=id')).data.length,1000);
+ for(const batch of observations.reverse()){
+  const undone=await rpc('undo_personal_import',{p_request_id:randomUUID(),p_batch_id:batch,p_reason:'Desfazer observações fictícias',p_preview:false});assert.equal(undone.status,200);assert.deepEqual(undone.data.effects,[]);
+ }
+ const undoId=randomUUID(),undoBody={p_request_id:undoId,p_batch_id:first.data.batch_id,p_reason:'Desfazer 500 criações fictícias',p_preview:false};
+ const undoStart=performance.now(),undone=await rpc('undo_personal_import',undoBody);console.log('S3 HTTP 500: desfazer financeiro status',undone.status,'em ms',Math.round(performance.now()-undoStart));
+ if(undone.status!==200){assert.equal((await rpc('get_personal_account_snapshot',{})).data.total_balance_minor,'450000000000000000');assert.equal((await request('/rest/v1/journal_entries?select=id')).data.length,500);}
+ assert.equal(undone.status,200,`Desfazer 500 deve caber no limite vigente; código ${undone.data.code??'omitido'}`);assert.equal(undone.data.reversals.length,500);
+ const undoReplay=await rpc('undo_personal_import',undoBody);assert.equal(undoReplay.status,200);assert.equal(undoReplay.data.replayed,true);assert.deepEqual(undoReplay.data.reversals,undone.data.reversals);
+ assert.equal((await rpc('get_personal_account_snapshot',{})).data.total_balance_minor,'0');
+ assert.equal((await request('/rest/v1/journal_entries?select=id')).data.length,1000);
+ const page1=await request('/rest/v1/journal_lines?select=id&order=id&limit=1000'),page2=await request('/rest/v1/journal_lines?select=id&order=id&limit=1000&offset=1000');
+ assert.equal(page1.status,200);assert.equal(page2.status,200);assert.equal(page1.data.length,1000);assert.equal(page2.data.length,1000);assert.equal(new Set([...page1.data,...page2.data].map(line=>line.id)).size,2000);
+ assert.equal((await request('/rest/v1/journal_lines?select=id&offset=2000')).data.length,0);
+ const old=await rpc('confirm_personal_import',{p_request_id:id,p_data:payload});assert.equal(old.status,200);assert.equal(old.data.replayed,true);assert.equal(old.data.undone,true);assert.deepEqual(old.data.rows,first.data.rows);
+ assert.equal((await rpc('get_personal_account_snapshot',{})).data.total_balance_minor,'0');assert.equal((await request('/rest/v1/journal_entries?select=id&offset=1000')).data.length,0);
 });
