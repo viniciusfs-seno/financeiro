@@ -109,11 +109,11 @@ function decodeOfxText(raw: string, xml: boolean): string {
   }
   return text;
 }
-interface Tag { name: string; children: Tag[]; value: string; rawLength: number; }
+interface Tag { name: string; children: Tag[]; value: string; rawLength: number; layoutLength: number; }
 // Bounded tokenizer. SGML permits omitted scalar end tags, never aggregate repair.
 function ofxTree(text: string, sgml: boolean): Tag {
   if (/<!|<\s*xi:/i.test(text) || text.includes(String.fromCharCode(0))) fail('Declarações, entidades externas ou conteúdo inválido no OFX.');
-  const root: Tag = { name: 'ROOT', children: [], value: '', rawLength: 0 }, stack = [root];
+  const root: Tag = { name: 'ROOT', children: [], value: '', rawLength: 0, layoutLength: 0 }, stack = [root];
   const aggregates = new Set(['OFX','SIGNONMSGSRSV1','SONRS','STATUS','FI','BANKMSGSRSV1','STMTTRNRS','STMTRS','BANKACCTFROM','BANKTRANLIST','STMTTRN','LEDGERBAL','AVAILBAL','BANKTRANLISTP','STMTTRNP','BALLIST','BAL']);
   const tokens = text.matchAll(/<([^>]+)>|([^<]+)/g); let end = 0, count = 0;
   for (const match of tokens) {
@@ -124,13 +124,30 @@ function ofxTree(text: string, sgml: boolean): Tag {
       if (token.startsWith('?')) { if (!/^\?(?:xml|OFX)\b[\s\S]*\?$/i.test(token)) fail('Instrução XML inválida.'); continue; }
       if (!/^\/?[A-Z][A-Z0-9]*$/.test(token)) fail('Tag OFX não suportada.');
       const closing = token.startsWith('/'), name = token.replace(/^\//, '');
-      if (sgml && stack.length > 1 && !aggregates.has(stack.at(-1)!.name) && (!closing || stack.at(-1)!.name !== name)) stack.pop();
-      if (closing) { if (stack.length === 1 || stack.at(-1)!.name !== name) fail('Fechamento OFX inválido.'); stack.pop(); }
-      else { const node = { name, children: [], value: '', rawLength: 0 }; stack.at(-1)!.children.push(node); stack.push(node); if (stack.length > IMPORT_LIMITS.depth) fail('OFX profundo demais.'); }
+      if (sgml && stack.length > 1 && !aggregates.has(stack.at(-1)!.name) && (!closing || stack.at(-1)!.name !== name)) {
+        const scalar = stack.pop()!;
+        // Only omitted SGML endings move literal newline/indentation out of a scalar.
+        if (scalar.layoutLength) scalar.value = scalar.value.slice(0, -scalar.layoutLength);
+      }
+      if (closing) {
+        if (stack.length === 1 || stack.at(-1)!.name !== name) fail('Fechamento OFX inválido.');
+        if (stack.at(-1)!.rawLength > IMPORT_LIMITS.field) fail('Campo OFX longo demais.');
+        stack.pop();
+      } else {
+        if (stack.at(-1) !== root && !aggregates.has(stack.at(-1)!.name)) fail('Campo OFX textual não pode conter tags.');
+        const node = { name, children: [], value: '', rawLength: 0, layoutLength: 0 }; stack.at(-1)!.children.push(node); stack.push(node); if (stack.length > IMPORT_LIMITS.depth) fail('OFX profundo demais.');
+      }
     } else {
-      const current = stack.at(-1)!; current.rawLength += match[2].length;
-      if (current.rawLength > IMPORT_LIMITS.field) fail('Campo OFX longo demais.');
-      if (current === root && match[2].trim()) fail('OFX incompleto.');
+      const current = stack.at(-1)!;
+      if (current === root || aggregates.has(current.name)) {
+        if (current === root && /[^ \t\r\n]/.test(match[2])) fail('OFX incompleto.');
+        if (/[^ \t\r\n]/.test(match[2])) fail('Conteúdo estrutural OFX inesperado.');
+        continue;
+      }
+      const suffix = /[\r\n][ \t\r\n]*$/.exec(match[2])?.[0].length ?? 0;
+      current.layoutLength = current.layoutLength && !/[^ \t\r\n]/.test(match[2]) ? current.layoutLength + match[2].length : suffix;
+      current.rawLength += match[2].length;
+      if (current.rawLength - (sgml ? current.layoutLength : 0) > IMPORT_LIMITS.field) fail('Campo OFX longo demais.');
       current.value += decodeOfxText(match[2], !sgml);
     }
   }
@@ -148,6 +165,10 @@ export function parseOfx(text: string, statementIndex = 0): Statement {
   if (/<!|<\s*xi:/i.test(text)) fail('Declarações e entidades externas não são permitidas.');
   const start = text.indexOf('<OFX>'); if (start < 0) fail('Arquivo OFX sem raiz.');
   const header = text.slice(0, start), sgml = !header.includes('<?xml');
+  const invalidHeader = sgml
+    ? header.split(/\r\n|\r|\n/).some(line => /[^ \t]/.test(line) && !/^[ \t]*(?:OFXHEADER|DATA|VERSION|SECURITY|ENCODING|CHARSET|COMPRESSION|OLDFILEUID|NEWFILEUID):[^<>\r\n]*$/.test(line))
+    : /[^ \t\r\n]/.test(header.replace(/<\?(?:xml|OFX)\b[^?]*\?>/g, ''));
+  if (invalidHeader) fail('Conteúdo não reconhecido no cabeçalho OFX.');
   const version = sgml ? /(?:^|\r?\n)VERSION:(\d+)/.exec(header)?.[1] : /<\?OFX\s+[^?]*VERSION="(\d+)"/.exec(header)?.[1];
   if (!(sgml ? ['102','160'] : ['203','230']).includes(version ?? '')) fail('Versão OFX não homologada.');
   if (!sgml && /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(text)) fail('Entidade XML inválida.');
