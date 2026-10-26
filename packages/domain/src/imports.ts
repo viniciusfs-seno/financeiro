@@ -93,11 +93,27 @@ export function parseCsv(text: string, mapping: CsvMapping): Statement {
   return { rows, source: null, currency: 'BRL', parser: `${IMPORT_VERSION}:csv` };
 }
 
-interface Tag { name: string; children: Tag[]; value: string; }
+// Decode original text only: replacement output is never scanned for another reference.
+function decodeOfxText(raw: string, xml: boolean): string {
+  if (/&#(?!(?:\d+|x[\da-fA-F]+);)/.test(raw)) fail('Entidade numérica OFX inválida.');
+  const named: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  const text = (xml ? raw.replace(/\r\n?/g, '\n') : raw).replace(/&(amp|lt|gt|quot|apos|#x[\da-fA-F]+|#\d+);/g, (_, reference: string) => {
+    if (!reference.startsWith('#')) return named[reference];
+    const code = reference.startsWith('#x') ? Number.parseInt(reference.slice(2), 16) : Number(reference.slice(1));
+    if (code <= 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) fail('Entidade OFX inválida.');
+    return String.fromCodePoint(code);
+  });
+  for (const character of text) {
+    const code = character.codePointAt(0)!;
+    if (code === 0 || (code >= 0xd800 && code <= 0xdfff) || (xml && ((code < 0x20 && ![9, 10, 13].includes(code)) || code === 0xfffe || code === 0xffff))) fail('Entidade ou caractere Unicode inválido no OFX.');
+  }
+  return text;
+}
+interface Tag { name: string; children: Tag[]; value: string; rawLength: number; }
 // Bounded tokenizer. SGML permits omitted scalar end tags, never aggregate repair.
 function ofxTree(text: string, sgml: boolean): Tag {
   if (/<!|<\s*xi:/i.test(text) || text.includes(String.fromCharCode(0))) fail('Declarações, entidades externas ou conteúdo inválido no OFX.');
-  const root: Tag = { name: 'ROOT', children: [], value: '' }, stack = [root];
+  const root: Tag = { name: 'ROOT', children: [], value: '', rawLength: 0 }, stack = [root];
   const aggregates = new Set(['OFX','SIGNONMSGSRSV1','SONRS','STATUS','FI','BANKMSGSRSV1','STMTTRNRS','STMTRS','BANKACCTFROM','BANKTRANLIST','STMTTRN','LEDGERBAL','AVAILBAL','BANKTRANLISTP','STMTTRNP','BALLIST','BAL']);
   const tokens = text.matchAll(/<([^>]+)>|([^<]+)/g); let end = 0, count = 0;
   for (const match of tokens) {
@@ -110,9 +126,12 @@ function ofxTree(text: string, sgml: boolean): Tag {
       const closing = token.startsWith('/'), name = token.replace(/^\//, '');
       if (sgml && stack.length > 1 && !aggregates.has(stack.at(-1)!.name) && (!closing || stack.at(-1)!.name !== name)) stack.pop();
       if (closing) { if (stack.length === 1 || stack.at(-1)!.name !== name) fail('Fechamento OFX inválido.'); stack.pop(); }
-      else { const node = { name, children: [], value: '' }; stack.at(-1)!.children.push(node); stack.push(node); if (stack.length > IMPORT_LIMITS.depth) fail('OFX profundo demais.'); }
+      else { const node = { name, children: [], value: '', rawLength: 0 }; stack.at(-1)!.children.push(node); stack.push(node); if (stack.length > IMPORT_LIMITS.depth) fail('OFX profundo demais.'); }
     } else {
-      const current = stack.at(-1)!; current.value += match[2]; if (current.value.length > IMPORT_LIMITS.field) fail('Campo OFX longo demais.');
+      const current = stack.at(-1)!; current.rawLength += match[2].length;
+      if (current.rawLength > IMPORT_LIMITS.field) fail('Campo OFX longo demais.');
+      if (current === root && match[2].trim()) fail('OFX incompleto.');
+      current.value += decodeOfxText(match[2], !sgml);
     }
   }
   if (end !== text.length || stack.length !== 1 || root.children.length !== 1 || root.children[0].name !== 'OFX' || root.value.trim()) fail('OFX incompleto.');
@@ -121,8 +140,8 @@ function ofxTree(text: string, sgml: boolean): Tag {
 const all = (node: Tag, name: string): Tag[] => node.children.flatMap(c => c.name === name ? [c] : all(c, name));
 function field(node: Tag, name: string): string {
   const nodes = node.children.filter(c => c.name === name); if (nodes.length > 1) fail('Campo OFX repetido.');
-  return (nodes[0]?.value ?? '').trim().replace(/&(?:amp|lt|gt|quot|apos);/g, entity => ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&apos;': "'" })[entity]!)
-    .replace(/&#(x[0-9a-fA-F]+|\d+);/g, (_, n: string) => { const code = n.startsWith('x') ? Number.parseInt(n.slice(1), 16) : Number(n); return code > 0 && code <= 0x10ffff && !(code >= 0xd800 && code <= 0xdfff) ? String.fromCodePoint(code) : fail('Entidade inválida.'); });
+  if (nodes[0]?.children.length) fail('Campo OFX textual não pode conter tags.');
+  return (nodes[0]?.value ?? '').trim();
 }
 export function parseOfx(text: string, statementIndex = 0): Statement {
   if (new TextEncoder().encode(text).length > IMPORT_LIMITS.bytes) fail('Arquivo maior que 2 MiB.');
@@ -155,7 +174,10 @@ export function parseOfx(text: string, statementIndex = 0): Statement {
     const description = [field(trn, 'NAME'), field(trn, 'MEMO')].filter(Boolean).join(' · ');
     const externalId = field(trn, 'FITID') || null;
     try {
-      date = importDate(field(trn, 'DTPOSTED'), 'ofx'); amount = parseImportMoney(field(trn, 'TRNAMT'), '.');
+      date = importDate(field(trn, 'DTPOSTED'), 'ofx');
+      const rawAmount = field(trn, 'TRNAMT');
+      if (!/^[+-]?\d+(?:\.\d{1,2})?$/.test(rawAmount)) fail('Valor OFX inválido. Use decimal com ponto, sem símbolo monetário ou separador de milhar.');
+      amount = parseImportMoney(rawAmount, '.');
       if (!amount || [...description].length > 300) fail('Valor zero ou descrição longa.');
       const idProblem=externalIdentifierProblem(externalId);if(idProblem)fail(idProblem);
       if (field(trn, 'CORRECTFITID')) fail('Correção bancária exige revisão fora do importador.');
