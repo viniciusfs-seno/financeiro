@@ -1,5 +1,16 @@
 # S3 — Matriz de critérios de aceite
 
+**Encerramento em 27/10/2026:** PR #13 incorporado à `main` pelo merge
+`5631ee30479f39ba15363b5a22b1998b75082126`, head final `d12b30b`.
+Implementação e validação automatizada concluídas; CI remoto #102 aprovado e
+revisão final sem novos achados relevantes. Domínio 106/106, componentes 61/61,
+SQL/API 167/167, Auth 120/120 são resultados finais já registrados, não
+execuções desta tarefa documental. Evidências e cinco migrations no
+[encerramento do relatório](RELATORIO_S3.md#encerramento-pos-merge-s3).
+Homologação humana permanece **não executada**, conforme
+[checklist](CHECKLIST_VALIDACAO_MANUAL.md). Os complementos abaixo preservam a
+cronologia de validação e seus riscos; aprovações automatizadas não preenchem NE.
+
 24/10/2026. **Contrato D1–D7 aprovado; implementação validada localmente.**
 Resultados por camada e limites de cobertura em [RELATORIO_S3.md](RELATORIO_S3.md).
 O [contrato D1–D7](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md) rege esta matriz.

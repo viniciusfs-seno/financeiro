@@ -16,11 +16,16 @@
 > [S0](docs/RELATORIO_S0.md), [S1](docs/RELATORIO_S1.md), [S2](docs/RELATORIO_S2.md)
 > e [manutenção pós-S2](docs/RELATORIO_MANUTENCAO_POS_S2.md).
 >
-> Manutenção incorporada pelo PR #12, merge `90af98e`. **S3 autorizada e em
-> revisão após implementação e validação local**, com contrato D1–D7 aprovado. Importação e
-> reconciliação estão na branch S3, com resultados no [relatório](docs/RELATORIO_S3.md).
-> Veja o [plano](docs/S3_PLANO_IMPLEMENTACAO.md) e o
-> [contrato aprovado](docs/S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md).
+> Manutenção incorporada pelo PR #12, merge `90af98e`. **S0–S3 concluídas e na
+> `main`**. S3 incorporada em 27/10/2026 pelo [PR #13](https://github.com/viniciusfs-seno/financeiro/pull/13),
+> merge `5631ee30479f39ba15363b5a22b1998b75082126`, head final `d12b30b`:
+> OFX/CSV, reconciliação, regras pessoais e desfazer auditável. Cinco migrations S3;
+> domínio 106/106, componentes 61/61, SQL/API 167/167 e Auth E2E 120/120 na validação
+> final registrada; [CI #102 aprovado](https://github.com/viniciusfs-seno/financeiro/actions/runs/40573950866)
+> nos quatro jobs e revisão automática final sem novos achados relevantes.
+> [Relatório e riscos S3](docs/RELATORIO_S3.md); [contrato D1–D7 preservado](docs/S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md).
+> **Homologação humana pendente.** [S4-A–F](docs/S4_PLANO_PRELIMINAR.md) é somente
+> planejamento para discussão e aprovação, sem implementação autorizada.
 
 ## Comece por aqui
 
@@ -97,17 +102,18 @@ Consulte [`docs/INDICE_DOCUMENTACAO.md`](docs/INDICE_DOCUMENTACAO.md). Os arquiv
 
 ## Próximo checkpoint
 
-S0–S2 estão incorporadas à `main`; o PR #11 foi encerrado por merge
-[`38845f13ce72e23061e93c88095efa846e09ccf8`](https://github.com/viniciusfs-seno/financeiro/commit/38845f13ce72e23061e93c88095efa846e09ccf8).
-A manutenção técnica atualiza a resolução de undici, as Actions e a documentação;
-resultados efetivos e pendências em [RELATORIO_MANUTENCAO_POS_S2.md](docs/RELATORIO_MANUTENCAO_POS_S2.md).
+S0–S3 estão incorporadas à `main`; o PR #13 foi encerrado pelo merge
+[`5631ee30479f39ba15363b5a22b1998b75082126`](https://github.com/viniciusfs-seno/financeiro/commit/5631ee30479f39ba15363b5a22b1998b75082126).
+A manutenção pós-S2 também foi incorporada; seu histórico está no
+[relatório próprio](docs/RELATORIO_MANUTENCAO_POS_S2.md).
 Avaliar a experiência real pelo [checklist manual](docs/CHECKLIST_VALIDACAO_MANUAL.md),
 sem considerar testes automatizados como aprovação humana.
 O [guia local S2](docs/GUIA_USO_LOCAL_S2.md) descreve cartões, calendário e recuperação de
 falhas. `/demo/*` permanece independente; `/app/*` nunca usa fixtures como fallback.
-O proprietário autorizou a S3 em tarefa própria após o merge do PR #12.
-D1–D7 foram aprovadas explicitamente. Para importar dados fictícios, consulte o
+Para importar dados fictícios conforme D1–D7, consulte o
 [guia local S3](docs/GUIA_USO_LOCAL_S3.md) e os resultados no
-[relatório S3](docs/RELATORIO_S3.md). Não fazer push/merge automático
-nem avançar para S4. Projetos hospedados, serviços pagos, implantação e uso com
-dados reais continuam sem autorização.
+[relatório S3](docs/RELATORIO_S3.md). O próximo checkpoint é discutir o
+[plano preliminar S4](docs/S4_PLANO_PRELIMINAR.md) e registrar as decisões P4-01–P4-12
+antes de autorizar mudanças no banco ou frontend. S4 ainda não implementada.
+Projetos hospedados, serviços pagos, implantação, uso com dados reais e
+push/merge automático continuam sem autorização.
