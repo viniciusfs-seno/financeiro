@@ -218,7 +218,8 @@ scenario('Segurança de catálogo: RLS, search_path, funções e grants mínimos
     'accounts','card_classifications','card_credit_audits','card_cycle_versions','card_invoices','card_items','card_operations','card_settings','card_transactions',
     'categories','credit_cards','financial_spaces','journal_entries','journal_lines','line_category_events','memberships','personal_corrections',
     'personal_operation_receipts','personal_space_bootstraps','technical_accounts',
-  ]);
+    'classification_rule_versions','import_batches','import_claims','import_claim_reconciliations','import_rows','import_undos',
+  ].sort());
   assert.ok(tables.rows.every(r => r.relrowsecurity));
   const funcs = await db.query(`select n.nspname,p.proname,p.prosecdef,p.proconfig,
     has_function_privilege('anon',p.oid,'EXECUTE') as anon,

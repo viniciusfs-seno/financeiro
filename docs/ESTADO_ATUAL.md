@@ -1,5 +1,205 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Estabilização SQL — conclusão de 27/10/2026, base `62009c9`:** os cancelamentos
+de prévia/confirmação foram reproduzidos com estatísticas internas e isolados em
+consultas que repetiam trabalho antes de resolver o cabeçalho por UUID. Nova
+migration aditiva `20261027130000_s3_import_lookup_bounds.sql` estabiliza candidatos
+S3 e a busca da guarda de classificação S1, preservando integralmente seus demais
+predicados, assinaturas, ACL e contratos. Nenhuma migration existente foi editada.
+As primeiras 501 verificações de classificação caíram de 3.112 ms para 13 ms;
+seis buscas de candidatos concluídas, de 8.293 ms para 272 ms. O mesmo prefixo
+antes falhava 73/74 e passou 74/74 após a correção.
+
+Validação final sem instrumentação: domínio **106/106**, componentes **61/61**,
+SQL/API **167/167**, diagnóstico HTTP até 2.000 anteriores aprovado, demo
+**17 + 1 captura duplicada historicamente ignorada**, Auth **120/120** nos dois
+motores. Instalação, lint/tipagens/builds, SQL S0, quatro diferenciais do Panorama,
+concorrência/RLS/COMMIT, SQL lint/advisors e bundle aprovados; npm completa e
+produção sem vulnerabilidades. Timeout SQL permanece em **8 segundos**.
+
+**Pronto para nova revisão remota**, sem push/merge/deploy automático. A causa
+específica do timeout antigo de undo não foi reproduzida; não confundir sua
+pendência histórica com o cancelamento de prévia/confirmação agora corrigido.
+A intermitência WebKit histórica também não é declarada resolvida pela execução
+verde atual. A migration do Panorama permanece intacta e equivalente. Capturas
+históricas preservadas, stack encerrada. Resultados e limites no último complemento
+do [relatório](RELATORIO_S3.md) e da [auditoria](AUDITORIA_PREVENTIVA_S3.md).
+
+**Histórico — primeira investigação SQL de 27/10/2026, base `62009c9`:** preservados os quatro
+commits locais anteriores. O timeout histórico do undo não foi reproduzido em
+histórico progressivo e em ciclos HTTP com milhares de registros, antes/depois
+de ANALYZE; sua causa continua inconclusiva. A integral revelou cancelamentos
+adicionais na prévia/confirmação, localizados em `import_candidates` e depois
+`guard_classification`. O protótipo de ordem de avaliação não resolveu a sequência
+sensível ao estado e foi retirado. Nenhum SQL de produção ou migration foi alterado.
+A consulta do Panorama passou na comparação
+com o SELECT S1 original e um oráculo BigInt, incluindo S1/S2, correções, cortes,
+RLS e concorrência. Cobertura e ressalvas no novo complemento da
+[auditoria](AUDITORIA_PREVENTIVA_S3.md#investigação-final-do-desfazer-e-revisão-sql-do-panorama--27102026)
+e do [relatório S3](RELATORIO_S3.md). Final: domínio 106/106, componentes 61/61,
+SQL/API **160/161** (novo histórico falha por 57014), Auth 120/120 na repetição
+final, com falha intermitente WebKit anterior preservada; demais builds,
+SQL/lint/advisors/auditorias aprovados. **Merge não recomendado** enquanto a causa
+dos cancelamentos no histórico não for isolada. Nenhum commit novo; testes/docs
+locais para revisão, stack encerrada e capturas históricas preservadas.
+Resultados abaixo continuam históricos.
+
+**Whitespace OFX — rodada sobre `6d9a146`, 26/10/2026:** limite de campo agora
+se aplica a escalares, sem somar indentação de agregadores/ROOT. Texto estrutural
+inesperado, filhos em escalar XML desconhecido e prefixo não reconhecido são
+recusados; layout de fechamento escalar SGML omitido é separado com limites
+preservados. Cinco defeitos do parser comprovados. O novo fluxo de 500 linhas
+também revelou timeout na leitura do Panorama após desfazer: consulta de
+correções correlacionada em migration S3 aditiva, sem mudar D1–D7, RLS ou cálculos.
+Matriz metamórfica nos quatro perfis e fluxo worker/HTTP de 500 linhas no
+[relatório S3](RELATORIO_S3.md) e na
+[auditoria](AUDITORIA_PREVENTIVA_S3.md#complemento-de-invariância-estrutural-ofx).
+As contagens das seções anteriores de revisão abaixo são históricas.
+Rodada final: domínio **106/106**, componentes **61/61**, SQL/API **155/155**,
+Auth **120/120** (60 por motor); demo 17 + uma captura histórica duplicada
+ignorada. Builds, lint/advisors, auditorias npm e bundle aprovados; stack encerrada
+e capturas preservadas. Ressalva: timeout isolado no undo em banco acumulado dos
+diagnósticos continua sem causa isolada; não declarar resolvido pela integral
+limpa nem encerrar o PR antes de investigar essa escala. Sem push/merge/deploy.
+
+**Decodificação OFX — rodada sobre `2b53b6a`, 26/10/2026:** corrigidos o P2 de
+dupla interpretação de entidades e cinco defeitos relacionados comprovados
+(espaços codificados, estrutura textual, Unicode/referências, finais XML e
+TRNAMT ambíguo). FITID/fonte preservam conteúdo lógico e distinções legítimas;
+exclusão explícita de linhas problemáticas continua sem conteúdo bruto no banco.
+Worker/UI, claims e reconciliações S1/S2 têm regressões próprias; nenhuma
+migration, RPC, contrato D1–D7 ou dependência foi alterado. Resultados e limites
+desta rodada no complemento do [relatório S3](RELATORIO_S3.md) e na
+[auditoria preventiva](AUDITORIA_PREVENTIVA_S3.md#complemento-de-decodificação-ofx).
+Rodada final: domínio 82/82, componentes 61/61, banco 155/155, demo 17 + uma
+captura duplicada ignorada e Auth 114/114 (57 por motor). Auditorias npm zeradas,
+bundle sem chave administrativa, stack encerrada e capturas preservadas. CI e
+revisão remotos dependem de publicação autorizada; checklist humano pendente.
+Os números e a ocorrência WebKit da seção seguinte são históricos.
+
+**Claim ativo após correção — rodada sobre `4d60211`, 26/10/2026:** três P2
+comprovados: reconciliação de claim ativo corrigido e timeout no desfazer de 500
+criações via HTTP, além de ordem instável de identidades no snapshot entre planos
+SQL. Correções na mesma branch S3. Uma reconciliação
+explícita ao descendente compatível agora cria evento imutável de metadados,
+desativa só a projeção ativa anterior e estabelece o único claim ativo no alvo
+escolhido. Índices únicos originais preservados; nenhum lançamento financeiro
+adicional, alteração de original/correção ou migração automática de alvo.
+Histórico/recibo registram origem; undo atua só no vínculo, respeita dependentes
+e não libera identidade de fato ainda efetivo. Prévia e UI identificam correção
+e exigem escolha explícita; detalhes no [relatório S3](RELATORIO_S3.md) e na
+[auditoria preventiva](AUDITORIA_PREVENTIVA_S3.md).
+
+Primeira migration S3 ajustada com `import_claim_reconciliations`, RLS/grants
+mínimos e guardas diferidas. Reset protegido do banco local descartável necessário
+para a versão anterior. Arquivos S0–S2, regras S3, cache de datas, assinaturas,
+locks e D1–D7 preservados. Rodada final: domínio 54/54, componentes 61/61, banco
+151/151, demo 17 + uma captura duplicada ignorada; Auth 104/104 nos dois motores.
+Auditorias npm completa/produção zeradas; builds, SQL e advisors sem bloqueante,
+bundle sem chave administrativa, stack encerrada e capturas históricas preservadas.
+Uma ocorrência anterior de timeout WebKit permanece registrada no relatório,
+sem causa conclusiva e sem alteração de prazos/testes; isolados e integrais
+posteriores passaram. Não foi classificada como outro defeito corrigido.
+Avaliação humana e CI remoto não são
+presumidos. Sem push, merge, deploy, banco remoto, dados reais ou avanço funcional.
+
+**Auditoria preventiva S3 — 26/10/2026:** revisão do PR #13 sobre `87b77ad`,
+na mesma branch `feat/s3-importacao-extratos`. Seis defeitos confirmados:
+exclusão de datas futuras sem usar relógio/snapshot antigo do navegador;
+identidade histórica após substituição efetiva; resumo bruto ambíguo;
+fronteiras de mapping RPC; conferência incompleta do recibo; lote máximo de
+500 linhas que excedia o limite HTTP existente. Diagnóstico, reproduções
+anteriores às correções e suspeitas não confirmadas estão na
+[auditoria preventiva](AUDITORIA_PREVENTIVA_S3.md) e no
+[relatório S3](RELATORIO_S3.md). Retenção da prévia não foi comprovada como
+bypass; comparação de snapshots no servidor e replay integral foram preservados.
+
+Migration S3 ainda não incorporada ajustada, com nova migration técnica privada
+de prova de fuso por transação. Esta otimiza o helper temporal S1 em runtime,
+sob verificação do contrato original, mantendo dono/dia/fuso revalidados e sem
+aumentar timeouts. Arquivos de migrations S0–S2, contratos D1–D7, constraints
+financeiras, RLS/grants públicos, assinaturas, compensações e lockfile preservados.
+Quem já aplicou a S3 anterior precisa de reset **somente do banco local
+descartável protegido**. Nenhuma migração remota ou infraestrutura hospedada.
+
+Validação desta rodada em Node 24.22.1 / undici 7.30.1: domínio 54/54,
+componentes 59/59, banco 121/121; demo 17 aprovados e uma captura duplicada
+intencionalmente ignorada; Auth 98/98 em Chromium e WebKit. Builds, lint/tipagem,
+SQL, advisors sem bloqueante e bundle sem chave administrativa aprovados.
+Auditorias npm completa/produção com zero vulnerabilidades. Stack encerrada e
+capturas históricas preservadas; resultados e falhas intermediárias no relatório.
+Sem push, merge, deploy, dados reais ou avanço funcional. Avaliação humana e
+novo CI remoto no SHA publicado permanecem pendentes.
+
+**Revisão P2 — identificadores externos, 25/10/2026:** apontamento de `532bd73`
+corrigido na mesma branch S3. CSV/OFX marcam IDs acima de 300 pontos de código
+Unicode como problema, sem truncar nem enfraquecer a identidade; exclusão exige
+motivo e envia/persiste somente ordinal, decisão e motivo. NUL CSV e motivos
+JSON não textuais também têm regressões. Duas falhas WebKit na primeira integral
+levaram à correção do foco inicial de navegação, antes da pintura, com dois
+testes de componente que reproduziam o defeito. Diagnóstico e falhas intermediárias
+preservados no [relatório S3](RELATORIO_S3.md).
+Validação própria final: domínio 52/52, componentes 51/51, banco 99/99, Auth 86/86;
+demo 17 aprovados e uma captura duplicada intencionalmente ignorada. Lint/tipagem,
+SQL, builds, bundle sem chave administrativa, advisors sem bloqueante e auditorias
+npm com zero vulnerabilidades. Node 24.22.1/undici 7.30.1. Stack encerrada e
+capturas históricas preservadas. Só duas guardas de tipo do motivo na migration
+S3 ainda não incorporada foram ajustadas; reset local descartável necessário para
+bancos já inicializados. D1–D7 e garantias financeiras/migrations S0–S2 preservados.
+Sem push, merge, deploy ou aprovação humana/CI remoto presumidos.
+
+**Revisão adicional — abertura e datas próximas, 25/10/2026:** P2 apontados em
+`f143f68` corrigidos na branch S3. Abertura efetiva pode ser vinculada pela
+partida bancária exata, sem criar receita nem compensação ao desfazer o vínculo.
+Candidatos ±3 dias exigem confirmação distinta para criar, por linha/conta/valor
+assinado; link/duplicate mantêm data exata. A interface aplica a mesma janela e
+explica datas divergentes. Diagnóstico e execução própria no novo complemento do
+[relatório S3](RELATORIO_S3.md); números dos complementos anteriores são históricos.
+Migration S3 ainda não incorporada ajustada: banco descartável anteriormente
+inicializado precisa de reset local protegido. D1–D7 e migrations S0–S2 preservados.
+Validação própria: SQL/API 95/95, domínio 41/41, componentes 49/49, Auth 82/82;
+demo 17 aprovados e uma captura duplicada ignorada. SQL, lint, advisors, builds e
+auditorias npm aprovados. Stack encerrada e capturas históricas preservadas;
+sem push, merge ou aprovação humana presumida. Detalhes e falhas intermediárias
+no relatório, sem usar resultados anteriores como validação desta revisão.
+
+**Complemento de revisão — 25/10/2026:** novo P2 do PR #13 em `d18c5df` corrigido
+no parser OFX: origem única do extrato selecionado e `ACCTTYPE` explícito restrito
+a CHECKING/SAVINGS/MONEYMRKT. CREDITLINE/CD/outros tipos e tipo ausente são
+recusados antes da revisão, sem presumir natureza pela conta de destino.
+Política detalhada no [guia S3](GUIA_USO_LOCAL_S3.md); regressões e resultados desta
+revisão no complemento de 25/10 do [relatório S3](RELATORIO_S3.md). Contrato D1–D7,
+migrations e correções P2 anteriores preservados. Os números de 24/10 abaixo são
+históricos e não substituem a nova validação.
+Validação desta revisão: domínio 41/41, componentes 49/49, SQL/API integral
+90/90 e E2E autenticado 78/78. Os quatro conjuntos CI foram reproduzidos
+localmente; builds, SQL, lint e advisors aprovados. Stack encerrada, capturas
+históricas preservadas; sem publicação automática nem aprovação humana presumida.
+
+**Atualização S3 — 24/10/2026:** manutenção incorporada pelo PR #12, merge
+`90af98efccb27c520a8ec6bddf3a3a6753f7c9d0`, confirmado na main após fetch/ff-only.
+S3 completa autorizada em `feat/s3-importacao-extratos`; preparação documental
+concluída, com [plano](S3_PLANO_IMPLEMENTACAO.md),
+[contrato D1–D7 aprovado](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md),
+[matriz de aceite](S3_CRITERIOS_ACEITE.md) e [relatório](RELATORIO_S3.md).
+Decisões D1–D7 aprovadas pela resposta “Aprovo” ao checkpoint `e196e03`.
+S3 implementada na branch própria: parsing em worker, revisão, confirmação atômica,
+vínculos, recibos, histórico, regras pessoais e desfazer conservador. Novas migrations
+aditivas 20261024061811/20261024062126. Guia em [GUIA_USO_LOCAL_S3.md](GUIA_USO_LOCAL_S3.md).
+Resultados próprios no relatório S3; medições abaixo são históricas S0–S2/manutenção.
+Validação inicial S3: domínio 29/29, componentes 49/49, SQL/API 87/87, Auth 70/70 e
+demo 17 aprovados + uma captura duplicada ignorada; lint/advisors/builds aprovados.
+Auditorias npm sem achados; bundle sem chave administrativa; stack encerrada.
+PR #13 aberto em `3e397b6`; as correções locais dos dois P2 da revisão automática
+registram diagnóstico, regressões novas e resultados próprios no complemento do
+relatório S3. Para banco descartável que aplicou a migration S3 anterior, é
+necessário reset local protegido; S0–S2 e contrato D1–D7 permanecem preservados.
+Validação final dos P2: domínio 29/29, web 49/49, banco 90/90 e Auth integral
+76/76; SQL, lint, advisors e builds aprovados. Stack encerrada e capturas
+históricas preservadas. Falhas intermediárias estão registradas no relatório.
+Revisão humana e CI dos novos commits dependem da publicação autorizada;
+sem push/merge automático.
+
 **Referência: 24/10/2026.** S0 aprovada e incorporada pelo PR #1; planejamento
 e S1-A/B incorporados pelos PRs #2–#5; contratos S1-C, C1 e C2 incorporados pelos
 PRs #6/#7/#8. S1 concluída e incorporada pelo proprietário no PR #9,
@@ -109,7 +309,8 @@ registrada em C2 não é apagada por esta entrega; seu CI final passou antes do 
 
 ## Não implementado / limites atuais
 
-- Importadores, recorrências, planejamento, gamificação e Open Finance.
+- Recorrências, planejamento, gamificação e Open Finance. Importação S3 está na
+  branch própria, ainda não incorporada à main; sem PDF, Excel ou bancos reais homologados.
 - Google OAuth real, cadastro público, recuperação por e-mail, PWA offline e
   sincronização operacional entre dispositivos.
 - Exportação/exclusão, backup/restauração operacional, privacidade e beta.
@@ -133,7 +334,8 @@ Auth integral 60/60 e matriz SRI 8/8, sem mudança dos contratos financeiros.
 A pendência identificada no runtime anterior está encerrada no runtime canônico.
 
 O [checklist manual](CHECKLIST_VALIDACAO_MANUAL.md) está preparado para avaliação
-humana, sem itens presumidos aprovados. O CI do novo SHA de manutenção depende de
-publicação autorizada; o workflow #80 é evidência histórica da S2. Nenhum push ou
-merge automático. Planejar S3 posteriormente exige tarefa própria; não foi iniciada.
+humana, sem itens presumidos aprovados. A manutenção já foi incorporada pelo PR #12;
+o proprietário informou seus quatro jobs aprovados. O workflow #80 é evidência
+histórica da S2. Nenhum push ou merge automático. A tarefa própria S3 foi autorizada;
+o contrato financeiro foi aprovado e a implementação local está na branch S3.
 Operações de banco restritas ao ambiente local descartável; nenhuma operação remota.

@@ -112,7 +112,14 @@ async function main() {
              (['mutate_personal_card','preview_personal_card'].includes(r.metadata?.name) &&
               r.metadata?.arguments === 'p_request_id uuid, p_card_id uuid, p_expected_revision text, p_action text, p_data jsonb') ||
              (r.metadata?.name === 'get_personal_cards' &&
-              r.metadata?.arguments === 'p_as_of date, p_horizon date, p_card_id uuid, p_before uuid, p_limit integer, p_from date')))));
+              r.metadata?.arguments === 'p_as_of date, p_horizon date, p_card_id uuid, p_before uuid, p_limit integer, p_from date') ||
+             // S3 D1-D7: owner context, no client DML, full payload replay.
+             // Explicit signatures verified by SQL and real HTTP A/B/anon tests.
+             (r.metadata?.name === 'preview_personal_import' && r.metadata?.arguments === 'p_data jsonb') ||
+             (r.metadata?.name === 'confirm_personal_import' && r.metadata?.arguments === 'p_request_id uuid, p_data jsonb') ||
+             (r.metadata?.name === 'get_personal_import' && r.metadata?.arguments === 'p_batch_id uuid, p_before uuid') ||
+             (r.metadata?.name === 'undo_personal_import' && r.metadata?.arguments === 'p_request_id uuid, p_batch_id uuid, p_reason text, p_preview boolean') ||
+             (r.metadata?.name === 'personal_import_rules' && r.metadata?.arguments === 'p_request_id uuid, p_rule_id uuid, p_data jsonb')))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }
