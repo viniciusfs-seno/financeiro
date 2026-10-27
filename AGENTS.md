@@ -1,7 +1,7 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — pós-merge S3, 27/10/2026:** somente encerramento documental,
-ampliação do checklist humano e plano preliminar S4, com commits locais na branch
+**Autorização vigente — checkpoint S4-A, 27/10/2026:** somente registro de diretrizes
+preliminares, proposta de contrato e critérios de aceite, com commits locais na branch
 `docs/s3-encerramento-s4-preliminar`, criada da `main` sincronizada. Nenhuma
 implementação S4, alteração de banco local/remoto, frontend, contrato financeiro,
 push, merge ou deploy está autorizada nesta tarefa. Verificações proporcionais
@@ -16,10 +16,16 @@ Esses resultados não são nova execução desta tarefa documental. Cinco migrat
 S3 incorporadas; detalhes e riscos em `docs/RELATORIO_S3.md`.
 Homologação humana continua pendente em `docs/CHECKLIST_VALIDACAO_MANUAL.md`.
 
-**Checkpoint S4:** ler `docs/S4_PLANO_PRELIMINAR.md` e os três documentos em
-`docs/specs/`. S4-A–F e decisões P4-01–P4-12 são propostas, não autorização de
-implementação. Registrar decisões e obter aprovação explícita de contrato/escopo
-antes de qualquer mudança no banco ou frontend. Preservar integralmente S0–S3.
+**Checkpoint S4:** ler `docs/S4_REGISTRO_DECISOES.md` para o alcance exato das
+aprovações preliminares P4-02/03/04/05/06/07/10/11/12; P4-01/08/09 continuam
+pendentes. P4-05 inclui múltiplos pagamentos parciais por ocorrência, sem criação
+financeira S4. O pedido atual designa A = recorrências/ocorrências/vínculos e
+B = projeção; o plano e a análise anteriores ficam históricos, sem revisão silenciosa.
+Contrato `docs/S4_A_CONTRATO_RECORRENCIAS.md` e critérios
+`docs/S4_A_CRITERIOS_ACEITE.md` são propostas aguardando aprovação final;
+A-DC01–A-DC10 não aprovadas. Nenhum schema, RPC ou migration aprovado.
+Não implementar até aprovação expressa do contrato e autorização de execução.
+Preservar integralmente S0–S3 e consultar os três documentos em `docs/specs/`.
 
 **Histórico S3 — 24/10/2026:** B09/B10 foram autorizados e implementados em
 `feat/s3-importacao-extratos`, após PR #12 (`90af98e`). D1–D7 foram aprovadas pela

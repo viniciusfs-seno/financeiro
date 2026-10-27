@@ -24,10 +24,20 @@ limites de dados fictícios, formatos homologados por subset, carga testada e
 as ocorrências históricas inconclusivas específicas de undo/WebKit. Sem deploy,
 projeto Supabase hospedado ou autorização de uso com dados financeiros reais.
 
-**Próxima etapa:** discutir [S4-A–F](S4_PLANO_PRELIMINAR.md). Recorrências,
+**Checkpoint documental S4-A:** o proprietário confirmou diretrizes preliminares
+P4-02/03/04/05/06/07/10/11/12, com alcance no
+[registro de decisões](S4_REGISTRO_DECISOES.md). Incluem múltiplos pagamentos
+parciais de uma ocorrência; P4-01/08/09 continuam pendentes. O pedido atual chama
+A de recorrências/ocorrências/vínculos e B de projeção, diferindo do plano histórico.
+[Contrato A](S4_A_CONTRATO_RECORRENCIAS.md) e
+[critérios A](S4_A_CRITERIOS_ACEITE.md) são propostas aguardando aprovação final;
+A-DC01–A-DC10 pendentes, nenhum teste S4 executado. Nenhuma autorização de schema,
+RPC, migration ou implementação. Plano/análise anteriores preservados.
+
+**Próxima etapa:** revisar o contrato A e discutir a divisão [S4-A–F](S4_PLANO_PRELIMINAR.md). Recorrências,
 projeção geral, orçamentos, metas/projetos e hábitos ainda não implementados;
 a projeção de compromissos de cartões S2 já existe. O plano e as decisões
-P4-01–P4-12 precisam de aprovação antes de mudar banco ou frontend. Esta tarefa
+complementares precisam de aprovação final antes de mudar banco ou frontend. Esta tarefa
 autoriza somente documentação/commits locais, sem operações de banco.
 
 ## Histórico das revisões S3 anteriores ao merge
