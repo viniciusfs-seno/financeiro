@@ -22,6 +22,7 @@ Nenhum resultado histórico S0–S2 aprova um critério novo.
 | P02j | Escalar XML desconhecido com filhos; prefixo/sufixo não reconhecido | Recusar arquivo antes de RPC financeira; não perder silenciosamente dados | Domínio/worker/E2E |
 | P02k | OFX indentado com 500 linhas via worker e HTTP, prévia, confirmação, replay e desfazer | 500 claims, saldo exato, recibo idempotente; desfazer só efeitos próprios, 500 identidades inativas e histórico preservado | E2E/HTTP/DB |
 | P02l | Panorama após desfazer 500 lançamentos com COMMIT | Leitura no timeout vigente, receitas/despesas e saldo restaurados; invoker/RLS e filtros contábeis preservados | HTTP/E2E/SQL |
+| P02m | Comparação Panorama S1 antigo/consulta correlacionada/oráculo BigInt, de vazio a 500 e 200 neutralizações | Mesmo JSON e mesmas somas/cortes para abertura, renda, despesa, transferência, pagamento S2, correções encadeadas, RLS e leitura concorrente; ACL preservada | SQL diferencial |
 | P03 | DTPOSTED com hora/fuso, bissexto, data impossível e futura | Data civil não muda por UTC; inválida/futura não posta | Domínio/DB |
 | P04 | CSV `;`, `,`, tab, CRLF/LF, aspas, escapes e multiline | Colunas/ordinais corretos; truncamento e aspas abertas falham | Domínio |
 | P05 | UTF-8/BOM, Windows-1252 e bytes inválidos | Encoding explícito; não esconder substituição de caracteres | Domínio/web |
@@ -52,6 +53,8 @@ Nenhum resultado histórico S0–S2 aprova um critério novo.
 | U03 | Dependência/correção/categoria posterior ou outro vínculo | Recusa integral, sem cascata e sem efeito parcial | SQL/API/E2E |
 | U04 | Replay e colisão de payload de desfazer | Mesmo resultado ou conflito, nunca segunda inversão | SQL/API |
 | U05 | Reimportação explícita após desfazer | Nova geração só com fato anterior neutralizado; replay antigo intacto | SQL/API/E2E |
+| U06 | 500 novos em histórico determinístico de 0/100/500/1000 anteriores, observações e reconciliações ativas/inativas | Mesmas recusas de dependência; 500 reversões atômicas e únicas, claims históricos/recibos preservados, manual intacto; não confundir não reprodução com correção | HTTP/COMMIT |
+| U07 | Advisory lock deliberadamente bloqueado até o timeout original, retry do mesmo UUID e replay A/B/anon | 57014 com espera demonstrada e rollback integral; liberar lock permite desfazer uma vez; autorização antes do replay; não atribuir esse timeout injetado ao caso histórico | HTTP/concorrência |
 | S01 | Owner A, outro espaço B e anônimo | Leitura/escrita/RPC/recibos protegidos, nenhum dado cruzado | SQL/HTTP |
 | S02 | IDs forjados, payload extra/inválido e tentativa DML | FKs/RLS/grants/validação recusam sem efeito parcial | SQL/HTTP |
 | S03 | Dois pedidos concorrentes iguais e UUIDs diferentes | Identidade forte única, replay correto ou conflito de revisão | DB conexões reais |
@@ -236,3 +239,61 @@ revisão técnica, mas a pendência de desempenho do desfazer permanece explíci
 Diagnósticos, falhas intermediárias e limites na
 [auditoria](AUDITORIA_PREVENTIVA_S3.md#complemento-de-invariância-estrutural-ofx)
 e no [relatório](RELATORIO_S3.md).
+
+## Registro da investigação final SQL — 27/10/2026
+
+Base `62009c9`, quatro commits locais preservados; nenhum resultado anterior foi
+reescrito. Não houve correção de produção adotada sem demonstração causal.
+
+| Campo | Resultado efetivo no estado final |
+| --- | --- |
+| Undo original | Não reproduzido; causa inconclusiva. Seis ciclos HTTP 500 sem reset e três após ANALYZE passaram |
+| Histórico progressivo | Passa isolado e em alguns controles, mas falha na integral de 161; final **160/161**, cancelamento durante a confirmação de 500 no estágio de 100 anteriores |
+| Recuperação de cancelamento | Novo teste provoca advisory lock até 57014 no timeout original, confere rollback integral e retry/replay com A/B/anônimo; aprovado |
+| Panorama | Novo diferencial **4/4**, antigo/atual/oráculo BigInt; sem divergência em S1/S2, cortes, RLS, concorrência e COMMIT; migration inalterada |
+| Qualidade e web | Instalação reproduzível, domínio **106/106**, componentes **61/61**, lint/tipagens/builds aprovados |
+| Banco | SQL S0 aprovado; lint/advisors sem bloqueante; os 155 casos anteriores passam, novo histórico permanece bloqueante |
+| Navegador | Demo **17 + 1 captura histórica duplicada ignorada**; Auth final **120/120**, 60 por motor; primeira execução 119/120 e diagnóstico 3/3 mantidos como evidência, sem declarar resolvida a intermitência WebKit |
+| Segurança | npm completa/produção zeradas; bundle sem chave administrativa; permissões e contratos preservados |
+| Estado | Nenhum SQL, migration, contrato, timeout, frontend ou lockfile modificado; protótipo descartado; capturas preservadas; stack encerrada |
+| Git | HEAD `62009c9`, sem commits artificiais; três testes novos e quatro docs alterados ficam locais para revisão |
+| Merge | **Não recomendado**: isolar custo acumulado da prévia/confirmação no histórico e manter visível a intermitência WebKit |
+
+Os números 162/162 pertencem a controles com uma fixture diferencial temporária
+e/ou protótipo e **não substituem** o resultado final de 160/161. A mesma sequência
+com o protótipo também falhou; por isso a otimização não foi incorporada.
+Evidências completas no novo complemento do [relatório](RELATORIO_S3.md) e da
+[auditoria](AUDITORIA_PREVENTIVA_S3.md#investigação-final-do-desfazer-e-revisão-sql-do-panorama--27102026).
+
+## Continuação aprovada localmente: SQL 57014 — 27/10/2026
+
+O bloqueio anterior de 160/161 foi investigado com nova reprodução; não foi
+encerrado por uma repetição verde. Com estatísticas internas, o prefixo falhou
+73/74 e mostrou 787.125 avaliações de efetividade; o primeiro SELECT da
+classificação custou 3.112 ms em 501 chamadas. A nova migration aditiva
+`20261027130000_s3_import_lookup_bounds.sql` resolve os cabeçalhos por UUID antes
+dos filtros financeiros e avalia efetividade somente depois da correspondência.
+Nenhum predicado, permissão ou regra financeira foi retirado.
+
+| Critério adicional | Evidência efetiva |
+| --- | --- |
+| Mesmo cenário HTTP antes/depois | Prefixo original preservado: 73/74 com 57014 → **74/74** |
+| Trabalho repetido reduzido | Seis buscas concluídas 8.293 → 272 ms; primeiras 501 classificações 3.112 → 13 ms |
+| Integridade da migration | **6/6** novos: ACL/assinatura/proprietário/corpo S1, LF/CRLF, alterações inesperadas recusadas e equivalência de candidatos |
+| Correspondências completas | 1.001 continuam recusados conservadoramente; 1.000 passam após neutralização; mesmo sinal/janela/conta, correções, claims e versões preservados |
+| Instalação local vazia | 24 migrations na ordem, sem reescrever S0–S3 nem a migration do Panorama |
+| Regressão financeira | **167/167 SQL/API**, zero testes ignorados/cancelados; RLS, concorrência, rollback no COMMIT, replay, idempotência e dependências aprovados |
+| Histórico progressivo | Principal permanente 0/100/500/1.000 preservado; controle separado até 2.000 aprovado, com HTTP 500/COMMIT/recibos/saldo/undo |
+| Panorama | Quatro diferenciais antigo/novo/oráculo BigInt novamente aprovados; implementação anterior intacta |
+| Qualidade/web | Domínio **106/106**, componentes **61/61**, lint/tipagens/builds aprovados |
+| Navegador | Demo **17 + 1 captura duplicada histórica ignorada**; Auth **120/120**, Chromium e WebKit, sem timeout na rodada |
+| Segurança/encerramento | Lint SQL aprovado; advisors sem bloqueante; npm completa/produção zeradas; bundle sem chave administrativa; 48 capturas preservadas; stack encerrada |
+
+**Parecer: pronto para nova revisão remota do PR #13**, sem execução de CI remoto,
+push, merge ou deploy. Timeout SQL mantido em 8 s. Não declarar corrigidos o
+timeout antigo específico de undo ou a intermitência WebKit histórica: ambos
+continuam sem causa própria demonstrada. A suspensão artificial de estatísticas
+produziu cancelamento diferente na leitura de saldo, foi revertida e não é
+justificativa para alterar S0. Volumes acima da matriz e checklist humano
+permanecem pendentes. Evidências e falhas intermediárias no
+[relatório](RELATORIO_S3.md) e na [auditoria](AUDITORIA_PREVENTIVA_S3.md).

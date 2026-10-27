@@ -1,5 +1,49 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Estabilização SQL — conclusão de 27/10/2026, base `62009c9`:** os cancelamentos
+de prévia/confirmação foram reproduzidos com estatísticas internas e isolados em
+consultas que repetiam trabalho antes de resolver o cabeçalho por UUID. Nova
+migration aditiva `20261027130000_s3_import_lookup_bounds.sql` estabiliza candidatos
+S3 e a busca da guarda de classificação S1, preservando integralmente seus demais
+predicados, assinaturas, ACL e contratos. Nenhuma migration existente foi editada.
+As primeiras 501 verificações de classificação caíram de 3.112 ms para 13 ms;
+seis buscas de candidatos concluídas, de 8.293 ms para 272 ms. O mesmo prefixo
+antes falhava 73/74 e passou 74/74 após a correção.
+
+Validação final sem instrumentação: domínio **106/106**, componentes **61/61**,
+SQL/API **167/167**, diagnóstico HTTP até 2.000 anteriores aprovado, demo
+**17 + 1 captura duplicada historicamente ignorada**, Auth **120/120** nos dois
+motores. Instalação, lint/tipagens/builds, SQL S0, quatro diferenciais do Panorama,
+concorrência/RLS/COMMIT, SQL lint/advisors e bundle aprovados; npm completa e
+produção sem vulnerabilidades. Timeout SQL permanece em **8 segundos**.
+
+**Pronto para nova revisão remota**, sem push/merge/deploy automático. A causa
+específica do timeout antigo de undo não foi reproduzida; não confundir sua
+pendência histórica com o cancelamento de prévia/confirmação agora corrigido.
+A intermitência WebKit histórica também não é declarada resolvida pela execução
+verde atual. A migration do Panorama permanece intacta e equivalente. Capturas
+históricas preservadas, stack encerrada. Resultados e limites no último complemento
+do [relatório](RELATORIO_S3.md) e da [auditoria](AUDITORIA_PREVENTIVA_S3.md).
+
+**Histórico — primeira investigação SQL de 27/10/2026, base `62009c9`:** preservados os quatro
+commits locais anteriores. O timeout histórico do undo não foi reproduzido em
+histórico progressivo e em ciclos HTTP com milhares de registros, antes/depois
+de ANALYZE; sua causa continua inconclusiva. A integral revelou cancelamentos
+adicionais na prévia/confirmação, localizados em `import_candidates` e depois
+`guard_classification`. O protótipo de ordem de avaliação não resolveu a sequência
+sensível ao estado e foi retirado. Nenhum SQL de produção ou migration foi alterado.
+A consulta do Panorama passou na comparação
+com o SELECT S1 original e um oráculo BigInt, incluindo S1/S2, correções, cortes,
+RLS e concorrência. Cobertura e ressalvas no novo complemento da
+[auditoria](AUDITORIA_PREVENTIVA_S3.md#investigação-final-do-desfazer-e-revisão-sql-do-panorama--27102026)
+e do [relatório S3](RELATORIO_S3.md). Final: domínio 106/106, componentes 61/61,
+SQL/API **160/161** (novo histórico falha por 57014), Auth 120/120 na repetição
+final, com falha intermitente WebKit anterior preservada; demais builds,
+SQL/lint/advisors/auditorias aprovados. **Merge não recomendado** enquanto a causa
+dos cancelamentos no histórico não for isolada. Nenhum commit novo; testes/docs
+locais para revisão, stack encerrada e capturas históricas preservadas.
+Resultados abaixo continuam históricos.
+
 **Whitespace OFX — rodada sobre `6d9a146`, 26/10/2026:** limite de campo agora
 se aplica a escalares, sem somar indentação de agregadores/ROOT. Texto estrutural
 inesperado, filhos em escalar XML desconhecido e prefixo não reconhecido são

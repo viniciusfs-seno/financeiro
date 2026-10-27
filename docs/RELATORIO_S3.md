@@ -1,6 +1,10 @@
 # S3 — Importação, reconciliação e categorização
 
-Rodada mais recente, sobre `6d9a146`, ao final: whitespace estrutural OFX,
+Rodada mais recente, sobre `62009c9`, em 27/10/2026, ao final: investigação de
+histórico no desfazer, equivalência semântica do Panorama e cancelamentos SQL
+dependentes de estado. Um protótipo foi descartado. O timeout histórico do undo não foi declarado
+resolvido; os resultados e riscos são separados por operação.
+Rodada anterior sobre `6d9a146`: whitespace estrutural OFX,
 invariância de formatação e fluxo real de 500 linhas pelo worker/HTTP.
 Rodada anterior sobre `2b53b6a`: decodificação OFX em passagem
 única, identidade textual e auditoria de validação. Rodada anterior sobre
@@ -1635,3 +1639,586 @@ Arquivos da rodada (11):
 Commits locais: `ccce619` (parser/domínio), `1146ee4` (worker/HTTP 500), `3223a07`
 (consulta e regressão do Panorama), mais o commit documental desta rodada.
 Sem push/merge/deploy.
+
+## Investigação final do desfazer e revisão semântica SQL — 27/10/2026
+
+Base `62009c9897d21dd3330c3a912e7801d4e6068253`, mesma branch
+`feat/s3-importacao-extratos`, árvore inicialmente limpa. Preservados os quatro
+commits locais de parser, worker/HTTP 500, Panorama e documentação. Esta seção
+documenta nova execução; as contagens e conclusões anteriores permanecem históricas.
+
+### Desfazer: ocorrência anterior versus reprodução atual
+
+O cancelamento anterior foi HTTP 500 / **57014**, após **8005 ms**, no IF de
+observações posteriores de claims da `undo_personal_import` (linha 19 PL/pgSQL),
+antes das compensações. O teste CSV de 500 receitas sem fonte forte criava duas
+observações OFX 102 sobrepostas, desfazia as observações e tentava desfazer o
+criador. O teste verificou saldo de 450000000000000000 centavos e 500 eventos
+após falhar, comprovando ausência de efeito financeiro parcial. O banco continha
+histórico de diagnósticos, mas as cardinalidades e estatísticas exatas daquele
+instante não foram capturadas. Não é possível prometer reconstrução exata desse
+estado a partir do log; a cadeia testada foi reconstruída por HTTP, com JWT comum.
+
+| Experimento desta rodada | Resultado efetivo |
+| --- | --- |
+| Banco limpo, primeiro ciclo CSV/OFX de 500 | Confirmar, consultar, observar, desfazer e replay aprovados; desfazer 1137 ms |
+| Seis ciclos em espaços novos sem reset | Antes do sexto: 7500 import_rows, 5000 claims, 2500 correções, 15 undos; seis desfazeres de 500 em 1107–1137 ms, sem 57014 |
+| Mesmo espaço, histórico anterior 0/100/500/1000 | Quatro novos lotes de 500 com observações sobrepostas, correções encadeadas e reconciliações ativas/desfeitas; desfazer 1251/1042/987/1001 ms |
+| Estatísticas locais atualizadas, três ciclos adicionais | Desfazer de 500 em 1244/1237/1253 ms; não houve falha antes ou depois, portanto ANALYZE não foi declarado correção |
+| Perfil de componentes em banco acumulado | 20740 linhas de importação, 10640 claims, 40 reconciliações, 5582 correções, 55 undos; HTTP financeiro de 500 concluiu em 1142 ms |
+| Timeout deliberado por advisory lock | Espera observada; 57014 no limite vigente; saldo/diário/claims/undos intactos. Retry do mesmo UUID após liberar lock e replay aprovados; A/B/anônimo preservados |
+
+O histórico determinístico mistura lotes anteriores ativos, duas substituições
+de dez fatos em cada estágio, observações fortes posteriores, vínculos desfeitos
+e ativos. Uma recusa por dependência é conferida por **55000 /
+IMPORT_DEPENDENCY_CONFLICT**, não apenas pelo HTTP 500: esse status também é usado
+pelo PostgREST para a exceção de negócio e não significa timeout. Cada recusa
+compara saldo, diário, claims ativos/históricos e reconciliações antes/depois.
+Quando a observação não é dona de claim com dependentes, desfazê-la é legítimo,
+com efeitos vazios e dinheiro preservado. Não se inventou bloqueio para esse caso.
+
+O teste de lock é uma injeção controlada separada: segura o último lock S1-D do
+lote, amostra a espera até a resposta no timeout original, verifica rollback e
+então libera para retry. **Não reproduz o IF lento anterior**. O log do teste
+aponta PERFORM de advisory lock, distinto do IF histórico. Não foi usado para
+atribuir a causa anterior a contenção.
+
+EXPLAIN/BUFFERS isolou as duas guardas, undos, efetividade/correções, vínculos
+posteriores, categoria e locks. A [matriz com planos e cardinalidades](AUDITORIA_PREVENTIVA_S3.md#investigação-final-do-desfazer-e-revisão-sql-do-panorama--27102026)
+registra números sem identificadores bancários. Guardas de reconciliação e
+observações levaram 0,364/0,125 ms no perfil; reclassificação foi o maior componente
+isolado (126,485 ms, 83980 buffers hit e zero leitura física). Existem estimativas
+de uma linha frente a 500 reais; isso não comprova a causa do timeout perdido.
+Nenhuma consulta foi removida, nenhum índice adicionado, nenhum lock reordenado
+e nenhuma configuração de JIT/RLS/timeout foi alterada.
+
+### Panorama: equivalência independente
+
+Migration revisada e **inalterada**:
+`20261026224642_s3_period_summary_correction_lookup.sql`. Os corpos antigo e
+novo diferem somente nas duas junções de correções/originais substituídas pela
+consulta correlacionada. A unicidade por espaço/estorno e por espaço/original
+preserva a cardinalidade zero/um e a extensão NULL das junções externas.
+Não muda a definição de efetividade, receita, despesa, caixa ou correção.
+`OFFSET 0` não limita registros. Nenhum outro filtro ou cálculo foi modificado.
+
+Quatro testes comparam o JSON integral da RPC atual com o SELECT da migration S1
+imutável e um oráculo independente de linhas/arestas de correção em BigInt:
+
+- Sem eventos, abertura zero, abertura normal e 1/100/500 movimentos.
+- Importados/manuais, 200 neutralizações e cadeia de três substitutos com mudança
+  de valor/data; cortes antes, durante e depois das operações.
+- Transferência e compensação; pagamento S2, substituto e neutralização; abertura
+  neutralizada. Nenhuma abertura/pagamento/transferência virou nova receita/despesa.
+- A/B/anônimo, assinatura date/date, dois defaults, JSONB, STABLE, invoker,
+  search_path vazio e ACL; leitura concorrente à correção com COMMIT e snapshots.
+
+Somente o SQL antigo usado como referência semântica emprega plano genérico
+PREPARE, mantendo seu SELECT original, para não confundir equivalência com o
+plano custom ruim já reproduzido na rodada anterior. A configuração é local à
+referência e restaurada; a RPC atual e os HTTPs usam suas configurações normais.
+Isso não é apresentado como correção ou comparação de latência do SQL antigo.
+Nenhuma diferença financeira foi encontrada; limites temporais não foram elevados.
+
+### Preparação e falhas intermediárias
+
+- Uma primeira contagem esperava HTTP 200 para resposta parcial com contagem
+  exata; corrigida para 200/206 na leitura paginada, mantendo valor exato de count.
+- A expectativa inicial de HTTP 400 para dependência foi confrontada com o
+  contrato efetivo: 55000 retorna HTTP 500; a asserção agora exige código e detalhe
+  exatos, distinguindo-o de 57014. Nenhuma exceção foi suprimida no produto.
+- Uma expectativa indevida de bloqueio de observação sem claim dependente foi
+  descartada: o modelo permite desfazer só o metadado. Acrescentada aceitação com
+  efeitos vazios e comparação financeira integral, além das recusas legítimas.
+- O fixture de comparação importava valor igual a um manual próximo; a guarda
+  recusou corretamente como possível duplicata. Valores da fixture foram separados
+  para testar 500 fatos distintos, sem remover a guarda ou alterar distinct.
+- A primeira observação do lock durava só cerca de um segundo e podia terminar
+  antes da RPC chegar ao lock. O observador passou a acompanhar a chamada inteira
+  dentro de seu timeout existente, sem aumentar o timeout HTTP ou do banco.
+- A primeira integral parou no lint: setInterval/clearInterval precisavam de
+  import explícito de node:timers conforme a configuração ESLint existente.
+  Corrigido no teste; não houve mudança de configuração. Auditorias zeradas e
+  db:stop executados mesmo nessa parada. A integral posterior está registrada abaixo.
+
+### Decisão de implementação e versionamento
+
+O timeout original do undo permanece não reproduzido e com causa inconclusiva.
+A integral revelou cancelamentos adicionais reais, mas a causa não foi isolada
+suficientemente para uma correção segura. O protótipo de ordem de avaliação foi
+retirado depois do controle descrito abaixo. **Nenhum SQL de produção, migration,
+política, grant, índice, trigger, parser, lockfile, workflow ou D1–D7 foi alterado.**
+Não foi criado commit artificial: o HEAD permanece `62009c9`, preservando os quatro
+commits anteriores. Testes novos e documentação ficam locais para revisão. Sem
+push/merge/deploy ou banco remoto.
+
+### Cancelamentos novos e protótipo descartado
+
+Primeira integral ampliada: **160/161 SQL/API**, falha de confirmação HTTP 500 /
+57014 no alvo de 500 após histórico de 100. Estado preservado, diário com 1142
+eventos, 1710 linhas de importação e 610 claims; uma nova confirmação diagnóstica
+de 500 com JWT normal passou em 2484 ms, com novo UUID e conteúdo fictício
+diferente. Não foi replay exato do pedido cancelado nem prova de resolução.
+Segunda integral na definição antiga: **160/161**, desta vez cancelamento já na
+prévia dos primeiros 100 históricos, depois de desfazer o alvo inicial de 500.
+O log capturado antes de encerrar a stack aponta `import_candidates`, statement 1,
+dentro de `preview_personal_import` linha 34. Portanto não é reprodução da guarda
+de dependências de undo; é uma falha adicional de desempenho com crescimento do
+histórico, exercitada pelo teste novo. O contexto SQL da primeira confirmação
+não foi preservado antes do stop; não se afirma que ambas falharam na mesma instrução.
+
+O plano anterior avaliava efetividade em 1002 eventos, embora nenhuma das 100
+linhas bancárias tivesse valor/data correspondente. A subconsulta bancária agora
+é avaliada antes da mesma função de efetividade, com uma barreira de planejamento
+OFFSET 0. Não é LIMIT nem materialização de todo o histórico: o sentinel 1001
+continua **após a efetividade**, preservando a recusa de excesso e a seleção de
+todos os candidatos aceitos. Metadados e ordenação são idênticos. O helper não
+escolhe destino, não muda identidade, não posta, não enfraquece distinct ou datas
+exatas e não substitui a revalidação sob locks.
+
+No mesmo estado preservado, o EXPLAIN isolado retornou `[]` nas duas versões:
+**14,062 → 0,508 ms**, custo **853,07 → 578,47**, buffers hit **6936 → 64**,
+entradas no filtro de efetividade **1002 → 0**. Esses tempos não são confundidos
+com o plano HTTP que foi interrompido aos 8 segundos. A matriz detalhada está na
+[auditoria](AUDITORIA_PREVENTIVA_S3.md#falha-adicional-confirmada-avaliação-de-candidatos-no-histórico).
+
+Protótipo local de migration `s3_candidate_match_order`, depois retirado. Teste diferencial
+compara a função anterior em sessão temporária e a atual, incluindo mesmo
+valor/data, repetição, sinal oposto, ±3/4 dias, neutralização/substituto, outra
+conta e 1001 candidatos. O protótipo HTTP completo de histórico passou nos quatro
+estágios, desfazendo 500 em 1160/1200/993/933 ms. A validação definitiva é a
+instalação limpa e a integral, não somente essa repetição isolada.
+
+O controle A/B posterior, com a mesma suíte completa de 162 e reset antes de cada
+definição, aprovou **ambas**: antiga 172,5 s, nova 171,2 s. Isso não autoriza dizer
+que o SQL anterior falhava invariavelmente nem que todos os 57014 foram explicados.
+O trabalho desnecessário no plano foi comprovado e eliminado; a latência intermitente
+depende de estado ainda não completamente isolado. A sequência de 161 sem a
+fixture adicional também foi exercitada como diagnóstico, sem alterar a suíte
+normal ou ocultar as duas falhas anteriores. Com o protótipo, essa sequência
+de 161 **também falhou (160/161)**, na confirmação do alvo de 500. O contexto
+capturado apontou **private.guard_classification, linha 4**, na seleção de
+`journal_lines`/`journal_entries`/`accounts`/`financial_spaces`, chamada pela
+postagem S1, dentro de `confirm_personal_import` linha 69. Não houve espera de
+lock nessa falha; a amostragem registrou execução ativa. O timeout de advisory
+lock posterior era o caso injetado esperado e foi identificado separadamente.
+
+Isso refuta a suficiência do protótipo para estabilizar o lote. O ganho isolado
+de 14 ms não é prova da causa completa dos cancelamentos de 8 s. A migration e o
+teste diferencial específicos do protótipo **não integram a entrega**; não se
+removeu teste financeiro existente nem se reduziu uma asserção para obter verde.
+Todos os 155 casos anteriores e os seis casos novos de auditoria permanecem.
+O reset protegido posterior, já sem a migration provisória, restaurou o SQL
+original da branch. Nenhuma alteração de cache, JIT, planner ou estatísticas
+foi adotada como solução.
+
+### WebKit e perfis finais: o que não foi declarado resolvido
+
+Uma integral com o protótipo teve **119/120 Auth**: WebKit,
+`cards.spec.ts:101`, ultrapassou os 90 segundos ao aguardar “Conferir registros”
+depois de confirmar a primeira correção de compra paga. O log de ação observou
+o botão desabilitado; o snapshot posterior já o mostrava habilitado. Portanto
+não há prova de botão permanentemente travado. O componente o mantém bloqueado
+durante leitura posterior e durante a proteção de 500 ms; isso não foi removido.
+Não há telemetria completa da requisição no instante da falha para atribuir causa
+a SQL, rede ou agendamento do WebKit.
+
+Três execuções direcionadas de uma cópia temporária instrumentada do mesmo caso
+passaram em **37,0 s**, com RPCs observadas retornando 200 e timings sem payload.
+O diagnóstico registrou apenas nomes de métodos, status, duração e booleanos;
+sem headers, tokens, corpos, traces ou storageState. A repetição não foi chamada
+de correção. A integral final no código original passou **120/120**, preservando
+o resultado anterior como falha intermitente ainda sem causa. O timeout histórico
+de first-use também permanece inconclusivo, embora seu cenário tenha passado
+em 6,1 s Chromium e 9,1 s WebKit nesta última rodada.
+
+Depois dessa integral, um lote HTTP adicional de 500 em espaço novo foi criado
+e desfeito no mesmo banco acumulado, sem reset: desfazer **1084 ms**, 500 reversões.
+O perfil registrou 2632 linhas de importação, 2592 claims, oito reconciliações,
+2028 correções e 26 undos antes dessa compensação. A consulta de classificação,
+isolada com os mesmos parâmetros, mostrou:
+
+| Planejamento apenas no diagnóstico | Tempo ms | Buffers hit | Evidência |
+| --- | --- | --- | --- |
+| Custom | 0,390 | 713 | Índices por espaço; estimativa de uma linha e 332 entradas reais no ramo do diário |
+| Generic | 0,075 | 14 | Busca por espaço/id; uma entrada real no diário |
+
+Nenhuma dessas medidas isoladas explica os oito segundos da RPC inteira ou
+reconstitui o plano do backend que foi interrompido. Os SETs eram locais à
+transação diagnóstica e foram revertidos. Não se fixou plan_cache_mode no app,
+funções, papéis ou configuração. Referências do mecanismo, sem usá-las como prova
+de causa: [planos preparados](https://www.postgresql.org/docs/17/runtime-config-query.html#GUC-PLAN-CACHE-MODE)
+e [cache de planos PL/pgSQL](https://www.postgresql.org/docs/17/plpgsql-implementation.html#PLPGSQL-PLAN-CACHING).
+
+### Resultado completo no estado final entregue
+
+Executado novamente, sequencialmente, com Node **24.22.1 / undici 7.30.1**, sem
+o protótipo e com as migrations originais da branch. O runner continuou apenas
+etapas independentes após falha, sem transformar seu exit global em sucesso.
+Houve reset protegido antes do SQL e antes do E2E Auth. Nenhuma suíte solicitada
+foi omitida. O resultado global desta rodada é **falha**, por SQL/API.
+
+| Comando/verificação | Resultado efetivo final |
+| --- | --- |
+| `npm ci --ignore-scripts` | Aprovado; 313 pacotes, lockfile inalterado |
+| `npm run check` | Lint e tipagem de domínio aprovados; **106/106** |
+| `npm run web:typecheck` | Aprovado |
+| `npm run web:test` | **61/61**, 14 arquivos |
+| `npm run web:build` | Aprovado |
+| `npm run db:start` / `npm run db:reset` | Destino `financeiro-s0-test`/portas 55421 e 55422 validado; instalação integral limpa aprovada |
+| `npm run test:sql` | SQL original S0 aprovado |
+| `npm run test:db` | **160/161** em 140,0 s; todos os 155 anteriores passaram; cinco dos seis novos passaram |
+| Falha nova SQL/API | Histórico progressivo: estágio de 100 anteriores, confirmação do alvo de 500; HTTP 500/57014; contexto em `private.guard_classification` linha 4, por `post_personal_movement`/`confirm_personal_import` |
+| HTTP original de 500 | Confirmação/COMMIT 5572 ms, primeira observação 1723 ms, sobreposição 2256 ms, desfazer 1079 ms; replay e Panorama pós-desfazer aprovados |
+| Recuperação após timeout injetado | Aprovada: espera de lock demonstrada, rollback integral, retry/replay único e A/B/anônimo |
+| Panorama diferencial | **4/4**; JSON integral antigo/atual e oráculo BigInt, S1/S2, cortes, RLS, concorrência e COMMIT |
+| `npm run db:lint` | Aprovado |
+| `npm run db:advisors` | 44 achados, sem bloqueante: 15 FK INFO, 13 índices não usados INFO e 16 endpoints definer da allowlist; variação de índice não usado depende das estatísticas, não de criação de schema |
+| `npm run web:e2e` | **17 aprovados**, uma captura duplicada WebKit ignorada pela configuração histórica, inalterada |
+| `npm run web:local:build` | Aprovado; configuração pública presente, chave administrativa ausente do bundle |
+| `npm run web:e2e:auth` | **120/120**, 60 por motor, 9,2 min; sem retry configurado/novo skip |
+| `npm audit` / `npm audit --omit=dev` | Zero vulnerabilidades em ambas |
+| Comparação Git e catálogo local | Todas as migrations S0–S3 e D1–D7 intactas; corpos reais de candidates/Panorama conferidos contra arquivos; última migration `20261026224642`; nenhum protótipo/configuração retido |
+| `npm run db:stop` | Aprovado após a integral e após o perfil adicional; stack encerrada |
+
+O contexto de cancelamento marca a instrução interrompida pelo orçamento global,
+não sua duração isolada. As amostras não mostraram espera de lock nessa falha;
+isso não prova uma causa única de CPU, cache ou estatísticas. Os outros testes
+continuaram demonstrando RLS, idempotência, replay, concorrência, integridade
+diferida, dependências bloqueantes e compensações exatas. Nenhuma validação foi
+enfraquecida para aceitar o caso de histórico que falhou.
+
+### Entrega local e parecer de merge
+
+Arquivos alterados: três regressões novas em
+`supabase/tests/imports-history-http.test.mjs`,
+`supabase/tests/imports-undo-timeout-http.test.mjs` e
+`supabase/tests/period-summary-equivalence.test.mjs`; quatro documentos:
+este relatório, `AUDITORIA_PREVENTIVA_S3.md`, `S3_CRITERIOS_ACEITE.md` e
+`ESTADO_ATUAL.md`. Nenhum SQL, frontend, configuração ou dependência de produção
+foi alterado. Não foram criados commits artificiais: HEAD `62009c9` e os quatro
+commits anteriores estão preservados; o diff de testes/documentação fica local
+para revisão. Scripts, perfis, logs e artefatos diagnósticos não entram no Git.
+As capturas históricas são preservadas, sem substituir evidência anterior.
+
+**Não recomendo merge neste estado.** A migration do Panorama não apresentou
+divergência financeira e não exige alteração. A ocorrência antiga de undo não
+foi reproduzida, mas existe um bloqueador real de usabilidade no histórico de
+500: cancelamentos de prévia/confirmação em sequência completa, com causas ainda
+não isoladas. É preciso medir o custo acumulado por instrução/linha na RPC real,
+mantendo a sequência que falha e distinguindo a escolha de plano das demais
+fontes de tempo. A intermitência WebKit também deve permanecer registrada, sem
+ser tratada como resolvida pela repetição. Não há proposta de mudar D1–D7; não
+se deve remover guardas ou ampliar timeouts para contornar esses bloqueadores.
+
+## Continuação: isolamento de SQLSTATE 57014 — 27/10/2026
+
+Esta rodada parte de `62009c9` e preserva `ccce619`, `1146ee4`, `3223a07` e
+`62009c9`, os três testes e os quatro documentos da investigação anterior.
+O resultado histórico de **160/161** continua válido para aquela execução;
+nenhum resultado verde posterior identifica retroativamente sua causa.
+
+### Preservação e referência
+
+Antes do primeiro reset, foram guardados os sete arquivos, diff, hashes e
+inventário dos artefatos ignorados em `.supabase/s3-57014-initial/`. O catálogo
+mostrou 23 migrations, terminando em `20261026224642`. Os corpos reais de
+`import_candidates`, `guard_classification` e Panorama correspondiam aos arquivos;
+não havia protótipo SQL instalado. O caminho
+`20261027035220_s3_candidate_match_order.sql` **não existe** na árvore, no Git
+nem no catálogo: o experimento anterior foi descartado, não é uma migration
+adotada. Nenhum artefato de `.supabase/` integra os commits.
+
+A base preservada começou com 5.423 entradas, 10.846 partidas, 2.528 correções,
+2.668 classificações, 77 lotes, 2.632 linhas de importação, 2.592 claims,
+8 reconciliações e 27 desfazimentos. A execução original nessa base passou
+**161/161** em 168,4 s. Uma segunda integral, com estatísticas internas
+temporariamente habilitadas, também passou **161/161**. Isso não reproduziu
+os cancelamentos naturais anteriores.
+
+### Histórico dentro do espaço e em outros espaços
+
+O controle diagnóstico ampliado avança por 0/100/500/1.000/1.500/2.000 fatos
+históricos, em lotes de até 500. Cada estágio inclui observações sobrepostas,
+duas correções sucessivas de dez fatos, reconciliações explícitas, metadados
+ativos/inativos, dependências recusadas, confirmação/desfazer/replay de mais
+500 movimentos, recibo histórico e Panorama zerado após desfazer. Movimentos
+manuais permanecem preservados. Todas as operações financeiras usam HTTP com
+JWT normal, limite SQL de 8 s e COMMIT efetivo.
+
+Contagens **do próprio espaço**, antes do lote-alvo de cada estágio na medição
+instrumentada (não confundir com total global nem com fatos históricos efetivos):
+
+| Histórico | Entradas | Partidas | Correções | Classificações | Lotes | Linhas importadas | Claims | Reconciliações | Undos |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 2 | 4 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| 100 | 1.142 | 2.284 | 520 | 621 | 15 | 1.710 | 610 | 10 | 8 |
+| 500 | 2.582 | 5.164 | 1.040 | 1.541 | 30 | 4.020 | 1.520 | 20 | 17 |
+| 1.000 | 4.122 | 8.244 | 1.560 | 2.561 | 45 | 6.530 | 2.530 | 30 | 25 |
+| 1.500 | 5.662 | 11.324 | 2.080 | 3.581 | 60 | 9.040 | 3.540 | 40 | 33 |
+| 2.000 | 7.202 | 14.404 | 2.600 | 4.601 | 75 | 11.550 | 4.550 | 50 | 41 |
+
+Essa execução passou em 291,6 s. Os seis desfazimentos de 500 demoraram
+1.851/1.810/2.108/1.606/1.576/1.826 ms, respectivamente. Antes do reset, o
+conjunto global chegou a 33.233 entradas/66.466 partidas em **272 espaços**,
+14.250 correções, 18.533 classificações, 473 lotes, 38.382 linhas importadas,
+19.304 claims, 174 reconciliações e 211 undos. O crescimento global, portanto,
+foi medido separadamente do histórico do usuário; não foi demonstrado um volume
+mínimo que provoque 57014. Comparações entre espaços diferentes não constituem
+um benchmark de cardinalidade idêntica.
+
+### Instruções internas, planejamento e sobrecarga
+
+O PostgreSQL local é 17.11. `auto_explain` já estava pré-carregado, mas o limiar
+era 10 s e as instruções aninhadas não eram registradas: essa configuração
+não fornecia os planos necessários antes do cancelamento obrigatório aos 8 s.
+Isso explica a ausência de planos anteriores, **não a causa do cancelamento**.
+
+Foram usados `pg_stat_statements.track=all`, planejamento e captura temporária
+das instruções internas das duas funções investigadas. A captura desabilitou
+parâmetros e detalhes que exporiam valores, usou JSON, buffers e contagens reais,
+com temporização por nó desligada. Uma sentinela fictícia verificou previamente
+que identificador/descrição não apareciam nos planos. Foram preservados 5.242
+planos sanitizados de um controle HTTP com lotes 1/100/500. Configurações de
+papel/função e a permissão temporária de SET foram restauradas; proprietário,
+corpo, autorização e timeout das funções não foram alterados.
+
+| Instrução interna no controle | Chamadas | Execução acumulada | Planejamento | Mediana/máximo por plano | Buffers hit |
+| --- | --- | --- | --- | --- | --- |
+| `import_candidates` | 15 | 1.286,24 ms | 10,63 ms | 20,658/382,429 ms | 62.335 |
+| Primeiro SELECT de `guard_classification` | 601 | 10,65 ms | 3,30 ms | 0,015/0,164 ms | 8.070 |
+
+A guarda é `BEFORE INSERT FOR EACH ROW` de `line_category_events`: 601 movimentos
+produziram 601 verificações de partida/autor, contagem de partida classificável,
+lock e revisão anterior. As verificações de categoria, versão, pertencimento e
+integridade foram mantidas. Não foi demonstrado comportamento quadrático dessa
+primeira consulta nem espera por lock no controle; as 44 amostras de atividade
+correspondiam a execução, sem espera registrada.
+
+Uma amostra interna do histórico mostrou estimativa de uma linha versus
+500 candidatas, 4.622 buscas de cabeçalhos e agregação de revisão por candidata
+com merge join, 500 loops e cerca de 2.015 classificações lidas por loop.
+Foram observados 390.686 buffers hit e zero leituras físicas nesse plano,
+350,186 ms. Existe trabalho repetido mensurável, mas ele **não demonstrou**
+a causa dos 8 s. O protótipo anterior já havia falhado em resolver a integral;
+nenhuma reordenação, índice ou simplificação foi adotada nesta rodada.
+
+Os deltas iniciais de estatísticas agregados apenas por queryid foram descartados:
+o identificador correto inclui usuário e nível top/nested. A tabela acima usa
+somente deltas verificados dessa chave completa. A amostra detalhada do histórico
+foi lida durante a execução; seu arquivo de planos foi posteriormente perdido
+ao tentar reextraí-lo depois do reset. O arquivo sanitizado do controle com
+5.242 planos e suas métricas permaneceu preservado. Não se afirma ter um plano
+capturado do cancelamento histórico.
+
+### Experimentos controlados
+
+| Cenário | Histórico/escopo | Operação HTTP | Tempo medido | Plano/espera | Resultado |
+| --- | --- | --- | --- | --- | --- |
+| Referência preservada | 5.423 entradas globais iniciais, sequência original | Integral SQL/API | 168,4 s no total | Sem alteração SQL | 161/161 |
+| Histórico crescente | Até 2.000 fatos anteriores no mesmo espaço | Undo 500 + COMMIT | 1,576–2,108 s | Sem cancelamento natural | Aprovado nos seis estágios |
+| Controle auto | Base acumulada; lote 500 | Confirmar / desfazer | 2,148 / 1,937 s | Planos internos capturados | HTTP 200 |
+| Controle genérico forçado | Base acumulada; lote 500 | Confirmar / desfazer | 3,349 / 1,568 s | Somente diagnóstico, restaurado | HTTP 200 |
+| Controle personalizado forçado | Base acumulada; lote 500 | Confirmar / desfazer | 5,184 / 4,383 s | Somente diagnóstico, restaurado | HTTP 200 |
+| Após ANALYZE | Nove tabelas analisadas; lote 500 | Confirmar / desfazer | 2,302 / 1,915 s | Auto, sem mudança permanente | HTTP 200 |
+| Falha histórica | Integral anterior, estágio de 100 fatos anteriores | Prévia ou confirmação | Cancelamento aos 8 s | Stack em candidates/classificação, sem plano interno da falha | 57014, causa ainda inconclusiva |
+
+Os controles não são uma comparação A/B sobre o mesmo snapshot físico: usam
+novos espaços fictícios e modificam o histórico global. Não demonstram causalidade
+nem ganho consistente de uma correção. Três prévias repetidas após o lote de 500
+ficaram em aproximadamente 0,98–1,03 s nesses controles; as prévias SQL diretas
+sob o mesmo usuário/role/JWT retornaram snapshots integralmente iguais aos HTTP
+para 1/100/500 linhas. Não foram fixados planos genéricos ou personalizados na
+aplicação. ANALYZE não corrigiu um erro reproduzido e não é apresentado como solução.
+
+O cgroup não registrou throttling de CPU nem quota imposta no período observado.
+Isso não exclui saturação do host/WSL em outro momento. Estatísticas, cache, JIT,
+RLS e ambiente continuam sem atribuição causal suficiente. A instrumentação tem
+sobrecarga e seus tempos não substituem os controles sem instrumentação; ver
+[auto_explain](https://www.postgresql.org/docs/17/auto-explain.html) e a chave de
+[pg_stat_statements](https://www.postgresql.org/docs/17/pgstatstatements.html).
+
+### Regressão e parecer desta continuação
+
+Até esse ponto da investigação, os controles verdes ainda não demonstravam a
+correção dos cancelamentos. A captura de menor interferência abaixo reproduziu
+a falha e permitiu adotar uma correção, seguida de nova regressão integral.
+O teste de lock deliberado verifica 57014, rollback, retry e replay, mas não
+reproduz a causa do cancelamento natural. A regressão ampliada confere também
+partidas, correções, classificações, lotes, linhas, undos, recibos e claims antes
+e depois de uma prévia ou confirmação cancelada; não oculta uma falha com retry.
+
+Nenhuma otimização dos controles exploratórios foi mantida sem essa prova.
+A migration do Panorama continua intacta; seus quatro testes diferenciais
+permanecem obrigatórios. A regressão principal de histórico foi preservada
+byte a byte em relação ao início da tarefa: 0/100/500/1.000 fatos anteriores.
+O diagnóstico de 2.000, com contagens e verificações adicionais, foi executado
+separadamente, sem substituir ou aquecer o cenário que reproduzia a falha.
+
+### Causa demonstrada e correção adotada
+
+O controle normal com banco vazio, SQL S0 e a mesma ordem/caminho dos testes
+repetiu **160/161**: confirmação cancelada aos 8 s no estágio de 100 anteriores,
+stack em `guard_classification`, chamada por `post_personal_movement`. Antes de
+novo reset, foram conferidas as nove contagens do espaço: 1.142 entradas,
+2.284 partidas, 520 correções, 621 classificações, 15 lotes, 1.710 linhas,
+610 claims, 10 reconciliações e 8 undos. O lote-alvo não existia; saldo **-4.827
+centavos**, exatamente o esperado. Não houve postagem parcial. Após reiniciar
+a stack, confirmar o mesmo conteúdo levou 3.094 ms, com replay e desfazer
+aprovados. Portanto, o volume físico sozinho não explicava a ocorrência.
+
+Um novo controle habilitou **somente estatísticas**, sem profiler, auto_explain
+ou alteração dos corpos/configurações das funções. Reproduziu **73/74** no
+prefixo original: depois de desfazer os primeiros 500, a prévia do histórico
+de 100 foi cancelada dentro de `import_entry_effective`, chamada pela prévia.
+Foram registradas **787.125 chamadas** de efetividade no prefixo; uma janela
+parcial da requisição que falhou contabilizou 256.993 chamadas e 4.927 ms.
+Não havia espera por lock nas amostras. A primeira consulta da classificação
+consumiu **3.112,17 ms em 501 chamadas**, com apenas seis planos e cerca de 2 ms
+de planejamento: replanejamento por linha não explica esse custo.
+
+Os planos internos preservados em outro controle mostram o mecanismo da busca
+de candidatas: estimativa de uma linha, mas bitmap scan de cabeçalhos do espaço
+executado 502 vezes, em média 252 linhas por loop, 125.751 linhas removidas pela
+junção. A efetividade podia ser avaliada antes de confirmar o ID correspondente.
+O pior plano dessa captura levou **2.429,241 ms / 646.695 buffers hit / zero
+leituras físicas**. A consulta de classificação tinha o mesmo risco de resolver
+o espaço antes do cabeçalho individual; seus contadores isolam o custo real,
+embora não tenha sido recuperado o plano daquela exata execução lenta.
+
+A causa demonstrada é **trabalho multiplicado dentro das consultas**, favorecido
+por planos com cardinalidade subestimada, e não uma regra financeira excessiva.
+Não foi atribuída a causa ao RLS, JIT, Node, saturação do host ou ausência de um
+índice. Tampouco foi adotado um modo global de planejamento.
+
+A migration aditiva
+[`20261027130000_s3_import_lookup_bounds.sql`](../supabase/migrations/20261027130000_s3_import_lookup_bounds.sql)
+faz duas mudanças localizadas:
+
+- Resolve o cabeçalho pelo UUID em uma subconsulta lateral, antes de verificar
+  espaço e demais predicados. A consulta continua exigindo todas as mesmas
+  correspondências; o otimizador permanece livre para escolher o acesso físico.
+- Em candidatos, separa também as correspondências por conta, valor assinado e
+  janela de datas da avaliação de efetividade, usando uma barreira `OFFSET 0`.
+  O limite de **1.001 fica depois da efetividade**, sem ocultar candidatas.
+
+Em `guard_classification`, **somente a junção do cabeçalho mudou**. Um teste
+compara o restante do corpo integral com o S1 aprovado. Contagem de partidas,
+tipo/estado da categoria, pertencimento, autoria, lock e versão continuam iguais.
+A migration verifica os corpos completos anteriores, normalizando apenas CRLF/LF
+e whitespace nas extremidades, além de linguagem, retorno, volatilidade,
+definer/invoker, search_path e permissões. Definição inesperada interrompe a
+aplicação antes de substituir qualquer função. Não altera proprietário ou ACL.
+
+As migrations existentes **S0–S3 não foram editadas**, incluindo a do Panorama
+e a de cache de datas. A nova migration é a 24ª, aplicada depois delas; não há
+reescrita de histórico, mudança de RPC pública, tabela, índice, RLS, recibo,
+claim, compensação, calendário ou contrato D1–D7. A aplicação sobre definições
+existentes foi comparada em transação revertida; a instalação vazia foi repetida
+com `db:reset` protegido. Não exige banco remoto nem intervenção em dados reais.
+
+### Comparação antes/depois e regressões
+
+Os controles usaram a mesma ordem do prefixo, banco recriado e os mesmos
+parâmetros de diagnóstico por papel; nenhuma função foi instrumentada ou
+modificada fora da migration adotada. Os IDs fictícios e o estado físico não
+são idênticos entre instalações; os resultados financeiros e a sequência são
+comparados pelas asserções. Os tempos não são uma garantia universal de latência.
+O controle que moveu a cópia do histórico para `.supabase/` mudou sua ordem de
+execução e não foi usado como prova do prefixo original. As reproduções decisivas
+mantiveram o mesmo caminho. Os novos testes de lookup executam depois do histórico
+e do HTTP 500, evitando que sua fixture aqueça esses reprodutores.
+
+| Medição comparável | Antes | Depois |
+| --- | --- | --- |
+| Prefixo com estatísticas, mesmo cenário HTTP | 73/74, 57014 na prévia | **74/74**, sem cancelamento |
+| Seis buscas de candidatas concluídas | 8.292,62 ms acumulados | **271,61 ms** |
+| Primeiras 501 consultas de classificação | 3.112,17 ms / seis planos | **12,98 ms / seis planos** |
+| Efetividade, prefixos completos de tamanhos diferentes | 787.125 chamadas até a falha | 44.540 chamadas até completar os quatro estágios; não calcular razão entre volumes diferentes |
+| A/B isolado sobre o mesmo estado, candidatos sem correspondência | 18,279 ms / 8.050 buffers hit | 1,495 ms / 3.038 buffers hit |
+
+O A/B isolado também devolveu exatamente os mesmos candidatos para movimento
+manual, abertura e evento neutralizado. Os seis testes permanentes adicionais
+em [`imports-lookup-bounds.test.mjs`](../supabase/tests/imports-lookup-bounds.test.mjs)
+cobrem metadados/ACL e corpo S1, LF/CRLF, cinco alterações indevidas recusadas,
+equivalência de candidatos com sinal, ±3/4 dias, transferência, conta/espaço,
+categoria versionada, claim e substituto corrigido. Com 1.001 candidatas, a prévia
+continua recusando conservadoramente; neutralizar uma reduz a 1.000 e a prévia
+passa. Não houve truncamento, alteração de asserções ou aumento de timeout.
+
+Falhas intermediárias desta implementação, sem omissão:
+
+- O primeiro rascunho da impressão digital recusou LF porque `btrim` sem segundo
+  argumento não remove newline. Foi corrigido explicitamente e testado em LF/CRLF,
+  sem retirar a verificação integral; o A/B foi revertido, sem alteração persistida.
+- Um disparo antecipado durante `db:reset` falhou nos seis casos por schema ainda
+  ausente. Não valida o produto; foi repetido após a conclusão confirmada do reset.
+- A primeira execução pronta passou 5/6 e revelou o nome reservado `limit` em um
+  savepoint do teste. Renomeado para `candidate_limit`; depois **6/6**.
+- O experimento que suspendeu autovacuum/analyze em 11 tabelas falhou **73/74**
+  em uma leitura de saldo após crescer o histórico, com stack
+  `account_balances_as_of` → `get_personal_account_snapshot`. É uma condição
+  experimental diferente; as opções foram restauradas e nenhuma mudança S0
+  foi adotada para contorná-la. Não prova a causa do cancelamento normal.
+
+O profiler PL/pgSQL disponível localmente também foi utilizado, sem tracer ou
+argumentos. Seu controle passou 74/74 e mostrou custos por instrução, mas não
+reproduziu a falha: não substitui o controle de estatísticas que falhou.
+A extensão temporária e os parâmetros de diagnóstico foram removidos/restaurados.
+
+### Validação final sem instrumentação temporária
+
+Node efetivo **24.22.1 / undici 7.30.1**. Execução sequencial, somente na stack
+`financeiro-s0-test`; logs ignorados com prefixo `s3-57014-fixed-final`.
+
+| Verificação | Resultado desta rodada |
+| --- | --- |
+| `npm ci --ignore-scripts` | Aprovado, sem alteração do lockfile |
+| `npm run check` | Lint e tipagem de domínio aprovados; **106/106** |
+| `web:typecheck` | Aprovado |
+| `web:test` | **61/61**, 14 arquivos |
+| `web:build` | Aprovado |
+| `db:start` e `db:reset` | Aprovados; instalação vazia com as 24 migrations |
+| `test:sql` | S0 aprovado, transação revertida |
+| `test:db` | **167/167**, zero testes ignorados/cancelados; 241,2 s |
+| Histórico adicional até 2.000 | **1/1**, 296,9 s; nove contagens, saldo, dependências, COMMIT, recibos e replay |
+| HTTP 500 dedicado | Confirmar 3.336 ms; primeira observação 2.558 ms; sobreposição 2.982 ms; desfazer 1.341 ms, COMMIT e replay aprovados |
+| RLS, concorrência e falhas diferidas | Aprovados na integral, incluindo cancelamento de lock deliberado e rollback/retry |
+| Panorama antigo/novo/oráculo BigInt | **4/4**, com S1/S2, cortes, correções, neutralização, RLS e concorrência |
+| `db:lint` | Aprovado |
+| `db:advisors` | 41 achados sem bloqueante: 15 FK informativos, 10 unused informativos e 16 definer da allowlist existente |
+| `web:e2e` | **17 aprovados + 1 captura duplicada historicamente ignorada**, sem skip adicional |
+| `web:local:build` | Aprovado; configuração pública presente, chave administrativa ausente |
+| `web:e2e:auth` | **120/120**, 60 Chromium + 60 WebKit; 11,1 min, sem timeout nesta rodada |
+| `npm audit` / `npm audit --omit=dev` | **Zero vulnerabilidades em ambas** |
+| Preservação e encerramento | Migrations antigas, contratos e capturas preservados; `db:stop` aprovado |
+
+No diagnóstico de 2.000 anteriores, desfazer 500 levou
+1.632/1.977/1.782/1.579/1.578/1.581 ms nos seis estágios. A regressão permanente
+teve 3.887/1.361/1.239/1.323 ms; todos abaixo dos 8 s. Não foram removidas as
+recusas por dependência para obter esses resultados. O teste de timeout deliberado
+continua produzindo 57014 de lock e verificando rollback integral, retry e replay;
+esse cancelamento esperado não é uma falha da suíte nem reprodução do undo antigo.
+
+**Parecer: pronto para nova revisão remota do PR #13**, com a nova regressão e
+os quatro conjuntos locais correspondentes ao CI aprovados. Não foi executado CI
+remoto nem feito push/merge/deploy. O timeout antigo específico da dependência de
+undo permanece sem reprodução causal; não é declarado corrigido pela otimização
+de outras consultas. O timeout WebKit histórico também não é declarado resolvido
+pela rodada verde. Volumes além dos controles descritos e validação humana seguem
+pendentes. Nenhuma mudança de contrato financeiro foi necessária.
+
+Organização local: `a7538d9` contém a migration e os seis testes novos;
+`67750b4` preserva os três testes recebidos nesta retomada (histórico, timeout
+controlado e equivalência do Panorama), conferidos byte a byte contra a cópia
+inicial. A documentação recebe commit separado. `ccce619`, `1146ee4`, `3223a07`
+e `62009c9` permanecem ancestrais. Os nove arquivos da entrega são a migration,
+quatro arquivos de testes e `RELATORIO_S3`, `AUDITORIA_PREVENTIVA_S3`,
+`S3_CRITERIOS_ACEITE` e `ESTADO_ATUAL`. Nenhum log, script temporário, banco,
+segredo ou artefato de diagnóstico foi incluído.
+
+A conferência final, após o último ciclo autenticado, verificou as 24 migrations,
+os corpos ativos de candidatos/classificação e o Panorama original, timeout 8 s,
+opções de tabelas e papéis restauradas, ausência da permissão temporária de SET
+e ausência do helper de teste. A stack foi novamente encerrada pelo script
+protegido; nenhum container do projeto permaneceu em execução.
