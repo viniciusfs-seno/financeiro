@@ -24,6 +24,8 @@ test('S3 HTTP: 500 postagens e observações, desfazer, COMMIT e replay no limit
  assert.deepEqual(repeated.data.rows,first.data.rows);
  const conflict=await rpc('confirm_personal_import',{p_request_id:id,p_data:{...payload,rows:[{...payload.rows[0],description:'Divergente'},...payload.rows.slice(1)]}});assert.equal(conflict.status,409);assert.equal(conflict.data.details,'IDEMPOTENCY_CONFLICT');
  const snapshot=await rpc('get_personal_account_snapshot',{});assert.equal(snapshot.status,200);assert.equal(snapshot.data.total_balance_minor,'450000000000000000');
+ const period=()=>rpc('get_personal_period_summary',{p_from:'2020-01-02',p_to:'2020-01-02'});
+ const beforeUndo=await period();assert.equal(beforeUndo.status,200);assert.equal(beforeUndo.data.income_minor,'450000000000000000');assert.equal(beforeUndo.data.expense_minor,'0');
  const entries=await request('/rest/v1/journal_entries?select=id');assert.equal(entries.status,200);assert.equal(entries.data.length,500);
  const lines=await request('/rest/v1/journal_lines?select=id');assert.equal(lines.status,200);assert.equal(lines.data.length,1000);
  // Exercise the new identity preview on 500 strong observations as well as money creation.
@@ -48,6 +50,8 @@ test('S3 HTTP: 500 postagens e observações, desfazer, COMMIT e replay no limit
  assert.equal(undone.status,200,`Desfazer 500 deve caber no limite vigente; código ${undone.data.code??'omitido'}`);assert.equal(undone.data.reversals.length,500);
  const undoReplay=await rpc('undo_personal_import',undoBody);assert.equal(undoReplay.status,200);assert.equal(undoReplay.data.replayed,true);assert.deepEqual(undoReplay.data.reversals,undone.data.reversals);
  assert.equal((await rpc('get_personal_account_snapshot',{})).data.total_balance_minor,'0');
+ const afterUndo=await period();assert.equal(afterUndo.status,200,`Panorama após 500 estornos deve caber no timeout vigente; código ${afterUndo.data.code??'omitido'}`);
+ assert.equal(afterUndo.data.income_minor,'0');assert.equal(afterUndo.data.expense_minor,'0');assert.equal(afterUndo.data.closing_balance_minor,'0');
  assert.equal((await request('/rest/v1/journal_entries?select=id')).data.length,1000);
  const page1=await request('/rest/v1/journal_lines?select=id&order=id&limit=1000'),page2=await request('/rest/v1/journal_lines?select=id&order=id&limit=1000&offset=1000');
  assert.equal(page1.status,200);assert.equal(page2.status,200);assert.equal(page1.data.length,1000);assert.equal(page2.data.length,1000);assert.equal(new Set([...page1.data,...page2.data].map(line=>line.id)).size,2000);

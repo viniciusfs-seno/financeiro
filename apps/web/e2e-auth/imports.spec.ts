@@ -15,7 +15,7 @@ async function api(user:LocalTestUser,method:string,body:unknown){
  const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
  if(!login.ok)throw new Error('Login fictício indisponível');const token=(await login.json()).access_token;
  const response=await fetch(auth.url+'/rest/v1/rpc/'+method,{method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
- if(!response.ok)throw new Error(`RPC fictícia ${method}: HTTP ${response.status}, corpo omitido`);return response.json();
+ if(!response.ok){const error=await response.json().catch(()=>null);const code=typeof error?.code==='string'&&/^(?:[A-Z0-9]{5}|PGRST\d{3})$/.test(error.code)?error.code:'omitido';throw new Error(`RPC fictícia ${method}: HTTP ${response.status}, código ${code}, corpo omitido`);}return response.json();
 }
 async function setup(page:Page,width=1440,timezone='UTC'){
  const user=await createLocalTestUser(auth);
