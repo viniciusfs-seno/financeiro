@@ -7,8 +7,11 @@
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
-| `S4_PLANO_PRELIMINAR.md` | Proposta S4-A–F, dependências e decisões P4-01–P4-12 pendentes; sem implementação autorizada |
-| `S4_ANALISE_DECISOES.md` | Análise crítica P4-01–P4-12, alternativas, impactos financeiros/técnicos, exemplos e matriz de aprovação pendente |
+| `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
+| `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
+| `S4_REGISTRO_DECISOES.md` | Alcance das diretrizes preliminares aprovadas, mudanças explícitas e pendências; referência atual de aceite P4 |
+| `S4_A_CONTRATO_RECORRENCIAS.md` | Proposta de recorrências, ocorrências, parciais e vínculos; nova designação A/B; A-DC01–A-DC10 aguardando aprovação final |
+| `S4_A_CRITERIOS_ACEITE.md` | 24 jornadas mínimas e 10 complementares propostas; todas não executadas, sem implementação autorizada |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |
