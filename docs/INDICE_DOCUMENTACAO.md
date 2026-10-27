@@ -8,6 +8,7 @@
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4_PLANO_PRELIMINAR.md` | Proposta S4-A–F, dependências e decisões P4-01–P4-12 pendentes; sem implementação autorizada |
+| `S4_ANALISE_DECISOES.md` | Análise crítica P4-01–P4-12, alternativas, impactos financeiros/técnicos, exemplos e matriz de aprovação pendente |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |
