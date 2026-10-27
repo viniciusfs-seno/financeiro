@@ -1,6 +1,8 @@
 # S3 — Importação, reconciliação e categorização
 
-Rodada mais recente, sobre `2b53b6a`, ao final: decodificação OFX em passagem
+Rodada mais recente, sobre `6d9a146`, ao final: whitespace estrutural OFX,
+invariância de formatação e fluxo real de 500 linhas pelo worker/HTTP.
+Rodada anterior sobre `2b53b6a`: decodificação OFX em passagem
 única, identidade textual e auditoria de validação. Rodada anterior sobre
 `4d60211`: claim ativo após correção, transição auditável de identidade e
 matriz de cadeia financeira com COMMIT real.
@@ -1409,3 +1411,227 @@ push/merge, nenhuma publicação foi feita. Pendências: revisão remota, checkl
 humano, observação da variação de latência e investigação futura do timeout
 WebKit histórico se voltar a ocorrer. Nenhuma dessas hipóteses foi contabilizada
 como bug corrigido nem usada para relaxar uma garantia financeira.
+
+## Revisão de whitespace e invariância estrutural OFX — 26/10/2026
+
+Base `6d9a14692103df712f8ae939fc5516abb1fd9328`, branch
+`feat/s3-importacao-extratos`, árvore inicialmente limpa e sincronizada.
+Thread completa [P2](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4382610399)
+lida; parser, fixtures, worker, interface, contratos D1–D7 e critérios/relatórios
+anteriores examinados. As contagens 82/61/155/114 da rodada anterior são históricas.
+
+### Diagnóstico e reprodução
+
+`ofxTree` somava texto em `Tag.rawLength` em qualquer nó, inclusive ROOT e
+agregadores como BANKTRANLIST. Em 500 transações, LF e dez espaços antes de
+cada STMTTRN somam 5500 posições, excedendo indevidamente o limite individual
+4096. O compacto passa; as representações logicamente iguais com espaços em
+múltiplos níveis e CRLF falham nos perfis 102/160/203/230. Tabs em vários níveis
+já passavam nessa fixture, portanto não foram declaradas outra falha.
+
+Os 24 testes novos tiveram **20 falhas/4 aprovações** no parser do SHA base;
+os quatro grupos de limite escalar já passavam. Depois, os mesmos grupos passaram
+na regressão integral. A [matriz de evidências](AUDITORIA_PREVENTIVA_S3.md#complemento-de-invariância-estrutural-ofx)
+detalha cada entrada, gravidade, resultado e risco. Foram corrigidos **cinco defeitos
+do parser**, além do problema de leitura financeira descrito abaixo:
+
+1. **P2:** contagem de whitespace de agregado/ROOT como campo escalar.
+2. **P3:** texto não branco inesperado de agregadores era descartado.
+3. **P3:** escalar XML desconhecido podia ocultar filhos/conteúdo misto.
+4. **P2:** newline/indentação final de escalar SGML sem fechamento próprio podia
+   exceder o limite embora seu valor lógico fosse curto.
+5. **P3:** texto/tags não reconhecidos antes da raiz eram ignorados como prefixo.
+
+Não foi demonstrada duplicação ou perda de dinheiro pelo P2 original: ele recusava
+o arquivo antes da revisão. Os achados de aceitação de estrutura não homologada
+também não foram inflados para falhas financeiras/isolamento sem reprodução.
+
+### Correção e testes metamórficos
+
+O conjunto explícito de agregadores permanece o mesmo. Agregadores/ROOT validam
+somente espaço/tab/CR/LF literais entre filhos e não os armazenam nem somam como
+um campo. Conteúdo inesperado causa erro; referências não viram indentação.
+Pai escalar XML não aceita filhos, inclusive quando o campo não seria consumido.
+O prefixo admite apenas cabeçalhos reconhecidos do subset.
+
+Escalares continuam limitados a 4096 unidades UTF-16 brutas, com as proteções de
+Unicode/entidades em passagem única. Só no fechamento **implícito SGML** é separado
+um sufixo literal iniciado por newline, seguido apenas de whitespace estrutural.
+O trim existente já o removia do valor final. Espaço interno, texto posterior,
+newline codificado e fechamento escalar explícito não escapam do limite. Nenhum
+agregado é reparado por omissão; não há truncamento de dados financeiros.
+
+O gerador determinístico permanente cria 500 FITIDs únicos, com entradas e saídas
+em centavos, NAME/MEMO e origem fictícia. Para cada perfil, compara as linhas e
+origem **integrais** em 30 combinações: três fins de linha no corpo × cinco
+indentações × dois esquemas de nível. Acrescenta compacto, linhas em branco,
+entorno da raiz e o caso exato de LF + dez espaços só antes de STMTTRN.
+Valores, ordinais, sinais, datas, descrições e FITIDs não mudam; fileDigest muda
+pelos bytes e sourceDigest lógico permanece.
+
+Nas cinco representações obrigatórias, os quatro perfis agora interpretam as
+500 linhas com igualdade integral. Os compactos têm 93.720/93.736 bytes
+(SGML/XML); o caso exato LF + dez espaços tem 99.220/99.236; as demais variantes
+obrigatórias também ficam abaixo de 2 MiB. Mantidos 499/500/501 movimentos,
+2 MiB −1/0/+1, 4095/4096/4097 em escalares, 200000 tokens e profundidade 32.
+Seleção de múltiplos extratos continua explícita e compara a origem correta.
+
+Hipóteses descartadas: limites de escalar/tokens/profundidade já protegiam o parser;
+não havia truncamento de linhas pelo P2; tabs não falhavam nesse probe. Variações
+significativas de dados continuam diferentes. Campos obrigatórios ausentes,
+transações fora da lista, passivo/moeda estrangeira, fechamentos incorretos e
+estruturas truncadas continuam recusados ou marcados como problema da linha,
+conforme seu contrato anterior. Não se homologou outro formato de cabeçalho SGML
+por testar CR isolado no corpo; CSV e os demais P2 permanecem preservados.
+
+### Fluxo financeiro de 500 linhas
+
+Dois novos cenários, SGML 160 com fechamento escalar omitido e XML 230, usam a
+seleção de arquivo na UI e seu worker real, nos dois motores. Um observador de
+mensagens **somente no teste** permite comparar todas as linhas com a fixture.
+O harness revisa decisões explícitas conforme a fixture e chama as RPCs reais
+autenticadas por HTTP, sem modificar o worker ou banco e sem fingir revisão humana.
+
+Antes da confirmação: nenhum lote e saldo 100000. Depois: 500 lançamentos únicos,
+500 claims ativos, 62500 centavos de receitas e 62750 de despesas; saldo 99750.
+Replay do mesmo UUID/payload conserva o recibo e os IDs. O compacto equivalente
+produz o mesmo sourceDigest e reconhece 500 identidades/candidatos sem postar.
+Desfazer: 500 compensações próprias, saldo 100000, receitas/despesas realizadas
+zeradas e claims históricos inativos; replay do desfazer não compensa novamente.
+O diário contém exatamente 1001 eventos com a abertura, conferidos por contagem
+HTTP exata, sem depender de uma página truncada. Recibo original mantém suas linhas.
+
+Um terceiro cenário por motor prova que texto agregado, prefixo desconhecido e
+escalar XML misto recusam o arquivo no worker antes de qualquer RPC de importação,
+sem produzir lote ou alterar saldo. Cadeias S1/S2, reconciliações auditáveis,
+claims ativos/inativos, concorrência, RLS e COMMIT permanecem na integral SQL/API.
+
+### Falhas intermediárias e consequências
+
+- O primeiro build autenticado foi tentado sem stack pronta e a guarda local
+  recusou o destino. Depois de `db:start`, validar o projeto/porta e reset protegido,
+  o build passou. Nenhuma guarda foi contornada.
+- Uma primeira execução nova de domínio aguardava outra classe de mensagem para
+  estrutura SGML malformada. A asserção foi ajustada para o erro estrutural específico,
+  preservando a rejeição; todos os 24 grupos posteriores passaram.
+- Primeira rodada E2E nova: **2/6 aprovados, 4 falhas**; o seletor de linha 1
+  também selecionava 10–19. Corrigido para distinguir o ordinal, sem usar first/force.
+- Rodada seguinte: dois timeouts Chromium ao selecionar o segundo arquivo, pois
+  a revisão anterior mantinha corretamente o input oculto; um caso negativo passou
+  e os casos WebKit restantes foram interrompidos para corrigir a preparação.
+  Incluída a ação “Cancelar e limpar arquivo” antes da nova seleção. Rodada
+  direcionada posterior **6/6 em 51,6 s**, sem aumentar timeout ou suprimir falhas.
+  Esses timeouts não são a ocorrência histórica de navegação WebKit.
+
+### Achado adicional: Panorama após desfazer 500 lançamentos
+
+A primeira regressão integral teve **119/120 E2E autenticados** aprovados. O novo
+caso SGML 160/WebKit confirmou, recuperou recibo e desfez 500 lançamentos, mas a
+leitura posterior `get_personal_period_summary` retornou HTTP 500 / SQLSTATE
+57014 aos 8 segundos. O saldo já estava restaurado. A repetição diagnóstica também
+reproduziu em Chromium; não é um defeito demonstrado do motor WebKit.
+
+Conexões reais e logs locais identificaram a seleção agregada da RPC S1, não
+espera de lock. Consultas diretas em espaços antigos eram rápidas. EXPLAIN
+executado dentro de uma cópia diagnóstica da função mostrou o caso decisivo:
+espaço novo estimado em uma linha, nested loops que reassociavam as duas junções
+externas de correções e originais, aplicando `original.id=pc.original_entry_id`
+e `pc.reversal_entry_id=e.id` como filtros após varreduras por espaço. Com 1001
+eventos e 500 correções, repetia trabalho em ordens de grandeza desnecessárias.
+
+Desabilitar JIT e materializar leituras por espaço **não resolveram** por HTTP;
+esses protótipos locais foram descartados, restaurados e não entraram no Git.
+A correção mantém as mesmas tabelas, soma em numeric, filtros contábeis, datas,
+JSON, assinatura, `STABLE`, `SECURITY INVOKER`, search_path vazio e ACL existente.
+Só a busca do tipo original é correlacionada à partida de estorno por `LATERAL`
+com `OFFSET 0`, impedindo a reassociação custosa. Não há limite de linhas: zero
+é deslocamento, sem truncamento. A unicidade de correção por estorno mantém a
+mesma cardinalidade; não se altera autorização nem qualquer lançamento.
+
+Migration aditiva
+[`20261026224642_s3_period_summary_correction_lookup.sql`](../supabase/migrations/20261026224642_s3_period_summary_correction_lookup.sql).
+Nenhuma migration existente, inclusive S0–S2 e cache de datas S3, foi reescrita.
+O teste HTTP de limite passou a verificar receitas/despesas antes e após desfazer.
+Executado com a função anterior, falhou especificamente após o COMMIT do desfazer,
+com 57014; com a correção e reset protegido, passou com 500 criações/observações,
+replays e receitas/despesas/saldo zerados. O diagnóstico de lote misto também
+passou: a leitura pós-desfazer foi 32 ms por HTTP e 21–22 ms por conexão real,
+contra cancelamento anterior aos 8 segundos, sem elevar timeout.
+
+Uma execução intermediária, em banco acumulado dos diagnósticos, falhou antes
+no próprio `undo_personal_import` (57014, guarda de dependências). Não foi
+atribuída à consulta do Panorama nem escondida pelo resultado após reset; fica
+registrada para a análise das execuções finais e de escala entre vários lotes.
+
+Nenhuma regra contábil, RLS, índice, trigger, contrato D1–D7, assinatura, lockfile
+ou timeout foi alterado. A única redefinição de RPC é a forma da consulta de
+leitura acima. Não há remapeamento automático de lotes/claims anteriores. Reset
+somente na stack descartável protegida, reproduzindo todas as migrations.
+Fixtures e buffers são fictícios e voláteis; nenhum script temporário, log ou
+credencial integra os commits.
+
+### Validação final desta rodada
+
+Executada sequencialmente com **Node 24.22.1 / undici integrado 7.30.1**, sempre
+na stack local `financeiro-s0-test`. Destino validado pelos scripts: projeto e
+container exatos, PostgreSQL local na porta 55422 e API 55421. O reset final
+aplicou todas as migrations, inclusive a nova leitura; nenhum protótipo local de
+diagnóstico permaneceu no banco reconstruído.
+
+| Comando/verificação | Resultado efetivo final |
+| --- | --- |
+| `npm ci --ignore-scripts` | Aprovado; 313 pacotes instalados; lockfile inalterado |
+| `npm run check` | Lint, tipagem de domínio e **106/106** testes aprovados; 24 novos grupos estruturais |
+| `npm run web:typecheck` | Aprovado |
+| `npm run web:test` | **61/61**, 14 arquivos |
+| `npm run web:build` | Aprovado; worker gerado com a correção |
+| `npm run db:start` | Stack local protegida inicializada |
+| `npm run db:reset` | Aprovado, duas vezes na integral para separar SQL/API e E2E autenticado |
+| `npm run test:sql` | SQL original S0 aprovado |
+| `npm run test:db` | **155/155**; S0–S3, RLS A/B/anônimo, idempotência, replay, concorrência real, constraints/COMMIT, correções/reconciliação auditável e desfazer |
+| HTTP 500 dentro de `test:db` | Confirmação/COMMIT **4029 ms**; primeira observação forte **5379 ms**, sobreposta **5867 ms**; desfazer financeiro **2413 ms**; novo Panorama pós-desfazer aprovado, totais zerados |
+| `npm run db:lint` | Aprovado |
+| `npm run db:advisors` | Sem bloqueante novo; 43 achados conhecidos: 15 FK INFO, 12 índices não usados INFO e 16 definer endpoints da allowlist |
+| `npm run web:e2e` | **17 aprovados**, uma captura WebKit duplicada intencionalmente ignorada pela configuração histórica |
+| `npm run web:local:build` | Aprovado; configuração pública presente, chave administrativa ausente do bundle |
+| `npm run web:e2e:auth` | **120/120**, 60 Chromium + 60 WebKit, 11,3 min; nenhum ignorado/retry |
+| Novos fluxos worker/HTTP 500 | SGML 160/XML 230: Chromium **11,9/8,5 s**, WebKit **12,4/9,6 s**; quantidade, claims, recibos, saldo, totais, replay e desfazer aprovados |
+| `npm audit` | Zero vulnerabilidades |
+| `npm audit --omit=dev` | Zero vulnerabilidades |
+| Comparação final | Migrations existentes S0–S3, D1–D7, contratos anteriores, lockfile, CI e runtime canônico preservados; novo corpo SQL difere do S1 somente na busca correlacionada do tipo original |
+| `npm run db:stop` | Aprovado no finally da validação; stack encerrada |
+| Capturas/privacidade | 48 PNGs regeneradas restauradas às versões históricas; sem logs, scripts temporários, segredos ou extratos reais nos commits |
+
+As contagens históricas não foram reutilizadas como validação. A primeira integral
+119/120, as falhas de preparação dos novos E2E e os diagnósticos que falharam estão
+registrados acima. A repetição diagnóstica anterior, interrompida após confirmar
+a falha do Panorama, teve seis casos financeiros falhando e três negativos
+aprovados; não é confundida com a integral final completa de 120/120.
+
+**Pendências e parecer:** o P2 de whitespace e os cinco outros defeitos corrigidos
+têm evidência antes/depois e estão aptos a nova revisão técnica. Entretanto, não
+recomendo encerrar o PR enquanto o timeout isolado da guarda de dependências do
+desfazer, observado no banco acumulado, não tiver causa e cobertura de escala
+isoladas. A integral limpa aprovada não demonstra a resolução dessa ocorrência.
+Não foi ampliado o modelo financeiro para contorná-la. O timeout histórico de
+navegação WebKit não reapareceu: o cenário first-use correspondente passou em
+13,6 s, mas sua causa anterior continua inconclusiva. Checklist humano, CI no novo
+SHA e revisão remota permanecem pendentes; nada foi publicado sem autorização.
+
+Arquivos da rodada (11):
+
+- `packages/domain/src/imports.ts`: distinção de agregadores/escalares e guardas estruturais.
+- `packages/domain/tests/fixtures/ofx-formatting.ts`: gerador lógico e variantes determinísticas.
+- `packages/domain/tests/ofx-structure.test.ts`: 24 grupos de regressão estrutural/limites.
+- `apps/web/e2e-auth/imports.spec.ts`: worker real, HTTP 500, recusa antes de mutação e código de erro sem corpo sensível.
+- `supabase/tests/imports-http-limit.test.mjs`: Panorama antes/após desfazer 500 com COMMIT.
+- `supabase/migrations/20261026224642_s3_period_summary_correction_lookup.sql`: consulta de leitura correlacionada, sem mudança de regra.
+- `docs/RELATORIO_S3.md`: reprodução, falhas e resultados desta rodada.
+- `docs/AUDITORIA_PREVENTIVA_S3.md`: matriz de evidência, hipóteses descartadas e ressalvas.
+- `docs/S3_CRITERIOS_ACEITE.md`: P02g–P02l e execução efetiva.
+- `docs/S3_CONTRATOS_RPC.md`: política estrutural e preservação do contrato de leitura.
+- `docs/ESTADO_ATUAL.md`: estado atual, com contagens anteriores preservadas como históricas.
+
+Commits locais: `ccce619` (parser/domínio), `1146ee4` (worker/HTTP 500), `3223a07`
+(consulta e regressão do Panorama), mais o commit documental desta rodada.
+Sem push/merge/deploy.

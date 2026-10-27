@@ -1,6 +1,7 @@
 # S3 — Auditoria preventiva do PR #13, 26/10/2026
 
-Complemento mais recente: [decodificação OFX, identidade e validação](#complemento-de-decodificação-ofx).
+Complemento mais recente: [invariância estrutural OFX](#complemento-de-invariância-estrutural-ofx).
+As rodadas anteriores permanecem abaixo como evidência histórica.
 
 Base inspecionada: `87b77adcc5573531093e6a4527873ffef264453d`, branch
 `feat/s3-importacao-extratos`, árvore inicialmente limpa e igual ao remoto.
@@ -400,3 +401,124 @@ financeiros reais. A documentação dos formatos está no complemento do
 Referências técnicas primárias: [XML 1.0 — caracteres, referências e fins de linha](https://www.w3.org/TR/xml/),
 [OFX Banking 2.3](https://financialdataexchange.org/wp-content/uploads/2025/12/OFX-Banking-Specification-v2.3.pdf),
 seções de elementos textuais, espaços, caracteres especiais e valores.
+
+## Complemento de invariância estrutural OFX
+
+26/10/2026, base `6d9a14692103df712f8ae939fc5516abb1fd9328`, mesma branch S3,
+árvore inicialmente limpa e sincronizada. Thread completa
+[P2 whitespace](https://github.com/viniciusfs-seno/financeiro/pull/13#discussion_r4382610399)
+lida antes da alteração. Auditoria focada no tokenizer/Tag, sem reescrever o parser.
+
+**Cinco defeitos do parser reproduzidos e corrigidos**, sendo o P2 e quatro
+achados relacionados. Um sexto defeito, de leitura após o desfazer de 500 fatos,
+foi encontrado na integração financeira e é detalhado ao final deste complemento.
+
+| Item | Entrada/evidência anterior | Gravidade | Menor correção | Regressão/resultados | Risco residual |
+| --- | --- | --- | --- | --- | --- |
+| Limite de campo aplicado a agregadores/ROOT | 500 STMTTRN únicos compactos passam; inserir LF + dez espaços antes de cada um acumula 5500 posições em BANKTRANLIST e falha; whitespace final da raiz também falha | P2 | Agregadores/ROOT validam whitespace estrutural literal e não o acumulam em value/rawLength | Quatro perfis; comparação integral de linhas/origem em 30 combinações por perfil e variantes adicionais; fronteira real de 2 MiB | Arquivos ainda precisam respeitar todos os limites globais |
+| Texto inesperado em agregadores | `BANKTRANLIST>CONTEUDO-INESPERADO` e texto equivalente nos demais agregadores são ignorados; referências/espaços Unicode não estruturais também somem | P3 | Recusar qualquer conteúdo fora de espaço, tab, LF e CR literais, antes de ignorar formatação | Positivos vazio/whitespace e negativos em oito agregadores; worker recusa antes de RPC financeira | Subset fechado, não validador genérico de todos os message sets |
+| Filhos em escalar XML desconhecido | `<EXTRA>texto<X>oculto</X>resto</EXTRA>` é ignorado porque field só validava nós consumidos | P3 | Abertura de filho exige pai agregado/ROOT; escalar XML nunca ganha filhos | XML 203/230, com e sem texto misto; worker não produz lote | Não se homologaram novos agregadores ou extensões |
+| Sufixo de formatação em SGML omitido | MEMO curto sem fechamento próprio, seguido por newline + 5000 espaços antes do agregado seguinte, falha como campo longo | P2 | Separar somente sufixo literal de newline/indentação quando o fechamento escalar é implícito | 102/160; positivos e negativos de espaço interno, escalar explicitamente fechado, entidade de newline e fragmentos após PI | Espaços reais/leading/internal continuam no limite; entidades não delimitam campos |
+| Conteúdo antes da raiz ignorado | `TEXTO-INESPERADO`, outra tag ou referência antes do cabeçalho/OFX são descartados pelo slice do prefixo | P3 | Prefixo admite apenas linhas das chaves SGML conhecidas ou PIs XML já suportadas e whitespace apropriado | Quatro perfis; sufixos/fechamentos/truncamento também recusados | Não se afirma validação de todos os atributos de cabeçalho XML |
+
+O grupo inicial de 24 testes novos executado sobre o parser anterior teve
+**20 falhas e 4 aprovações**. Os quatro aprovados são as guardas escalares que já
+funcionavam. A mesma matriz corrigida integra a suíte de domínio. O probe anterior
+e posterior registra cada representação obrigatória, sem imprimir identificação
+bancária ou arquivos brutos. Resultado efetivo:
+
+| Representação de 500 linhas | 102 antes | 160 antes | 203 antes | 230 antes | Depois, quatro perfis |
+| --- | --- | --- | --- | --- | --- |
+| Compacta | 500 | 500 | 500 | 500 | 500, equivalência integral |
+| LF + dez espaços só antes de STMTTRN | Campo longo | Campo longo | Campo longo | Campo longo | 500, equivalência integral |
+| Quatro espaços em vários níveis | Campo longo | Campo longo | Campo longo | Campo longo | 500, equivalência integral |
+| CRLF com dez espaços | Campo longo | Campo longo | Campo longo | Campo longo | 500, equivalência integral |
+| Tabs em vários níveis | 500 | 500 | 500 | 500 | 500, equivalência integral |
+
+Não se afirma que qualquer indentação falhava: a variante de tabs já passava.
+Os arquivos desta fixture vão de 93.720 bytes (compacto SGML) a cerca de 190 KB
+nas cinco representações obrigatórias; todos estão abaixo de 2 MiB. A matriz
+mais ampla inclui 2/4/10/20 espaços, tab, LF/CRLF/CR no corpo, níveis variáveis,
+linhas em branco, entorno da raiz e whitespace estrutural acima de 4096.
+
+### Precisão da distinção entre estrutura e valor
+
+`aggregates` permanece o conjunto explícito já homologado. A árvore de filhos
+não muda. Agregadores e ROOT verificam o texto bruto com a regra de whitespace
+estrutural; não executam decodificação para transformar referências em indentação.
+Texto inesperado recusa o arquivo inteiro, sem ocultá-lo nem perder uma linha.
+
+Escalares mantêm contagem bruta em unidades UTF-16, decodificação por token em
+passagem única e limite 4096. XML e SGML com fechamento escalar explícito contam
+inclusive seu whitespace interno/final. No SGML omitido, `layoutLength` acompanha
+somente um sufixo literal iniciado por CR/LF e seguido exclusivamente de espaços,
+tabs/CR/LF. Esse sufixo é formatação apenas quando a próxima tag fecha o escalar
+implicitamente. Se vier conteúdo significativo posterior, o sufixo volta a contar
+como parte interna; se vier seu fechamento explícito, o comprimento bruto completo
+é validado. O trim periférico preexistente já removia esse sufixo do valor bancário.
+
+Espaços sem newline não recebem exceção; `&#10;` não vira separador estrutural.
+Whitespace legítimo no meio do valor, caracteres suplementares, escapes e FITID
+opaco continuam preservados. Nenhum agregado pode ser fechado implicitamente.
+O armazenamento temporário continua limitado pelo arquivo de 2 MiB; não existe
+buffer sem limite nem aumento de tokens/profundidade para contornar a falha.
+
+### Hipóteses descartadas e fronteiras mantidas
+
+- Truncamento financeiro por indentação não foi encontrado: o defeito original
+  recusava o arquivo inteiro. Não foi declarado dinheiro perdido ou duplicado por ele.
+- Os limites de escalar 4095/4096/4097, 200000 tokens, profundidade 32 e 499/500/501
+  movimentos continuam protegidos. Muitas folhas curtas não formam um campo único.
+  Campo escalar longo com espaços reais/Unicode/entidades ou fragmentado por PI
+  continua recusado. Não se elevou nenhum limite.
+- ROOT aceita arquivo exatamente no limite real de bytes com whitespace final;
+  acima de 2 MiB a recusa ocorre antes de interpretar. A complexidade é testada
+  com muitos filhos pequenos, permanecendo abaixo desse limite de bytes.
+- Agregado financeiro obrigatório vazio/sem movimentos é recusado. Agregado opcional
+  de saldo vazio ou com whitespace não produz abertura nem outro fato financeiro.
+- Ausência de data/valor continua sendo problema revisável da linha; FITID/descrição
+  opcionais não viram campos obrigatórios inventados. Ausência de moeda/tipo de conta,
+  passivo/moeda estrangeira, transação fora da lista e estrutura truncada continuam
+  recusados. Não se aceitou estrutura malformada como omissão escalar SGML.
+- Múltiplos extratos mantêm seleção explícita; comparação integral do selecionado,
+  incluindo origem, impede confusão entre contas por formatação.
+- As políticas prévias de entidades/Unicode/finais XML não foram substituídas.
+  Mudanças significativas de FITID ou texto continuam distinguíveis. CSV não mudou.
+- CR isolado foi variado no corpo dos quatro perfis; não se homologou outro formato
+  de cabeçalho SGML por consequência dessa matriz.
+- Tags autofechadas, atributos de elementos, CDATA e outros message sets continuam
+  fora do subset anterior; não foram introduzidos como nova funcionalidade de parsing.
+
+Fixture e gerador permanentes em
+[`ofx-formatting.ts`](../packages/domain/tests/fixtures/ofx-formatting.ts), sem
+aleatoriedade. Regressões em [`ofx-structure.test.ts`](../packages/domain/tests/ofx-structure.test.ts).
+O worker real é exercitado em `imports.spec.ts`: seleção de arquivo pela UI;
+comparação das 500 linhas com a fixture; decisões explícitas do harness conforme
+a fixture conhecida; prévia/confirmação autenticadas por HTTP; claims/saldos;
+replay; prévia do compacto equivalente; desfazer e replay do desfazer. Não se
+marca revisão humana de 500 linhas como executada. O observador de mensagens
+existe somente no teste e não muda o worker de produção nem usa browser storage.
+
+### Achado financeiro adicional e hipóteses de plano
+
+| Item | Evidência anterior | Gravidade | Correção/decisão | Regressão | Risco residual |
+| --- | --- | --- | --- | --- | --- |
+| Leitura do Panorama depois de desfazer 500 fatos | HTTP 500/57014 aos 8 s; EXPLAIN dentro de função mostra estimativa de uma linha e junções externas de correções/originais reassociadas, repetindo varreduras por espaço | P2 | Migration aditiva correlaciona a busca do original por partida de estorno com LATERAL/OFFSET 0; filtros, cardinalidade, invoker/RLS/ACL preservados | HTTP de 500 com COMMIT falha na definição anterior; passa após reset com a correção; E2E de lote misto verifica receitas/despesas zeradas | Sensibilidade a estatísticas exige observar escala entre vários espaços/lotes |
+| JIT ou materialização simples como causa/solução suficiente | Protótipos isolados não resolveram a leitura via HTTP | Não confirmado | Descartados; nenhuma configuração JIT incorporada | Diagnósticos por HTTP e conexão real | Não atribuir causalidade a uma repetição rápida |
+| Espera de lock nessa leitura | pg_stat_activity durante a falha mostra execução ativa sem wait_event de lock | Não defeito reproduzido | Nenhum lock removido | Observação durante o cancelamento | Não prova ausência de qualquer outro conflito concorrente |
+| Timeout separado no desfazer em banco acumulado | Uma execução diagnóstica do HTTP 500 cancelou na guarda de dependências do undo, antes da leitura; rollback financeiro confirmado pela própria regressão | Pendência de desempenho | Não declarar corrigido pela mudança do Panorama | Execuções finais e acompanhamento de escala, sem elevar timeout | Causa ainda não isolada; afeta parecer de prontidão |
+
+Seis defeitos corrigidos: cinco no parser e um na consulta de leitura. A migration
+nova é `20261026224642_s3_period_summary_correction_lookup.sql`; migrations
+existentes S0–S3, índices, triggers, RLS e D1–D7 permanecem idênticos. Nenhum
+remapeamento automático de lotes históricos. Reset apenas na stack descartável
+protegida. Resultados completos e falhas intermediárias no
+[relatório S3](RELATORIO_S3.md).
+
+Validação final da rodada estrutural: instalação, lint/tipagens/builds aprovados;
+domínio **106/106**, componentes **61/61**, SQL S0 aprovado, SQL/API **155/155**,
+demo 17 + uma captura duplicada histórica ignorada, Auth **120/120** (60 por
+motor). Lint/advisors sem novo bloqueante; npm completa/produção zeradas; bundle
+sem chave administrativa. Capturas históricas preservadas e stack encerrada.
+Esses resultados não resolvem a ocorrência isolada no undo acumulado: o P2 está
+apto a nova revisão, mas a prontidão para encerrar o PR depende dessa investigação.

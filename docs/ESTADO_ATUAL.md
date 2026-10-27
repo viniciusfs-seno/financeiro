@@ -1,5 +1,23 @@
 # Estado atual — S0, S1 e S2 incorporadas à main
 
+**Whitespace OFX — rodada sobre `6d9a146`, 26/10/2026:** limite de campo agora
+se aplica a escalares, sem somar indentação de agregadores/ROOT. Texto estrutural
+inesperado, filhos em escalar XML desconhecido e prefixo não reconhecido são
+recusados; layout de fechamento escalar SGML omitido é separado com limites
+preservados. Cinco defeitos do parser comprovados. O novo fluxo de 500 linhas
+também revelou timeout na leitura do Panorama após desfazer: consulta de
+correções correlacionada em migration S3 aditiva, sem mudar D1–D7, RLS ou cálculos.
+Matriz metamórfica nos quatro perfis e fluxo worker/HTTP de 500 linhas no
+[relatório S3](RELATORIO_S3.md) e na
+[auditoria](AUDITORIA_PREVENTIVA_S3.md#complemento-de-invariância-estrutural-ofx).
+As contagens das seções anteriores de revisão abaixo são históricas.
+Rodada final: domínio **106/106**, componentes **61/61**, SQL/API **155/155**,
+Auth **120/120** (60 por motor); demo 17 + uma captura histórica duplicada
+ignorada. Builds, lint/advisors, auditorias npm e bundle aprovados; stack encerrada
+e capturas preservadas. Ressalva: timeout isolado no undo em banco acumulado dos
+diagnósticos continua sem causa isolada; não declarar resolvido pela integral
+limpa nem encerrar o PR antes de investigar essa escala. Sem push/merge/deploy.
+
 **Decodificação OFX — rodada sobre `2b53b6a`, 26/10/2026:** corrigidos o P2 de
 dupla interpretação de entidades e cinco defeitos relacionados comprovados
 (espaços codificados, estrutura textual, Unicode/referências, finais XML e

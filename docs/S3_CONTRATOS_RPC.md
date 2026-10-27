@@ -241,7 +241,7 @@ homologação de bancos reais. Encoding UTF-8 ou Windows-1252 é escolhido expli
   ambígua como `-1,234` vira problema da linha, nunca `-123400` centavos. Não se passa
   a importar outro formato decimal OFX automaticamente. CSV mantém o mapping decimal
   aprovado. Centavos, sinais e limites dos valores válidos não mudaram.
-- O limite estrutural de campo continua 4096 unidades UTF-16 **antes** da substituição,
+- O limite estrutural de campo escalar continua 4096 unidades UTF-16 **antes** da substituição,
   sem expansão por entidades externas. Identificadores/descrições são limitados a 300
   pontos de código **depois** dela, em acordo com `char_length` do PostgreSQL.
   NAME e MEMO compõem uma única descrição, incluindo o separador. Comprimento excessivo
@@ -255,3 +255,30 @@ claims já produzidos por versões defeituosas: para reproduzir a instalação l
 foi resetada exclusivamente a stack descartável. Um banco local anterior com esses
 casos sintéticos requer revisão explícita; não se deve fabricar equivalências ou
 remapear automaticamente identidades históricas.
+
+## Whitespace estrutural OFX — revisão de 26/10/2026
+
+Agregadores homologados e ROOT aceitam entre filhos somente espaço, tab, CR e LF
+literais. Esse texto estrutural não é acumulado como campo; texto inesperado ou
+referência codificada nesse lugar recusa o arquivo, sem descarte silencioso.
+Escalares XML, inclusive desconhecidos, não podem conter filhos.
+
+No SGML com fechamento escalar omitido, somente o sufixo literal que começa em
+CR/LF e contém depois apenas whitespace estrutural é separado do valor quando
+a próxima tag o fecha implicitamente. Se esse texto se tornar interno ou houver
+fechamento escalar explícito, ele conta integralmente no limite 4096. Espaços
+sem newline e referências como `&#10;` não obtêm essa exceção. O valor final
+mantém o trim periférico já existente; FITID, NAME, MEMO, valores e sinais não
+recebem nova normalização. Agregadores nunca são reparados por omissão.
+
+O prefixo antes de OFX é validado: apenas chaves de cabeçalho SGML conhecidas ou
+PIs XML já suportadas, além de whitespace apropriado. Não se homologam outros
+message sets. Mantidos 2 MiB, 500 linhas, 200000 tokens e profundidade 32; o limite
+de campo não é um limite sobre toda a indentação de um agregado.
+
+O fluxo de 500 linhas também verifica o Panorama depois do desfazer. A migration
+aditiva `20261026224642_s3_period_summary_correction_lookup.sql` correlaciona a
+consulta do original à partida de estorno para evitar um plano de joins custoso.
+Não muda contrato de resposta, cálculos, autorização, `SECURITY INVOKER`, ACL ou
+assinatura da RPC S1; `OFFSET 0` é uma barreira de planejamento, sem limite de
+resultados. As migrations anteriores permanecem intactas.

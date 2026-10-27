@@ -16,6 +16,12 @@ Nenhum resultado histórico S0–S2 aprova um critério novo.
 | P02d | Referências inválidas, NUL, surrogate, >U+10FFFF e controles XML | Recusa sem expor campo bancário; emoji/escalares permitidos continuam válidos; sem entidades externas | Domínio/worker |
 | P02e | ID/descrição após decodificação: 299/300/301 e campo bruto 4095/4096/4097 | PostgreSQL conta pontos de código; manter limite estrutural bruto; linha longa permite só revisão/exclusão motivada, sem conteúdo bruto no banco | Domínio/DB/E2E |
 | P02f | TRNAMT com agrupamento/símbolo/vírgula ambígua e valores válidos | Sintaxe não homologada vira problema, sem reinterpretar dinheiro; excluir com motivo e confirmar apenas o restante; CSV permanece configurável | Domínio/worker/E2E |
+| P02g | 500 STMTTRN únicos compactos versus 2/4/10/20 espaços, tabs, níveis, LF/CRLF/CR no corpo | Linhas completas, ordinais, fonte, datas, valores, sinais e identidades idênticos; fileDigest pode mudar; sourceDigest permanece | Domínio/worker/HTTP |
+| P02h | Agregador/ROOT com mais de 4096 posições de whitespace e com texto inesperado | Whitespace estrutural não é campo escalar; conteúdo não branco/entidades não é ignorado; globais preservados | Domínio/worker |
+| P02i | SGML omitido com newline/indentação longa versus espaços reais, campos internos/explicitamente fechados e entidades | Só layout literal no fechamento implícito recebe tratamento estrutural; escalar continua limitado; sem reparo de agregados | Domínio |
+| P02j | Escalar XML desconhecido com filhos; prefixo/sufixo não reconhecido | Recusar arquivo antes de RPC financeira; não perder silenciosamente dados | Domínio/worker/E2E |
+| P02k | OFX indentado com 500 linhas via worker e HTTP, prévia, confirmação, replay e desfazer | 500 claims, saldo exato, recibo idempotente; desfazer só efeitos próprios, 500 identidades inativas e histórico preservado | E2E/HTTP/DB |
+| P02l | Panorama após desfazer 500 lançamentos com COMMIT | Leitura no timeout vigente, receitas/despesas e saldo restaurados; invoker/RLS e filtros contábeis preservados | HTTP/E2E/SQL |
 | P03 | DTPOSTED com hora/fuso, bissexto, data impossível e futura | Data civil não muda por UTC; inválida/futura não posta | Domínio/DB |
 | P04 | CSV `;`, `,`, tab, CRLF/LF, aspas, escapes e multiline | Colunas/ordinais corretos; truncamento e aspas abertas falham | Domínio |
 | P05 | UTF-8/BOM, Windows-1252 e bytes inválidos | Encoding explícito; não esconder substituição de caracteres | Domínio/web |
@@ -208,3 +214,25 @@ O registro anterior sobre `4d60211` permanece histórico. Esta execução parte 
 Seis defeitos comprovados e corrigidos nesta rodada. Matriz de evidências e
 hipóteses descartadas na [auditoria](AUDITORIA_PREVENTIVA_S3.md#complemento-de-decodificação-ofx)
 e resultados detalhados no complemento do [relatório](RELATORIO_S3.md).
+
+## Registro da revisão de invariância estrutural OFX — 26/10/2026
+
+Base `6d9a146`; os registros anteriores permanecem históricos. Cinco defeitos do
+parser e um de desempenho da leitura após desfazer foram reproduzidos e corrigidos.
+
+| Campo | Resultado efetivo desta rodada |
+| --- | --- |
+| Antes/depois | 24 grupos estruturais sobre o parser base: 20 falhas/4 aprovações; depois todos aprovados. HTTP 500 com nova asserção de Panorama falha em 57014 na função anterior e passa após a correção |
+| Equivalência | Quatro perfis, 500 movimentos, compacto/LF com dez espaços/múltiplos níveis/CRLF/tabs e matriz ampliada: projeção integral e origem iguais |
+| Qualidade/web | Instalação reproduzível, lint e tipagens aprovados; domínio **106/106**, componentes **61/61**, builds aprovados |
+| Banco | Reset protegido com migration aditiva nova; SQL S0 aprovado; **155/155 SQL/API**, incluindo COMMIT, RLS, concorrência, replay, cadeia auditável e desfazer |
+| Navegador | Demo **17 + 1 captura duplicada ignorada**; Auth **120/120**, 60 por motor; novos fluxos worker/HTTP 500 aprovados |
+| Segurança | SQL lint/advisors sem novo bloqueante; npm completa/produção zeradas; bundle sem chave administrativa |
+| Preservação | Migrations existentes S0–S3 e D1–D7 intactos; única migration nova otimiza a leitura mantendo invoker/RLS e cálculos; 48 capturas históricas restauradas; stack encerrada |
+| Ressalvas | Primeira integral 119/120 e falhas diagnósticas registradas, não omitidas. Timeout isolado no undo em banco acumulado ainda exige isolamento de causa/escala; não declarado resolvido pela integral limpa. Timeout WebKit histórico continua inconclusivo; checklist humano/CI/revisão remotos pendentes |
+
+Não encerrar o PR apenas com o resultado verde: o P2 corrigido pode receber nova
+revisão técnica, mas a pendência de desempenho do desfazer permanece explícita.
+Diagnósticos, falhas intermediárias e limites na
+[auditoria](AUDITORIA_PREVENTIVA_S3.md#complemento-de-invariância-estrutural-ofx)
+e no [relatório](RELATORIO_S3.md).
