@@ -33,7 +33,7 @@ A de recorrências/ocorrências/vínculos e B de projeção, diferindo do plano 
 AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. As quatro
 ambiguidades foram resolvidas: segmentação estrutural, D atual no corte recomposto,
 devolução ambígua podendo permanecer pendente e calendário pela data ajustada.
-[Critérios A](S4_A_CRITERIOS_ACEITE.md):67 cenários NE, preservados os55 anteriores;
+[Critérios A](S4_A_CRITERIOS_ACEITE.md):79 cenários NE, preservados os67 anteriores;
 nenhum teste S4 executado. PF-A01/PF-A02 aprovadas funcionalmente: recursos
 arquivados preservam história e tornam configuração futura pendente; V=null,
 V=0, D positivo e dispensa explícita são distintos. O
@@ -41,15 +41,20 @@ V=0, D positivo e dispensa explícita são distintos. O
 sem autorização de schema, RPC, migration ou implementação. PF-P01 aprovada
 funcionalmente em28/10/2026: dispensa integral sem E positivo, abatimento por
 revisão de D após pagamento, excesso sem crédito automático e reabertura explícita.
-LF-01 conserva apenas a transição de reabertura sem novo valor ainda não escolhida.
-LF-02 registra a dispensa após devolução integral de compra com E bruto positivo,
-que precisa ser compatibilizada sem zerar evidência ou presumir quitação líquida.
+LF-01 aprovada: reabertura com D desconhecido, mesma identidade/histórico, sem
+quitação antes de nova confirmação. LF-02 aprovada: encerramento por estorno
+integral comprovado/aplicável, preservando bruto/líquido, distinto de dispensa,
+pagamento e fatura; prova corrigida reavalia a conclusão.
 A [auditoria adversarial](S4_A_AUDITORIA_TECNICA.md) registra8 achados de projeto
-(2 P1/6 P2), sem bugs de produto reproduzidos; gate **não apto, com bloqueios**.
-Provas de locks, guardas, cursores e carga não foram executadas.
+(2 P1/6 P2), sem bugs de produto reproduzidos. Seção10 e
+[protocolos](S4_A_PROTOCOLOS_INTEGRIDADE.md) sucedem o gate B histórico:
+**GATE A — apto para submeter desenho técnico à aprovação**. AT-01/06 possuem
+protocolos propostos, aguardando validação; P2 têm encaminhamento concreto.
+Provas de locks, guardas, cursores e carga não foram executadas; implementação
+e detalhes físicos continuam sem autorização.
 Plano/análise históricos preservados.
 
-**Próxima etapa:** deliberar LF-01/LF-02 e resolver bloqueios do desenho técnico antes de autorizar
+**Próxima etapa:** revisar/aceitar ou ajustar os protocolos e contratos técnicos antes de autorizar
 execução; divisão global [S4-A–F](S4_PLANO_PRELIMINAR.md) ainda não integralmente aprovada. Recorrências,
 projeção geral, orçamentos, metas/projetos e hábitos ainda não implementados;
 a projeção de compromissos de cartões S2 já existe. Aceite funcional não aprova

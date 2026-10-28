@@ -1,7 +1,7 @@
 # S4 — Registro de decisões do proprietário
 
 **Consolidação:** 27/10/2026, base `c60b085`.
-**Natureza atual:** aprovação funcional expressa de A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02 e PF-P01;
+**Natureza atual:** aprovação funcional expressa de A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02, PF-P01 e LF-01/LF-02;
 schema, migration, SQL/RPC, permissões e implementação **não autorizados**.
 Evidência: pedido do proprietário “S4-A: consolidação final das decisões
 aprovadas”, nesta conversa, que enumera o conteúdo deliberado. Não é aprovação
@@ -38,17 +38,30 @@ registrada no checkpoint anterior:
   de devido quando aplicável; revisão, concorrência, replay e auditoria obrigatórios.
 
 V=null, V=0, D positivo, dispensa, abatimento e reabertura permanecem distintos.
-Nenhum aceite técnico ou da S4-B decorre desse complemento. **LF-01** registra
-a escolha ainda não fechada: reabrir já com novo D ou com devido desconhecido.
-Histórico de evidências inválidas/liberadas e série cancelada exige demonstração
-técnica de transições sem reativação implícita. A auditoria não escolhe alternativas
-funcionais pelo proprietário; PF-P01 em si está aprovada.
+Nenhum aceite técnico ou da S4-B decorre desse complemento. As bordas LF-01/LF-02
+identificadas na auditoria de `0c90e3c` receberam aprovação funcional posterior:
 
-**LF-02**, identificada na auditoria: compra efetiva conserva E bruto positivo
-após refund integral, embora o líquido seja zero. A menção anterior a dispensa
-após devolução não define como cumprir a condição E0 de PF-P01 nesse caso.
-Não equiparar bruto/líquido, liberar origem ou dispensar automaticamente;
-compatibilização funcional explícita pendente, sem alterar S2/A-DC09/AJ-03.
+### LF-01/LF-02 — aprovação expressa de28/10/2026, base `0c90e3c`
+
+Evidência: pedido “consolidar LF-01/LF-02, resolver bloqueios P1 e reavaliar
+prontidão técnica”. O proprietário escolheu os comportamentos abaixo; não é
+inferência do agente nem aprovação do protocolo SQL.
+
+| ID | Estado | Alcance aprovado |
+| --- | --- | --- |
+| LF-01 | Aprovada funcionalmente | Reabrir explicitamente com D atual desconhecido, sem inventar valor ou restaurar D anterior. Mesmo slot, história de dispensa/D preservada, sem fato novo ou quitação automática; novo D explícito será necessário para determinar atendimento integral; revisão, concorrência e replay |
+| LF-02 | Aprovada funcionalmente | Encerramento do acompanhamento por estorno integral comprovado e aplicável à obrigação específica. Preservar compra, refund real S2, bruto/líquido, vínculos e série; não é dispensa, pagamento bancário, correção, crédito novo ou quitação de fatura. Sem conclusão por zero agregado; ambiguidade/estorno parcial continuam revisão; correção/neutralização do refund reavalia a conclusão |
+
+Exemplos: assinatura80 dispensada é reaberta sem novo montante comunicado:
+D atual desconhecido, aguardando confirmação, identidade e saldo inalterados.
+Compra100/refund real válido100 conserva bruto100/líquido0 e pode resultar em
+“Encerrada por estorno integral” somente com correspondência segura e ausência
+de obrigação ainda exigível comprovadas na revisão. Não encerra a série.
+
+Evidências inválidas/liberadas não são reativadas por LF-01. LF-02 não presume
+rateio nem ausência de obrigação só porque a compra foi devolvida; casos sem
+prova suficiente permanecem revisão, como já aprovado. Detalhes de confirmação,
+manifesto, locks e guardas são [propostas técnicas](S4_A_PROTOCOLOS_INTEGRIDADE.md).
 
 As diretrizes preliminares P4-02/03/04/05/06/07/10/11/12 continuam no alcance
 anterior; o aceite atual detalha o recorte funcional A, não aprova integralmente
@@ -99,7 +112,7 @@ todos os módulos P4. **P4-01, P4-08 e P4-09 não estão integralmente aprovadas
   mensagens e execução de testes continuam para revisão técnica, sem autorização
   de implementação, banco, infraestrutura, push/merge/deploy ou dependências.
 - PF-A01/PF-A02, antes propostas residuais, foram aprovadas no complemento acima.
-  PF-P01 foi aprovada no complemento de28/10; LF-01/LF-02 conservam apenas bordas não especificadas.
+  PF-P01 e LF-01/LF-02 foram aprovadas nos complementos de28/10, nos alcances acima.
   O desenho técnico é proposta; não autoriza migrations, RPCs ou implementação.
 
 As quatro ambiguidades do checkpoint final estão resolvidas por AJ-01–AJ-04.
@@ -168,7 +181,8 @@ infraestrutura ou uso real. P4-08/09 não são aprovadas por essa exclusão.
 
 O [contrato funcional A](S4_A_CONTRATO_RECORRENCIAS.md) integra o aceite e os
 [critérios](S4_A_CRITERIOS_ACEITE.md) descrevem verificações futuras, todas NE.
-Revisar o [desenho técnico proposto](S4_A_DESENHO_TECNICO_PROPOSTO.md), LF-01/LF-02 e a
+Revisar o [desenho técnico proposto](S4_A_DESENHO_TECNICO_PROPOSTO.md), os
+[protocolos](S4_A_PROTOCOLOS_INTEGRIDADE.md) e a
 [auditoria independente](S4_A_AUDITORIA_TECNICA.md) antes
 de autorizar os fluxos correspondentes. Aprovação funcional não aprova schema, migration,
 assinatura RPC ou permissões. Esta tarefa cobre somente documentação e commits.

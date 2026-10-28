@@ -9,11 +9,12 @@
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
 | `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
-| `S4_REGISTRO_DECISOES.md` | Aceites A-DC/AJ/PF-A01/PF-A02/PF-P01, histórico e fronteiras; P4-01/08/09 e implementação não aprovadas |
-| `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional consolidado, dispensa E0, abatimento por D e reabertura explícita PF-P01; bordas LF-01/LF-02 pendentes |
-| `S4_A_CRITERIOS_ACEITE.md` | 55 cenários anteriores preservados e12 de PF-P01:67 cenários NE, sem implementação autorizada |
+| `S4_REGISTRO_DECISOES.md` | Aceites A-DC/AJ/PF/LF-01/LF-02, histórico e fronteiras; P4-01/08/09 e implementação não aprovadas |
+| `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional consolidado; LF-01 reabre D desconhecido, LF-02 encerra por estorno integral comprovado sem dispensa |
+| `S4_A_CRITERIOS_ACEITE.md` | 67 cenários anteriores preservados e12 de LF-01/LF-02:79 cenários NE, sem implementação autorizada |
 | `S4_A_DESENHO_TECNICO_PROPOSTO.md` | Proposta técnica aguardando revisão: inventário, entidades, geração híbrida, operações, RLS/locks/COMMIT, escala, matriz de testes e riscos; não autoriza implementação |
-| `S4_A_AUDITORIA_TECNICA.md` | Auditoria adversarial de proposta, evidências de código,8 achados (2 P1/6 P2), corridas e rastreabilidade; gate não apto, com bloqueios |
+| `S4_A_AUDITORIA_TECNICA.md` | Oito achados/severidades preservados; seção10 reavalia19 decisões, protocolos e gate A de submissão; sem resolução empírica |
+| `S4_A_PROTOCOLOS_INTEGRIDADE.md` | Proposta concreta de locks/releitura, manifesto/guardas/RLS/COMMIT, operações, capacidade, cursores/vencidos e testes futuros; implementação não autorizada |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |

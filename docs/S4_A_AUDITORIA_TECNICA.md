@@ -2,6 +2,12 @@
 
 **AUDITORIA DE PROPOSTA TÉCNICA — NÃO EQUIVALE A APROVAÇÃO DE IMPLEMENTAÇÃO.**
 
+**Estado vigente após revisão da base `0c90e3c`: GATE A — apto para submeter o
+desenho técnico à aprovação**, com os [protocolos concretos](S4_A_PROTOCOLOS_INTEGRIDADE.md).
+LF-01/LF-02 aprovadas funcionalmente pelo proprietário nesta rodada. Seções1–9
+preservam a auditoria anterior e seu gate B; **seção10 sucede seus estados e
+pendências**, sem apagar severidades nem declarar resolução empírica.
+
 28/10/2026. Base auditada: `e04e170`, branch
 `docs/s3-encerramento-s4-preliminar`, árvore inicialmente limpa. S3 incorporada em
 `5631ee30479f39ba15363b5a22b1998b75082126`. Inspeção exclusivamente estática:
@@ -16,7 +22,7 @@ e [roadmap](specs/03_ROADMAP_E_CRITERIOS_v1.0.md). O
 propostas históricas, inclusive alternativas sucedidas pelas aprovações atuais.
 Objeto independente de crítica: [desenho técnico](S4_A_DESENHO_TECNICO_PROPOSTO.md).
 
-## 1. Resultado e método
+## 1. Histórico — resultado e método da auditoria anterior
 
 **Não apto, com bloqueios identificados**, para aprovação técnica irrestrita do
 desenho completo. É possível revisar as correções propostas, mas ainda faltam
@@ -507,3 +513,127 @@ Código, migrations, contratos S0–S3, specs, plano/análise históricos e lock
 intactos. Nenhum temporário/log de `.supabase/` está versionado; o validador
 documental local permanece ignorado. Nenhum resultado histórico S3 foi reescrito
 como execução nova, e nenhum teste de produto ou banco foi executado.
+
+## 10. Reavaliação após LF-01/LF-02 — base `0c90e3c`
+
+Pedido do proprietário “consolidar LF-01/LF-02, resolver bloqueios P1 e reavaliar
+prontidão técnica”,28/10/2026. Aprovação funcional não é aprovação do protocolo.
+As decisões anteriores estão preservadas; critérios A01–A67 não foram editados.
+Acrescentados A68–A79, todos NE. Código, contratos e migrations S0–S3 continuam
+somente inspecionados. Nenhum teste/benchmark/banco foi executado.
+
+### 10.1 Resultado específico dos oito achados
+
+| ID / severidade original | Situação anterior | Resolução proposta / evidência documental | Risco residual / prova futura | Estado atualizado |
+| --- | --- | --- | --- | --- |
+| AT-01 P1 | Conjunto incompleto e snapshot pós-espera genérico | Protocolos §2/4/5/9: L00–L09, existentes+novas, C0/C1, contexto SHARE antes de cartões/originais e controles S4, nova instrução após espera, sem lock tardio | Papel/locks implícitos e modo da API a conferir; PG01–PG05/PG14 com espera real e COMMIT; não afirmar ausência de deadlock | Protocolo proposto, aguardando validação |
+| AT-02 P2 | Proteção não especificava condições aplicadas | Protocolos §3/8/10: K única, cabeça com version_id/condições fixadas, transição de segmento e revisão explícita de protegida | DDL e geração SQL/TS a provar em PG07; não congelar efetividade financeira | Resolvido conceitualmente no desenho |
+| AT-03 P2 | Revisão S4 não cobria filtro financeiro | Protocolos §10.2: universo delimitado U, dependências completas antes do cursor, nova comparação a cada página, erro/reinício se mudou | Custo O(páginas×dependências U), concorrência e igualdade de conjunto em PG15; sem snapshot persistido em consulta | Protocolo proposto, aguardando validação |
+| AT-04 P2 | Cardinalidade ambígua e ocupação sem soma/liberação | Protocolos §3/5/8: uma atribuição corrente por origem, substituição auditável, titular exclusivo, controles confrontados com trilha no COMMIT | Unicidades/guarda de conjunto e aliases, PG02/PG08/PG12 | Resolvido conceitualmente no desenho |
+| AT-05 P2 | LF-01 aguardava escolha de D | LF-01 aprovada; contrato §5.1 e OP09: reabre com D desconhecido, não restaura D antigo nem vínculos inválidos; confirma D depois | PG10/A68–A71, estado histórico e concorrência; sem quitação automática | Resolvido conceitualmente no desenho |
+| AT-06 P1 | Papel/conjunto da guarda e prova de autorização incompletos | Protocolos §3/8: manifesto interno inacessível ao cliente, plano exato, autor persistido, FKs/constraints imediatas e guardas definer privadas de conjunto completo, sem JWT/GUC tardios | Titular/ACL no banco a verificar; PG06/PG12/PG13 tentam DML direto, troca de JWT e falha diferida | Protocolo proposto, aguardando validação |
+| AT-07 P2 | Janela não limitava indicador/vencidos/histórico | Protocolos §10.3/11: ordinais/faixas de livres menos intervalos/protegidas; materializados por índice de ajustada, avaliar fatos só desses IDs; erro em vez de falso completo | Carga e planos PG16; crescimento por materializados/eventos ainda custa e precisa benchmark8s | Protocolo proposto, aguardando validação |
+| AT-08 P2 | Contexto S2 incompleto e LF-02 pendente | LF-02 aprovada; contrato §7.3 e OP10: prova de compra/refund real integral por raiz e aplicabilidade à ocorrência; preservar bruto/líquido e reavaliar conclusão | Ambiguidade/obrigação ainda exigível continua revisão; PG03/PG05/PG11/A72–A79; sem rateio ou crédito novo | Protocolo proposto, aguardando validação |
+
+Severidades originais continuam2P1/6P2. “Resolvido conceitualmente” significa que
+há representação coerente, não que PostgreSQL a implementa. Não há achado marcado
+como resolvido empiricamente ou permissão implícita de executar testes agora.
+
+### 10.2 Análise de AT-01 — plausibilidade e limites
+
+Inventário no protocolo aponta símbolos/linhas reais: S0 lock_entry_for_line
+toma UPDATE em cabeçalho de postagem; S1-D toma categoria/contas antes de original;
+S2 serializa por cartão; S3 mantém espaço S3 antes de recursos financeiros.
+Novos comandos S4 tomam contexto SHARE antes desses recursos e **não** pedem
+locks de conta/categoria após original nem chamam mutações antigas. Linhas de
+classificação pertinentes usam advisory após originais e antes de S4, como S3;
+classify_personal_movement205–250 toma categoria antes da linha238, sem voltar
+ao original. S4 não adquire categoria após essa linha.
+FKs a identidades imutáveis não são FK à condição “efetivo para sempre”.
+
+Um comando por transação RPC, sem composição com mutações antigas, é precondição
+explícita. C0/C1 detecta uma origem acrescentada enquanto se aguardava S4; rollback
+substitui aquisição tardia. Manifesto/revisões registram o conjunto efetivamente
+examinado. Guardas não adquirem novos locks financeiros no fim. Prova de grafo é
+condicional ao DDL/volatilidade/papéis efetivos e ao isolamento Read Committed.
+Não inferir compatibilidade de composição SQL arbitrária a partir dessa análise.
+
+Não foi identificada necessidade de modificar S0–S3 para esse protocolo. Se o
+DDL futuro introduzir pai mutável, lock incompatível ou extensão não examinada,
+essa parte retorna ao gate B antes de executar. Proteção de fatos antigos não
+pode ser trocada por bloqueio novo de correção/desfazer.
+
+### 10.3 Análise de AT-06 — garantia por camada
+
+Autorização atual precede locks/replay; RLS restringe leituras por owner, sem DML
+cliente. Manifesto privado com plano exato e transação impede usar recibo velho
+como autorização para linhas novas. Constraints imediatas conferem tipos/chaves;
+guardas diferidas conferem conjunto completo de eventos, controles, fatos/provas
+e recibo, com autoria persistida contra owner. Troca de JWT não reduz seu conjunto.
+Search_path fixo, qualificação e revogação de EXECUTE fazem parte do protocolo,
+nunca um helper privilegiado genérico para consulta do usuário.
+
+Guarda não promete proteger contra DBA que altere a própria segurança; isso não
+é bypass de papel da aplicação. DML acidental/indevidamente permitido em tabelas
+de negócio continua sujeito ao manifesto inacessível, unicidade, imutabilidade
+e conferência de conjunto no COMMIT. O protocolo separa garantia especificada,
+implementação inexistente e provas PG06/12/13 ainda não executadas.
+
+### 10.4 Rastreabilidade vigente — 19 decisões
+
+Todas as linhas exigem validação futura. OP, IN e PG são definidos no protocolo;
+não são endpoints ou testes implementados. A matriz anterior de17 permanece histórica.
+
+| Decisão funcional | Invariante | Operação | Mecanismo proposto | Achado | Teste futuro |
+| --- | --- | --- | --- | --- | --- |
+| A-DC01 | IN02/03 | Revisar/reagendar/materializar | K, segmentos disjuntos e versão aplicada | AT-02 | A04/A06/A31/A35; PG07 |
+| A-DC02 | IN05/06/07 | OP03/04/08 | D explícito e E agregado revalidado | AT-01/05 | A09–A11/A59–A61; PG01/09 |
+| A-DC03 | IN04 | OP01/02/05 | Controle canônico, titular único e atribuição corrente | AT-04 | A18/A25/A43; PG02/08 |
+| A-DC04 | IN01/05/12 | OP01/10/leitura | Compra/fatura/caixa distintos, sem rateio | AT-08 | A14/A15/A39/A79; PG03/11 |
+| A-DC05 | IN05/08/12 | OP05/06/leitura | Efetividade derivada, cadeia e eventos de liberação | AT-01/06/08 | A16/A17/A65/A76; PG01/04/11 |
+| A-DC06 | IN02/05 | Reagendar/OP01 | Data ajustada versus efetiva, sem mudar diário | AT-03 | A12/A35; PG07/15 |
+| A-DC07 | IN03/08 | Revisar/pausar/cancelar | Protegidas fixadas e cortes prospectivos | AT-02 | A05–A08/A31; PG07 |
+| A-DC08 | IN06/11 | Consultar/recompor | Null qualificado, D atual e fatos até C, indicador exato | AT-03/07 | A37/A42/A66; PG15/16 |
+| A-DC09 | IN04/12 | OP04/10/leitura | Bruto/líquido e revisão; sem crédito S4 | AT-08 | A29/A38/A61/A72–A79; PG11 |
+| A-DC10 | IN11 | Consultar/paginar | U/cursor/dependências completos,90dias/12meses | AT-03/07 | A40–A42; PG15/16 |
+| AJ-01 | IN02/03 | Revisar segmento | Âncora permanente cria segmento, não perde protegidas | AT-02 | A06/A31; PG07 |
+| AJ-02 | IN05/08 | Recompor/OP04 | D atual e corte factual, trilha do conhecimento separada | AT-08 | A37/A66/A77; PG11/15 |
+| AJ-03 | IN12 | Ler/revisar/OP10 | Ambiguidade impede conclusão/rateio | AT-08 | A38/A74/A75; PG11 |
+| AJ-04 | IN02/11 | Consultar/reagendar | União por K antes do cursor, acesso externo | AT-03 | A35/A41/A42/A78; PG15 |
+| PF-A01 | IN01/05 | OP01/revisar meio | Fato histórico efetivo versus recurso futuro pendente | AT-01 | A44–A49; PG14 |
+| PF-A02 | IN06/08 | OP03/07 | Vnull/V0/Dpositivo/dispensa discriminados | AT-05/06 | A50–A58; PG09/13 |
+| PF-P01 | IN06/07/08 | OP07/08/09 | Dispensa E0, abatimento por D, reabertura e replay | AT-01/05/06 | A56–A71; PG09/10/12 |
+| LF-01 | IN02/06/09 | OP09/03 | Reabre com D desconhecido, nova confirmação depois | AT-05 | A68–A71; PG10/12 |
+| LF-02 | IN01/08/12 | OP10/leitura | Prova integral e aplicabilidade, conclusão derivada reavaliada | AT-08 | A72–A79; PG05/11 |
+
+### 10.5 Novo gate
+
+**GATE A — APTO PARA SUBMETER O DESENHO TÉCNICO À APROVAÇÃO.**
+
+Motivos: LF-01/LF-02 fecham as escolhas funcionais anteriores; AT-01 tem conjunto,
+ordem, releitura e conflitos especificados; AT-06 tem papéis/conjuntos/manifesto
+e guardas definidos; cada P2 tem mecanismo e teste futuro identificáveis. Não há
+contradição bloqueante demonstrada no modelo recomendado nem dependência de
+mudança não analisada em S0–S3. Paginação e vencidos têm algoritmo concreto e
+falha explícita, sem reduzir a garantia de completude ou alterar o timeout8s.
+
+O gate é de **submissão do desenho**, não aprovação irrestrita de implementação.
+Não exige fingir provas empíricas antes de autorização. Permanecem riscos de
+tradução física, papel executor, comportamento de locks/FKs, planos e desempenho,
+cuja validação está especificada em PG01–PG16. Nenhum desses testes foi executado.
+Nenhuma assinatura, migration ou privilégio foi aprovado pelo agente.
+
+Próximo checkpoint: proprietário revisar/aceitar ou ajustar os protocolos,
+modelo físico e schemas/ACLs detalhados; só depois autorizar expressamente a
+implementação e sua regressão. Não iniciar execução automaticamente.
+
+### 10.6 Verificação documental desta rodada
+
+Validador local, sem banco ou teste de produto: nove arquivos Markdown em UTF-8,
+169 links locais existentes, 67 linhas anteriores de critérios preservadas
+literalmente e 79 cenários com status NE. Conferidos os 19 IDs de decisões,
+oito achados com severidades originais, 15 riscos anteriores, 12 invariantes,
+dez fases de locks, dez operações e 16 grupos de testes PostgreSQL futuros.
+O diff não altera código, migrations, contratos S0–S3 ou fontes canônicas.
+O validador temporário permanece ignorado e fora do commit. Essas verificações
+não demonstram comportamento transacional, desempenho ou segurança em execução.

@@ -7,20 +7,24 @@ base `2f7ca64`; S3 incorporada pelo merge `5631ee3`. Não há implementação,
 DDL, migration, RPC nova, benchmark ou aprovação de testes nesta entrega.
 Nomes de entidades e operações abaixo são conceituais, não assinaturas SQL.
 
-**Revisão adversarial de 28/10/2026, base `e04e170`:** PF-P01 foi aprovada
+**Histórico da revisão adversarial, base `e04e170`:** PF-P01 foi aprovada
 funcionalmente. A [auditoria independente](S4_A_AUDITORIA_TECNICA.md) encontrou
 lacunas de especificação e riscos ainda abertos. O parecer atual é **não apto,
 com bloqueios identificados**, para aprovação técnica irrestrita. Mudanças abaixo
 são propostas revisadas, não decisões técnicas aprovadas. O texto original fica
 preservado no Git `e04e170`; seção15 e auditoria registram razões e alternativas.
+**Estado vigente após `0c90e3c`: LF-01/LF-02 aprovadas funcionalmente; GATE A —
+apto para submeter o desenho técnico à aprovação.** Os
+[protocolos de integridade](S4_A_PROTOCOLOS_INTEGRIDADE.md) e a seção16 sucedem
+as pendências anteriores. Nada foi implementado/testado ou aprovado tecnicamente.
 
 Fontes: [contrato funcional](S4_A_CONTRATO_RECORRENCIAS.md),
 [registro de decisões](S4_REGISTRO_DECISOES.md),
-[67 cenários de aceite](S4_A_CRITERIOS_ACEITE.md),
+[79 cenários de aceite](S4_A_CRITERIOS_ACEITE.md),
 [PRD](specs/01_PRD_v1.0.md), [arquitetura](specs/02_ARQUITETURA_E_REGRAS_v1.0.md)
 e [roadmap](specs/03_ROADMAP_E_CRITERIOS_v1.0.md).
 O plano e a análise históricos permanecem preservados. A-DC01–10, AJ-01–04 e
-PF-A01/PF-A02/PF-P01 estão aprovadas funcionalmente; nenhuma opção técnica recebe
+PF-A01/PF-A02/PF-P01/LF-01/LF-02 estão aprovadas funcionalmente; nenhuma opção técnica recebe
 aprovação por extensão. P4-01/08/09 e contratos B–F não estão integralmente aprovados.
 
 ## 1. Síntese e alternativas arquiteturais
@@ -90,11 +94,12 @@ exatos não limitados ao inteiro seguro JavaScript. Nomes abaixo não são DDL.
 | Versão de série | id, série, revisão, vigência por slot/corte, nome, direção, natureza, meio esperado, referência própria opcional, categoria sugestiva, política V, V nullable | Append-only; mudanças prospectivas e recibo; V não determina D | Revisão única por série; origem/categoria no mesmo espaço; índice série/vigência/revisão |
 | Segmento e eventos de vigência | id, série, frequência, âncora civil, dia/mês preferidos, início/fim nominal; eventos de corte/pausa/retomada/cancelamento | Regra original imutável; encerramento por evento, não reescrita do passado; ordinais estáveis | Sem sobreposição de caudas ativas; corte não atravessa protegidas; índice espaço/série/início/fim |
 | Identidade materializada de ocorrência | espaço, série, segmento, ordinal; id opaco opcional, nominal verificável; versão/condições aplicadas ao proteger o slot | Uma por chave lógica, criada por comando; condições protegidas só mudam por revisão explícita, nunca pelo preço novo global | Unicidade das quatro partes; FKs compostas; ordinal válido; versão pertence à série/espaço e recibo comprova condições preservadas (AT-02) |
-| Evento de ocorrência | id, ocorrência, revisão, espécie, dados tipados de exceção/V/D/dispensa/reabertura/pausa individual, motivo, autoria/instante, operação | Append-only; revisão de D por abatimento é diferente de dispensa integral ou reabertura; histórico antes/depois | Revisão única; D monetário positivo, V>=0 ou null; estado dispensado não é D0; transições e LF-01 revisadas; índice ocorrência/revisão |
+| Evento de ocorrência | id, ocorrência, revisão, espécie, dados tipados de exceção/V/D/dispensa/reabertura/encerramento por estorno/pausa, motivo, autoria/instante, operação | Append-only; abatimento, dispensa, reabertura e encerramento LF-02 são distintos; histórico antes/depois | Revisão única; Dpositivo ou desconhecido qualificado, V>=0 ou null; sem D0 para dispensar; encerramento tem prova própria; índice ocorrência/revisão |
 | Origem financeira canônica | espaço, tipo banco/compra, entrada/partida elegível ou transação S2, referências de auditoria | Identificação imutável; não contém saldo editável nem cópia de FITID; pode ser representada junto ao primeiro vínculo | Única por origem econômica; FK composta ao fato; exatamente um ramo do tipo, sem referência cruzada |
 | Alocação | id, ocorrência, origem, magnitude positiva, operação, autoria/instante | Várias origens por ocorrência; cada origem corrente pertence a no máximo uma ocorrência; registros antigos imutáveis | Sem duplicação ativa origem/ocorrência; soma válida <= capacidade efetiva; índice espaço/origem e ocorrência/id |
 | Evento de desassociação/reassociação | id, alocação anterior, motivo, operação; nova alocação opcional na mesma operação | Liberação auditável, não DELETE; reassociação explícita a descendente; não retocar a alocação antiga | Uma liberação por alocação; mesma ocorrência/espaço; referência à cadeia para substituição; índice alocação/id |
 | Recibo de comando | espaço, UUID, versão/tipo, payload canônico completo, resultado/IDs/revisões, autor/instante | Imutável; resposta perdida recuperada pelo mesmo pedido; estado atual lido separadamente | Único espaço/UUID; comparação integral de payload; índice de replay autorizado |
+| Manifesto interno de operação | IDs planejados, espaço/autor/UUID, espécie/payload, revisões e conjunto de dependências/provas, identidade de transação gerada pelo banco | Privado imutável e inacessível ao cliente; comando escreve após locks; recibo final separado | Plano/conjunto exatos no COMMIT, uma operação distinta por transação; não GUC ou prefixo como autorização; índices operação/UUID/transação |
 | Projeções de controle | revisão corrente série/ocorrência/espaço, posição ajustada, intenção; origem titular, geração/revisão de ocupação e referências às alocações correntes | Reconstruíveis da trilha, atualizadas atomicamente só pelos comandos, sem DML cliente; quantia atribuída é controle de metadados, não saldo financeiro | Uma ocupação por origem canônica global; soma corrente e liberações conferidas contra eventos no COMMIT; CAS; índices espaço/data ajustada/chave e espaço/origem (AT-04) |
 
 Cada entidade tem espaço e referências compostas, inclusive eventos, recibos e
@@ -168,12 +173,13 @@ pendências requer revalidação das origens relevantes e revisão do cursor, se
 usar apenas revisão S4 como prova de imutabilidade de S1/S2. Contrato desse cursor
 é ponto técnico de revisão. Totais integrais nunca resultam da soma das páginas.
 
-AT-03 mantém um bloqueio: revisão S4 não muda quando S1/S2/S3 corrigem fatos.
-Propõe-se, para filtro financeiro, conjunto autorizado delimitado e fingerprint
-determinístico de todas as dependências que definem a seleção, revalidado em nova
-página; mudança recusa cursor e reinicia. Não basta fingerprint só da página já
-lida. Algoritmo/custo e indicador de vencidos externos (AT-07) ainda precisam
-de contrato concreto, sem snapshot persistido por leitura ou cobertura fictícia.
+AT-03: revisão S4 não muda quando S1/S2/S3 corrigem fatos. O protocolo §10.2
+especifica universo U antes de filtrar/paginar, vetor canônico completo de
+dependências/corte e comparação a cada página antes do cursor. Mudança recusa
+cursor e reinicia; não basta fingerprint da página lida. O custo de recalcular
+dependências de U é explícito e será medido, não oculto nem prova de performance.
+AT-07 usa faixas de ordinais livres e materializados indexados para vencidos
+externos (§10.3), sem escrever snapshot, enumerar décadas ou afirmar falso completo.
 
 ## 5. V, D, E, dispensa e configuração
 
@@ -197,10 +203,10 @@ de devido quando aplicável; nunca efeito da leitura/calendário.
 
 Propor estado de devido discriminado: desconhecido, confirmado positivo ou
 dispensado. D numérico antigo continua no histórico, não é convertido em0 nem
-restaurado silenciosamente ao reabrir. **LF-01/AT-05:** reabertura monetária sempre
-exige D novo no comando ou pode ficar com devido desconhecido? Recomenda-se a
-segunda opção, ainda pendente de decisão funcional. Evidências inválidas/liberadas
-e série cancelada não podem ser reativadas por consequência implícita.
+restaurado silenciosamente ao reabrir. **LF-01 aprovada:** reabertura com D atual
+desconhecido é permitida, exige confirmação posterior para determinar integral;
+antigo D e dispensa permanecem históricos. Evidências inválidas/liberadas e série
+cancelada não podem ser reativadas por consequência implícita.
 
 ### 5.1 Capacidade e N→1
 
@@ -226,13 +232,12 @@ Ocupação histórica não afirma capacidade válida eterna. Correção do fato 
 zerar E sem modificar a ocupação pela RPC antiga; a origem antiga não se torna
 nova capacidade. Liberação/reassociação explícita preserva a trilha anterior.
 
-AT-04: ocupação única não prova soma. A projeção corrente precisa referenciar as
-alocações não liberadas e sua geração/revisão; eventos de liberação anteriores
-não podem ser contados novamente. Guardas conferem projeção contra trilha e
-capacidade da origem, separando validade estrutural histórica de elegibilidade
-de novos vínculos. Desassociar origem já inválida não pode exigir que ela volte
-a ser efetiva. Aumento/redução de atribuição não é outro pagamento: revisão
-explícita com liberação/substituição de metadados na mesma transação, a detalhar.
+AT-04: recomenda-se uma atribuição corrente por origem, com pointer/revisão e
+titular único. Aumento/redução substitui essa atribuição por evento de liberação
+e nova alocação na mesma ocorrência, atomicamente; não é outro pagamento. Soma
+de E usa atribuições correntes de origens distintas, não trilha já liberada.
+Guardas confrontam manifesto/trilha/controle/capacidade. Desassociar origem
+inválida continua possível; não exigir efetividade eterna do fato referenciado.
 
 ### 5.2 Cartão, recursos arquivados e fatura
 
@@ -276,10 +281,12 @@ transação selecionada, raiz de devoluções, magnitude bruta, datas, revisão 
 refund líquido até C e motivo de revisão. purchase_root_id não é a chave de
 capacidade de todos os substitutos. Não usar refund futuro no corte passado,
 nem aplicar uma decisão de revisão atual como prova de que já era conhecida.
-**LF-02:** compra efetiva com E bruto positivo e devolução integral/líquido zero
-não tem transição de dispensa completamente compatibilizada com PF-P01 e §7.2
-funcional. Não zerar bruto, liberar origem ou presumir dispensa; submeter a borda
-à decisão, preservando a revisão em vez de inventar uma conclusão financeira.
+**LF-02 aprovada:** conclusão distinta “Encerrada por estorno integral”, sem
+dispensa por equivalência. OP10 no protocolo exige compra/refunds reais efetivos,
+integralidade por origem/raiz e aplicabilidade à obrigação específica na revisão;
+zero agregado não prova nada. Preservar bruto/líquido/ocupação, não criar crédito,
+pagamento, segunda ocorrência ou cancelar série. Refund corrigido/neutralizado
+invalida conclusão derivada, sem apagar decisão histórica nem bloquear S2.
 
 ## 7. Operações propostas — comandos e consultas
 
@@ -298,7 +305,8 @@ Payload malformado não é coercido; dados de outro espaço não são revelados 
 | Reagendar ocorrência | Chave estável, revisões série/slot, data ajustada, motivo | Materialização/exceção/recibo | Pagamento parcial preservado; concorrência invalida revisão; nominal não muda |
 | Confirmar/revisar D, inclusive abatimento PF-P01 | Chave, D positivo, revisão, motivo da concessão/revisão | Evento devido/recibo; pode compor comando de vínculo; D100→40/E40 preserva pagamento | Fechar origens já vinculadas (AT-01); excesso não cria crédito; não inferir D=V |
 | Registrar dispensa integral | Chave, revisão, motivo, isenção integral e E atual válido zero | Evento dispensa/recibo, sem zero financeiro; preserva histórico | E verificado no servidor, não no corte antigo; pagamento concorrente conflita |
-| Reabrir dispensa | Chave, revisão, motivo e nova confirmação de devido quando aplicável | Evento reabertura/recibo com mesma identidade; sem restaurar vínculos nem apagar dispensa | Nunca efeito de consulta ou versão; LF-01 pendente para devido desconhecido |
+| Reabrir dispensa | Chave, revisão, motivo e modo de devido desconhecido ou novo positivo | Evento reabertura/recibo com mesma identidade; sem restaurar vínculos ou antigo D | LF-01: sem D novo, não integral; nunca efeito de consulta ou versão |
+| Encerrar por estorno integral | Chave, revisões, compras/refunds examinados e confirmação de aplicabilidade | Evento/prova LF-02 e recibo, bruto preservado e conclusão atual reavaliada | Sem prova ou com obrigação ainda exigível, revisão; sem dispensa ou crédito S4 |
 | Vincular evidências | Chave, lista de origens canônicas/montantes, contexto financeiro revisto, D opcional explicitamente confirmado | Materialização + alocações/ocupação + D opcional + recibo | Capacidade, meio, natureza e efetividade revalidados; alias ou origem ocupada recusa |
 | Desassociar | IDs de alocação, revisões e motivo; origem atual revalidada | Liberação/ocupação e recibo, sem apagar fato | Pedido obsoleto não libera vínculo posterior; operação inteira atômica |
 | Reassociar substituto | Alocação antiga e descendente explicitamente escolhido, revisões e montante | Liberação + alocação nova + recibo único | Provar cadeia e elegibilidade; nenhuma seleção automática após conflito |
@@ -348,21 +356,28 @@ S3 confirm usa pedido → espaço S3 → cartões ordenados → categorias/regra
 contas → originais → linhas; undo usa pedido → espaço S3 → contas → originais/linhas.
 Não se propõe inserir locks S4 em nenhum desses fluxos.
 
+As etapas abaixo resumem L00–L09 dos protocolos, autoridade da proposta corrente.
+Um comando S4 por transação RPC, sem composição de mutações antigas; várias
+alocações da revisão fazem parte do mesmo comando, não de chamadas encadeadas.
+
 Para comando S4, recomenda-se:
 
 1. Autorizar, validar forma do payload, serializar UUID S4 e recuperar replay.
-2. Fechar conjunto autorizado de dependências (AT-01): origens já vinculadas,
+2. Proteger contexto do espaço com linha SHARE antes dos recursos financeiros;
+   fechar conjunto autorizado de dependências (AT-01): origens já vinculadas,
    novas, liberadas/reassociadas no comando e substitutos escolhidos, também em
    comandos que só revisam D, dispensam ou reabrem. Capturar revisões relevantes.
    Adquirir cartões S2 ordenados **antes** de originais bancários S1-D ordenados
-   se ambos forem necessários; não bloquear categoria/contas/linhas depois disso.
+   se ambos forem necessários; depois advisory de linhas S1-C pertinentes à
+   revisão, antes dos controles S4. Não bloquear categoria/contas depois disso.
 3. Adquirir lock de escrita S4 por espaço, depois revisões de série/ocorrência
    e controles de origem em ordem determinística; revalidar tudo após espera.
 4. Se o conjunto financeiro necessário mudou, recusar/revisar; não descobrir um
    novo lock antigo e adquiri-lo depois dos locks S4. Releitura de efetividade e
    fingerprint financeiro deve ocorrer em nova instrução após a espera, não numa
    consulta cujo snapshot já foi fixado antes do lock. Escrever só metadados novos.
-5. Conferir integridade diferida e COMMIT; todos os locks são transacionais.
+5. Escrever manifesto privado, eventos/controles e recibo; conferir o conjunto
+   completo em guarda privada definer e COMMIT; todos os locks são transacionais.
 
 Serialização S4 por espaço é mais simples que só locks por ocorrência e cobre
 materialização/segmentos; pode limitar throughput e deve ser medida. O lock
@@ -391,7 +406,8 @@ no desenho SQL futuro. Referências oficiais:
 | Dois vínculos mesma origem, mesma ou outra ocorrência | Um vence; outro replay igual ou conflito; ocupação única/soma validada |
 | Confirmar D versus nova alocação | Revisão CAS conflita; nenhum E/D incompatível confirmado silenciosamente |
 | Dispensar versus confirmar D ou vincular pagamento | CAS e fechamento AT-01; E positivo não vira dispensa integral, D não reabre dispensa implicitamente |
-| Reabrir versus cancelar série | Revisar série/slot protegido, manter identidade/histórico; não retomar série ou evidência por consequência; LF-01 permanece específica |
+| Reabrir versus cancelar série | Revisar série/slot protegido, manter identidade/histórico; não retomar série ou evidência; D pode ficar desconhecido por LF-01 |
+| Encerrar por estorno versus correção do refund | Mesmo cartão e revisão/prova completas; snapshot anterior recusa, correção posterior reavalia a conclusão sem ser bloqueada |
 | Reagendar versus parcial | Proteger slot e revisão; não mover pagamento ou mudar identidade |
 | Cancelar série versus vínculo | Mesma serialização S4; prévia de protegidas refeita; nenhum cancelamento oculto |
 | Arquivar versus associação histórica | Associação efetiva permitida, origem futura pendente; nenhuma postagem comum |
@@ -466,7 +482,7 @@ nem converte unknown em zero. S4-A não cria dívida/fatura/total de caixa próp
 ## 11. Matriz técnica de testes futuros
 
 Todas as linhas são **não executadas**; nenhuma aprovação humana ou técnica é
-simulada. Os67 IDs funcionais permanecem a fonte do resultado esperado.
+simulada. Os79 IDs funcionais permanecem a fonte do resultado esperado.
 
 | Critérios | Invariantes / operações | Camadas e evidência futura |
 | --- | --- | --- |
@@ -478,7 +494,8 @@ simulada. Os67 IDs funcionais permanecem a fonte do resultado esperado.
 | A23, A32, A37, A40–A42 | Datas/limites, histórico recomposto, horizonte/páginas/escala | Abaixo/no/acima dos limites; ano9999, fevereiro/fuso/virada, carga HTTP, plano/buffers e consulta sem efeitos |
 | A44–A49 | PF-A01 histórico/arquivamento/configuração | SQL/API/COMMIT/RLS, concorrência e E2E; fatos históricos elegíveis, nenhuma nova postagem |
 | A50–A55 | PF-A02 null/zero/D positivo/dispensa | Domínio/JSON/SQL/COMMIT/replay, calendário/histórico/E2E; novembro dispensado não regenera, dezembro preservado |
-| A56–A67 | PF-P01 dispensa E0, abatimento, excesso, reabertura e recomposição | SQL/API/COMMIT/replay, concorrência, domínio e E2E; D100→40/E40 não altera ledger; LF-01 não é presumida aprovada |
+| A56–A67 | PF-P01 dispensa E0, abatimento, excesso, reabertura e recomposição | SQL/API/COMMIT/replay, concorrência, domínio e E2E; D100→40/E40 não altera ledger |
+| A68–A79 | LF-01 D desconhecido e LF-02 encerramento integral comprovado | PG01–PG16 dos protocolos; bruto/líquido, revisão/cortes/replay e série preservados, sem fato novo |
 | A24 e todos os fluxos visuais | S0–S3 preservadas e UX acessível | Quatro jobs CI, SQL original, HTTP500/undo/histórico/Panorama, domínio/componentes/builds/lint/tipos/advisors/audit/bundle, demo e Auth Chromium/WebKit; homologação humana separada |
 
 Verificações transversais: dinheiro no limite e acima, agregado além de inteiro
@@ -502,7 +519,7 @@ Esta é análise de riscos do desenho, não lista de defeitos reproduzidos na S4
 | R05 D/pausa/vínculo concorrentes incompatíveis | CAS e serialização S4, revalidar após locks | A18/A30; ordem física a provar |
 | R06 consulta ou edição V posta fato | Módulo só metadados, sem chamada de postagem; leitura sem mutação | A21/A49/A51; não autorizado ampliar orquestrador |
 | R07 histórico usa fato futuro ou conhecimento retroativo falso | Fatos até C, D atual sinalizado, trilha real separada | A12/A22/A37/A55; AJ-02 aprovado |
-| R08 dispensa é D0/pago ou apaga parcial | PF-P01: evento próprio em E0; E positivo usa revisão de D; excesso explícito, reabertura auditável | A50–A67/AT-05; LF-01 ainda requer escolha devido novo/desconhecido |
+| R08 dispensa é D0/pago ou apaga parcial | PF-P01 preservada; LF-01 reabre D desconhecido, LF-02 encerra por prova real sem dispensa | A50–A79; OP07–OP10, PG09–PG11 |
 | R09 recurso arquivado tratado como ativo | Configuração derivada, passado preservado, nova origem explícita | A44–A49; PF-A01 aprovado |
 | R10 calendário materializa em leitura e perde exceção | Híbrido, união por chave/data ajustada, dispensa protegida | A21/A35/A54; protocolo de cursor a revisar |
 | R11 histórico global custa trabalho por slot | Restringir espaço/IDs, operações conjuntas, índices medidos e paginação | A32/A40–A42 e carga seção9; sem aumento de timeout |
@@ -525,9 +542,9 @@ Antes de implementar, apresentar e revisar:
    de testes nas duas ordens com correção, undo, arquivamento e reclassificação.
 5. Limites técnicos sustentados por cenários de carga e cobertura declarada,
    sem mudar 8s nem limites funcionais90dias/12meses.
-6. Fechar LF-01/LF-02 sem reabrir o aceite PF-P01; resolver os bloqueios AT-01–AT-08
-   da auditoria antes de recomendar aprovação técnica irrestrita. Provas empíricas
-   permanecem obrigatórias após futura autorização, não resultados desta rodada.
+6. Rever os protocolos propostos de AT-01–AT-08, com LF-01/LF-02 já aprovadas
+   funcionalmente. Provas empíricas permanecem obrigatórias após futura autorização;
+   gate A de submissão não aprova mecanismos físicos ou autoriza implementação.
 
 Depois da revisão, obter autorização expressa de implementação e definir branch
 apropriada. Esta proposta não autoriza implementar, instalar dependências,
@@ -553,7 +570,7 @@ benchmark, pois o escopo autoriza documentação e inspeção estática. O desen
 aguarda revisão técnica e autorização expressa; nenhuma segurança ou melhoria
 de desempenho foi declarada validada por uma proposta escrita.
 
-## 15. Revisão adversarial de28/10 — mudanças e bloqueios
+## 15. Histórico — revisão adversarial anterior, até `0c90e3c`
 
 | Achado | Razão da revisão do desenho | Estado real |
 | --- | --- | --- |
@@ -572,6 +589,24 @@ e12 acrescentados (67 NE). A matriz de rastreabilidade e as corridas detalhadas
 estão na [auditoria](S4_A_AUDITORIA_TECNICA.md). Propostas anteriores continuam
 no histórico Git `e04e170`, com razões de alteração explícitas acima.
 
-**Gate atual: não apto, com bloqueios identificados.** Rever LF-01/LF-02, protocolos,
+**Gate daquele checkpoint: não apto, com bloqueios identificados.** Rever LF-01/LF-02, protocolos,
 guardas, locks e modelo físico mínimo; não aprovar tecnicamente em nome do
 proprietário. Não executar código, banco ou testes de produto nesta rodada.
+
+## 16. Consolidação de LF-01/LF-02 e protocolos — estado vigente
+
+LF-01/LF-02 foram aprovadas no pedido posterior à base `0c90e3c`, em28/10/2026.
+As seções funcionais e o registro integram os aceites; antigos estados de pendência
+nas seções14/15 e na auditoria original são históricos, não dúvidas atuais.
+
+[Protocolos de integridade](S4_A_PROTOCOLOS_INTEGRIDADE.md): IN01–IN12,
+L00–L09, OP01–OP10 e PG01–PG16. Especificam fechamento e releitura de evidências,
+papéis/manifesto/guardas de conjunto completo, capacidade N→1, cursor/fingerprint
+do universo U, indicador de vencidos por faixas e prova LF-02. Não há necessidade
+identificada de modificar S0–S3; essa premissa precisa ser confirmada pelo DDL/testes.
+
+**GATE A — apto para submeter o desenho técnico à aprovação.** AT-01/06 têm
+protocolos coerentes para revisão; P2 têm resolução conceitual ou protocolo
+proposto, aguardando validação. Severidades originais e riscos empíricos não
+foram apagados.79 cenários de aceite NE, preservadas as67 linhas anteriores.
+Não há aprovação técnica do proprietário nem autorização de implementação.

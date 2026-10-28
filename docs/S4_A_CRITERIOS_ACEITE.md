@@ -2,6 +2,9 @@
 
 **A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02 E PF-P01 APROVADAS FUNCIONALMENTE. TESTES NÃO EXECUTADOS.**
 
+**Complemento de28/10/2026: LF-01/LF-02 aprovadas funcionalmente**, base `0c90e3c`.
+As67 linhas anteriores são preservadas; A68–A79 cobrem as novas aprovações.
+
 27/10/2026. Referência: [contrato A](S4_A_CONTRATO_RECORRENCIAS.md) e
 [registro de decisões](S4_REGISTRO_DECISOES.md). A é
 recorrências/ocorrências/vínculos; B será projeção. P4-07 não autoriza orçamento
@@ -11,7 +14,8 @@ Resultados esperados consolidam os aceites funcionais do pedido do proprietário
 teste, homologação humana, desenho SQL ou execução. PF-A01/PF-A02 foram aprovadas
 funcionalmente no complemento “consolidação funcional final e desenho técnico
 proposto”; A44–A55 cobrem esse aceite. PF-P01 aprovada em28/10/2026 está coberta
-por A56–A67, sem presumir resultados de teste ou resolver LF-01 pelo proprietário.
+por A56–A67. LF-01/LF-02 receberam deliberação posterior explícita, registrada
+no complemento atual, sem presumir resultados de teste ou aprovação técnica.
 
 ## Preparação futura e invariantes comuns
 
@@ -114,8 +118,8 @@ mesma identidade é preservado em A35. Não se apagou essa cobertura anterior.
   só local e sem dados bancários brutos. Encerrar stack após execução autorizada.
 
 **Estado desta entrega:** somente critérios escritos e verificados documentalmente.
-**67 cenários NE**:24 obrigatórios,10 complementares anteriores,9 adicionais da
-consolidação,12 de PF-A01/PF-A02 e12 de PF-P01. Nenhum teste implementado, executado, ignorado ou aprovado.
+**79 cenários NE**:24 obrigatórios,10 complementares anteriores,9 adicionais da
+consolidação,12 de PF-A01/PF-A02,12 de PF-P01 e12 de LF-01/LF-02. Nenhum teste implementado, executado, ignorado ou aprovado.
 
 ## Complemento aprovado PF-A01/PF-A02 — A44–A55
 
@@ -142,12 +146,11 @@ Não atribuir o novo aceite ao checkpoint antigo. Todas as invariantes comuns va
 
 As 55 linhas anteriores permanecem idênticas. Para cada cenário, valem as
 invariantes comuns e a ausência de qualquer alteração do ledger pela operação S4.
-A reabertura com devido desconhecido e demais bordas LF-01 não têm resultado
-funcional inventado: a cobertura abaixo usa nova confirmação explícita de D
-quando a cobrança monetária é conhecida; o caso adicional aguarda deliberação.
-LF-02 (dispensa após refund integral com bruto positivo) também depende de
-compatibilização explícita; TA08 da auditoria descreve o teste futuro dessa borda,
-sem alterar ou presumir aprovação dos resultados de A29/A38/A56.
+Este bloco pertence ao aceite PF-P01: a cobertura abaixo usa nova confirmação
+explícita de D quando a cobrança é conhecida. Os recortes então pendentes
+LF-01/LF-02 foram aprovados posteriormente e são cobertos em A68–A79. LF-02
+é encerramento por estorno integral comprovado, não dispensa por equivalência.
+Isso não reescreve as67 linhas anteriores nem presume resultados de testes.
 
 | ID | Estado inicial | Operação futura | Resultado esperado | Invariantes financeiras específicas | Camada indicada | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -163,3 +166,24 @@ sem alterar ou presumir aprovação dos resultados de A29/A38/A56.
 | A65 | Abatimento D100→40 após E40 | Corrigir pagamento40 para30 por S1-D; consultar e escolher substituto explicitamente | Antes da reassociação E antigo inválido/revisão; depois E30/D40/restante10; D não vira30 automaticamente | Só S1-D altera saldo; sem seguir cadeia, bloquear correção ou preservar falsa quitação | SQL/API/COMMIT, concorrência, integração S3, E2E | NE |
 | A66 | Novembro D100 e pagamento40 em novembro; abatimento para40 em dezembro; outro pagamento posterior em cenário separado | Consultar corte novembro e trilha antes/depois da revisão | Posição recomposta usa D40 e somente E até novembro; aviso da revisão em dezembro; trilha mantém valores/instantes reais | Sem antecipar pagamento posterior ou conhecimento passado; AJ-02 preservado | Domínio, SQL/API, histórico, contratos web | NE |
 | A67 | Novembro dispensado, dezembro livre; versões e reagendamento individual no histórico | Repetir consultas/páginas/recalcular calendário e alterar valor futuro; depois reabrir só por comando explícito | Dispensa não ressuscita, não duplica nem desaparece; só reabertura explícita muda intenção com mesma chave | Sem escrita em leitura, recuperação automática ou efeito na outra ocorrência; revisão incompatível pede nova consulta | Domínio metamórfico, SQL/API, componente, E2E | NE |
+
+## LF-01/LF-02 aprovadas — A68–A79
+
+Os [protocolos](S4_A_PROTOCOLOS_INTEGRIDADE.md) relacionam os cenários às
+transações/guardas e provas futuras PG01–PG16. Aprovação funcional não aprova
+resultados, mecanismos físicos ou execução. Todas as invariantes comuns valem.
+
+| ID | Estado inicial | Operação futura | Resultado esperado | Invariantes financeiras específicas | Camada indicada | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| A68 | Assinatura80 dispensada, antigo D80; fornecedor volta a cobrar sem informar valor | Reabrir explicitamente com D desconhecido e revisão | Mesma ocorrência, reaberta aguardando confirmação; D atual desconhecido, D80/dispensa históricos | Não inventar montante/zero, restaurar D80, criar cobrança duplicada ou declarar integral | Domínio, SQL/API/COMMIT, componente, E2E | NE |
+| A69 | Reaberta com D desconhecido; evidência efetiva40 vinculada explicitamente | Confirmar posteriormente D50; em outro cenário D40 | Primeiro E40/restante10; segundo integral se sem revisão pendente; antes da confirmação nenhum integral | V e E não determinam D; confirmação não altera fatos | Domínio, SQL/API/COMMIT, E2E | NE |
+| A70 | Dispensa antiga e reabertura desconhecida, com evidências históricas liberadas/neutralizadas | Repetir UUID/payload após resposta perdida e consultar ledger/recibos | Mesmo recibo e chave; evidências antigas não ressuscitam, saldo/contagens iguais | Sem nova receita, despesa, compensação ou alocação implícita; replay antigo não reverte estado novo | SQL/API/HTTP/COMMIT, histórico | NE |
+| A71 | Ocorrência dispensada protegida, série com futuros livres | Concorrer reabertura com confirmação D, dispensa ou cancelamento de série nas duas ordens | Revisão obsoleta recusa integralmente; preservar protegida e mesma chave; não retomar série ou cancelar pagamentos implicitamente | Releitura pós-lock, autor/revisões/recibo íntegros, nenhum estado intermediário confirmado | Conexões reais, SQL/API/COMMIT, E2E | NE |
+| A72 | Compra efetiva100 vinculada, refund real S2 válido100, obrigação específica comprovadamente encerrada sem ambiguidade | Revisar e registrar encerramento por estorno integral | Encerrada por estorno integral; bruto100/líquido0, compra/refund/vínculos preservados | Não é dispensa/pagamento bancário/quitada fatura, nem crédito S4; E bruto não apagado | Domínio, integração S2, SQL/API/COMMIT, E2E | NE |
+| A73 | Zero agregado em fatura ou compra neutralizada por correção de erro, sem refund real aplicável | Tentar concluir por estorno integral ou equivaler a dispensa E0 | Recusar conclusão sem prova real; estados distintos e revisão explícita | Não usar correção S1-D/S2 como devolução real, nem somar fatos não relacionados | Domínio, SQL/API/COMMIT, componente | NE |
+| A74 | Compra integralmente devolvida, mas destinação/obrigação da ocorrência incerta ou cobrança do fornecedor ainda exigível | Revisar proposta de encerramento | Permanece revisão pendente; total zero da compra não determina encerramento da obrigação | Sem rateio, quitação, dispensa ou nova cobrança inventada; evidências preservadas | Domínio, SQL/API, componente, E2E | NE |
+| A75 | Compra100 e refund20, inclusive alocação40 em cenário separado | Consultar e tentar encerramento integral | Devolução parcial/ambígua continua revisão; bruto/líquido distintos, nenhum encerramento presumido | Sem liberar capacidade ou ratear20 na parcela40; contratos S2/AJ-03 preservados | Integração S2, SQL/API/COMMIT, E2E | NE |
+| A76 | Ocorrência encerrada com compra100/refund100 identificados | Corrigir ou neutralizar refund por S2; concorrer correção com comando de encerramento | Se correção venceu, snapshot antigo recusa; se posterior ao encerramento válido, leitura atual reavalia para revisão | Sem congelar conclusão, seguir refund substituto automaticamente ou bloquear correção legítima | Conexões reais, SQL/API/COMMIT, E2E | NE |
+| A77 | Compra em novembro, refund em dezembro, decisão de encerramento posterior | Consultar cortes antes/depois, incluindo correção posterior retroativa S2 | Antes do refund, não há prova financeira futura de integral; depois, bruto/líquido e trilha corretos; indicar revisão posterior | Corte financeiro e conhecimento não confundidos; sem reprodução bitemporal prometida | Domínio, SQL/API, histórico, contratos web | NE |
+| A78 | Novembro encerrado por refund; dezembro previsto; ocorrência reagendada e versões existentes | Consultar/paginar/recalcular e mudar versão futura | Identidade/histórico de novembro preservados, sem nova cobrança para mesma competência; dezembro e série continuam conforme decisões próprias | Sem encerramento/cancelamento global, escrita em leitura ou desaparecimento silencioso | Domínio metamórfico, SQL/API, E2E | NE |
+| A79 | Compra100/refund100; fatura parcialmente paga e crédito aplicado em outro ciclo conforme S2 | Encerrar acompanhamento e repetir leitura/replay | Compra/refund, consumo líquido, crédito/faturas e caixa mantêm os resultados S2; nenhum efeito adicional | Não ratear pagamento por compra, criar depósito/crédito novo ou duplicar consumo/caixa; origem não reutilizada | SQL/API/COMMIT, integração S2/S3, E2E Chromium/WebKit | NE |

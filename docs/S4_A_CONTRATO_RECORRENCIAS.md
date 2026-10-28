@@ -13,6 +13,11 @@ proprietário**, no pedido “aprovação de PF-P01 e auditoria adversarial do d
 técnico”, base `e04e170`. Integra dispensa integral, abatimento por revisão de D,
 excesso e reabertura explícita. Não aprova desenho técnico nem implementação.
 
+**LF-01/LF-02 aprovadas funcionalmente em28/10/2026**, no pedido “consolidar
+LF-01/LF-02, resolver bloqueios P1 e reavaliar prontidão técnica”, base `0c90e3c`.
+Reabertura com D desconhecido e encerramento por estorno integral comprovado
+integram o contrato, sem aprovação automática dos protocolos ou implementação.
+
 Consolidação em 27/10/2026, base `c60b085`, branch
 `docs/s3-encerramento-s4-preliminar`. Evidência de aceite: pedido do proprietário
 “S4-A: consolidação final das decisões aprovadas”, nesta conversa, que explicita
@@ -238,6 +243,7 @@ não um único campo “pago” editável. Os nomes abaixo são semânticos, nã
 | Atendimento bancário | Sem evidência; parcial; atendida; excesso em revisão. Depende de alocações efetivas e D |
 | Atendimento em cartão | Sem compra; realização parcial/integral de consumo; com devolução; em revisão. Nunca significa fatura paga |
 | Revisão | Regular; requer revisão por correção/neutralização/devolução/incompatibilidade; bloqueia declaração de quitação |
+| Encerramento de acompanhamento | LF-02: encerrada por estorno integral comprovado, distinto de paga/dispensada; conclusão reavaliada quando a prova perde validade |
 | Temporal | A vencer, hoje ou vencida, derivados da data prevista e dia financeiro; “atendida com atraso/antecipação” é informação histórica |
 
 PF-A02 distingue dispensa de pausa e de pagamento: evento individual auditável,
@@ -278,14 +284,19 @@ Exemplo posterior: D100→40 após E40; pagamento corrigido para30: antes de
 reassociar o substituto, E antigo é inválido; após escolha explícita, E30/D40
 deixa restante10 e revisão conforme o caso. Não transformar D em30 por conveniência.
 
-Na reabertura, a dispensa anterior não é apagada nem um D antigo é apresentado
-como nova confirmação. **Lacuna de transição LF-01:** falta escolher se o comando
-de reabertura de cobrança monetária deve sempre incluir novo D positivo ou pode
-reabrir com devido ainda desconhecido, exigindo confirmação posterior. A auditoria
-apresenta alternativas sem aprová-las. Além dessa escolha, a revisão técnica deve
-comprovar as transições com evidências históricas inválidas/liberadas e série já
-cancelada: não reativar evidências, capacidade ou a série automaticamente.
-PF-P01 está aprovada; nenhuma borda recebe regra inventada por extensão.
+**LF-01 aprovada:** reabrir explicitamente com devido desconhecido é permitido.
+Não exigir valor inventado: D atual fica desconhecido, não zero nem restauração
+do D anterior. A ocorrência fica reaberta, aguardando confirmação do devido;
+sem novo D não há atendimento integral, mesmo se E conhecido coincide com V.
+Dispensa, D anterior, revisões e identidade permanecem históricos. Confirmar D
+depois é outra decisão explícita; nenhuma receita/despesa/compensação é criada.
+
+Exemplo obrigatório: assinatura80 dispensada volta a ser cobrada sem valor
+comunicado. Reabrir mantém o slot, D desconhecido e saldo inalterado. Evidências
+liberadas ou inválidas não ressuscitam. Evidência ainda válida, se houver no
+histórico compatível, é reavaliada pelos fatos, sem determinar D por inferência.
+Não retomar série cancelada automaticamente; uma operação que precise mudar a
+intenção da série exige a revisão própria já contratada.
 
 Transições: planejar → materializar/revisar → vincular parcial → vincular novas
 partes → atendida (se critérios abaixo); qualquer vínculo → desassociação
@@ -430,13 +441,32 @@ operação futura contratada. Não fabricar resolução para fechar o estado, cr
 nova cobrança, liberar capacidade ou gerar compensação. Isso é limitação funcional
 aceita, não pendência a resolver automaticamente pela implementação.
 
-**Lacuna LF-02 após PF-P01:** a opção de dispensa citada acima não define a
-transição de compra ainda efetiva com E bruto positivo e refund integral que
-torna o consumo líquido zero. PF-P01 condiciona dispensa integral à ausência
-de atendimento positivo; não converter E bruto em líquido silenciosamente para
-cumprir essa condição. Compatibilizar essa borda expressamente antes de oferecer
-o fluxo: preservar bruto/líquido, vínculos e revisão, sem compensação, rateio,
-liberação automática de capacidade ou conclusão de inexistência de obrigação.
+### 7.3 LF-02 — encerramento por estorno integral comprovado
+
+Uma compra vinculada efetiva pode sustentar acompanhamento **“Encerrada por
+estorno integral”**, separado de dispensa integral, pagamento bancário e correção
+de erro. Não converter atendimento bruto em zero nem apagar compra/refund/vínculo.
+Compra100 e refund real S2 válido100 conservam bruto100 e líquido0. Isso não
+quita fatura, cria crédito S4, receita, despesa, nova ocorrência ou cancela a série.
+
+Não basta soma agregada zero: comprovar identidade e efetividade da compra,
+estornos reais válidos associados, correspondência segura com a ocorrência,
+ausência de ambiguidade de destinação e de obrigação ainda exigível. Uma
+compensação por erro não é refund real. Sem prova suficiente de encerramento
+da obrigação específica, manter revisão, mesmo que a compra inteira foi devolvida.
+Estorno parcial/ambíguo não autoriza rateio ou conclusão automática.
+
+O registro do encerramento preserva autor, motivo, revisão e referências da
+prova examinada. O desenho propõe confirmação explícita da aplicabilidade à
+ocorrência; a validade atual é derivada, não um bit definitivo. Se refund for
+corrigido/neutralizado ou compra deixar de efetiva, reavaliar e mostrar revisão;
+não seguir substitutos automaticamente nem produzir cobrança ou fato financeiro.
+Não liberar a origem para outra ocorrência por ela ter sido devolvida.
+
+Datas de refund e corte importam: corte anterior ao refund não apresenta como
+comprovado um estorno financeiro futuro. A trilha mantém o instante real da
+decisão, e a posição recomposta distingue bruto/líquido e revisões posteriores.
+S4-B receberá estado/motivo/provas/pendências; suas fórmulas não são aprovadas aqui.
 
 Refund corrigido segue a cadeia/agenda S2; não criar terceira devolução em S4.
 Devolução bancária S1 não possui contrato próprio de reembolso equivalente ao
@@ -667,14 +697,13 @@ histórico elegível nem autoriza novas postagens. Nenhum detalhe físico foi ap
 
 **PF-P01 aprovada em 28/10/2026:** a seção5.1 sucede a pendência da base `e04e170`.
 Dispensa integral sem E positivo, abatimento por revisão auditável de D, excesso
-sem crédito automático e reabertura explícita estão aprovados. LF-01 isola a
-reabertura sem novo montante; LF-02, dispensa após devolução integral de compra
-com atendimento bruto positivo (§7.2). Não reabrem o aceite principal, mas exigem
-compatibilização explícita antes desses fluxos.
+sem crédito automático e reabertura explícita estão aprovados. LF-01/LF-02 foram
+deliberadas no complemento da base `0c90e3c`: D desconhecido na reabertura e
+encerramento por estorno integral comprovado (§7.3), sem dispensa por equivalência.
 
 Próximo checkpoint: revisar o [desenho técnico proposto](S4_A_DESENHO_TECNICO_PROPOSTO.md),
-resolver LF-01/LF-02 e os bloqueios da [auditoria técnica](S4_A_AUDITORIA_TECNICA.md),
-e apresentar contratos exatos de dados/operações
+revisar os [protocolos de integridade](S4_A_PROTOCOLOS_INTEGRIDADE.md), a
+[auditoria técnica](S4_A_AUDITORIA_TECNICA.md) e os contratos de dados/operações
 antes de autorização expressa de implementação. Os [critérios](S4_A_CRITERIOS_ACEITE.md)
 continuam não executados. Detalhes da seção10, schema, RPCs, privilégios, locks e
 limites técnicos não recebem aprovação automática. Sem banco nesta etapa.
