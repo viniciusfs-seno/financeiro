@@ -1,16 +1,56 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — S3, 24/10/2026:** proprietário autorizou S3 completa
-(B09/B10), domínio, migrations aditivas, backend, interface, regressões e commits
-locais em `feat/s3-importacao-extratos`, após PR #12 incorporado (`90af98e`).
-Ler `docs/S3_PLANO_IMPLEMENTACAO.md`, `docs/S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md`,
-`docs/S3_CRITERIOS_ACEITE.md` e `docs/RELATORIO_S3.md`. D1–D7 aprovadas explicitamente
-pela resposta “Aprovo” ao checkpoint `e196e03`, registrada em `d990f59`.
-Implementação financeira autorizada; executar S3 inteira
-sem checkpoints por subdivisão. Preservar S0–S2 e migrations anteriores; sem
-push/merge automático, infraestrutura hospedada, deploy, dados reais ou S4.
-As proibições de iniciar S3 no contexto anterior abaixo são históricas e foram
-substituídas por esta tarefa. Não inferir aprovação financeira do escopo geral.
+**Autorização vigente — fechamento documental S4-A, 28/10/2026:** somente consolidar
+DF-01 aprovada e encerrar o planejamento para apreciação técnica final, com commits locais na branch
+`docs/s3-encerramento-s4-preliminar`, criada da `main` sincronizada. Nenhuma
+implementação S4, alteração de banco local/remoto, frontend, contrato S0–S3,
+push, merge ou deploy está autorizada nesta tarefa. Verificações proporcionais
+à documentação; não iniciar/resetar a stack para validar alterações textuais.
+
+**Base concluída:** S0–S3 incorporadas à `main`. S3: PR #13, merge
+`5631ee30479f39ba15363b5a22b1998b75082126`, head final da entrega
+`d12b30bfa599d8bdc229f9591cb60b305cf122f1`. CI remoto #102 aprovado nos quatro
+jobs e revisão final de código sem novos achados. Validação final S3 documentada:
+domínio 106/106, componentes 61/61, SQL/API 167/167, Auth E2E 120/120.
+Esses resultados não são nova execução desta tarefa documental. Cinco migrations
+S3 incorporadas; detalhes e riscos em `docs/RELATORIO_S3.md`.
+Homologação humana continua pendente em `docs/CHECKLIST_VALIDACAO_MANUAL.md`.
+
+**Checkpoint S4:** ler `docs/S4_REGISTRO_DECISOES.md` para o alcance exato das
+aprovações preliminares P4-02/03/04/05/06/07/10/11/12; P4-01/08/09 continuam
+pendentes. P4-05 inclui múltiplos pagamentos parciais por ocorrência, sem criação
+financeira S4. O pedido atual designa A = recorrências/ocorrências/vínculos e
+B = projeção; o plano e a análise anteriores ficam históricos, sem revisão silenciosa.
+Contrato `docs/S4_A_CONTRATO_RECORRENCIAS.md` consolida A-DC01–A-DC10 e
+AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. Critérios
+`docs/S4_A_CRITERIOS_ACEITE.md`:87 cenários, todos NE; os79 anteriores preservados. Restrições aceitas incluem
+N→1, D explícito mesmo em série fixa, separação banco/cartão, devolução ambígua
+em revisão e calendário90dias/12meses. PF-A01/PF-A02 aprovadas funcionalmente:
+arquivamento preserva história e exige configuração futura explícita; V=null/zero,
+D positivo e dispensa são distintos. `docs/S4_A_DESENHO_TECNICO_PROPOSTO.md`
+aguarda revisão. PF-P01 aprovada: dispensa integral com E0, abatimento por revisão
+de D após pagamento, excesso sem crédito automático e reabertura explícita.
+LF-01 aprovada: reabertura com D desconhecido e confirmação posterior para integral.
+LF-02 aprovada: encerramento por estorno integral comprovado, distinto de dispensa,
+pagamento/fatura; preservar bruto/líquido e reavaliar se prova perde validade.
+DF-01 aprovada funcionalmente: direction fixa na série; recurring_bill/subscription
+somente classificação versionável prospectivamente em livres por C02/F03/F05;
+F06 preserva natureza das protegidas, C14 não altera direction/nature. Outra
+direção exige série nova sem migração automática.20 decisões funcionais;13 tabelas,
+14 comandos/seis consultas ainda propostos, sem implementação ou prova empírica.
+`docs/S4_A_PROTOCOLOS_INTEGRIDADE.md`: IN01–IN12, L00–L09, OP01–OP10 e PG01–PG16,
+todos propostos, não implementados/testados. `docs/S4_A_AUDITORIA_TECNICA.md`
+seção10: GATE A, apto a submeter desenho à aprovação, sem resolução empírica.
+Oito achados e severidades originais preservados. Nenhum schema, RPC, migration
+ou implementação aprovado. Próximo checkpoint: revisão técnica e autorização
+expressa separada, sem iniciar execução.
+Preservar integralmente S0–S3 e consultar os três documentos em `docs/specs/`.
+
+**Histórico S3 — 24/10/2026:** B09/B10 foram autorizados e implementados em
+`feat/s3-importacao-extratos`, após PR #12 (`90af98e`). D1–D7 foram aprovadas pela
+resposta “Aprovo” ao checkpoint `e196e03`, registrada em `d990f59`. Plano, contrato,
+critérios e relatório S3 preservam o histórico; essa autorização de execução já
+concluída não autoriza iniciar a S4.
 
 **Contexto anterior de manutenção — 24/10/2026:** S0, S1 e S2 concluídas e incorporadas à
 `main`. S1: PR #9 (`2789bdc`); S2: PR #11, merge
@@ -19,15 +59,14 @@ A correção Windows CRLF/LF e suas regressões também foram incorporadas.
 Node canônico atualizado para **24.22.1 LTS** em `.nvmrc`, incluindo undici
 embutido 7.30.1. Complemento de segurança autorizado na mesma branch de manutenção,
 preservando os quatro commits anteriores, com validação real no novo runtime.
-Manutenção técnica autorizada em `chore/s2-seguranca-ci-docs`: dependências,
-GitHub Actions, documentação pós-merge e checklist manual, com regressão completa
-e commits locais. Sem checkpoints adicionais dentro desse escopo. Não modificar
-migrations financeiras, RPCs, RLS ou contratos aprovados. Não iniciar S3.
+Manutenção técnica realizada em `chore/s2-seguranca-ci-docs`: dependências,
+GitHub Actions, documentação pós-merge e checklist manual, incorporada pelo PR #12
+(`90af98e`). As restrições de implementação daquela etapa são históricas.
 Continuam proibidos push/merge sem autorização, infraestrutura hospedada, deploy,
 serviços pagos e uso financeiro real. O contrato S1-D cobre quatro naturezas;
 cartões seguem o complemento S2, ambos preservados.
 
-Este repositório contém um app financeiro pessoal web responsivo, com contas, movimentações, histórico, Panorama, cartões, faturas e calendário locais. S3 implementa importação OFX/CSV, reconciliação, regras pessoais e desfazer auditável na branch própria; conferir resultados efetivos no relatório S3. Planejamento avançado e gamificação permanecem futuros. S0–S2 e manutenção estão na `main`; nenhuma implantação, projeto hospedado ou dado financeiro real.
+Este repositório contém um app financeiro pessoal web responsivo, com contas, movimentações, histórico, Panorama, cartões, faturas e calendário locais. S3 acrescenta importação OFX/CSV, reconciliação, regras pessoais e desfazer auditável, já na `main`. Planejamento geral e hábitos estão apenas propostos na S4; gamificação permanece futura. Nenhuma implantação do produto, projeto Supabase hospedado ou dado financeiro real.
 
 ## Antes de qualquer tarefa
 
@@ -38,8 +77,8 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** revisar a S3 no PR #13, branch `feat/s3-importacao-extratos`, preservando S0–S2. Validação inicial: domínio 29/29, web 49/49, banco 87/87 e Auth 70/70; esses números são históricos. Correções dos dois P2 apontados em `3e397b6` têm cenários e resultados próprios no complemento de `docs/RELATORIO_S3.md`; conferir o CI do SHA efetivamente publicado. PR #12 incorporado em `90af98e`. Não fazer push/merge nem avançar S4 automaticamente.
-- **Autorização atual:** S3 completa com contrato D1–D7 aprovado. Checklist humano em `docs/CHECKLIST_VALIDACAO_MANUAL.md` permanece não executado até avaliação humana efetiva. Sem projeto hospedado, serviços pagos, deploy, push/merge automático ou S4.
+- **Prioridade 1:** manter S3 encerrada no histórico e preparar a discussão S4; consultar o estado atual e o registro pós-merge no relatório S3. Não tratar o PR #13 como aberto nem as contagens de suas revisões antigas como a validação final.
+- **Autorização atual:** documentação e planejamento preliminar apenas. Checklist humano permanece não executado até avaliação humana efetiva. S4 não implementada; sem projeto hospedado, serviços pagos, deploy ou push/merge automático.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.

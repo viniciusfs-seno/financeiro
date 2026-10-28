@@ -1,5 +1,76 @@
 # S3 — Importação, reconciliação e categorização
 
+<a id="encerramento-pos-merge-s3"></a>
+
+## Encerramento pós-merge — 27/10/2026
+
+**Implementação S3 concluída e incorporada à `main`; homologação humana pendente.**
+O [PR #13](https://github.com/viniciusfs-seno/financeiro/pull/13) foi encerrado por
+merge [`5631ee30479f39ba15363b5a22b1998b75082126`](https://github.com/viniciusfs-seno/financeiro/commit/5631ee30479f39ba15363b5a22b1998b75082126).
+O head final da entrega é `d12b30bfa599d8bdc229f9591cb60b305cf122f1`
+(código, testes e documentação; a última correção SQL está em `a7538d9`).
+A ancestralidade e a `main` sincronizada foram conferidas nesta tarefa documental.
+
+O [workflow #102](https://github.com/viniciusfs-seno/financeiro/actions/runs/40573950866)
+(`40573950866`), associado ao head final, terminou com sucesso nos quatro jobs:
+`core`, `database`, `web` e `first-use`. A
+[revisão final de código do Codex](https://github.com/viniciusfs-seno/financeiro/pull/13#issuecomment-6452694523),
+no mesmo head, não encontrou novos problemas relevantes; o resumo registra
+revisão concluída, sem achados ou apontamentos não resolvidos. Isso não equivale
+a uma auditoria de segurança independente nem a uma avaliação humana do produto.
+
+Validação final automatizada S3, anteriormente executada e registrada:
+
+| Camada | Resultado final registrado |
+| --- | --- |
+| Domínio | 106/106 |
+| Componentes | 61/61 |
+| SQL/API, RLS, concorrência e COMMIT | 167/167 |
+| E2E autenticado | 120/120, Chromium e WebKit |
+| Complementos | Panorama 4/4; HTTP 500 e histórico até 2.000 aprovados; demo 17 + uma captura duplicada histórica ignorada |
+
+**Nenhuma dessas suítes foi reexecutada para este encerramento documental.**
+Os resultados locais detalhados, falhas intermediárias e controles por rodada
+permanecem abaixo; o CI remoto foi consultado agora, sem disparar nova execução.
+
+### Cinco migrations S3 incorporadas
+
+| Migration | Finalidade |
+| --- | --- |
+| `20261024061811_s3_imports.sql` | Lotes, decisões, claims, reconciliação, confirmação, recibos e desfazer |
+| `20261024062126_s3_rules.sql` | Regras pessoais de categorização versionadas |
+| `20261026010000_s3_date_validation_cache.sql` | Cache privado de validação de data por transação |
+| `20261026224642_s3_period_summary_correction_lookup.sql` | Busca de correções na leitura do Panorama |
+| `20261027130000_s3_import_lookup_bounds.sql` | Buscas de candidatos e classificação sob histórico crescente |
+
+São cinco migrations S3 entre as 24 da base consolidada. Migrations existentes
+e contratos S0–S3 não são alterados por esta tarefa; nenhuma migration é executada.
+O importador permanece limitado a contas bancárias de ativo, BRL, subsets OFX
+102/160/203/230 e CSV homologados, 2 MiB e 500 movimentações por lote. Não há
+PDF, Excel, Open Finance, criação automática de pagamentos/transferências ou
+contabilização de previsões. O ledger realizado continua separado do planejamento.
+
+### Limites e próximo checkpoint
+
+- Homologação humana não executada: [checklist S0–S3](CHECKLIST_VALIDACAO_MANUAL.md),
+  incluindo leitor de tela, dispositivos físicos e jornadas reais de usabilidade.
+- Somente ambiente local e dados fictícios; nenhum banco real homologado, projeto
+  Supabase hospedado ou implantação do produto. O merge não autoriza uso real/beta.
+- A ocorrência antiga específica de timeout de dependências do undo e a
+  intermitência WebKit continuam individualmente inconclusivas; a rodada final
+  verde não apaga esse histórico. A correção demonstrada de candidatos/classificação
+  e seus controles de escala estão descritos no último complemento técnico.
+- Volumes além da matriz não homologados; limites de formato, isolamento,
+  idempotência, snapshot e desfazer conservador permanecem obrigatórios.
+- Planejamento S4 somente no [plano preliminar](S4_PLANO_PRELIMINAR.md), com
+  decisões pendentes e aprovação explícita antes de banco/frontend. Sem código S4.
+
+## Histórico de implementação e validação anterior ao merge
+
+As descrições de branch própria, PR aberto/pronto para revisão, CI ainda não
+publicado e bloqueios a seguir são registros históricos de suas respectivas
+rodadas, não o estado atual. Nenhum resultado antigo foi convertido em resultado novo.
+
 Rodada mais recente, sobre `62009c9`, em 27/10/2026, ao final: investigação de
 histórico no desfazer, equivalência semântica do Panorama e cancelamentos SQL
 dependentes de estado. Um protótipo foi descartado. O timeout histórico do undo não foi declarado

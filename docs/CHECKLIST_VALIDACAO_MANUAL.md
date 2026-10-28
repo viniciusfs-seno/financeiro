@@ -1,8 +1,11 @@
-# Validação manual — Financeiro S0–S2
+# Validação manual — Financeiro S0–S3
 
 **Estado: não executada por pessoa.** Automação não preenche os resultados deste
 roteiro. Usar somente a stack local `financeiro-s0-test` e dados fictícios.
 Não registrar senhas, tokens, headers, extratos ou informações pessoais nas falhas.
+S3 incorporada pelo PR #13 em 27/10/2026; merge e CI não aprovam este roteiro.
+Os itens M41–M64 foram acrescentados no encerramento documental e começam em
+**NE — não executado**. Nenhuma rodada humana foi executada nesta atualização.
 
 ## Registro da rodada
 
@@ -23,7 +26,8 @@ final; não altere valores/regras para contornar um problema.
 
 ## Preparação
 
-1. Seguir os [guias S1](AMBIENTE_LOCAL_S1_B.md) e [S2](GUIA_USO_LOCAL_S2.md),
+1. Em uma futura rodada humana autorizada, seguir os [guias S1](AMBIENTE_LOCAL_S1_B.md),
+   [S2](GUIA_USO_LOCAL_S2.md) e [S3](GUIA_USO_LOCAL_S3.md),
    com Node `.nvmrc`, `npm ci --ignore-scripts`, `npm run db:start` e destino
    descartável conferido. `db:reset` apaga as fixtures locais; usar apenas se
    quiser iniciar nova rodada, sem outra sessão de teste ativa.
@@ -36,6 +40,13 @@ final; não altere valores/regras para contornar um problema.
 4. Para cenários independentes de cartões, criar cartões novos com nomes de teste;
    preservar histórico. Datas civis realizadas até hoje. Conferir a revisão antes
    de confirmar e registrar os valores esperados, sem compartilhar credenciais.
+5. Para S3, separar cenários por conta/lote fictício e anotar saldo, receitas,
+   despesas e obrigações antes de cada cenário. O dia financeiro é o do espaço
+   autorizado, não necessariamente o do computador. Usar os exemplos do guia S3;
+   variações de fixtures devem permanecer fictícias e respeitar os formatos suportados.
+   Quando não houver arquivo/dispositivo ou simulação segura, registrar B com motivo,
+   nunca A. Não executar reset, migrations ou outros comandos como parte desta
+   tarefa documental; as instruções desta seção são para a futura homologação.
 
 ## Jornadas e contas
 
@@ -95,6 +106,45 @@ final; não altere valores/regras para contornar um problema.
 Medição de contraste recomendada: WCAG AA (texto normal 4,5:1, texto grande 3:1;
 componentes/estados visuais relevantes 3:1). Usar a matriz acima como roteiro,
 sem declarar conformidade integral somente por ela ou pelo axe automatizado.
+
+## S3 — Importação, reconciliação e desfazer
+
+Todos os cenários abaixo estão **não executados**. Registrar também o formato,
+perfil OFX ou mapping CSV, conta de destino, estado inicial e IDs fictícios de
+lotes/recibos necessários ao reteste. Conferir totais antes/depois pelo próprio
+aplicativo; não anexar arquivo bruto, tráfego autenticado ou credenciais como evidência.
+Os cenários são independentes, salvo quando um passo menciona o lote anterior.
+
+| ID | Passos | Resultado esperado | Resultado / falha |
+| --- | --- | --- | --- |
+| M41 | Selecionar o OFX fictício do guia na conta correta; interpretar, consultar correspondências, revisar e confirmar; repetir com fixtures dos perfis 102/160/203/230 | Prévia não altera saldo; datas civis, sinais, centavos e origem corretos; somente decisões confirmadas geram efeitos; recibo disponível | NE |
+| M42 | Selecionar cada origem de um OFX fictício com múltiplos extratos; tentar origem de passivo/tipo ausente ou moeda não suportada | Só o extrato selecionado é interpretado; origem ambígua/incompatível recusada antes de confirmar; escolher ativo na UI não transforma passivo em válido | NE |
+| M43 | Usar o CSV fictício do guia: UTF-8, ponto e vírgula, decimal vírgula, data BR, cabeçalho 1, colunas 1/2/3 e ID vazio; revisar as três linhas e confirmar | Datas e sinais legíveis; duas saídas iguais continuam movimentos distintos; variação líquida do exemplo é +R$ 100,00, sem mudança durante prévia | NE |
+| M44 | Em cópias fictícias, variar mapping de data/descrição/valor/ID, colunas crédito/débito, formato ISO/BR e encoding homologado; corrigir um mapping errado | Interpretação acompanha escolhas explícitas; crédito e débito simultâneos não zero são recusados; sem inversão ou perda silenciosa de valor/acentos | NE |
+| M45 | Preparar CSV e OFX mistos com linha válida e ID de 301 caracteres; consultar também linha com data do dia financeiro seguinte | Linha problemática identificada, sem truncar ID nem deslocar data; não permite criar/vincular/ignorar como movimento válido; demais linhas permanecem revisáveis | NE |
+| M46 | Na linha problemática, selecionar exclusão; tentar motivo vazio; preencher motivo e consultar/revisar novamente antes de confirmar as válidas | Motivo obrigatório e erro acionável; somente válidas contabilizadas, atomicamente; excluída conserva ordinal, decisão e motivo, sem conteúdo bancário no recibo | NE |
+| M47 | Em cenário separado, excluir explicitamente todas as linhas inválidas com motivo e confirmar | Lote de decisões sem receita, despesa ou alteração de saldo; histórico registra exclusões sem campos bancários brutos | NE |
+| M48 | Selecionar novamente o mesmo arquivo de um lote ativo e consultar histórico | Reimportação ativa recusada com orientação; recibo anterior acessível; nenhum novo efeito financeiro | NE |
+| M49 | Importar OFX fictício sobreposto, com bytes/nome diferentes e FITIDs já observados; depois testar conteúdo divergente sob o mesmo FITID | Identidades existentes reconhecidas; Já observado aponta ao fato existente; conteúdo divergente recusado; declarar distinto não contorna identidade forte ocupada | NE |
+| M50 | Criar um Pix manual e importar CSV sem ID com mesmo valor/data; comparar caso que representa o mesmo fato e outro Pix legitimamente distinto | Similaridade só sugere; vínculo explícito não duplica; outro Pix só é criado após confirmação consciente quando há candidato | NE |
+| M51 | Registrar despesa fictícia R$ 50,00 em 02/01/2020, como no guia; importar OFX correspondente e escolher Vincular existente | Mesma conta, data, valor e sinal exigidos; saldo, descrição e categoria do manual preservados, sem segunda despesa | NE |
+| M52 | Em cenários separados, vincular linhas correspondentes a abertura, transferência própria e pagamento de fatura já registrados | Nenhuma nova abertura/receita, transferência ou consumo; apenas vínculo da partida bancária correta; pagamento não repete despesa | NE |
+| M53 | Criar movimentos com mesmo valor/sinal em diferenças de 1/2/3 dias, depois 4 dias, sinal oposto e outra conta; consultar por linha | Janela e diferenças visíveis; datas distintas impedem vínculo direto; usuário pode corrigir no fluxo aprovado ou declarar movimento distinto; sem contaminação entre linhas/contas | NE |
+| M54 | Importar FITID confiável; corrigir o lançamento pelo fluxo financeiro aprovado com substituto compatível; importar sobreposição e escolher explicitamente o substituto | Original corrigido não é destino efetivo; cadeia consultável; link auditável ao substituto sem nova postagem; divergência de conta/data/valor/sinal não é ajustada automaticamente | NE |
+| M55 | Abrir recibo e histórico de lote com criação, vínculo, ignorada e excluída; consultar novamente após outras operações | Decisões e referências históricas coerentes; resumo bruto distinto das novas receitas/despesas; nenhum conteúdo bruto da excluída reaparece | NE |
+| M56 | Em lote independente com criação e vínculo a manual, abrir Desfazer lote…, informar motivo, Verificar dependências e confirmar | Só criados pelo lote recebem compensação nas datas originais; manual preservado; saldo restaura o efeito líquido do lote; recibo e histórico não são apagados | NE |
+| M57 | Criar observação posterior ativa ou corrigir fato criado pelo lote; tentar desfazer o anterior e conferir os efeitos | Dependência incompatível recusa o lote inteiro; nenhum efeito parcial ou cascata oculta; resolver somente pelos fluxos aprovados | NE |
+| M58 | Depois de desfazer legitimamente, escolher Reimportar após desfazer e revisar nova geração; consultar o recibo antigo | Nova geração explícita e auditável; recibo antigo continua histórico; identidade ainda ligada a fato efetivo não autoriza nova postagem indevida | NE |
+| M59 | Se possível simular perda de resposta sem capturar tráfego sensível, manter revisão e repetir Confirmar importação; ao recarregar, consultar histórico primeiro | Estado incerto não é declarado falha sem gravação; mesmo pedido recupera recibo, sem duplicar; se não for possível simular com segurança, registrar B | NE |
+| M60 | Consultar prévia, alterar uma decisão/excluir linha; em outra aba corrigir/reclassificar candidato e tentar a revisão antiga; em linha válida testar Ignorar com motivo → Criar/Vincular | Campos exclusivos da decisão anterior são limpos; revisão/snapshot incompatível exige nova consulta; nenhuma confirmação parcial ou falso sucesso | NE |
+| M61 | Percorrer seleção do arquivo, mapping, revisão, filtros e recibos em desktop/mobile, zoom 200%/400%, claro/escuro e modo discreto | Ações e valores acessíveis sem corte; bruto e selecionado diferenciados; modo discreto preservado nos detalhes; loading/erro recuperáveis | NE |
+| M62 | Fazer a jornada S3 só por teclado e com leitor de tela; verificar foco após erro, interpretação, revisão, confirmação e desfazer | Rótulos/estados/erros anunciados, foco útil sem armadilha, controles legíveis sem depender de cor; valores ocultos não vazam na leitura acessível | NE |
+| M63 | Criar regra pessoal de categoria, aceitar sugestão, confirmar lote; editar/desativar regra e consultar lote antigo; comparar saldos/Panorama/calendário | Sugestão explicada e não confirmada cegamente; versão histórica preservada; classificação não muda saldo; importação afeta somente os lançamentos criados, sem dupla contagem | NE |
+| M64 | Entrar como segunda identidade e tentar abrir URL de recibo/lote da primeira; sair/recarregar durante revisão fictícia | Nenhum dado do outro espaço exposto; revisão em memória descartada sem rascunho financeiro persistido; login não reutiliza dados privados anteriores | NE |
+
+Ao aprovar um item que reúne variantes, registrar quais variantes efetivamente
+foram executadas. Variantes faltantes permanecem NE/B; não aprovar o conjunto
+por uma única execução. O CI e as 120 verificações E2E S3 não preenchem esta tabela.
 
 ## Registro de falha (copiar por ocorrência)
 

@@ -1,4 +1,104 @@
-# Estado atual — S0, S1 e S2 incorporadas à main
+# Estado atual — S0, S1, S2 e S3 incorporadas à main
+
+## Encerramento S3 e checkpoint documental S4 — 27/10/2026
+
+S0–S3 concluídas na `main`. [PR #13](https://github.com/viniciusfs-seno/financeiro/pull/13)
+encerrado por merge `5631ee30479f39ba15363b5a22b1998b75082126`; head final da entrega
+`d12b30bfa599d8bdc229f9591cb60b305cf122f1`. Cinco migrations S3 incorporadas,
+listadas no [fechamento do relatório](RELATORIO_S3.md#encerramento-pos-merge-s3).
+Importação OFX/CSV, revisão, reconciliação, identidades, regras pessoais, recibos
+e desfazer auditável fazem parte da base atual, com D1–D7 preservadas.
+
+Validação automatizada final já registrada: domínio **106/106**, componentes
+**61/61**, SQL/API **167/167**, Auth E2E **120/120**, mais quatro diferenciais do
+Panorama e controles HTTP de 500 e histórico até 2.000. O
+[CI remoto #102](https://github.com/viniciusfs-seno/financeiro/actions/runs/40573950866)
+aprovou `core`, `database`, `web` e `first-use` no head final. A
+[revisão final de código](https://github.com/viniciusfs-seno/financeiro/pull/13#issuecomment-6452694523)
+não encontrou novos problemas relevantes. Não são novas execuções da tarefa
+documental, nem certificação de segurança ou homologação humana.
+
+**Homologação humana S0–S3 pendente:** todos os itens do
+[checklist](CHECKLIST_VALIDACAO_MANUAL.md) continuam não executados. Persistem os
+limites de dados fictícios, formatos homologados por subset, carga testada e
+as ocorrências históricas inconclusivas específicas de undo/WebKit. Sem deploy,
+projeto Supabase hospedado ou autorização de uso com dados financeiros reais.
+
+**Checkpoint documental S4-A:** o proprietário confirmou diretrizes preliminares
+P4-02/03/04/05/06/07/10/11/12, com alcance no
+[registro de decisões](S4_REGISTRO_DECISOES.md). Incluem múltiplos pagamentos
+parciais de uma ocorrência; P4-01/08/09 continuam pendentes. O pedido atual chama
+A de recorrências/ocorrências/vínculos e B de projeção, diferindo do plano histórico.
+[Contrato A](S4_A_CONTRATO_RECORRENCIAS.md) agora consolida A-DC01–A-DC10 e
+AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. As quatro
+ambiguidades foram resolvidas: segmentação estrutural, D atual no corte recomposto,
+devolução ambígua podendo permanecer pendente e calendário pela data ajustada.
+[Critérios A](S4_A_CRITERIOS_ACEITE.md):87 cenários NE, preservados os79 anteriores;
+nenhum teste S4 executado. PF-A01/PF-A02 aprovadas funcionalmente: recursos
+arquivados preservam história e tornam configuração futura pendente; V=null,
+V=0, D positivo e dispensa explícita são distintos. O
+[desenho técnico](S4_A_DESENHO_TECNICO_PROPOSTO.md) é proposta aguardando revisão,
+sem autorização de schema, RPC, migration ou implementação. PF-P01 aprovada
+funcionalmente em28/10/2026: dispensa integral sem E positivo, abatimento por
+revisão de D após pagamento, excesso sem crédito automático e reabertura explícita.
+LF-01 aprovada: reabertura com D desconhecido, mesma identidade/histórico, sem
+quitação antes de nova confirmação. LF-02 aprovada: encerramento por estorno
+integral comprovado/aplicável, preservando bruto/líquido, distinto de dispensa,
+pagamento e fatura; prova corrigida reavalia a conclusão.
+A [auditoria adversarial](S4_A_AUDITORIA_TECNICA.md) registra8 achados de projeto
+(2 P1/6 P2), sem bugs de produto reproduzidos. Seção10 e
+[protocolos](S4_A_PROTOCOLOS_INTEGRIDADE.md) sucedem o gate B histórico:
+**GATE A — apto para submeter desenho técnico à aprovação**. AT-01/06 possuem
+protocolos propostos, aguardando validação; P2 têm encaminhamento concreto.
+Provas de locks, guardas, cursores e carga não foram executadas; implementação
+e detalhes físicos continuam sem autorização.
+Plano/análise históricos preservados.
+
+**Tradução física documental — 28/10/2026, base `b197b774`:**
+[modelo físico proposto](S4_A_MODELO_FISICO_PROPOSTO.md) descreve 13 tabelas novas,
+PK/FK/índices/guardas e papéis; [contratos de operações](S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md)
+propõem 14 comandos e seis consultas. Usam a unicidade de linhas já acrescentada
+em S1-C, sem alterar S0–S3. Manifesto privado mantido após comparação de alternativas;
+guardas por linha exigem plano atual e guarda diferida confere a operação completa.
+Pareceres: especificação completa para revisão técnica; recomendável solicitar
+autorização somente após aceite expresso das propostas, com testes obrigatórios
+durante desenvolvimento. Gate A anterior é histórico, não autorização atual.
+79 critérios/16 grupos PostgreSQL continuam não executados. Sem banco, benchmark
+ou teste de produto; comportamento de locks/ACLs/desempenho continua não provado.
+Retirada manual de encerramento LF-02 válido por nova exigência do fornecedor
+permanece fora do catálogo inicial até deliberação própria, sem reutilizar LF-01.
+
+**Fechamento do planejamento S4-A — 28/10/2026, base `0de4770`:** DF-01 aprovada
+expressamente pelo proprietário e integrada ao contrato funcional: direction
+income/expense imutável na série; nature recurring_bill/subscription alterável
+nos dois sentidos, prospectivamente por C02, apenas em livres. F03/F05 versionam;
+F06 mantém natureza das protegidas; C14 não altera os dois campos. Mesma série,
+segmento/K, sem efeito em D/E/ledger e sem novas regras financeiras por classificação.
+Nova direção exige série nova, sem migração automática de vínculos/pagamentos.
+
+Contrato funcional consolidado,20 decisões,13 tabelas/14 comandos/seis consultas
+propostos e87 cenários NE (79 preservados+8 DF-01). Especificação pronta para
+apreciação técnica final; revisão dirigida não identificou outra decisão funcional
+necessária ao escopo inicial. Aprovação técnica e autorização de implementação
+ainda não concedidas. AT-01/06, concorrência, RLS, guardas/COMMIT, replay e carga
+continuam pendências empíricas nos16 grupos PostgreSQL futuros. Protocolos
+mantidos sem alteração; nenhum teste de produto, banco ou benchmark executado.
+Para iniciar S4A-T1, primeiro aceitar o desenho e autorizar a fatia expressamente;
+definir então branch/base e implementar domínio puro, sem antecipar migrations
+ou frontend. Push/PR/merge da documentação exigem autorização própria.
+
+**Próxima etapa:** revisar/aceitar ou ajustar os protocolos e contratos técnicos antes de autorizar
+execução; divisão global [S4-A–F](S4_PLANO_PRELIMINAR.md) ainda não integralmente aprovada. Recorrências,
+projeção geral, orçamentos, metas/projetos e hábitos ainda não implementados;
+a projeção de compromissos de cartões S2 já existe. Aceite funcional não aprova
+detalhes técnicos nem autoriza mudar banco ou frontend. Esta tarefa
+autoriza somente documentação/commits locais, sem operações de banco.
+
+## Histórico das revisões S3 anteriores ao merge
+
+Os registros abaixo conservam os estados e resultados de cada rodada. Referências
+a PR aberto, branch própria, CI pendente ou bloqueio pertencem à data indicada;
+o encerramento atual é o registro acima, sem reescrever as execuções antigas.
 
 **Estabilização SQL — conclusão de 27/10/2026, base `62009c9`:** os cancelamentos
 de prévia/confirmação foram reproduzidos com estatísticas internas e isolados em
@@ -309,14 +409,15 @@ registrada em C2 não é apagada por esta entrega; seu CI final passou antes do 
 
 ## Não implementado / limites atuais
 
-- Recorrências, planejamento, gamificação e Open Finance. Importação S3 está na
-  branch própria, ainda não incorporada à main; sem PDF, Excel ou bancos reais homologados.
+- Recorrências, planejamento geral, orçamentos, metas/projetos, hábitos,
+  gamificação e Open Finance. Importação S3 já incorporada à main; sem PDF,
+  Excel ou bancos reais homologados. S4 está somente em planejamento preliminar.
 - Google OAuth real, cadastro público, recuperação por e-mail, PWA offline e
   sincronização operacional entre dispositivos.
 - Exportação/exclusão, backup/restauração operacional, privacidade e beta.
 - Projeto hospedado, serviços pagos, deploy, uso financeiro real e merge automático.
 
-**S0–S2 locais não equivalem a beta seguro.** Leitor de tela humano e aparelhos
+**S0–S3 locais não equivalem a beta seguro.** Leitor de tela humano e aparelhos
 físicos continuam sem validação registrada.
 
 ## Manutenção e próximo trabalho
@@ -336,6 +437,7 @@ A pendência identificada no runtime anterior está encerrada no runtime canôni
 O [checklist manual](CHECKLIST_VALIDACAO_MANUAL.md) está preparado para avaliação
 humana, sem itens presumidos aprovados. A manutenção já foi incorporada pelo PR #12;
 o proprietário informou seus quatro jobs aprovados. O workflow #80 é evidência
-histórica da S2. Nenhum push ou merge automático. A tarefa própria S3 foi autorizada;
-o contrato financeiro foi aprovado e a implementação local está na branch S3.
-Operações de banco restritas ao ambiente local descartável; nenhuma operação remota.
+histórica da S2. S3 foi incorporada pelo PR #13; implementação e CI aprovados não
+substituem a homologação humana. Próximo trabalho: discutir o plano S4 e suas
+decisões pendentes. Na tarefa documental vigente, nenhum banco local/remoto deve
+ser alterado; nenhuma implementação, publicação ou merge automático autorizado.

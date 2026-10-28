@@ -6,17 +6,27 @@
 | `specs/02_ARQUITETURA_E_REGRAS_v1.0.md` | Fonte de verdade: domínio e arquitetura, importação, segurança |
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
-| `ESTADO_ATUAL.md` | S0–S2 na main, manutenção, limites locais e riscos |
+| `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
+| `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
+| `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
+| `S4_REGISTRO_DECISOES.md` |20 aceites A-DC/AJ/PF/LF/DF-01, histórico e fronteiras; direção fixa e natureza classificatória versionável; P4-01/08/09 e implementação não aprovadas |
+| `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional consolidado; LF-01 reabre D desconhecido, LF-02 encerra por estorno integral comprovado sem dispensa |
+| `S4_A_CRITERIOS_ACEITE.md` |79 cenários anteriores preservados e8 DF-01:87 cenários NE, sem implementação autorizada |
+| `S4_A_DESENHO_TECNICO_PROPOSTO.md` | Proposta técnica aguardando revisão: inventário, entidades, geração híbrida, operações, RLS/locks/COMMIT, escala, matriz de testes e riscos; não autoriza implementação |
+| `S4_A_AUDITORIA_TECNICA.md` | Oito achados/severidades preservados; seção10 reavalia19 decisões, protocolos e gate A de submissão; sem resolução empírica |
+| `S4_A_PROTOCOLOS_INTEGRIDADE.md` | Proposta concreta de locks/releitura, manifesto/guardas/RLS/COMMIT, operações, capacidade, cursores/vencidos e testes futuros; implementação não autorizada |
+| `S4_A_MODELO_FISICO_PROPOSTO.md` | Tradução física proposta: 13 tabelas, FKs/índices/guardas, privilégios, interleavings, rastreabilidade e sequência futura; sem DDL ou banco |
+| `S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md` | Proposta de 14 comandos/seis consultas, tipos/revisões/erros/replay e resultados; catálogo aguardando aprovação técnica, sem RPC implementada |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |
-| `RELATORIO_S3.md` | Implementação S3, testes efetivos, falhas corrigidas, evidências e limites |
-| `AUDITORIA_PREVENTIVA_S3.md` | Auditorias S3: seis achados históricos e rodada sobre 4d60211 com claim ativo corrigido, cadeia, transições, snapshot estável, COMMIT e desfazer HTTP de 500 linhas |
+| `RELATORIO_S3.md` | Encerramento pós-merge, cinco migrations, CI/revisão finais, validações e relatórios históricos preservados |
+| `AUDITORIA_PREVENTIVA_S3.md` | Histórico de auditorias de parsing, identidade, cadeia financeira e desempenho SQL; evidências, correções e hipóteses inconclusivas preservadas |
 | `RELATORIO_S3_PREPARACAO.md` | Histórico do checkpoint anterior à aprovação D1–D7 |
 | `S3_CONTRATOS_RPC.md` | Assinaturas, payloads, replay, locks, guardas e privacidade |
 | `GUIA_USO_LOCAL_S3.md` | Importar exemplos fictícios, revisar, vincular, confirmar, reimportar e desfazer |
 | `RELATORIO_MANUTENCAO_POS_S2.md` | Segurança npm, Actions, compatibilidade e resultados efetivos da manutenção |
-| `CHECKLIST_VALIDACAO_MANUAL.md` | Roteiro humano pendente, passos, resultados esperados e registro de falhas |
+| `CHECKLIST_VALIDACAO_MANUAL.md` | Roteiro humano S0–S3 pendente, importação/reconciliação/desfazer, acessibilidade e registro de falhas |
 | `DIAGNOSTICO_WINDOWS_S2.md` | Histórico da causa CRLF/LF, correção incorporada e regressões Windows |
 | `S2_PLANO_IMPLEMENTACAO.md` | Plano D1–D6 aprovado: cartões/calendário, contratos e matriz de aceite; resultados no relatório consolidado |
 | `S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md` | Complemento aprovado: correções, créditos e prevenção de diário sem agenda |
