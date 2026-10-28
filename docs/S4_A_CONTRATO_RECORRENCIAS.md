@@ -1,16 +1,23 @@
-# S4-A — Contrato proposto de recorrências, ocorrências e vínculos
+# S4-A — Contrato funcional de recorrências, ocorrências e vínculos
 
-**PROPOSTA — AGUARDANDO APROVAÇÃO FINAL DO PROPRIETÁRIO.**
+**DECISÕES FUNCIONAIS A-DC01–A-DC10 E AJ-01–AJ-04 APROVADAS PELO PROPRIETÁRIO.**
+**DESENHO TÉCNICO E IMPLEMENTAÇÃO NÃO AUTORIZADOS.**
 
-27/10/2026, base `389be21`, branch `docs/s3-encerramento-s4-preliminar`.
-Os termos “exigir”, “recusar” e as fórmulas abaixo descrevem o comportamento
-**proposto**, condicionado ao aceite final. Não há DDL, RPC publicada, teste
-executado, alteração de permissões ou implementação neste documento.
+Consolidação em 27/10/2026, base `c60b085`, branch
+`docs/s3-encerramento-s4-preliminar`. Evidência de aceite: pedido do proprietário
+“S4-A: consolidação final das decisões aprovadas”, nesta conversa, que explicita
+as dez decisões, as cinco restrições e os quatro ajustes. Não é aprovação por
+inferência do agente. O rascunho anterior permanece no histórico Git `3e1f9ba`.
+Regras funcionais desses IDs são o contrato vigente de planejamento; propostas
+residuais expressamente identificadas e detalhes físicos/operacionais não são
+aprovados por extensão. Não há DDL, RPC publicada, teste executado, alteração de
+permissões ou implementação nesta entrega.
 
 ## 1. Autoridade, escopo e nomenclatura
 
 O [registro do proprietário](S4_REGISTRO_DECISOES.md) é a fonte do alcance das
-aprovações preliminares P4. Este contrato não amplia esse alcance. O
+aprovações preliminares P4 e do aceite funcional A-DC/AJ. Este contrato não amplia
+esse alcance para implementação ou para outros módulos. O
 [plano preliminar](S4_PLANO_PRELIMINAR.md) e a [análise](S4_ANALISE_DECISOES.md)
 ficam históricos: ali A era projeção/B recorrências e parciais não eram
 recomendados. No pedido atual, A cobre recorrências/ocorrências/vínculos e B
@@ -25,7 +32,7 @@ Contratos financeiros preservados: [S0](DECISOES_S0.md),
 [complemento](S2_CONTRATO_CORRECOES_E_INTEGRIDADE.md),
 [S3 D1–D7](S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md).
 
-**Dentro de A, se aprovado:** modelos de receita/despesa prevista, assinatura e
+**Escopo funcional A:** modelos de receita/despesa prevista, assinatura e
 conta periódica; calendário civil; versões/exceções; leitura sem mutação;
 materialização explícita; vários vínculos parciais a fatos existentes; revisões,
 desassociação e informação para B. Sem execução de pagamento ou lançamento.
@@ -49,9 +56,9 @@ A parte mínima de ocorrências B08 antecede B11; isso não depende de B estar p
   [cadeias S3](../supabase/tests/imports-chain.test.mjs): correção, COMMIT,
   replay, créditos e reconciliação existentes a preservar, não resultados novos.
 
-## 2. Vocabulário e autoridades financeiras
+## 2. Vocabulário e autoridades financeiras — A-DC02
 
-| Conceito | Significado proposto | Autoridade |
+| Conceito | Significado funcional | Autoridade |
 | --- | --- | --- |
 | Recorrência | Intenção de receber/gastar em cadência civil | Metadados S4, não dívida nem saldo |
 | Ocorrência | Uma intenção identificável da série, com data nominal e exceções | Identidade estável e histórico S4 |
@@ -67,7 +74,7 @@ S4 não atesta que uma conta é legalmente devida. D registra a declaração do
 usuário para organizar a intenção e só fecha o seu acompanhamento. Não bloquear
 um gasto real por previsão, saldo, limite de orçamento ou reserva.
 
-## 3. Modelo de recorrência e calendário — proposta A-DC01/A-DC07
+## 3. Modelo de recorrência e calendário — A-DC01/A-DC07, AJ-01
 
 ### 3.1 Conteúdo de negócio
 
@@ -80,16 +87,18 @@ Assinatura não é segundo mecanismo de cobrança. Não coletar dados de acesso.
 Valores: **fixo** é expectativa constante; **estimado** é quantia incerta;
 **desconhecido** é null explícito, não zero. Último pagamento pode ser sugerido
 para estimar, nunca copiado silenciosamente como valor certo. Inicialmente,
-quantias conhecidas positivas; ocorrência sem cobrança se dispensa explicitamente
-com motivo, sem criar fato zero. D inicia desconhecido mesmo em série fixa;
-usuário pode confirmá-lo na mesma revisão de um vínculo. Mudar V não altera D
+quantias conhecidas positivas e dispensa de ocorrência sem cobrança eram propostas
+do rascunho: política de zero/dispensa permanece em PF-A02 (seção 13), sem aceite
+implícito desses detalhes. Nenhum fato financeiro zero é criado pela S4.
+D inicia desconhecido mesmo em série fixa;
+usuário pode confirmá-lo na mesma revisão de um vínculo, sem tela redundante. Mudar V não altera D
 confirmado sem decisão explícita. Reduzir D após pagamentos mostra eventual excesso.
 
 Conta/cartão esperados não autorizam alvo automaticamente. Vínculo que difere
 da conta esperada requer revisão explícita e ajuste da expectativa da ocorrência,
 sem mudar a conta da série ou do fato. Não há transferência/abertura prevista.
 
-Proposta para arquivamento: novas séries/atribuições de expectativa exigem
+Proposta residual PF-A01, não coberta pelos IDs aprovados: novas séries/atribuições de expectativa exigiriam
 conta/cartão próprios ativos. Arquivar depois preserva série, vínculos e leitura,
 mas sinaliza expectativa indisponível para ocorrências ainda abertas; não troca
 automaticamente a conta. Um fato histórico efetivo de conta agora arquivada pode
@@ -98,8 +107,9 @@ alterar regras S1/S2 para viabilizar essa associação.
 
 ### 3.2 Cadências e datas
 
-Propor semanal, mensal e anual, sem RRULE genérica. Semanal usa âncora + múltiplos
-de sete dias civis; mensal usa dia preferido original; anual usa mês/dia original.
+Cadências funcionais aprovadas: semanal, mensal e anual, sem RRULE genérica.
+Semanal usa âncora + múltiplos de sete dias civis; mensal usa dia preferido original;
+anual usa mês/dia original.
 Dia 31: janeiro 31 → fevereiro 28/29 → março 31; anual em 29/02 cai em 28/02 em
 ano comum, voltando a 29 em ano bissexto. Sem ajuste por feriado/fim de semana.
 Regra civil usa o fuso autorizado atual do espaço e referência do servidor;
@@ -114,13 +124,22 @@ agenda S2 real conserva autoridade. Não inventar fatura por mera recorrência.
 ### 3.3 Alterações, pausas e cancelamento
 
 Versões imutáveis com vigência, revisão esperada, autor, instante e motivo da
-mudança. Não sobrescrever pagamentos nem materializações antigas. Alteração
-de valor/dia preserva o slot. Frequência/âncora de referência muda por segmento
-explícito (seção 4), sem gerar versões sobrepostas da mesma cobrança.
+mudança. Não sobrescrever pagamentos nem materializações antigas. AJ-01 distingue:
+
+1. Reagendamento individual altera só a data prevista ajustada e preserva slot,
+   segmento e identidade nominal.
+2. Mudança apenas de valor cria versão com vigência, preservando a cadência e
+   a identidade dos slots aos quais se aplica.
+3. Mudança permanente da frequência ou da âncora estrutural do calendário
+   (inclusive do dia preferido permanente) inicia **novo segmento prospectivo**.
+
+Não tratar mudança permanente de dia como simples exceção de todos os slots.
+Transição de segmento segue a seção 4: não sobrepor protegidas nem recriar
+cobranças. Essa distinção substitui a redação ambígua do rascunho.
 
 Prévia da alteração enumera calculadas, materializadas livres e protegidas
-(com D confirmado, alocação, desassociação ou revisão histórica relevante).
-Proposta: mudança em massa afeta só slots livres futuros; exceção individual
+(com D confirmado, alocação, exceção individual, desassociação ou revisão histórica relevante).
+Mudança em massa afeta só slots livres futuros; exceção individual
 materializada prevalece. Alterar protegida exige revisão daquela ocorrência,
 sem zerar alocações ou substituir valor devido. Nada de “editar tudo” silencioso.
 
@@ -135,23 +154,26 @@ Exemplo: reajuste R$ 100→110 a partir do slot dezembro, com novembro pago,
 dezembro calculado e janeiro já parcialmente atendido: novembro intacto,
 dezembro 110; janeiro não muda automaticamente e aparece como protegido.
 
-## 4. Ocorrência, identidade e materialização — proposta A-DC01
+## 4. Ocorrência, identidade e materialização — A-DC01, AJ-01/AJ-04
 
-### 4.1 Identidade proposta, ainda sujeita a aprovação
+### 4.1 Identidade lógica aprovada; representação física pendente
 
 Identidade lógica = **espaço + série + segmento de cadência + ordinal do slot**.
 Ordinal é posição nominal, não número da página, data ajustada, nome, montante,
 hash do arquivo ou versão de preço. Identificador opaco de transporte pode ser
 derivado/associado a essa chave; sua representação técnica não está aprovada.
-Uma versão de preço/dia não cria nova identidade. Duas séries legítimas iguais
-podem existir, com aviso de similaridade; não colapsar por nome/data/valor.
+Uma versão apenas de preço ou uma exceção individual de data não cria nova
+identidade; mudar a âncora permanente cria segmento prospectivo, conforme AJ-01.
+Duas séries legítimas iguais podem existir, com aviso de similaridade;
+não colapsar por nome/data/valor.
 
-Mudar cadência inicia segmento novo com data de corte nominal e fim do segmento
-anterior. Prefixo antigo mantém IDs/história, slots livres da cauda ficam
-cancelados pela vigência, não renumerados. Proposta conservadora: recusar corte
+Mudar frequência ou âncora permanente inicia segmento novo com data de corte
+nominal e fim do segmento anterior. Prefixo antigo mantém IDs/história, slots livres da cauda ficam
+cancelados pela vigência, não renumerados. Recusar corte
 que atravesse ocorrência protegida futura; escolher corte depois dela ou resolver
 explicitamente sua intenção antes. Não associar automaticamente IDs antigos a
-novos slots. Mudança com cauda protegida é decisão funcional A-DC07, não detalhe SQL.
+novos slots. A-DC07/AJ-01 exigem preservar as protegidas; essa regra é funcional,
+não uma escolha de índice ou identificador físico.
 
 Exceções de data/valor, pausa e cancelamento identificam o slot original.
 Consulta posterior retorna mesma chave e versão aplicável. Duas versões nunca
@@ -159,6 +181,12 @@ emitem duas ocorrências ativas para uma mesma chave. Janela/cursor incompleto
 não autoriza renumerar, truncar ou ocultar ocorrências.
 
 ### 4.2 Calculada versus persistida
+
+AJ-04: a seleção do **calendário operacional usa a data prevista efetiva ou
+ajustada**, não apenas a nominal. A expansão deve considerar também exceções
+cuja origem nominal esteja fora da janela. Um slot nominal de fevereiro adiado
+para março aparece na consulta de março com a mesma identidade; a nominal segue
+acessível nos detalhes e no histórico. Não emitir outra ocorrência para substituí-lo.
 
 Leitura expande deterministicamente regras/versões/exceções para o intervalo
 pedido, sem INSERT, atualização de status, criação de fatura, recibo ou log
@@ -176,7 +204,7 @@ Série/segmento/ordinal inexistente, fora de vigência ou revisionado desde a pr
 não vira novo slot pelo pedido antigo: recusar e pedir revisão. Materialização
 concorrente converge na mesma identidade, não em dois UUIDs de cobrança.
 
-## 5. Estados, transições e quitação — propostas A-DC02/A-DC08
+## 5. Estados, transições e quitação — A-DC02/A-DC08, AJ-02
 
 Estado de intenção, qualidade do valor, evidência e atraso são eixos distintos,
 não um único campo “pago” editável. Os nomes abaixo são semânticos, não enums SQL.
@@ -197,8 +225,10 @@ pode escolher descendente compatível ou desassociar, nunca criar lançamento.
 Não se passa de desconhecida para quitada por exceder uma estimativa.
 
 Para ocorrência bancária, em corte C: **E(C)** = soma das alocações válidas de
-fatos bancários efetivos com data ≤ C, sem duplicar referências. Se D é conhecido,
-restante = max(D − E, 0), excesso = max(E − D, 0). Se D é desconhecido, restante
+fatos bancários efetivos com data ≤ C, sem duplicar referências. Por AJ-02,
+**D é o devido confirmado atualmente aplicável à ocorrência**, inclusive se
+revisado depois de C; não é automaticamente o D que se conhecia em C. Se D é conhecido,
+restante = max(D − E(C), 0), excesso = max(E(C) − D, 0). Se D é desconhecido, restante
 é desconhecido; E pode ser conhecido, sem inferir D = E. “Atendida/quitada no
 acompanhamento” exige D confirmado, E ≥ D e ausência de revisão pendente; excesso
 exige reconhecimento explícito. Não prova quitação legal do credor.
@@ -219,7 +249,7 @@ como nova cobrança no slot seguinte. Slots de novembro e dezembro são distinto
 mesmo quando ambos vencidos. Sem juros/multa/rotativo inferidos. Receita vencida
 não recebida continua prevista, não ganha entrada conservadora ou recebimento.
 
-## 6. Pagamentos parciais, capacidade e alocação — proposta A-DC03
+## 6. Pagamentos parciais, capacidade e alocação — A-DC03
 
 ### 6.1 Elegibilidade e capacidade
 
@@ -245,32 +275,36 @@ evento, recibo S1/S3 ou lado contábil não cria outra capacidade. A revisão
 mostra essa identidade de origem, sem expor identificadores bancários brutos.
 
 Para toda origem elegível, soma de alocações atualmente válidas ≤ capacidade.
+Pedido acima dessa capacidade entra em revisão de excesso, mas não é confirmado
+como alocação válida nem compõe E acima da evidência. Revisão não fabrica dinheiro.
+Isso difere de E superar D: origem efetiva de R$ 110 pode sustentar E=110 para
+D=100, deixando excesso de R$ 10 explícito, sem crédito ou dívida automática.
 Predecessor corrigido tem capacidade válida zero; suas alocações históricas
 continuam na trilha e nunca são somadas com as de substitutos. Descendente tem
 capacidade própria, mas requer escolha explícita e revalidação. Não usar inatividade
 de claim como autorização para reutilizar dinheiro ou identidade bancária.
 
-### 6.2 Cardinalidade proposta
+### 6.2 Cardinalidade N→1 aprovada
 
 **Incluído:** N fatos/pagamentos distintos → uma ocorrência, inclusive contas
 bancárias distintas próprias quando reconhecidas explicitamente na revisão.
 Exemplo: R$ 40 da conta A e R$ 60 da B atendem D=100; o diário permanece com
 dois fatos, não um lançamento sintético de R$ 100.
 
-**Recomendação inicial:** um fato de origem pertence a no máximo uma ocorrência
+**Regra inicial aprovada:** um fato de origem pertence a no máximo uma ocorrência
 na sua alocação corrente. Pode-se alocar menos que a capacidade, deixando resto
 **não atribuído e indisponível para outra ocorrência nesta versão**; informar
 essa limitação. Isso impede dupla cobertura sem exigir divisão do ledger.
 Não reutilizar o restante automaticamente nem registrar segunda despesa.
 
-Um Pix de R$ 200 cobre dois meses de R$ 100: alternativa completa é alocar
+Um Pix de R$ 200 cobre dois meses de R$ 100: uma alternativa futura seria alocar
 100+100 às duas ocorrências em uma revisão, com controle de capacidade global.
 É compatível conceitualmente, mas amplia edição, desassociação, devolução e
-revisões cruzadas. Propõe-se adiar **um fato→várias ocorrências** por A-DC03:
+revisões cruzadas. A-DC03 adia **um fato→várias ocorrências**:
 na versão inicial, vincular R$ 100 a uma delas e manter a outra sem quitação,
 mostrando R$ 100 não atribuídos. Nunca declarar os dois meses pagos ou pedir
-ao usuário inventar dois fatos financeiros. Se esse recorte não atender ao uso,
-aprovar a alternativa completa antes de implementar, sem mudar o ledger.
+ao usuário inventar dois fatos financeiros. Essa limitação foi conscientemente
+aceita; distribuição N↔N exige contrato próprio futuro, sem mudar o ledger.
 
 ### 6.3 Desassociação
 
@@ -281,7 +315,7 @@ Se o fato mudou, preservar evidência original e registrar motivo da invalidaç�
 desassociar não restaura seu dinheiro nem refaz o lote S3. Replay retorna evento
 original mesmo após posterior associação, com estado atual separado.
 
-## 7. Cartões, compras, faturas e devoluções — propostas A-DC04/A-DC09
+## 7. Cartões, compras, faturas e devoluções — A-DC04/A-DC09, AJ-03
 
 ### 7.1 Não misturar atendimento com saída bancária
 
@@ -313,26 +347,31 @@ estimativa correspondente, não muda agenda já registrada.
 ### 7.2 Estorno real versus correção de erro
 
 S2 mantém compra e estorno real em suas datas; crédito não é depósito bancário.
-Proposta: conservar realização **bruta** da cobrança, mostrar devolução e consumo
+Conservar realização **bruta** da cobrança, mostrar devolução e consumo
 líquido derivados de S2, marcar acompanhamento “com devolução/requer revisão”
 até o usuário decidir se haverá nova cobrança, dispensa ou ajuste de D. Não
 reabrir cobrança automaticamente nem manter rótulo genérico “quitada”.
 Capacidade bruta da compra continua vinculada à origem, sem liberar valor
 devolvido para cobrir outra ocorrência; líquido e bruto são métricas diferentes.
 Se a alocação for menor que a compra e houver refund sem destinação identificável,
-não ratear por proporção: sinalizar ambiguidade até revisão explícita.
+AJ-03 exige: conservar os fatos, não presumir rateio, não afirmar quitação
+líquida e manter acompanhamento pendente de revisão. **A ambiguidade pode permanecer
+explicitamente não resolvida nesta versão**, até haver evidência suficiente ou
+operação futura contratada. Não fabricar resolução para fechar o estado, criar
+nova cobrança, liberar capacidade ou gerar compensação. Isso é limitação funcional
+aceita, não pendência a resolver automaticamente pela implementação.
 
 Refund corrigido segue a cadeia/agenda S2; não criar terceira devolução em S4.
 Devolução bancária S1 não possui contrato próprio de reembolso equivalente ao
 S2. Não usar S1-D (erro de cadastro) como devolução real nem classificar entrada
-genérica como estorno por descrição. Proposta inicial: registrar pendência de
+genérica como estorno por descrição. Registrar pendência de
 revisão, sem liquidar/creditar automaticamente a ocorrência; eventual referência
 informativa a receita existente não muda sua natureza/receita no ledger.
 Reconhecimento financeiro completo de devolução bancária exige contrato separado.
 
-## 8. Correções, neutralização e desfazer — proposta A-DC05
+## 8. Correções, neutralização e desfazer — A-DC05
 
-| Situação posterior | Resultado proposto em S4-A | Efeito financeiro |
+| Situação posterior | Resultado funcional S4-A | Efeito financeiro |
 | --- | --- | --- |
 | Pagamento S1 corrigido sem substituto | Alocação antiga deixa de ser válida; ocorrência sai de atendida para revisão/parcial/pendente conforme demais fatos | Só a inversão S1-D na data original recompõe saldo |
 | Pagamento corrigido com substituto | Preservar origem; mostrar descendente efetivo; nova associação explícita, com capacidade/revisão verificadas | Nunca seguir cadeia ou postar diferença automaticamente |
@@ -361,7 +400,7 @@ Outras alocações válidas da ocorrência são preservadas. Corrigir R$ 60 para
 R$ 50 em ocorrência D=100 com outro pagamento R$ 40 deixa R$ 10, após reassociação
 explícita; não manter R$ 100 nem fabricar complemento.
 
-## 9. Datas, histórico e consultas — propostas A-DC06/A-DC08
+## 9. Datas, histórico e consultas — A-DC06/A-DC08/A-DC10, AJ-02/AJ-04
 
 Antecipado/atrasado: permitir fato efetivo antes/depois da data prevista após
 revisão explícita, mantendo ambas as datas. Isso é vínculo intenção→fato, não
@@ -371,21 +410,54 @@ E(C) não inclui o pagamento posterior, mesmo que hoje o vínculo exista.
 Reagendar uma ocorrência muda só sua data prevista, com motivo/revisão; não
 muda slot, série, fato, competência ou agenda S2. Se protegida/parcial, manter
 pagamentos e revisar somente expectativa do restante. Não retroagir data de
-autoria da exceção para fingir que já era conhecida. Propor novo vencimento até
+autoria da exceção para fingir que já era conhecida. Novo vencimento pode ser até
 hoje ou futuro, civil válido; não usar evento ocorrido para editar o ledger.
 
 Histórico de versões e decisões permite ver antes/depois. Duas modalidades
 precisam ser distinguidas: (1) corte financeiro C **recomposto com conhecimento
 atual**, respeitando datas e correções S1-D/S2; (2) “o que se sabia no instante T”,
-que exigiria contrato temporal completo. Propor somente (1) para saldos/atendimento
+que exigiria contrato temporal completo. Oferecer somente (1) para saldos/atendimento
 derivados; trilha de eventos/versões separada não promete simulação bitemporal.
 Snapshot antigo/recibo guarda resultado original e aponta situação atual à parte.
+
+AJ-02 separa duas perspectivas:
+
+- **Posição financeira recomposta:** usa D confirmado atualmente aplicável,
+  inclusive revisão posterior ao corte, e somente fatos efetivos até C. Identificar
+  que a posição utiliza informações revisadas depois de C; não somar pagamento
+  posterior para quitar artificialmente o corte anterior.
+- **Trilha histórica auditável:** conserva o valor anterior, a confirmação/revisão,
+  autor e instante reais; não afirma que o proprietário conhecia o novo D antes
+  da revisão. Não há reprodução bitemporal completa nesta versão.
+
+Exemplo obrigatório: D de novembro era R$ 100, foi revisto em dezembro para
+R$ 120. Com E até novembro de R$ 100, a consulta recomposta de novembro mostra
+D=120, E=100 e restante R$ 20, com indicação da revisão em dezembro. Um pagamento
+de R$ 20 em dezembro não compõe E de novembro. A trilha mantém a confirmação100
+e revisão120 em seus instantes, sem dizer que120 já era conhecido em novembro.
 
 Vencido sem evidência não se exclui nem se confirma; atraso não altera valor/D.
 Leitura devolve data nominal, prevista, qualificação de valor, revisão e contexto
 de fuso/dia atual. Prévia antiga, mudança de fuso ou de cadeia obriga revisão
 antes de nova escrita; replay original continua autorizado/comparado antes do
 estado mutável. Consultar calendário não grava marcação de “vencido”.
+
+### Consulta operacional — horizonte, paginação e pendências
+
+A-DC10 aprova janela inicial de **90 dias** e máximo de **12 meses por consulta**
+da S4-A. Consulta acima desse limite é recusada explicitamente; não retornar as
+primeiras ocorrências como se fossem o conjunto completo. Paginação estável deve
+preservar identidade, seleção pela data prevista ajustada e cobertura declarada.
+Detalhes físicos de cursor/limites de itens ainda serão revisados; nenhuma cota
+de 500 da S3 é herdada automaticamente. O horizonte da projeção B é independente.
+
+AJ-04 exige mecanismo explícito para acessar pendências vencidas fora da janela,
+com indicação do intervalo coberto e da existência dessas pendências. Elas não
+somem, não são quitadas e não são automaticamente transferidas ao próximo slot.
+Datas nominais seguem nos detalhes/histórico, mesmo fora da seleção operacional.
+A revisão técnica deve especificar acesso/cursor e tratamento de mudanças entre
+páginas sem duplicação ou desaparecimento; não prometer conjunto completo com
+uma página ou atravessar silenciosamente revisões incompatíveis.
 
 ## 10. Integridade técnica proposta, sem contratos SQL aprovados
 
@@ -425,7 +497,7 @@ estado mutável. Consultar calendário não grava marcação de “vencido”.
 Ainda deverão ser apresentados: modelo relacional/constraints/índices, formato
 canônico de comandos/respostas/erros, assinaturas e privilégios exatos, ordem
 de locks, leitura de efetividade e testes de COMMIT. Não estão aprovados por
-esta proposta funcional, mesmo quando são escolhas técnicas de implementação.
+este aceite funcional, mesmo quando são escolhas técnicas de implementação.
 
 ## 11. Fronteira com S4-B — dados versus cálculos
 
@@ -457,67 +529,88 @@ R$ 100 inteiros nem os R$ 40 outra vez. Com compra cartão R$ 40, caixa ainda
 R$ 1.000: obrigação S2 R$ 40 + resíduo R$ 60 → R$ 900 no horizonte que contém
 ambos. Fórmula/visibilidade final dependem do contrato B, não estão implementadas.
 
-## 12. Revisão das 17 lacunas históricas
+## 12. Revisão das 17 lacunas históricas após o aceite funcional
 
-Classificação primária em uma das seis categorias solicitadas; notas indicam
-dependências adicionais. “Resolvida pelas diretrizes” não significa implementada.
+Os IDs C01–C17 da análise histórica são preservados. A situação abaixo sucede
+o checkpoint anterior somente no alcance A-DC/AJ; resolução funcional não é
+implementação ou homologação.
 
 | ID | Classificação primária | Resultado verificável / encaminhamento |
 | --- | --- | --- |
-| C01 | Exige detalhamento no contrato S4-A | Seções 6/8: associar ao fato após S3, sem link de arquivo a previsão; D1–D7 intocadas |
+| C01 | Deliberada funcionalmente em A | Seções 6/8: associar ao fato após S3, sem link de arquivo a previsão; D1–D7 intocadas |
 | C02 | Resolvida pelas diretrizes preliminares | Link-only inicial expressamente aceito; lançamento+vínculo atômicos adiados; não fingir duas chamadas como uma |
-| C03 | Exige detalhamento no contrato S4-A | Parciais agora obrigatórios; seções 5/6/8; um fato→várias ocorrências, D e undo pendentes A-DC02/03/05 |
+| C03 | Deliberada funcionalmente em A | N→1, D/E, capacidade, correções/undo e exclusão de N↔N aprovados em A-DC02/03/05; implementação pendente |
 | C04 | Resolvida pelas diretrizes preliminares | P4-07 aceita consumo integral na compra e não repetição no pagamento; implementação apenas C |
 | C05 | Pertence a S4-C/D/E/F | S4-C precisa leitura por categoria S1/S2; não construir orçamento em A |
-| C06 | Exige detalhamento no contrato S4-A | Seção 9 distingue trilha/versionamento de corte financeiro recomposto; comparações de orçamento continuam C |
+| C06 | Deliberada funcionalmente em A | AJ-02 usa D atual aplicável com fatos até C e identifica revisão posterior; trilha separada, sem bitemporal completo; orçamento continua C |
 | C07 | Depende da S4-B | Seção 11 fornece fontes; fórmula nova não altera leitura S2, considera S0 futuro no corte |
 | C08 | Depende da S4-B | Conta preferida S2 não comprova banco a debitar; A fornece expectativa, B decide não alocados |
 | C09 | Pertence a S4-C/D/E/F | Reserva/progresso continuam D e P4-08 pendente; alocação de pagamento não é reserva |
-| C10 | Exige decisão expressa do proprietário | Cadências A-DC01 e horizonte A-DC10 propostos; semana de hábitos/períodos de orçamento não aprovados |
-| C11 | Exige detalhamento no contrato S4-A | Seções 3/6/9 separam datas e alocação de metadados de split contábil; este fica fora |
+| C10 | Deliberada em A; restante em C/E | Cadências, segmentos AJ-01 e horizonte90dias/12meses A-DC10 aprovados; semana de hábitos/períodos de orçamento não aprovados |
+| C11 | Deliberada funcionalmente em A | A-DC03/06 e AJ-04 separam datas, calendário ajustado e alocação de metadados de split contábil; este fica fora |
 | C12 | Resolvida pelas diretrizes preliminares | Sem XP na S4 confirmado; gamificação futura S5/B14/M5 sem aprovação de escopo completo |
 | C13 | Exige decisão expressa do proprietário | Nova designação A/B registrada, divisão global P4-01 e dependências C/D/E/F não definitivamente aprovadas |
 | C14 | Fora do escopo atual | Privacidade/exportação/exclusão/backup/beta operacional continuam exigências de M5, sem dispensa; dados fictícios locais |
-| C15 | Exige detalhamento no contrato S4-A | Seções 3/5/9: vencidos/pausas não somem nem postam; alertas internos sem pagamento automático |
+| C15 | Deliberada funcionalmente em A | A-DC07/08/10 e AJ-04: vencidos acessíveis fora da janela, pausa sem recuperação automática, consultas sem postagem |
 | C16 | Depende da S4-B | Conservador aprovado como direção; fórmula, horizonte/corte e variáveis completos continuam contrato B |
 | C17 | Pertence a S4-C/D/E/F | Categoria de refund e orçamento dependem de C; A mostra devolução S2 sem inventar classificação |
 
-Total: **3** resolvidas no nível das diretrizes, **5** a detalhar em A, **3** em B,
-**3** em C/D/E/F, **2** exigem decisão expressa e **1** fora do escopo atual.
-Não há alegação de 17 problemas resolvidos. Divergências explícitas: parciais e
-designação A/B substituem recomendações históricas; detalhes novos são propostas.
+Não há alegação de 17 problemas implementados ou homologados. A classificação
+anterior (3/5/3/3/2/1) pertence ao rascunho `3e1f9ba`, não ao estado de aprovação
+atual. B/C/D/E/F e P4-01/08/09 conservam seus checkpoints. PF-A01/PF-A02 abaixo
+isolam propostas adicionais do corpo do rascunho não cobertas pelas 14 aprovações.
 
-## 13. Critério de entrada para implementação
+## 13. Pendências remanescentes e próximo checkpoint
 
-Revisar as decisões abaixo e os [critérios de aceite](S4_A_CRITERIOS_ACEITE.md).
-Depois do aceite funcional, apresentar contrato técnico exato sem modificar S0–S3
-e obter autorização de execução. Nenhum resultado novo de domínio, banco ou E2E
-está presumido; homologação humana pendente. Sem banco local/remoto nesta etapa.
+As dez decisões funcionais e os quatro ajustes foram aprovados expressamente;
+as quatro ambiguidades do checkpoint estão resolvidas nas seções 3/4/7/9. Não
+há contradição entre essas aprovações: N→1 admite parciais sem partilhar uma
+origem; excesso sobre D não autoriza exceder evidência; cartão não é banco.
 
-## DECISÕES COMPLEMENTARES — PENDENTES DE APROVAÇÃO
+Dois recortes de comportamento do rascunho **não foram objeto dessas decisões**
+e permanecem propostas específicas, sem aprovação inferida:
 
-Cada ID é escolha funcional/financeira. Detalhes de índice ou representação de
-UUID serão resolvidos tecnicamente sem mudar o comportamento aprovado, mas ainda
-não há schema/assinatura/migration autorizados. Todas as recomendações a seguir
-permanecem **pendentes**.
+| ID | Proposta residual | Pendência funcional antes de implementar esse fluxo |
+| --- | --- | --- |
+| PF-A01 | Política de referências a contas/cartões arquivados da seção3.1 | Confirmar as condições propostas de cadastro/atribuição, aviso de indisponibilidade e associação de fatos históricos; não deduzir aceite disso da aprovação de RLS ou da imutabilidade |
+| PF-A02 | Quantias conhecidas positivas e dispensa de ocorrência sem cobrança | Confirmar tratamento de V/D iguais a zero versus dispensa explícita, inclusive estado de atendimento sem fato; desconhecido continua diferente de zero e nenhuma hipótese autoriza postagem zero |
+
+Essas pendências não reabrem A-DC/AJ. Bloqueiam a implementação dos comportamentos
+correspondentes enquanto não deliberadas; não escolher uma solução silenciosa
+para declarar o desenho inteiro pronto. Os detalhes técnicos da seção10 seguem
+separados, inclusive limites de itens, formatos, assinaturas, privilégios e locks.
+
+Próximo checkpoint: revisar o desenho técnico e os
+[critérios](S4_A_CRITERIOS_ACEITE.md), resolver PF-A01/PF-A02 e apresentar contratos
+de dados/operações exatos sem modificar S0–S3. Só então obter autorização expressa
+de execução. Nenhum teste S4 foi executado ou aprovado. Sem banco nesta etapa.
+
+## DECISÕES COMPLEMENTARES — APROVAÇÃO FUNCIONAL REGISTRADA
+
+**A-DC01–A-DC10 aprovadas pelo proprietário nesta conversa**, no pedido de
+consolidação final. As alternativas abaixo preservam o raciocínio do checkpoint,
+não são opções simultaneamente adotadas. Detalhes físicos não estão aprovados;
+nenhuma autorização de schema/migration/RPC ou implementação decorre do aceite.
 
 ### A-DC01 — Identidade e calendário da cobrança
 
 **Problema:** manter a mesma cobrança através de reajuste/reagendamento/cadência.
 **Alternativas e riscos:** identidade por data/versão recria cobrança; slot por
 série/segmento/ordinal exige transição explícita; uma série imutável por frequência
-é simples mas dificulta alterar contrato recorrente. **Recomendação:** slot estável,
-semanal/mensal/anual ancorados, segmento novo só por mudança de cadência, clamp
-civil sem feriados. **Impacto financeiro:** não há nova dívida ao versionar.
+é simples mas dificulta alterar contrato recorrente. **Decisão funcional aprovada:** slot estável,
+semanal/mensal/anual ancorados, segmento novo por mudança permanente de frequência
+ou âncora estrutural (AJ-01), ajuste ao último dia em mês curto,
+sem ajuste automático por feriados. **Impacto financeiro:** não há nova dívida ao versionar.
 **Exemplo:** fevereiro 31→28 e adiamento a 02/03 continuam um único slot; março
-tem outro. **Relação:** detalha P4-03/04, cuja composição de identidade não foi aprovada.
+tem outro. **Relação:** detalha P4-03/04; identidade lógica aprovada, estrutura física pendente.
 
 ### A-DC02 — Estimativa, devido e critério de quitação
 
 **Problema:** montante pago não prova o total devido. **Alternativas e riscos:**
 quitar ao atingir V confunde estimativa com dívida; exigir sempre valor fixo impede
 conta variável; D explícito permite parcial mas exige confirmação adicional.
-**Recomendação:** V e D separados; confirmação de D na revisão; sem D não declarar
+**Decisão funcional aprovada:** V e D separados; confirmação de D na revisão,
+inclusive em série fixa e sem tela redundante; sem D não declarar
 quitada; inferior deixa resto, superior informa excesso com reconhecimento
 explícito ou revisão de D, nunca crédito automático. **Impacto financeiro:** só
 acompanha fatos, sem reescrever saldo/consumo. **Exemplo:** V100/E90 pode ficar
@@ -529,18 +622,18 @@ resto10 com D100 ou atendida com D90 e diferença registrada. **Relação:** P4-
 **Alternativas e riscos:** N→1 atende a diretriz com menor complexidade, mas deixa
 Pix agregado sem distribuição completa; N↔N resolve o caso com controle global
 de capacidade e revisões cruzadas; duplicar fato para repartir viola integridade.
-**Recomendação:** N→1 agora, valor alocado ≤ origem, sem partilhar restante entre
+**Decisão funcional aprovada:** N→1 agora, valor alocado ≤ origem, sem partilhar restante entre
 ocorrências inicialmente. **Impacto financeiro:** nenhuma dupla satisfação.
 **Exemplo:** Pix200 pode alocar100 a novembro, restante100 fica explícito e dezembro
-não quitado; alternativa completa alocaria100+100 atomicamente. **Relação:** aceita
-parciais P4-05 sem presumir aprovação de uma movimentação para várias ocorrências.
+não quitado; N↔N dependerá de contrato próprio. **Relação:** parciais P4-05 aprovados,
+com a limitação N→1 conscientemente aceita.
 
 ### A-DC04 — Cartão: atendimento versus liquidação
 
 **Problema:** compra, parcela e pagamento são estágios diferentes. **Alternativas
 e riscos:** tratar compra como banco pago inventa liquidez; ratear fatura paga
 por item inventa prioridade; mostrar realização da compra e estado agregado
-da fatura preserva S2, sem atestar quitação individual. **Recomendação:** terceira
+da fatura preserva S2, sem atestar quitação individual. **Decisão funcional aprovada:** terceira
 opção, sem misturar banco/cartão na mesma ocorrência inicialmente. **Impacto
 financeiro:** consumo uma vez, caixa só no pagamento. **Exemplo:** assinatura40
 em fatura300 com pagamento100 não prova qual item foi liquidado. **Relação:** P4-05/06/10.
@@ -550,7 +643,7 @@ em fatura300 com pagamento100 não prova qual item foi liquidado. **Relação:**
 **Problema:** fato antes válido deixa de existir economicamente. **Alternativas
 e riscos:** manter quitada mente; bloquear correção/undo amplia contrato antigo;
 seguir substituto automaticamente oculta escolha; reavaliar e reassociar
-explicitamente preserva história com revisão adicional. **Recomendação:** última,
+explicitamente preserva história com revisão adicional. **Decisão funcional aprovada:** última,
 desassociação por evento, sem bloqueio novo em S0–S3. **Impacto financeiro:** só
 fluxos atuais compensam; E válido cai e restante/revisão reaparece. **Exemplo:**
 40+60 corrigidos para40+50 pedem novo vínculo e deixam10. **Relação:** P4-05/11.
@@ -560,7 +653,7 @@ fluxos atuais compensam; E válido cai e restante/revisão reaparece. **Exemplo:
 **Problema:** antecipação/atraso/adiamento não devem alterar identidade ou diário.
 **Alternativas e riscos:** igualdade total bloqueia pagamentos legítimos; mover
 fato para coincidir viola S1/S2; permitir diferença revisada preserva datas mas
-requer mensagem clara. **Recomendação:** terceira, com exceção sobre slot,
+requer mensagem clara. **Decisão funcional aprovada:** terceira, com exceção sobre slot,
 inclusive sobre restante parcial, sem mexer série ou fato. **Impacto financeiro:**
 mantém cortes históricos. **Exemplo:** previsto05/11 pago06/11 continua pago06;
 S3 link de arquivo com manual05 continua recusado por D2. **Relação:** P4-03/05.
@@ -570,10 +663,11 @@ S3 link de arquivo com manual05 continua recusado por D2. **Relação:** P4-03/0
 **Problema:** alteração em massa não pode reescrever parcelas já vinculadas.
 **Alternativas e riscos:** atualizar tudo perde história; congelar toda a série
 inviabiliza ajuste; alterar slots livres e exigir revisão dos protegidos é
-conservador, pode exigir resolução manual. **Recomendação:** terceira, sem catch-up
-de pausas e corte de nova cadência após protegidas. **Impacto financeiro:**
+conservador, pode exigir resolução manual. **Decisão funcional aprovada:** terceira,
+sem recuperação automática de cobranças de períodos pausados e corte de nova
+cadência após protegidas. **Impacto financeiro:**
 não duplica cobranças nem cancela fatos. **Exemplo:** reajuste110 atualiza dezembro
-livre, não janeiro com pagamento40. **Relação:** P4-03/04, mudança de vigência ainda pendente.
+livre, não janeiro com pagamento40. **Relação:** P4-03/04, com segmentação alinhada a AJ-01.
 
 ### A-DC08 — Vencidos, desconhecidos e histórico recomposto
 
@@ -581,8 +675,9 @@ livre, não janeiro com pagamento40. **Relação:** P4-03/04, mudança de vigên
 futuro ou fingir conhecimento da época. **Alternativas e riscos:** renovar atraso
 duplica cobrança; zerar desconhecido subestima; manter pendência e qualificação
 é fiel, sem total completo garantido; reconstrução bitemporal completa amplia
-escopo. **Recomendação:** pendência explícita, resíduo confirmado/estimado/null,
-corte recomposto separado da trilha, sem visão “sabida em T”. **Impacto financeiro:**
+escopo. **Decisão funcional aprovada:** pendência explícita, resíduo confirmado/estimado/null,
+corte recomposto com D atual aplicável (AJ-02), separado da trilha, sem visão
+“sabida em T”. **Impacto financeiro:**
 não altera datas nem confirma recebimento. **Exemplo:** energia sem V com pagamento40
 tem E40 e restante desconhecido. **Relação:** P4-02/05/06; fórmula final é B.
 
@@ -592,7 +687,8 @@ tem E40 e restante desconhecido. **Relação:** P4-02/05/06; fórmula final é B
 **Alternativas e riscos:** reabrir tudo automaticamente pode cobrar outra vez;
 ignorar devolução deixa estado enganoso; gross + líquido S2 + revisão explícita
 preservam fatos. Modelar devolução bancária integral agora amplia contrato S1.
-**Recomendação:** terceira para cartão; banco fica revisão informativa até contrato
+**Decisão funcional aprovada:** terceira para cartão; AJ-03 admite ambiguidade
+explicitamente não resolvida nesta versão. Banco fica revisão informativa até contrato
 próprio, sem comando financeiro novo. **Impacto financeiro:** não fabrica receita,
 crédito bancário ou reutilização do reembolso. **Exemplo:** compra100/refund20 mantém
 cobrança bruta100, consumo líquido80, estado com devolução; nenhuma saída extra20
@@ -603,9 +699,19 @@ ou entrada bancária20 inventada. **Relação:** P4-05/06, S1-D/S2 preservados.
 **Problema:** calendário precisa ser finito sem ocultar cobranças. **Alternativas
 e riscos:** geração sem limite consome recursos; truncar total omite dívida;
 janela explícita paginada com recusa de consulta ampla mantém completude declarada.
-**Recomendação:** terceira, sugerindo padrão90 dias/máximo12 meses; limite técnico
+**Decisão funcional aprovada:** terceira, com padrão90 dias/máximo12 meses; limite técnico
 de itens deve ser demonstrado depois, sem importar automaticamente500 da S3.
 **Impacto financeiro:** nenhuma quitação ou soma integral baseada só na primeira
 página; atrasados fora da janela aparecem como pendência não coberta. **Exemplo:**
 consulta de novembro não cancela aluguel vencido em outubro. **Relação:** P4-04/12;
-horizonte de projeção B terá contrato próprio. Números sugeridos não estão aprovados.
+horizonte de projeção B terá contrato próprio. Os90 dias/12 meses operacionais
+estão aprovados; quantidade técnica de itens/cursor continua sujeita a revisão.
+
+## Ajustes aprovados — rastreabilidade nas seções funcionais
+
+| ID | Solução aprovada pelo proprietário | Integração no contrato |
+| --- | --- | --- |
+| AJ-01 | Exceção individual mantém slot; valor versiona; frequência/âncora permanente segmentam prospectivamente, sem sobrepor protegidas | Seções3.3/4.1; A-DC01/07 |
+| AJ-02 | D atual aplicável na posição recomposta, só fatos até o corte, aviso da revisão posterior e trilha no instante real; sem reprodução bitemporal completa | Seções5/9; A-DC02/08 |
+| AJ-03 | Devolução sem destinação segura permanece em revisão, inclusive sem resolução nesta versão; sem rateio ou quitação inventados | Seção7.2; A-DC09 |
+| AJ-04 | Calendário filtra data prevista efetiva/ajustada, preserva identidade nominal, acessa vencidos fora da janela e não duplica/omite entre páginas | Seções4.2/9; A-DC06/10 |

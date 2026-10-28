@@ -1,13 +1,15 @@
-# S4-A — Critérios de aceite propostos
+# S4-A — Critérios de aceite do contrato funcional
 
-**PROPOSTA — AGUARDANDO APROVAÇÃO FINAL DO PROPRIETÁRIO.**
+**A-DC01–A-DC10 E AJ-01–AJ-04 APROVADAS FUNCIONALMENTE. TESTES NÃO EXECUTADOS.**
 
 27/10/2026. Referência: [contrato A](S4_A_CONTRATO_RECORRENCIAS.md) e
-[diretrizes preliminares](S4_REGISTRO_DECISOES.md). Nova designação: A é
+[registro de decisões](S4_REGISTRO_DECISOES.md). A é
 recorrências/ocorrências/vínculos; B será projeção. P4-07 não autoriza orçamento
 em A. Nenhum cenário abaixo foi executado; **NE = não executado**, não aprovado.
-Resultados esperados são condicionados às escolhas A-DC01–A-DC10 do contrato.
-Se o proprietário escolher outra alternativa, revisar a matriz antes de programar.
+Resultados esperados consolidam os aceites funcionais do pedido do proprietário
+“S4-A: consolidação final das decisões aprovadas”. Isso não aprova resultado de
+teste, homologação humana, desenho SQL ou execução. PF-A01/PF-A02 permanecem
+propostas residuais; testes desses comportamentos dependem da decisão correspondente.
 
 ## Preparação futura e invariantes comuns
 
@@ -39,7 +41,7 @@ reais nos exemplos serão centavos textuais/BigInt nos testes, sem ponto flutuan
 | A03 | Energia V180 estimado, D desconhecido | Revisar pagamento real210 e confirmar D210 | Divergência30 registrada, E210, atendida após confirmação, V histórico180 preservado | Não contabilizar180+210; previsão não altera despesa210 | Domínio, SQL/API, componente, E2E | NE |
 | A04 | Mensal no dia31 desde janeiro2027; outra anual29/02/2028 | Gerar fevereiro/março e ano2029 | 31/01→28/02→31/03; anual28/02/2029 sem perder preferência29 | Datas civis exatas; sem coerção pelo fuso do computador, sem ledger | Domínio, SQL/API | NE |
 | A05 | Série100; novembro realizado, dezembro livre, janeiro materializado com pagamento40 | Alterar valor para110 no slot dezembro | Novembro preservado; dezembro110; janeiro protegido não alterado silenciosamente, prévia o informa | Não alterar pagamento40, D protegido ou vínculos; nenhum slot duplicado | Domínio, SQL/API/COMMIT, componente, E2E | NE |
-| A06 | Dia5 mensal, novembro parcial protegido, dezembro livre | Alterar dia preferido para10 com vigência dezembro | Slot dezembro mantém identidade, data prevista10/12; novembro preservado; janeiro usa10 se livre | Não mover datas de fatos ou faturas S2 | Domínio, SQL/API, E2E | NE |
+| A06 | Dia5 mensal, novembro parcial protegido, dezembro livre | Alterar permanentemente dia preferido para10 com vigência prospectiva dezembro | Novo segmento para a âncora permanente; prefixo/protegidas preservados, cauda livre antiga encerrada sem cobrança duplicada; nova cadência segue dia10 | Não mover fatos/faturas S2 nem renumerar identidades antigas; AJ-01 substitui a expectativa anterior de mesmo segmento nessa alteração estrutural | Domínio, SQL/API, E2E | NE |
 | A07 | Série mensal com dezembro/janeiro livres | Pausar dezembro e intervalo janeiro–fevereiro; retomar março | Slots pausados identificáveis, sem catch-up; março conserva âncora; ocorrência paga não é apagada por pausa | Pausa não compensa fato nem cria atraso acumulado fictício | Domínio, SQL/API, componente, E2E | NE |
 | A08 | Novembro pago, dezembro vencido sem pagamento, janeiro futuro livre | Cancelar série a partir do slot janeiro | Novembro e dezembro continuam históricos; janeiro livre cancelado; dezembro exige resolução individual | Cancelamento de série não quita atraso nem remove despesa | SQL/API, componente, E2E | NE |
 | A09 | Ocorrência bancária V/D100 e despesa efetiva100 | Vincular integralmente | E100, restante0, atendida no acompanhamento; alocação/recibo identificáveis | Mesmo diário/saldo/consumo de antes do vínculo; não é prova jurídica de quitação | Domínio, SQL/API/COMMIT, E2E | NE |
@@ -63,7 +65,7 @@ reais nos exemplos serão centavos textuais/BigInt nos testes, sem ponto flutuan
 
 | ID | Estado inicial | Operação futura | Resultado esperado proposto | Invariantes financeiras específicas | Camada indicada | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
-| A25 | Um Pix200 corresponde a dois meses100+100 | Tentar compartilhar entre ocorrências na alternativa inicial N→1 | Informar limitação; uma ocorrência pode receber100; outra não quitada;100 restante não atribuído visível; se aprovada N↔N, substituir cenário por alocação conjunta100+100 | Não pedir dois lançamentos fictícios nem duplicar capacidade | Domínio, SQL/API/COMMIT, componente, E2E | NE |
+| A25 | Um Pix200 corresponde a dois meses100+100 | Tentar compartilhar entre ocorrências na regra inicial N→1 | Informar limitação aceita; uma ocorrência pode receber100; outra não quitada;100 restante não atribuído visível e não reutilizável por outra ocorrência; N↔N somente em contrato futuro | Não pedir dois lançamentos fictícios nem duplicar capacidade | Domínio, SQL/API/COMMIT, componente, E2E | NE |
 | A26 | D desconhecido, V100, E100; outra sem V/D, E40 | Consultar e tentar marcar quitada sem confirmar D | Permanecem sem quitação comprovada; qualificar restante; confirmar D na revisão é ação separada explícita | Estimativa e pagamento não determinam dívida total por conveniência | Domínio, SQL/API, E2E | NE |
 | A27 | Ocorrência atendida100 e origem efetiva100 | Desassociar com motivo, replay e nova associação concorrente | Evento histórico preservado; E0 após desassociação; origem livre só para nova decisão; replay não desfaz associação posterior | Caixa/consumo/claims não mudam; capacidade nunca usada simultaneamente | SQL/API/COMMIT, concorrência, E2E | NE |
 | A28 | Despesa100 vinculada; receita, abertura, transferência e original corrigido como alvos negativos | Tentar vínculos de natureza/sinal/espaço incompatíveis e descendente arbitrário | Recusar; descendente compatível exige cadeia e escolha explícita | Sem falsa satisfação por saldo inicial, transferência ou ID parecido | Domínio, SQL/API/COMMIT | NE |
@@ -73,6 +75,24 @@ reais nos exemplos serão centavos textuais/BigInt nos testes, sem ponto flutuan
 | A32 | Horizonte amplo, centenas de slots, outros espaços e fatos/correções acumulados | Consultar por HTTP e paginar; trocar fuso/dia ou versão antes da confirmação | Conjunto completo declarado por janela; revisão atualizada; limite excedido recusa sem total truncado | SQL8s mantido; volume/horizonte técnicos sujeitos à prova; sem incluir dados de outro espaço | Domínio, SQL/API/HTTP, carga | NE |
 | A33 | V/D100 bancário com E40; segunda com compra cartão40 | Inspecionar informação entregue a B, sem executar motor B | Bancária: E40/resto60 e origem já na base; cartão: realizado40/origem agenda/resto60; desconhecidos mantêm null | Não gerar saída100 mais fato40; não deduzir pagamento da fatura como outro consumo | Domínio/contratos, SQL/API, integração futura B | NE |
 | A34 | Registro de devolução bancária sem contrato próprio e entrada genérica no histórico | Tentar inferir devolução pelo nome, ou usar compensação S1-D como reembolso de hoje | Não inferir; pendência de revisão sem nova natureza/estorno; referência informativa não muda classificação financeira | Receita continua conforme ledger; não chamar correção retroativa de devolução real | Domínio, SQL/API, componente | NE |
+
+## Regressões adicionais da aprovação final
+
+A01–A24 e A25–A34 permanecem identificáveis. A06 foi atualizado por AJ-01:
+mudança **permanente** de dia é novo segmento; reagendamento **individual** com
+mesma identidade é preservado em A35. Não se apagou essa cobertura anterior.
+
+| ID | Estado inicial | Operação futura | Resultado esperado | Invariantes financeiras específicas | Camada indicada | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| A35 | Slot nominal de28/02, outro próprio de março; identidade ainda da série/segmento/ordinal originais | Reagendar só fevereiro para02/03, consultar fevereiro/março, repetir e paginar | Slot reagendado aparece em março com mesma identidade nominal e nominal28/02 nos detalhes; não duplicar com slot próprio de março; seleção pela data ajustada, não apenas nominal | Sem movimento do diário, sem criação de nova cobrança por reagendamento e sem desaparecimento em páginas | Domínio, SQL/API, componente, E2E | NE |
+| A36 | Assinatura fixa V100 e fato efetivo100; D ainda desconhecido | Vincular sem D; depois confirmar D100 na própria revisão | Primeiro não declarar quitação integral apesar de E=V; depois permitir atendimento com D explícito; não exigir tela redundante | Confirmar D não posta nem altera consumo/passivo/caixa; só os fatos existentes compõem E | Domínio, SQL/API, componente, E2E | NE |
+| A37 | D novembro100 e pagamento100 em novembro; revisão de D para120 em dezembro e pagamento adicional20 em dezembro | Consultar posição recomposta até novembro e trilha de confirmação/revisão | Posição de novembro usa D120, E100 e restante20; identifica revisão em dezembro; pagamento20 de dezembro não entra em E de novembro; trilha conserva D100 e depois120 nos instantes reais | AJ-02 sem antecipar conhecimento ou dinheiro; sem reconstrução bitemporal completa nem alteração de partidas | Domínio, SQL/API, contratos web, E2E | NE |
+| A38 | Compra S2 de100 com somente40 alocados à ocorrência; refund20 sem destinação identificável | Consultar, repetir em outra sessão e tentar concluir sem nova evidência | Estado pendente de revisão pode permanecer não resolvido nesta versão; bruto/líquido S2 preservados; sem rateio presumido ou quitação líquida | AJ-03 não cria crédito/receita/cobrança/compensação nem libera capacidade por dedução inventada | SQL/API, integração S2, componente, E2E | NE |
+| A39 | Ocorrência atendida parcialmente com evidência bancária; em outro cenário, com compra cartão | Tentar adicionar evidência do outro meio na mesma ocorrência | Recusar mistura inicial com explicação; não somar compra e pagamento da fatura como dois atendimentos; eventual separação de intenção exige revisão | Preservar S2, capacidade e ledger; nenhuma quitação bancária derivada da compra | Domínio, SQL/API/COMMIT, E2E | NE |
+| A40 | Calendário com slots dentro e fora do intervalo; sem mutações pendentes | Consultar sem horizonte explícito, com12 meses e acima12 meses | Janela inicial90 dias informada; até12 meses respeitados; acima recusa explícita sem truncamento nem recibo; quantidade de itens não herda500 da S3 | A-DC10 operacional, não aprovação do horizonte da projeção B; nenhum efeito financeiro | Domínio, SQL/API/HTTP, componente | NE |
+| A41 | Mais de uma página de ocorrências, incluindo nominal fora da janela mas ajustada para dentro, versões e exceções | Percorrer/repetir páginas sob contexto válido e exercitar revisão incompatível entre páginas | Seleção por ajustada, identidades/cobertura estáveis sem repetição ou omissão; mudança incompatível não pode atravessar silenciosamente a consulta; tratamento exato do cursor será especificado tecnicamente | Nenhum total integral inferido da primeira página, nenhuma mutação em leitura ou recriação de slot | Domínio, SQL/API/HTTP, E2E | NE |
+| A42 | Aluguel vencido em outubro, consulta de novembro, outra pendência fora do intervalo ajustado | Consultar calendário e usar acesso explícito às pendências externas | Intervalo coberto e existência de vencidos externos informados; pendência recuperável pelo mecanismo explícito; nominal e ajustada acessíveis | AJ-04/A-DC08/10 não cancelam/quitam atraso nem repetem cobrança no slot seguinte; leitura sem efeitos colaterais | SQL/API/HTTP, componente, E2E | NE |
+| A43 | Origem efetiva de100; em outro cenário origem110 e D100 | Pedir alocação110 contra origem100; depois alocar110 da origem110 | Primeiro exige revisão e não confirma E110 sem capacidade; segundo comporta E110 e excesso10 sobre D100, com reconhecimento explícito | Excesso sobre D não equivale a exceder capacidade; sem crédito/dívida contábil automática ou duplicação da origem | Domínio, SQL/API/COMMIT, componente | NE |
 
 ## Evidências futuras e aprovação humana
 
@@ -92,4 +112,5 @@ reais nos exemplos serão centavos textuais/BigInt nos testes, sem ponto flutuan
   só local e sem dados bancários brutos. Encerrar stack após execução autorizada.
 
 **Estado desta entrega:** somente critérios escritos e verificados documentalmente.
-**34 cenários NE**, nenhum teste implementado, executado, ignorado ou aprovado.
+**43 cenários NE**:24 obrigatórios,10 complementares anteriores e9 adicionais da
+consolidação. Nenhum teste implementado, executado, ignorado ou aprovado.

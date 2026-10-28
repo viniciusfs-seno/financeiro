@@ -9,9 +9,9 @@
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
 | `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
-| `S4_REGISTRO_DECISOES.md` | Alcance das diretrizes preliminares aprovadas, mudanças explícitas e pendências; referência atual de aceite P4 |
-| `S4_A_CONTRATO_RECORRENCIAS.md` | Proposta de recorrências, ocorrências, parciais e vínculos; nova designação A/B; A-DC01–A-DC10 aguardando aprovação final |
-| `S4_A_CRITERIOS_ACEITE.md` | 24 jornadas mínimas e 10 complementares propostas; todas não executadas, sem implementação autorizada |
+| `S4_REGISTRO_DECISOES.md` | Diretrizes preliminares preservadas e aceite funcional expresso A-DC01–A-DC10/AJ-01–AJ-04; sem aprovação integral P4-01/08/09 ou implementação |
+| `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional A-DC/AJ consolidado, parciais N→1, datas/histórico/ambiguidade/calendário; desenho técnico e PF-A01/PF-A02 pendentes |
+| `S4_A_CRITERIOS_ACEITE.md` | 24 jornadas mínimas, 10 complementares e 9 adicionais:43 cenários NE, sem implementação autorizada |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |

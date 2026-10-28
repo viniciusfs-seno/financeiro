@@ -1,11 +1,79 @@
-# S4 — Registro de diretrizes preliminares do proprietário
+# S4 — Registro de decisões do proprietário
 
-**Data do registro:** 27/10/2026. Base documental: `389be21`.
-**Natureza:** aprovação preliminar de diretrizes; contrato final e implementação
-não autorizados. Evidência: pedido do proprietário “S4: registrar decisões
-aprovadas e elaborar o contrato da S4-A”, nesta conversa. O próprio pedido
-reafirma o conteúdo aprovado; não se atribuem datas, mensagens ou aceites anteriores
-que não estejam documentados. Não há aprovação por silêncio.
+**Consolidação:** 27/10/2026, base `c60b085`.
+**Natureza atual:** aprovação funcional expressa de A-DC01–A-DC10 e AJ-01–AJ-04;
+schema, migration, SQL/RPC, permissões e implementação **não autorizados**.
+Evidência: pedido do proprietário “S4-A: consolidação final das decisões
+aprovadas”, nesta conversa, que enumera o conteúdo deliberado. Não é aprovação
+por silêncio nem inferência de aceites não apresentados. O registro preliminar
+da base `389be21`, consolidado em `3e1f9ba`, é preservado abaixo como histórico.
+
+## Aprovação funcional atual — S4-A
+
+As diretrizes preliminares P4-02/03/04/05/06/07/10/11/12 continuam no alcance
+anterior; o aceite atual detalha o recorte funcional A, não aprova integralmente
+todos os módulos P4. **P4-01, P4-08 e P4-09 não estão integralmente aprovadas.**
+
+| ID | Estado | Conteúdo funcional aprovado |
+| --- | --- | --- |
+| A-DC01 | Aprovada funcionalmente | Identidade lógica espaço/série/segmento/ordinal; exceção mantém slot; só valor versiona; mudança permanente de frequência/âncora cria segmento prospectivo, sem recriar ou perder vínculos; meses curtos sem deriva e sem feriados automáticos |
+| A-DC02 | Aprovada funcionalmente | V previsto, D confirmado pelo proprietário e E por fatos válidos separados; sem D não há quitação integral, mesmo em série fixa; confirmar D na revisão do vínculo sem tela redundante; parciais/diferenças/excesso explícitos, sem alterar ledger |
+| A-DC03 | Aprovada funcionalmente | N→1 inicial; vários fatos por ocorrência, uma origem não distribuída entre ocorrências; restante não atribuído não reutilizável por outra; pedido além da capacidade exige revisão, não capacidade fictícia; N↔N só em contrato futuro |
+| A-DC04 | Aprovada funcionalmente | Compra comprova consumo/obrigação, não saída bancária; pagamento da fatura não duplica consumo/atendimento; sem rateio por item nem mistura banco/cartão na mesma ocorrência; situação agregada S2 |
+| A-DC05 | Aprovada funcionalmente | Efetividade atual reavaliada; neutralizada/substituída invalida evidência, reassociação explícita; desassociação auditável; sem alterar fato ou bloquear correções/undo vigentes; desfazer observação não neutraliza manual efetivo |
+| A-DC06 | Aprovada funcionalmente | Antecipado/atrasado mediante revisão; nominal/ajustada/efetiva/revisão distinguíveis; exceção não altera diário; D2 S3 preservada |
+| A-DC07 | Aprovada funcionalmente | Alterações prospectivas/versionadas em livres; protegidas por pagamento/confirmação/exceção/história exigem revisão; sem recuperar cobranças pausadas, apagar passado ou compensar pagamentos; segmentação AJ-01 |
+| A-DC08 | Aprovada funcionalmente | Vencidos visíveis, desconhecido não é zero; restante confirmado/estimado/desconhecido distinto; histórico recomposto e trilha separados conforme AJ-02, sem reprodução bitemporal completa |
+| A-DC09 | Aprovada funcionalmente | Bruto/líquido distintos; estorno/crédito S2; devoluções bancárias complexas sem liquidação automática até contrato próprio; ambiguidade pode permanecer em revisão; nenhum crédito/cobrança/quitação automática |
+| A-DC10 | Aprovada funcionalmente | Consulta operacional padrão90 dias e máximo12 meses, paginação estável, recusa acima do limite sem truncar, cobertura e pendências externas explícitas; leitura sem mutação; sem herdar limites S3; horizonte B separado |
+
+| ID | Estado | Ajuste aprovado |
+| --- | --- | --- |
+| AJ-01 | Aprovado funcionalmente | Reagendamento individual preserva slot; reajuste de valor versiona; âncora estrutural/frequência permanente inicia segmento prospectivo sem sobrepor protegidas |
+| AJ-02 | Aprovado funcionalmente | Posição recomposta usa D atual aplicável mesmo se revisado depois, só fatos efetivos até C e indicação de revisão posterior; trilha registra instantes reais, sem antecipar conhecimento |
+| AJ-03 | Aprovado funcionalmente | Devolução sem destinação segura conserva fatos, não rateia nem quita sem fundamento; pode permanecer não resolvida nesta versão até evidência suficiente/operação futura contratada |
+| AJ-04 | Aprovado funcionalmente | Calendário seleciona pela data prevista efetiva/ajustada; nominal mantém identidade/história; fevereiro adiado aparece em março sem novo fato; acesso explícito a vencidos fora da janela e consistência entre páginas |
+
+### Cinco restrições de comportamento conscientemente aceitas
+
+1. D também precisa ser confirmado em recorrência fixa; atingir V não basta.
+2. Pagamento agregado não quita várias ocorrências nesta versão; Pix200 para
+   dois meses100 deixa parte não atribuída, sem simular dois lançamentos.
+3. Compra de cartão não comprova banco pago; sem rateio de fatura por assinatura
+   e sem misturar banco/cartão na mesma ocorrência.
+4. Devolução bancária complexa fica fora da liquidação automática; ambiguidades
+   podem continuar não resolvidas, sem rateio ou conclusão fabricados.
+5. Calendário operacional padrão90 dias/máximo12 meses, com cobertura declarada
+   e acesso explícito a pendências externas; isso não define a projeção B.
+
+### Fronteiras e pendências que não receberam aprovação por extensão
+
+- A: recorrências, ocorrências, confirmação de D, vínculos, evidências e atendimento.
+  B: projeções consolidadas, cenários e deduplicação entre fontes; contrato B não
+  integralmente aprovado. P4-06 mantém apenas suas diretrizes gerais.
+- C: consumo integral e ausência de rollover inicial continuam preliminarmente
+  aceitos em P4-07; demais regras de orçamento aguardam seu contrato. D/E/F
+  conservam checkpoints próprios; P4-08/09 pendentes. Sem XP na S4.
+- Detalhes físicos e operacionais: representação da identidade, modelo relacional,
+  assinaturas, grants, constraints, locks, cursores, limites de itens, schemas de
+  mensagens e execução de testes continuam para revisão técnica, sem autorização
+  de implementação, banco, infraestrutura, push/merge/deploy ou dependências.
+- Propostas funcionais residuais do rascunho, **não cobertas** pelos 14 IDs:
+  PF-A01 (política de conta/cartão arquivado) e PF-A02 (V/D zero versus dispensa).
+  Estão isoladas na seção13 do contrato e precisam de decisão para implementar
+  esses comportamentos. Não inferir soluções do aceite das dez recomendações.
+
+As quatro ambiguidades do checkpoint final estão resolvidas por AJ-01–AJ-04.
+Não há incompatibilidade entre os 14 aceites: excesso sobre D não permite
+ultrapassar evidência efetiva; múltiplos fatos por ocorrência não significam
+dividir uma origem; crédito S2 não é caixa; correção não apaga trilha S4.
+
+## Histórico das diretrizes preliminares — estado anterior ao aceite A-DC/AJ
+
+O conteúdo abaixo registra o pedido anterior “S4: registrar decisões aprovadas e
+elaborar o contrato da S4-A”. Estados de pendência desta matriz são os daquele
+checkpoint, sucedidos no recorte A pelos aceites acima. Não são pendências atuais
+de A-DC/AJ nem autorização anterior de schema/implementação.
 
 ## Alcance e precedência
 
@@ -23,7 +91,7 @@ de toda a divisão/ordem a P4-01. Base de ocorrências de B08 acompanha A; o mot
 geral de projeção de B08 fica em B. Isso explicita a dependência B11→fundamentos
 B08 sem exigir que toda a projeção esteja pronta antes das recorrências.
 
-## Matriz P4-01–P4-12
+## Matriz histórica P4-01–P4-12
 
 | ID | Estado do aceite | Conteúdo preliminar aprovado | O que permanece sem aprovação final |
 | --- | --- | --- | --- |
@@ -57,11 +125,10 @@ infraestrutura ou uso real. P4-08/09 não são aprovadas por essa exclusão.
 5. Nenhum limite numérico de horizonte/carga, política de quitação, composição de
    identidade ou comportamento de refund foi aprovado implicitamente.
 
-## Próximo checkpoint
+## Próximo checkpoint após a consolidação funcional
 
-O [contrato proposto A](S4_A_CONTRATO_RECORRENCIAS.md) e seus
-[critérios](S4_A_CRITERIOS_ACEITE.md) detalham alternativas para aprovação final.
-Suas decisões A-DC01–A-DC10 são **pendentes**, inclusive quando recomendam algo
-compatível com as diretrizes acima. Aprovar diretriz não aprova esses detalhes.
-Nenhuma implementação começa sem aprovação expressa do contrato final e do
-escopo de execução. Esta tarefa cobre somente documentação e commits locais.
+O [contrato funcional A](S4_A_CONTRATO_RECORRENCIAS.md) integra o aceite e os
+[critérios](S4_A_CRITERIOS_ACEITE.md) descrevem verificações futuras, todas NE.
+Revisar o desenho técnico e as propostas residuais PF-A01/PF-A02 antes de
+autorizar implementação. Aprovação funcional não aprova schema, migration,
+assinatura RPC ou permissões. Esta tarefa cobre somente documentação e commits.
