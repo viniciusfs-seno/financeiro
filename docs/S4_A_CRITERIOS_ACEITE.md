@@ -1,5 +1,13 @@
 # S4-A — Critérios de aceite do contrato funcional
 
+**Checkpoint T1 — 28/10/2026:** domínio puro e testes locais autorizados após
+merge do PR #14. Cobertura parcial executada e evidências em
+[S4A_T1_RELATORIO_DOMINIO.md](S4A_T1_RELATORIO_DOMINIO.md). Nenhuma linha A01–A87
+abaixo muda de estado: NE continua significando que o cenário integral não foi
+executado/aceito. As contagens e descrições anteriores registram o planejamento;
+recortes unitários não comprovam SQL, RLS, COMMIT, concorrência, API ou experiência
+humana. T2 e demais fatias não foram autorizadas.
+
 **A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02 E PF-P01 APROVADAS FUNCIONALMENTE. TESTES NÃO EXECUTADOS.**
 
 **Complemento de28/10/2026: LF-01/LF-02 aprovadas funcionalmente**, base `0c90e3c`.

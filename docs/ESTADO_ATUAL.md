@@ -1,5 +1,24 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## S4A-T1 — domínio puro local — 28/10/2026
+
+PR #14 incorporado à main por `384dc4b1c39dd14f4a6ac84c0c270af4fe09a2f2`.
+Branch `feat/s4a-t1-dominio`, criada após fast-forward da main sincronizada,
+árvore inicialmente limpa. Autorização expressa limitada a TypeScript puro,
+testes e commits locais; não aprova SQL, modelo físico ou infraestrutura.
+
+Implementados calendário civil semanal/mensal/anual, K estável, versões e
+protegidas, DF-01, pausas/cancelamento, reagendamento, V/D/E, capacidade N→1,
+dispensa/abatimento/reabertura, prova LF-02 e reavaliação explícita de evidências.
+Sem escrita financeira, relógio global, browser ou banco. Interfaces, cobertura,
+resultados e dependências no [relatório T1](S4A_T1_RELATORIO_DOMINIO.md).
+
+Os87 critérios integrais continuam NE; somente recortes de domínio foram testados.
+S4-A não concluída, sem API/frontend/persistência. AT-01/06 e PG01–PG16 continuam
+pendências empíricas. T2 exige revisão técnica e autorização específica; sem
+push/PR/merge automático. Os checkpoints documentais abaixo são históricos,
+inclusive suas restrições de implementação, sucedidas somente no alcance T1.
+
 ## Encerramento S3 e checkpoint documental S4 — 27/10/2026
 
 S0–S3 concluídas na `main`. [PR #13](https://github.com/viniciusfs-seno/financeiro/pull/13)

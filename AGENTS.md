@@ -1,6 +1,17 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — fechamento documental S4-A, 28/10/2026:** somente consolidar
+**Autorização vigente — S4A-T1, 28/10/2026:** proprietário autorizou exclusivamente
+domínio puro TypeScript e testes locais em `feat/s4a-t1-dominio`, a partir da main
+sincronizada `384dc4b1c39dd14f4a6ac84c0c270af4fe09a2f2` (merge PR #14).
+Ler `docs/S4A_T1_RELATORIO_DOMINIO.md` e os contratos S4-A. Calendário, versões,
+DF-01, evidências e atendimento puros; sem relógio implícito, IO ou postagem.
+Commits locais autorizados; sem push/PR/merge, T2, frontend, API, dependências
+novas ou banco. Não executar stack/reset/SQL/E2E nesta fatia. Executar
+typecheck:domain, npm test, lint e check. Desenho físico, RPCs, locks, RLS e
+guardas continuam propostas pendentes; testes puros não provam essas garantias.
+Os87 cenários integrais continuam NE; cobertura parcial no relatório T1.
+
+**Histórico — fechamento documental S4-A, 28/10/2026:** somente consolidar
 DF-01 aprovada e encerrar o planejamento para apreciação técnica final, com commits locais na branch
 `docs/s3-encerramento-s4-preliminar`, criada da `main` sincronizada. Nenhuma
 implementação S4, alteração de banco local/remoto, frontend, contrato S0–S3,
@@ -78,7 +89,7 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 ## Prioridade operacional atual
 
 - **Prioridade 1:** manter S3 encerrada no histórico e preparar a discussão S4; consultar o estado atual e o registro pós-merge no relatório S3. Não tratar o PR #13 como aberto nem as contagens de suas revisões antigas como a validação final.
-- **Autorização atual:** documentação e planejamento preliminar apenas. Checklist humano permanece não executado até avaliação humana efetiva. S4 não implementada; sem projeto hospedado, serviços pagos, deploy ou push/merge automático.
+- **Autorização atual:** apenas S4A-T1, domínio puro e testes, conforme cabeçalho. Checklist humano permanece não executado até avaliação humana efetiva. S4-A não concluída; persistência e interface ausentes; sem projeto hospedado, serviços pagos, deploy ou push/merge automático.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.
