@@ -15,6 +15,8 @@
 | `S4_A_DESENHO_TECNICO_PROPOSTO.md` | Proposta técnica aguardando revisão: inventário, entidades, geração híbrida, operações, RLS/locks/COMMIT, escala, matriz de testes e riscos; não autoriza implementação |
 | `S4_A_AUDITORIA_TECNICA.md` | Oito achados/severidades preservados; seção10 reavalia19 decisões, protocolos e gate A de submissão; sem resolução empírica |
 | `S4_A_PROTOCOLOS_INTEGRIDADE.md` | Proposta concreta de locks/releitura, manifesto/guardas/RLS/COMMIT, operações, capacidade, cursores/vencidos e testes futuros; implementação não autorizada |
+| `S4_A_MODELO_FISICO_PROPOSTO.md` | Tradução física proposta: 13 tabelas, FKs/índices/guardas, privilégios, interleavings, rastreabilidade e sequência futura; sem DDL ou banco |
+| `S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md` | Proposta de 14 comandos/seis consultas, tipos/revisões/erros/replay e resultados; catálogo aguardando aprovação técnica, sem RPC implementada |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |

@@ -54,6 +54,20 @@ Provas de locks, guardas, cursores e carga não foram executadas; implementaçã
 e detalhes físicos continuam sem autorização.
 Plano/análise históricos preservados.
 
+**Tradução física documental — 28/10/2026, base `b197b774`:**
+[modelo físico proposto](S4_A_MODELO_FISICO_PROPOSTO.md) descreve 13 tabelas novas,
+PK/FK/índices/guardas e papéis; [contratos de operações](S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md)
+propõem 14 comandos e seis consultas. Usam a unicidade de linhas já acrescentada
+em S1-C, sem alterar S0–S3. Manifesto privado mantido após comparação de alternativas;
+guardas por linha exigem plano atual e guarda diferida confere a operação completa.
+Pareceres: especificação completa para revisão técnica; recomendável solicitar
+autorização somente após aceite expresso das propostas, com testes obrigatórios
+durante desenvolvimento. Gate A anterior é histórico, não autorização atual.
+79 critérios/16 grupos PostgreSQL continuam não executados. Sem banco, benchmark
+ou teste de produto; comportamento de locks/ACLs/desempenho continua não provado.
+Retirada manual de encerramento LF-02 válido por nova exigência do fornecedor
+permanece fora do catálogo inicial até deliberação própria, sem reutilizar LF-01.
+
 **Próxima etapa:** revisar/aceitar ou ajustar os protocolos e contratos técnicos antes de autorizar
 execução; divisão global [S4-A–F](S4_PLANO_PRELIMINAR.md) ainda não integralmente aprovada. Recorrências,
 projeção geral, orçamentos, metas/projetos e hábitos ainda não implementados;
