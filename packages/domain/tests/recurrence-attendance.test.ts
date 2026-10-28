@@ -6,7 +6,15 @@ import {
   reviseRecurrenceAllocation,
   type AttendanceContext, type AttendanceState, type EvidenceAllocation, type FinancialOrigin, type FinancialRefund,
 } from '../src/recurrence-attendance.ts';
-import { RECURRENCE_MAX_MINOR, type Forecast } from '../src/recurrences.ts';
+import { RECURRENCE_MAX_MINOR, RecurrenceError, type Forecast } from '../src/recurrences.ts';
+
+function recurrenceError(code: string): (error: unknown) => boolean {
+  return error => {
+    assert.ok(error instanceof RecurrenceError);
+    assert.equal(error.code, code);
+    return true;
+  };
+}
 
 const key = { spaceId: 'espaco', seriesId: 'serie', segmentId: 'segmento', ordinal: 0n };
 const metadata = { actorId: 'proprietario-ficticio', reason: 'Revisão explícita fictícia',
@@ -84,30 +92,30 @@ test('S4 financial day for revision history is explicit, not UTC/computer date',
   const revised = transition(state(), { kind: 'revise', dueMinor: 12000n }, c,
     { ...metadata, recordedAt: '2027-11-10T01:00:00Z', recordedOn: '2027-11-09' });
   assert.equal(evaluate(revised, c).laterRevisions, false);
-  assert.throws(() => transition(state(), { kind: 'revise', dueMinor: 1n }, c, metadata), /REVIEW_DAY_CONFLICT/);
+  assert.throws(() => transition(state(), { kind: 'revise', dueMinor: 1n }, c, metadata), recurrenceError('REVIEW_DAY_CONFLICT'));
 });
 for (const kind of ['opening', 'transfer', 'compensation', 'card_payment', 'income', 'card_purchase'] as const) {
   test(`S4 A28/A39: bank expense rejects ${kind}`, () => {
     const c = context([origin('fato', 10000n, kind)]);
-    assert.throws(() => allocateRecurrenceEvidence(state(), c, [allocation()]), /EVIDENCE_INVALID/);
+    assert.throws(() => allocateRecurrenceEvidence(state(), c, [allocation()]), recurrenceError('EVIDENCE_INVALID'));
   });
 }
 test('S4 A28/A47: wrong space/sign, neutralized, future or arbitrary replacement is rejected', () => {
   for (const o of [{ ...origin(), spaceId: 'alheio' }, { ...origin(), signedMinor: 10000n },
     { ...origin(), effective: false }, { ...origin(), occurredOn: '2027-11-11' as const }]) {
-    assert.throws(() => allocateRecurrenceEvidence(state(), context([o]), [allocation()]), /EVIDENCE_INVALID/);
+    assert.throws(() => allocateRecurrenceEvidence(state(), context([o]), [allocation()]), recurrenceError('EVIDENCE_INVALID'));
   }
   const c = context([origin(), origin('substituto')], [allocation()]);
-  assert.throws(() => rebindRecurrenceEvidence(state(), c, 'alocacao', allocation('nova', 'substituto'), 'Correção'), /REPLACEMENT_CHAIN_REQUIRED/);
+  assert.throws(() => rebindRecurrenceEvidence(state(), c, 'alocacao', allocation('nova', 'substituto'), 'Correção'), recurrenceError('REPLACEMENT_CHAIN_REQUIRED'));
 });
 test('S4 A13/A25/A43: N→1 exclusive even with unused capacity; duplicate allocation cannot inflate E', () => {
   const c = context([origin('fato', 20000n)]);
   const book = allocateRecurrenceEvidence(state(), c, [allocation()]);
   const other = { ...state(), key: { ...key, ordinal: 1n } };
-  assert.throws(() => allocateRecurrenceEvidence(other, { ...c, book }, [{ ...allocation('outra'), key: other.key }]), /ORIGIN_OCCUPIED/);
-  assert.throws(() => allocateRecurrenceEvidence(state(), { ...c, book }, [allocation('segunda')]), /ORIGIN_OCCUPIED/);
-  assert.throws(() => allocateRecurrenceEvidence(state(), c, [allocation(), allocation()]), /DUPLICATE_ORIGIN/);
-  assert.throws(() => allocateRecurrenceEvidence(state(), c, [allocation('grande', 'fato', 20001n)]), /CAPACITY_EXCEEDED/);
+  assert.throws(() => allocateRecurrenceEvidence(other, { ...c, book }, [{ ...allocation('outra'), key: other.key }]), recurrenceError('ORIGIN_OCCUPIED'));
+  assert.throws(() => allocateRecurrenceEvidence(state(), { ...c, book }, [allocation('segunda')]), recurrenceError('ORIGIN_OCCUPIED'));
+  assert.throws(() => allocateRecurrenceEvidence(state(), c, [allocation(), allocation()]), recurrenceError('DUPLICATE_ORIGIN'));
+  assert.throws(() => allocateRecurrenceEvidence(state(), c, [allocation('grande', 'fato', 20001n)]), recurrenceError('CAPACITY_EXCEEDED'));
   assert.equal(evaluate(state(), { ...c, book }).effectiveMinor, 10000n);
 });
 test('S4 A16/A17/A27/A65: invalidation, explicit release/rebind and observation lifetime independent of facts', () => {
@@ -124,7 +132,7 @@ test('S4 A16/A17/A27/A65: invalidation, explicit release/rebind and observation 
   assert.equal(c.book.releases.length, 0);
   const released = releaseRecurrenceEvidence(state(), { ...c, book: rebound }, ['nova'], 'Desassociar');
   assert.equal(evaluate(state(), { ...c, book: released }).effectiveMinor, 4000n);
-  assert.throws(() => releaseRecurrenceEvidence(state(), { ...c, book: released }, ['nova'], 'Novamente'));
+  assert.throws(() => releaseRecurrenceEvidence(state(), { ...c, book: released }, ['nova'], 'Novamente'), recurrenceError('ALLOCATION_NOT_CURRENT'));
   // No claim status is an input: undo of mere observation cannot invalidate an effective manual fact.
   assert.equal(evaluate(state(), context([origin()], [allocation()])).effectiveMinor, 10000n);
 });
@@ -135,8 +143,9 @@ test('S4 A23: aggregate above MAX_SAFE_INTEGER exact, individual amount limits u
   assert.equal(r.effectiveMinor, 10_800_000_000_000_000n);
   assert.ok(r.effectiveMinor > BigInt(Number.MAX_SAFE_INTEGER));
   for (const amount of [0n, -1n, RECURRENCE_MAX_MINOR + 1n, 10 as unknown as bigint]) {
-    assert.throws(() => allocateRecurrenceEvidence(state(), context(), [allocation('a', 'fato', amount)]));
-    assert.throws(() => transition(state(null), { kind: 'confirm', dueMinor: amount }, context(), metadata));
+    assert.throws(() => allocateRecurrenceEvidence(state(), context(), [allocation('a', 'fato', amount)]),
+      recurrenceError(amount > RECURRENCE_MAX_MINOR ? 'CAPACITY_EXCEEDED' : 'INVALID_AMOUNT'));
+    assert.throws(() => transition(state(null), { kind: 'confirm', dueMinor: amount }, context(), metadata), recurrenceError('INVALID_AMOUNT'));
   }
 });
 for (const forecast of [{ mode: 'unknown', amountMinor: null }, { mode: 'estimated', amountMinor: 0n },
@@ -161,8 +170,8 @@ test('S4 A59/A60/A61: real reduction after partial revises D only, lower than E 
   const excess = transition(reduced, { kind: 'revise', dueMinor: 2000n }, c, metadata);
   assert.equal(evaluate(excess, c).status, 'excess'); assert.equal(evaluate(excess, c).excessMinor, 2000n);
   assert.deepEqual(c, before);
-  assert.throws(() => transition(state(), { kind: 'waive', supplierWaiverConfirmed: true }, c, metadata));
-  assert.throws(() => transition(state(), { kind: 'rebate', dueMinor: 4000n }, c, metadata));
+  assert.throws(() => transition(state(), { kind: 'waive', supplierWaiverConfirmed: true }, c, metadata), recurrenceError('WAIVER_NOT_ALLOWED'));
+  assert.throws(() => transition(state(), { kind: 'rebate', dueMinor: 4000n }, c, metadata), recurrenceError('REDUCTION_CONFIRMATION_REQUIRED'));
 });
 test('S4 A69: re-opened unknown with evidence is not attended before explicit due', () => {
   const waived = transition(state(), { kind: 'waive', supplierWaiverConfirmed: true }, context(), metadata);
@@ -176,7 +185,7 @@ test('S4 A69: re-opened unknown with evidence is not attended before explicit du
 test('S4 waiver always checks current financial day even if caller chose old cutoff', () => {
   const c = { ...context([origin()], [allocation()]), cutoff: '2027-11-01' as const };
   assert.equal(evaluate(state(), c).effectiveMinor, 0n);
-  assert.throws(() => transition(state(), { kind: 'waive', supplierWaiverConfirmed: true }, c, metadata));
+  assert.throws(() => transition(state(), { kind: 'waive', supplierWaiverConfirmed: true }, c, metadata), recurrenceError('WAIVER_NOT_ALLOWED'));
 });
 function refund(amountMinor = 10000n): FinancialRefund {
   return { id: 'refund', purchaseOriginId: 'compra', kind: 'refund', amountMinor, occurredOn: '2027-11-08', effective: true };
@@ -195,8 +204,8 @@ test('S4 A14/A15/A72/A79: card is consumption, full real refund closes only expl
   assert.equal(evaluate(closed, c).effectiveMinor, 10000n);
   assert.equal(closed.dueMinor, 10000n); assert.equal(closed.revisions[0].kind, 'close_by_refund');
   assert.equal(c.origins.length, 1); assert.equal(c.book.allocations.length, 1);
-  assert.throws(() => transition(closed, { kind: 'reopen', dueMinor: null }, c, metadata));
-  assert.throws(() => allocateRecurrenceEvidence(s, context([origin('fatura', 10000n, 'card_payment')]), [allocation('x', 'fatura')]));
+  assert.throws(() => transition(closed, { kind: 'reopen', dueMinor: null }, c, metadata), recurrenceError('CLOSURE_REQUIRES_REVIEW'));
+  assert.throws(() => allocateRecurrenceEvidence(s, context([origin('fatura', 10000n, 'card_payment')]), [allocation('x', 'fatura')]), recurrenceError('EVIDENCE_INVALID'));
 });
 for (const [label, r, proof] of [
   ['partial', refund(2000n), proofs],
@@ -207,7 +216,7 @@ for (const [label, r, proof] of [
   ['wrong proof', refund(), [{ ...proofs[0], refundIds: ['outro'] }]],
 ] as const) {
   test(`S4 A73/A74/A75: ${label} never closes`, () => {
-    assert.throws(() => transition(state(10000n, 'card'), { kind: 'close_by_refund', proofs: proof }, cardContext(r), metadata));
+    assert.throws(() => transition(state(10000n, 'card'), { kind: 'close_by_refund', proofs: proof }, cardContext(r), metadata), recurrenceError('REFUND_PROOF_REQUIRED'));
   });
 }
 test('S4 A29/A38/A75: partial card allocation with refund cannot invent pro rata net', () => {
@@ -223,13 +232,13 @@ test('S4 A76/A77: corrected refund invalidates closure, earlier cutoff does not 
   assert.equal(evaluate(s, cardContext()).status, 'closed_by_refund');
 });
 test('S4 adversarial: malformed books and ambiguous projections fail, not partial totals', () => {
-  assert.throws(() => validateEvidenceBook({ allocations: [allocation(), allocation()], releases: [] }));
-  assert.throws(() => validateEvidenceBook({ allocations: [], releases: [{ allocationId: 'missing', reason: 'Teste' }] }));
-  assert.throws(() => evaluate(state(), context([origin(), origin()], [allocation()])));
-  assert.throws(() => evaluate(state(), { ...context(), cutoff: '2027-11-11' }));
-  assert.throws(() => transition(state(), { kind: 'revise', dueMinor: 10n }, context(), { ...metadata, reason: '\uD800' }));
-  assert.throws(() => evaluate(state(10000n, 'card'), cardContext({ ...refund(), purchaseOriginId: 'alheia' })));
-  assert.throws(() => evaluate(state(), context([], [allocation()])), /INCOMPLETE_FINANCIAL_PROJECTION/);
+  assert.throws(() => validateEvidenceBook({ allocations: [allocation(), allocation()], releases: [] }), recurrenceError('DUPLICATE_ALLOCATION'));
+  assert.throws(() => validateEvidenceBook({ allocations: [], releases: [{ allocationId: 'missing', reason: 'Teste' }] }), recurrenceError('UNKNOWN_ALLOCATION'));
+  assert.throws(() => evaluate(state(), context([origin(), origin()], [allocation()])), recurrenceError('DUPLICATE_ORIGIN'));
+  assert.throws(() => evaluate(state(), { ...context(), cutoff: '2027-11-11' }), recurrenceError('FUTURE_FINANCIAL_CUTOFF'));
+  assert.throws(() => transition(state(), { kind: 'revise', dueMinor: 10n }, context(), { ...metadata, reason: '\uD800' }), recurrenceError('INVALID_TEXT'));
+  assert.throws(() => evaluate(state(10000n, 'card'), cardContext({ ...refund(), purchaseOriginId: 'alheia' })), recurrenceError('INVALID_REFUND'));
+  assert.throws(() => evaluate(state(), context([], [allocation()])), recurrenceError('INCOMPLETE_FINANCIAL_PROJECTION'));
 });
 
 test('S4 A11/A43: explicit excess acknowledgement belongs to exact current D/E/allocations', () => {
@@ -242,9 +251,9 @@ test('S4 A11/A43: explicit excess acknowledgement belongs to exact current D/E/a
   assert.equal(evaluate(state(), changed).status, 'excess');
 });
 test('S4 adversarial: missing evidence cannot prove E0 for waiver; contradictory history rejected', () => {
-  assert.throws(() => transition(state(), { kind: 'waive', supplierWaiverConfirmed: true }, context([], [allocation()]), metadata));
+  assert.throws(() => transition(state(), { kind: 'waive', supplierWaiverConfirmed: true }, context([], [allocation()]), metadata), recurrenceError('INCOMPLETE_FINANCIAL_PROJECTION'));
   const revised = transition(state(), { kind: 'revise', dueMinor: 8000n }, context(), metadata);
-  assert.throws(() => evaluate({ ...revised, dueMinor: 7000n }, context()), /INVALID_DUE_HISTORY/);
+  assert.throws(() => evaluate({ ...revised, dueMinor: 7000n }, context()), recurrenceError('INVALID_DUE_HISTORY'));
 });
 test('S4 A16/A76: corrected purchase after closure permits explicit descendant rebind, never automatic', () => {
   const closed = transition(state(10000n, 'card'), { kind: 'close_by_refund', proofs }, cardContext(), metadata);
@@ -271,7 +280,7 @@ test('S4 A09/A28: income only uses positive effective income origin, independent
   const c = context([origin('receita', 10000n, 'income')]);
   const book = allocateRecurrenceEvidence(income, c, [allocation('r', 'receita')]);
   assert.equal(evaluate(income, { ...c, book }).status, 'attended');
-  assert.throws(() => allocateRecurrenceEvidence(income, context(), [allocation()]));
+  assert.throws(() => allocateRecurrenceEvidence(income, context(), [allocation()]), recurrenceError('EVIDENCE_INVALID'));
 });
 test('S4 A03: variable estimate180 and actual210 preserve forecast while explicitly confirming due210', () => {
   const s = { ...state(null), forecast: { mode: 'estimated' as const, amountMinor: 18000n } };

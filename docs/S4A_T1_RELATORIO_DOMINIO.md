@@ -135,7 +135,7 @@ template de data com tipo string amplo (anotação ISODate corrigida). Resultado
 finais não omitem essas ocorrências. Sem skips, timeout aumentado ou alteração
 de asserções/arquivos de testes anteriores.
 
-## Validação final
+## Validação inicial T1 — histórico de173/173
 
 Runtime final: Node **24.22.1** portátil já existente em .supabase/tools,
 colocado no PATH da sessão de validação; undici embutido7.30.1. O Node padrão
@@ -174,3 +174,62 @@ esta rodada não demonstra resultados de banco, UI ou desempenho SQL.
 
 Nenhuma nova decisão funcional foi aprovada pelo agente. Protocolos físicos e
 limites técnicos propostos continuam para revisão; implementação T2 não iniciada.
+
+## Complemento P3 — reforço de testes antes do PR
+
+Continuidade autorizada em `feat/s4a-t1-dominio`, base local
+`6d8e8df82ac320e3102145827fdb8ea7a39e6fc4`, árvore inicialmente limpa.
+Exclusivamente testes e este registro; código de produção intacto. Nenhum
+defeito novo foi reproduzido pelos testes adicionados. O resultado173/173 acima
+permanece como execução histórica, sem reescrita de seus resultados.
+
+**Sete testes novos**, com datas explícitas como oráculo:
+
+| Casos permanentes | Resultado verificado | Recorte dos critérios |
+| --- | --- | --- |
+| Mensal, fim exclusivo31/03/2027 |31/01 ordinal0 e28/02 ordinal1;31/03 e ordinais posteriores não são gerados | A01/A04 |
+| Mensal, fim15/03/2027 entre cobranças | Mesmos dois slots; não inventar15/03 nem deslocar31/03; âncora31 preservada | A01/A04 |
+| Semanal, âncora06/01 e fim20/01/2027 |06/01 e13/01 com ordinais0/1;20/01 excluído | A01/A23 |
+| Anual, âncora29/02/2028 e fim27/02/2030 |29/02/2028 e28/02/2029 com ordinais0/1; nenhum slot2030; consultas separadas respeitam12meses | A04 |
+| Versão com from=1/until=3 | V2 só em fevereiro/março; ordinal3 de abril volta a V1; janeiro/maio preservados, mesma âncora e K | A05/A22 |
+| Pausa[1,6), retomada[3,5) em01/04/2027 | Fevereiro/março continuam pausados; abril ativo; maio protegido preservado; junho ainda pausado; julho ativo; ordinais0–6 sem duplicação | A07/A21 |
+| Mesma retomada parcial em quatro processos/fusos | Projeção explícita idêntica em UTC, Pacific/Honolulu, Asia/Tokyo e America/Fortaleza | A07 |
+
+**21 blocos de testes existentes fortalecidos, com48 asserções** de classe
+`RecurrenceError` e código exato. Casos parametrizados exercitam a mesma recusa
+para várias entradas. O predicado verifica instanceof e code; Error/TypeError
+genéricos não satisfazem esse contrato, mesmo contendo a mensagem esperada.
+Erros das primitivas civis S0 continuam genéricos onde não há RecurrenceError
+contratado, inclusive overflow da janela em9999; nenhum código de produto mudou.
+
+Os34 códigos distintos cobertos pelas asserções fortalecidas são:
+
+| Grupo | Códigos verificados |
+| --- | --- |
+| Calendário/versões | INVALID_ORDINAL, INVALID_FREQUENCY, INVALID_SCHEDULE_RANGE, DIRECTION_IMMUTABLE, INVALID_OVERRIDE, PROTECTED_SEGMENT_TAIL, BASE_VERSION_CONFLICT, NON_PROSPECTIVE_CHANGE, INVALID_QUERY_RANGE, DUPLICATE_SLOT, INVALID_SLOT, TERMS_COVERAGE, OVERLAPPING_SEGMENTS, SERIES_CANCELLED, INVALID_SEGMENT_CHANGE |
+| Dinheiro/texto | INVALID_AMOUNT, INVALID_TEXT |
+| Evidências/transições | REVIEW_DAY_CONFLICT, EVIDENCE_INVALID, REPLACEMENT_CHAIN_REQUIRED, ORIGIN_OCCUPIED, DUPLICATE_ORIGIN, CAPACITY_EXCEEDED, ALLOCATION_NOT_CURRENT, WAIVER_NOT_ALLOWED, REDUCTION_CONFIRMATION_REQUIRED, CLOSURE_REQUIRES_REVIEW, REFUND_PROOF_REQUIRED, DUPLICATE_ALLOCATION, UNKNOWN_ALLOCATION, FUTURE_FINANCIAL_CUTOFF, INVALID_REFUND, INCOMPLETE_FINANCIAL_PROJECTION, INVALID_DUE_HISTORY |
+
+Para alocação acima da capacidade, a recusa existente é CAPACITY_EXCEEDED,
+inclusive se a quantia também superar o máximo individual. Para confirmar D
+acima do máximo, a recusa é INVALID_AMOUNT. Os testes distinguem esses contratos
+existentes, sem modificar precedência de guardas ou códigos para obter aprovação.
+
+Validação deste complemento em **Node24.22.1**, sem instalar dependências:
+
+| Comando | Resultado |
+| --- | --- |
+| Testes isolados dos dois arquivos S4-A |74/74:67 anteriores +7 novos, sem falhas/skips |
+| npm run typecheck:domain | Aprovado |
+| npm test |180/180:106 S0–S3 +74 S4-A, sem falhas/skips |
+| npm run lint | Aprovado |
+| npm run check | Aprovado, incluindo novamente180/180 |
+| Tipagem estrita adicional dos dois arquivos de testes | Aprovada |
+
+Os173 testes anteriores continuam passando. Os87 critérios integrais mantêm
+IDs/texto/status NE; este complemento não comprova PostgreSQL, RLS, replay,
+COMMIT, API, concorrência ou experiência humana. Não houve banco, E2E, benchmark,
+frontend, migration, dependência ou alteração de contratos S0–S3. Apenas os dois
+arquivos de testes S4-A e este relatório foram alterados; git diff --check e
+preservação dos arquivos de produção conferidos. T1 continua apta para publicação
+mediante autorização específica; sem push, PR, merge ou início de T2.
