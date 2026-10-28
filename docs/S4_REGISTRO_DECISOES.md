@@ -1,7 +1,7 @@
 # S4 — Registro de decisões do proprietário
 
 **Consolidação:** 27/10/2026, base `c60b085`.
-**Natureza atual:** aprovação funcional expressa de A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02, PF-P01 e LF-01/LF-02;
+**Natureza atual:** aprovação funcional expressa de A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02, PF-P01, LF-01/LF-02 e DF-01;
 schema, migration, SQL/RPC, permissões e implementação **não autorizados**.
 Evidência: pedido do proprietário “S4-A: consolidação final das decisões
 aprovadas”, nesta conversa, que enumera o conteúdo deliberado. Não é aprovação
@@ -9,6 +9,28 @@ por silêncio nem inferência de aceites não apresentados. O registro prelimina
 da base `389be21`, consolidado em `3e1f9ba`, é preservado abaixo como histórico.
 
 ## Aprovação funcional atual — S4-A
+
+### DF-01 — aprovada funcionalmente em 28/10/2026, base `0de4770`
+
+Evidência: pedido expresso do proprietário “consolidar DF-01 e encerrar o
+planejamento técnico”. São **20 decisões funcionais rastreadas** no recorte A;
+essa aprovação não aprova automaticamente o desenho técnico nem sua execução.
+
+| ID | Estado | Alcance aprovado |
+| --- | --- | --- |
+| DF-01 | Aprovada funcionalmente | direction income/expense imutável em toda a série; outra direção exige série nova, sem migração automática de ocorrências/pagamentos/vínculos. nature recurring_bill/subscription alterável nos dois sentidos, prospectivamente por C02 e nova F03, somente em slots livres; preservar série/segmento/K e natureza aplicada às protegidas. C14 não altera nenhum desses campos. Natureza apenas classificatória, sem mudar D/E/alocações/ledger ou atribuir novas regras financeiras |
+
+Autor, instante, motivo e condições anteriores/posteriores são preservados.
+Mudança apenas de natureza não cria segmento. Preço, categoria sugerida e meio
+de pagamento seguem suas regras próprias e não mudam direction por consequência.
+Exemplo: conta periódica de R$40 pode virar assinatura para os próximos slots
+livres na mesma série; slot já protegido continua conta periódica. Receita
+prevista não vira despesa nessa série: criar outra intenção sem transportar fatos.
+
+A recomendação anterior de congelar **ambos** os campos não foi a alternativa
+escolhida: o proprietário aprovou direção fixa e natureza versionada por C02.
+Contratos F03/C02/C03/C14 são consolidados nessa distinção, sem implementação.
+P4-01/08/09 e os contratos detalhados B–F continuam nos checkpoints próprios.
 
 **Complemento de 27/10/2026, base `2f7ca64`:** o pedido “S4-A: consolidação
 funcional final e desenho técnico proposto” aprova expressamente PF-A01/PF-A02.
@@ -69,7 +91,7 @@ todos os módulos P4. **P4-01, P4-08 e P4-09 não estão integralmente aprovadas
 
 | ID | Estado | Conteúdo funcional aprovado |
 | --- | --- | --- |
-| A-DC01 | Aprovada funcionalmente | Identidade lógica espaço/série/segmento/ordinal; exceção mantém slot; só valor versiona; mudança permanente de frequência/âncora cria segmento prospectivo, sem recriar ou perder vínculos; meses curtos sem deriva e sem feriados automáticos |
+| A-DC01 | Aprovada funcionalmente | Identidade lógica espaço/série/segmento/ordinal; exceção mantém slot; valor versiona, assim como natureza classificatória por DF-01 posterior; mudança permanente de frequência/âncora cria segmento prospectivo, sem recriar ou perder vínculos; meses curtos sem deriva e sem feriados automáticos |
 | A-DC02 | Aprovada funcionalmente | V previsto, D confirmado pelo proprietário e E por fatos válidos separados; sem D não há quitação integral, mesmo em série fixa; confirmar D na revisão do vínculo sem tela redundante; parciais/diferenças/excesso explícitos, sem alterar ledger |
 | A-DC03 | Aprovada funcionalmente | N→1 inicial; vários fatos por ocorrência, uma origem não distribuída entre ocorrências; restante não atribuído não reutilizável por outra; pedido além da capacidade exige revisão, não capacidade fictícia; N↔N só em contrato futuro |
 | A-DC04 | Aprovada funcionalmente | Compra comprova consumo/obrigação, não saída bancária; pagamento da fatura não duplica consumo/atendimento; sem rateio por item nem mistura banco/cartão na mesma ocorrência; situação agregada S2 |

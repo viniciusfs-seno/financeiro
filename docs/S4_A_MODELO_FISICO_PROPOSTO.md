@@ -8,17 +8,24 @@ Somente especificação: nenhum objeto, privilégio, migration ou teste foi exec
 O Gate A anterior permanece histórico no [desenho §16](S4_A_DESENHO_TECNICO_PROPOSTO.md).
 
 Autoridade funcional: [contrato](S4_A_CONTRATO_RECORRENCIAS.md) e
-[19 decisões aprovadas](S4_REGISTRO_DECISOES.md). Autoridade técnica ainda proposta:
+[20 decisões aprovadas](S4_REGISTRO_DECISOES.md). Autoridade técnica ainda proposta:
 [protocolos IN/L/OP/PG](S4_A_PROTOCOLOS_INTEGRIDADE.md),
 [auditoria AT-01–AT-08](S4_A_AUDITORIA_TECNICA.md) e os
 [contratos de operações desta rodada](S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md).
-Os [79 critérios](S4_A_CRITERIOS_ACEITE.md) não são modificados nem executados.
+Os [87 critérios](S4_A_CRITERIOS_ACEITE.md) são não executados; os79 anteriores
+foram preservados e A80–A87 cobrem DF-01.
 
 **Revisão independente pontual — base `8e99ea8`,28/10/2026:** somente esclarecer
 calendário F04.1, mutabilidade DF-01 em F03.1, cobertura/paginação e recuperação
-de pedidos. DF-01 está pendente de aprovação funcional; não tratar a recomendação
-de imutabilidade como aceite nem iniciar primeira migration antes de deliberá-la.
+de pedidos. Naquele checkpoint DF-01 estava pendente. O complemento abaixo
+sucede essa pendência, sem aprovar mecanismos físicos ou sua implementação.
 AT-01–AT-08 e demais protocolos permanecem, sem nova auditoria abrangente.
+
+**Consolidação DF-01 — 28/10/2026, base `0de4770`: aprovada funcionalmente pelo
+proprietário.** Direction imutável na série; nature classificatória versionada
+somente por C02 nos slots livres. Contrato funcional consolidado,20 decisões
+rastreadas; especificação técnica pronta para apreciação final, não aprovada
+por extensão. Nenhum código, migration ou teste de produto foi executado.
 
 ## 1. Base real e limites de reutilização
 
@@ -101,7 +108,7 @@ Tipo/limite inválido recusa integralmente, sem clamp de data ou renumeração.
 | Item | Especificação |
 | --- | --- |
 | Finalidade/campos | space_id,id uuid; revision bigint; created_by/at; lifecycle text active/cancelled; last_operation_id,last_event_id uuid |
-| Cardinalidade/mutação | Espaço 1:N séries; identidade/autoria imutáveis; lifecycle/revision são projeção de eventos, sem DELETE |
+| Cardinalidade/mutação | Espaço 1:N séries; identidade/autoria imutáveis; direction é identidade semântica fixa, obtida da primeira F03; nature pertence às versões F03, não é coluna global editável em F02; lifecycle/revision são projeção de eventos, sem DELETE |
 | Constraints/índices | PK(space_id,id); FK espaço→F01, last_operation→F13; FK(space_id,id,last_event_id)→F07(space_id,series_id,id) diferível para ciclo de criação; índice(space_id,lifecycle,id) |
 | Invariantes/risco | Duas séries semelhantes continuam distintas; cancelar não elimina protegidas/vencidas. Guarda reconstrói a mudança, lifecycle não é pagamento |
 
@@ -110,39 +117,40 @@ Tipo/limite inválido recusa integralmente, sem clamp de data ou renumeração.
 | Item | Especificação |
 | --- | --- |
 | Finalidade/campos | space_id,id,series_id uuid; series_revision bigint; name text; direction income/expense; nature recurring_bill/subscription; medium bank/card; expected_account_id/expected_card_id/category_id uuid nullable; value_mode fixed/estimated/unknown; forecast_minor bigint nullable; operation_id uuid; autoria |
-| Cardinalidade/mutação | Série 1:N versões imutáveis completas; não duplicar calendário nem D nesta tabela |
+| Cardinalidade/mutação | Série 1:N versões imutáveis completas; direction copiada e sempre igual à primeira F03, nature pode mudar prospectivamente em nova versão por C02; não duplicar calendário nem D nesta tabela |
 | Constraints | PK(space_id,id), UNIQUE(space_id,series_id,id), UNIQUE(space_id,series_id,series_revision); FK série; FKs opcionais(space_id,recurso) a accounts/credit_cards/categories; modo unknown↔V null, demais V>=0; meio impede referência do outro ramo |
 | Índices/operação | (space_id,series_id,series_revision DESC); nova versão em criação/revisão; proprietário e natureza da categoria/conta validados no comando/guarda |
 | Invariantes/risco | Versão arquivada não é apagada; recurso arquivado permitido como referência pendente. FK isolada não prova kind de conta/categoria; guarda valida condição declarada, sem exigir recurso ativo para sempre |
 
-#### F03.1 DF-01 — direction/nature da série: decisão funcional pendente
+#### F03.1 DF-01 — direction fixa e nature versionada: aprovação funcional
 
-A revisão pontual da base `8e99ea8` recomenda manter **direction e nature
-imutáveis entre versões da mesma série na S4-A**, exigindo série nova para
-mudá-las. Esta recomendação NÃO está aprovada. O contrato funcional §3.1 enumera
-os campos, §3.3 aprova versionamento prospectivo e §6.1 exige compatibilidade da
-evidência, mas não delibera expressamente se esses dois campos podem mudar na
-série. C14 já exclui mudança individual; isso não decide a política de C02/C03.
+O pedido do proprietário posterior à base `0de4770` aprovou direção fixa e
+natureza classificatória versionável, não o congelamento dos dois campos da
+recomendação antiga. Alternativas e pendência anteriores ficam no Git `0de4770`;
+o [registro](S4_REGISTRO_DECISOES.md) contém o alcance da decisão vigente.
 
-| Alternativa pendente | Consequência |
+| Elemento | Especificação consolidada; mecanismos continuam propostos |
 | --- | --- |
-| A — congelar ambos na série, recomendada | Mantém significado de receita/despesa e assinatura/conta periódica; mudança exige outra série, sem migrar slots, D ou evidências automaticamente |
-| B — congelar direction, versionar nature informativa | Permite renomear a classificação assinatura/conta periódica sem inverter fluxo; exige regra de vigência e preservação das protegidas |
-| C — versionar ambos prospectivamente | Mais flexível, mas exige contratar elegibilidade, filtros/histórico e transição entre receita/despesa; não autoriza alterar fatos nem reinterpretar protegidas |
+| F02 / direction | C01 fixa income/expense na primeira F03 (series_revision=1). Comandos/guarda comparam qualquer versão seguinte à direção inicial; nenhuma operação S4-A altera a direção da série. Nova direção exige C01 de outra série, sem migração de histórico |
+| F03 / nature | Nova versão imutável por C02 pode trocar recurring_bill↔subscription em ambas direções; armazenar autor/instante/motivo e antes/depois. A distinção é classificatória e não muda regras financeiras |
+| F05 / vigência | Repartir faixas somente para slots livres abrangidos pela revisão; nenhuma mudança de segmento por nature. Prévia lista faixas e protegidas preservadas |
+| F06 / protegidas | applied_version_id mantém natureza anterior e condições preservadas; consulta não aplica última nature global. C14 não recebe direction/nature nem altera esses campos individualmente |
+| C03 / Terms | Direção sempre coincide com a inicial; natureza é cópia de conferência da versão-base de condições apresentada/revalidada na transição, não campo editável por C03. Natureza nova usa C02 |
 
-Na alternativa A, a primeira F03 (series_revision=1) já guarda o par canônico;
-comando e guarda comparam cópias posteriores a ela, sem novas tabelas/colunas em
-F02. C02/C03 recebem Terms completo, mas direction/nature seriam valores de
-conferência, não editáveis. C01 define o par; C14 continua sem esses campos.
-**Esse enforcement é condicional ao aceite de DF-01**, não constraint aprovada.
+Guarda compara direção entre versões e classe do comando que mudou natureza,
+além de manifesto/recibo/faixas/condições protegidas. Nature divergente em C03
+ou qualquer direction divergente recusa, sem gravar metadados parciais. A
+versão-base de C03 é resolvida pelo servidor conforme vigências existentes e
+incluída na prévia; não aceitar versão arbitrária para simular mudança de natureza.
+Mudança de calendário e de natureza requer comandos explícitos separados e nova
+revisão entre eles, conforme o protocolo de um comando por transação já proposto.
 
-Valor, categoria sugerida, nome e meio esperado não são direction/nature: continuam
-sujeitos às revisões já contratadas e à proibição de mistura de evidências.
-Exemplo: reajustar assinatura de R$40 para R$45 não requer nova série; transformar
-receita prevista em despesa exigiria nova série se A for aprovada. O ledger não
-muda em nenhuma alternativa. Aprovação necessária antes de fechar validações
-de F03/C02/C03 para a primeira migration. Teste futuro PG07/PG09: tentar alterar
-o par, manter preço/categoria/meio legitimamente revisáveis e preservar protegidas.
+Nenhuma tabela/coluna adicional em F02 ou mudança de FKs é necessária nessa
+alternativa: direção canônica vem da primeira F03; classificação aplicada vem da
+versão apropriada a cada slot. Mudar natureza não muda D/E, pagamentos, alocações,
+saldo ou fatos S0–S3. Preço/categoria/meio seguem seus próprios contratos, sem
+inverter direção incidentalmente. Testes documentados A80–A87/PG07/09/12 verificarão
+direção, duas transições de nature, protegidas, K/segmento, replay e concorrência.
 
 ### F04 — public.recurrence_segments
 
@@ -227,7 +235,7 @@ PG07/PG15 incluem igualdade SQL/domínio, bordas e ausência de mutação em lei
 | Cardinalidade/mutação | Segmento 1:N faixas correntes [from,until), contíguas/disjuntas no domínio aplicável; projeção reconstruível. Só comando divide/substitui/remove faixas, com antes/depois no evento |
 | Constraints | PK(space_id,segment_id,from_ordinal); FKs(space_id,series_id,segment_id)→F04 e(space_id,series_id,version_id)→F03; início>=0, fim>início. Guarda de conjunto prova cobertura/ausência de sobreposição |
 | Índices | PK sustenta versão predecessora por ordinal; índice(space_id,version_id). Sem extensão btree_gist proposta |
-| Invariantes/risco | Preferida a escolher última revisão global: isso pode sobrescrever reajuste futuro já agendado sem revisão. Protegida usa F06.applied_version_id, não a faixa corrente. DELETE técnico de projeção exige manifesto com imagem anterior e posterior, nunca DELETE da trilha |
+| Invariantes/risco | Preferida a escolher última revisão global: isso pode sobrescrever reajuste futuro já agendado sem revisão. Inclui vigência de nature por DF-01 somente em livres; protegida usa F06.applied_version_id, não a faixa corrente. DELETE técnico de projeção exige manifesto com imagem anterior e posterior, nunca DELETE da trilha |
 
 ### F06 — public.recurrence_occurrences
 
@@ -237,7 +245,7 @@ PG07/PG15 incluem igualdade SQL/domínio, bordas e ausência de mutação em lei
 | Cardinalidade/mutação | 0..1 por K=(space,series,segment,ordinal); só materializa em comando. Identidade/nominal/primeira proteção imutáveis; demais campos projeções de eventos. Slot materializado permanece protegido mesmo após liberação/invalidação |
 | Constraints | PK(space_id,id), UNIQUE K, UNIQUE(space_id,series_id,id); FK segmento com série, versão aplicada com série; ordinal>=0 e nominal recalculável; due_mode confirmed↔D>0, unknown↔D null; waived exige D corrente null e evento de dispensa, não D0 |
 | FKs/índices | last_event e closure_event→F07 por espaço/ocorrência, diferíveis; (space_id,adjusted_on,series_id,segment_id,ordinal); (space_id,series_id,segment_id,ordinal); (space_id,intent,adjusted_on,id) |
-| Invariantes/risco | Overrides só campos apresentados pela operação, schema fechado, sem alterar direção/identidade por acidente. applied_version_id só muda por revisão individual explícita com prova antes/depois, nunca reajuste de livres. E/configuração/validade do encerramento não são colunas autoritativas |
+| Invariantes/risco | Overrides só campos apresentados pela operação, schema fechado; direção/identidade e natureza aplicada da protegida não mudam por C14. Referência de versão não pode ser trocada para adotar natureza nova individualmente; condições individuais permitidas seguem revisão explícita, sem propagação global. E/configuração/validade do encerramento não são colunas autoritativas |
 
 ### F07 — public.recurrence_events
 
@@ -591,19 +599,20 @@ mediana boa para esconder cancelamento. Sem benchmark nesta tarefa.
 | IN07 locks/snapshots/deadlocks | F01/F02/F06/F08 e locks antigos | A18,A30,A64–A65,A71,A76 | PG01–PG05/14; duas conexões, ambas ordens, isolamento/volatilidade efetivos |
 | IN11 paginação/cobertura | F04–F06 e vetor U | A21,A32,A35,A40–A42,A54,A67,A77–A78 | PG15/16; alteração fora da página, recursos externos e nenhum falso completo |
 | Valores/datas/histórico/escala | Todas; validação fechada/read model | A23,A24,A32,A37,A40,A43,A50–A52,A55,A66,A77 | PG08/11/16; abaixo/no/acima, Unicode, BigInt, cortes, planos HTTP e 8s |
+| DF-01 direção fixa/natureza versionada | F02/F03/F05/F06; C01/C02/C03/C14 | A80–A87 | PG07/09/12; primeiro direction, faixas livres/protegidas, K/segmento e antes/depois, replay/concorrência, zero efeito financeiro |
 
-A matriz cobre A01–A79 e PG01–PG16; cada teste futuro precisa registrar SHA,
+A matriz cobre A01–A87 e PG01–PG16; cada teste futuro precisa registrar SHA,
 ambiente, comandos/tempos/falhas e COMMIT real. Nenhum foi executado.
 
 | Fatia planejada | Módulos futuros / dependências | Contrato de saída / conclusão e risco |
 | --- | --- | --- |
-| S4A-T1 domínio | packages/domain/src/recurrences.ts e testes novos; contrato funcional | Calendário/K/VDE/transições puros; comparar A01–A12/A23/A50–A79; sem SQL/ledger. Datas extremas e ordinal sem deriva |
+| S4A-T1 domínio | packages/domain/src/recurrences.ts e testes novos; contrato funcional | Calendário/K/VDE/transições e DF-01 puros; comparar A01–A12/A23/A50–A87; sem SQL/ledger. Datas extremas, ordinal sem deriva e natureza só classificatória |
 | S4A-T2 físico/segurança | Nova migration aditiva gerada futuramente; F01–F13/helpers/ACLs; depende T1/modelo aprovado | Instalação vazia, catálogo de constraints/grants, row/final guards e PG06/12/13; nenhuma migration antiga editada |
 | S4A-T3 comandos | Novas funções S4/contratos web ainda não criados; depende T2 | Contratos da operação, recibo/manifesto, CAS e rollback; PG01/02/08/09/10. Prova de custo da guarda |
 | S4A-T4 leituras | Adaptador privado S4 tipado de fatos e calendário/histórico; depende T2/T3 | Sem mutação, U/cursor/cortes/vencidos e cargas PG07/11/15/16; não copiar motor de correções |
 | S4A-T5 integração financeira | Somente novas funções S4 sobre fatos existentes; depende T3/T4 | Correção/refund/undo reais, ambas ordens, PG01–PG05/14; parar se exigir mudança antiga não analisada |
 | S4A-T6 interface | apps/web/src/features/recurrences e contratos; depende T3–T5 | Revisão/replay/erro acessível, sem browser storage financeiro; componentes e Auth Chromium/WebKit |
-| S4A-T7 regressão/homologação | Harness SQL/API/E2E/documentação; depende demais |79 cenários,16 grupos, regressão S0–S3 e carga sem elevar timeout; homologação humana separada |
+| S4A-T7 regressão/homologação | Harness SQL/API/E2E/documentação; depende demais |87 cenários,16 grupos, regressão S0–S3 e carga sem elevar timeout; homologação humana separada |
 
 Nenhuma fatia iniciada nem data de conclusão estimada. Branch de implementação
 e autorização de executar banco/testes devem ser decididas expressamente depois.
@@ -633,20 +642,26 @@ e depois dos locks e novamente na guarda final; se atravessar dia, recusa pedido
 novo e pede revisão. Replay não reexecuta a transição. Não usar now() fixo na
 transação para afirmar que o dia não mudou; não alterar helper S0–S3.
 
-**A — Completude após os quatro esclarecimentos:** especificação organizada
-para revisão final, com DF-01 explicitamente pendente. Tipos/controles/protocolos
-não aprovam a restrição funcional recomendada para direction/nature. O contrato
-funcional não foi editado. Nenhuma mudança de escritor S0–S3 foi proposta.
+**A — Completude documental após DF-01:** contrato funcional consolidado e
+especificação física/operacional pronta para apreciação técnica final. Verificação
+direcionada não identificou nova contradição bloqueante nem decisão funcional
+necessária ao escopo inicial ainda pendente. DF-01 foi integrada em F02/F03/F05/
+F06, Terms e C01/C02/C03/C14; nenhuma mudança de escritor S0–S3 foi proposta.
 
-**B — Prontidão condicionada à decisão DF-01:** não solicitar autorização
-irrestrita de desenvolvimento ou da primeira migration antes de o proprietário
-deliberar essa escolha e integrar o resultado em F03/C02/C03. As demais três
-ambiguidades receberam esclarecimento documental; nenhum P1 foi dado como
-validado empiricamente. O Gate A anterior permanece histórico. Após DF-01,
-revisar o resultado e pedir autorização expressa por etapas, com PG01–PG16 e
-regressões obrigatórias durante a implementação. Grafos/ACL/custo ainda não
-executados; sem promessa de ausência de deadlocks, ganho ou cumprimento de8s.
-Nenhum contrato da S4-B foi aprovado nem implementação iniciada.
+**B — Próximo gate: aprovação técnica e autorização expressa por etapas.**
+Recomendável submeter a documentação consolidada ao proprietário, sem interpretar
+o aceite funcional como aprovação de schema, RPC ou execução. AT-01/AT-06,
+concorrência, RLS, guardas/COMMIT, replay e desempenho continuam dependentes
+de PG01–PG16 e regressões futuras. Sem prova empírica, promessa de ausência de
+deadlocks ou cumprimento de8s. P4-01/08/09 e B–F mantêm checkpoints fora do recorte;
+retirada manual de encerramento LF-02 válido segue evolução fora do catálogo
+inicial, não bloqueio funcional novo de S4-A. Nenhuma fatia foi iniciada.
+
+Para encerrar a branch documental: revisar o diff e aceitar/ajustar os documentos;
+push/PR/merge só com autorização própria. Para S4A-T1: obter autorização expressa
+da fatia, definir branch/base apropriadas, então implementar apenas domínio puro
+e seus testes de calendário/K/VDE/DF-01. SQL, migrations, banco e frontend ficam
+nas fatias posteriores e no alcance da autorização que vier a ser concedida.
 
 ## 11. Histórico — verificações da entrega `8e99ea8`
 
@@ -660,7 +675,7 @@ Validador temporário ignorado em .supabase, fora do commit. Não foram executad
 testes de produto, consultas de banco, benchmarks ou verificações de catálogo
 em instalação real. Existência de link/ID não comprova mecanismo PostgreSQL.
 
-## 12. Verificação pontual após revisão independente — base `8e99ea8`
+## 12. Histórico — verificação pontual após revisão independente, base `8e99ea8`
 
 Somente os três documentos de especificação indicados foram alterados. UTF-8,
 60 referências locais existentes e git diff --check conferidos. Os79 critérios
@@ -670,3 +685,17 @@ consultas propostos; matriz RE01–RE08 acrescenta detalhamento de recuperação
 não resultados de teste. Contrato funcional, registro de aprovações e S0–S3
 intactos; DF-01 não registrada como aprovada. Validador temporário ignorado,
 fora do commit. Nenhum teste de produto, benchmark ou banco foi executado.
+
+## 13. Consolidação documental DF-01 — verificação da base `0de4770`
+
+DF-01 aprovada e integrada ao contrato funcional, registro, desenho/modelo,
+operações e aceite; estado/índice/AGENTS refletem o fechamento para apreciação
+técnica final. Nove arquivos Markdown, UTF-8 válido,169 referências locais com
+destino existente e git diff --check sem erro. A01–A79 idênticos à base; A80–A87
+novos, todos NE.20 decisões rastreadas,13 tabelas/14 comandos/seis consultas
+propostos e87 critérios mapeados. Protocolos IN/L/OP/PG e seu arquivo completo
+preservados;16 grupos PostgreSQL futuros, sem teste executado.
+
+Código, migrations, contratos S0–S3 e fontes canônicas não modificados. Validador
+documental temporário ignorado, fora do commit. A comprovação empírica, o aceite
+técnico, a autorização da fatia S4A-T1 e qualquer publicação continuam separados.

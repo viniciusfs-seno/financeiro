@@ -33,7 +33,7 @@ A de recorrências/ocorrências/vínculos e B de projeção, diferindo do plano 
 AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. As quatro
 ambiguidades foram resolvidas: segmentação estrutural, D atual no corte recomposto,
 devolução ambígua podendo permanecer pendente e calendário pela data ajustada.
-[Critérios A](S4_A_CRITERIOS_ACEITE.md):79 cenários NE, preservados os67 anteriores;
+[Critérios A](S4_A_CRITERIOS_ACEITE.md):87 cenários NE, preservados os79 anteriores;
 nenhum teste S4 executado. PF-A01/PF-A02 aprovadas funcionalmente: recursos
 arquivados preservam história e tornam configuração futura pendente; V=null,
 V=0, D positivo e dispensa explícita são distintos. O
@@ -67,6 +67,25 @@ durante desenvolvimento. Gate A anterior é histórico, não autorização atual
 ou teste de produto; comportamento de locks/ACLs/desempenho continua não provado.
 Retirada manual de encerramento LF-02 válido por nova exigência do fornecedor
 permanece fora do catálogo inicial até deliberação própria, sem reutilizar LF-01.
+
+**Fechamento do planejamento S4-A — 28/10/2026, base `0de4770`:** DF-01 aprovada
+expressamente pelo proprietário e integrada ao contrato funcional: direction
+income/expense imutável na série; nature recurring_bill/subscription alterável
+nos dois sentidos, prospectivamente por C02, apenas em livres. F03/F05 versionam;
+F06 mantém natureza das protegidas; C14 não altera os dois campos. Mesma série,
+segmento/K, sem efeito em D/E/ledger e sem novas regras financeiras por classificação.
+Nova direção exige série nova, sem migração automática de vínculos/pagamentos.
+
+Contrato funcional consolidado,20 decisões,13 tabelas/14 comandos/seis consultas
+propostos e87 cenários NE (79 preservados+8 DF-01). Especificação pronta para
+apreciação técnica final; revisão dirigida não identificou outra decisão funcional
+necessária ao escopo inicial. Aprovação técnica e autorização de implementação
+ainda não concedidas. AT-01/06, concorrência, RLS, guardas/COMMIT, replay e carga
+continuam pendências empíricas nos16 grupos PostgreSQL futuros. Protocolos
+mantidos sem alteração; nenhum teste de produto, banco ou benchmark executado.
+Para iniciar S4A-T1, primeiro aceitar o desenho e autorizar a fatia expressamente;
+definir então branch/base e implementar domínio puro, sem antecipar migrations
+ou frontend. Push/PR/merge da documentação exigem autorização própria.
 
 **Próxima etapa:** revisar/aceitar ou ajustar os protocolos e contratos técnicos antes de autorizar
 execução; divisão global [S4-A–F](S4_PLANO_PRELIMINAR.md) ainda não integralmente aprovada. Recorrências,

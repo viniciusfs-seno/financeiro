@@ -20,12 +20,20 @@ as pendências anteriores. Nada foi implementado/testado ou aprovado tecnicament
 
 Fontes: [contrato funcional](S4_A_CONTRATO_RECORRENCIAS.md),
 [registro de decisões](S4_REGISTRO_DECISOES.md),
-[79 cenários de aceite](S4_A_CRITERIOS_ACEITE.md),
+[87 cenários de aceite](S4_A_CRITERIOS_ACEITE.md),
 [PRD](specs/01_PRD_v1.0.md), [arquitetura](specs/02_ARQUITETURA_E_REGRAS_v1.0.md)
 e [roadmap](specs/03_ROADMAP_E_CRITERIOS_v1.0.md).
 O plano e a análise históricos permanecem preservados. A-DC01–10, AJ-01–04 e
-PF-A01/PF-A02/PF-P01/LF-01/LF-02 estão aprovadas funcionalmente; nenhuma opção técnica recebe
+PF-A01/PF-A02/PF-P01/LF-01/LF-02/DF-01 estão aprovadas funcionalmente; nenhuma opção técnica recebe
 aprovação por extensão. P4-01/08/09 e contratos B–F não estão integralmente aprovados.
+
+**Encerramento do planejamento após DF-01 — 28/10/2026, base `0de4770`:**
+direction é identidade semântica imutável da série; nature recurring_bill/
+subscription é classificação versionada prospectivamente por C02 em livres,
+mantendo protegidas, segmento e K. C14 não altera nenhum dos dois campos.
+Contrato funcional consolidado (20 decisões); modelo físico e operações prontos
+para apreciação técnica final. Implementação e testes ainda exigem autorização
+expressa separada. DF-01 não adotou a recomendação histórica de congelar nature.
 
 ## 1. Síntese e alternativas arquiteturais
 
@@ -90,8 +98,8 @@ exatos não limitados ao inteiro seguro JavaScript. Nomes abaixo não são DDL.
 
 | Entidade proposta | Finalidade e campos essenciais | Relações / imutabilidade | Constraints e índices propostos |
 | --- | --- | --- | --- |
-| Série | id, espaço, autor/instante de criação | Raiz estável, 1:N versões e segmentos; não excluir histórico | Chave composta espaço/id; leitura owner; índice por espaço/id |
-| Versão de série | id, série, revisão, vigência por slot/corte, nome, direção, natureza, meio esperado, referência própria opcional, categoria sugestiva, política V, V nullable | Append-only; mudanças prospectivas e recibo; V não determina D | Revisão única por série; origem/categoria no mesmo espaço; índice série/vigência/revisão |
+| Série | id, espaço, autor/instante de criação | Raiz estável, direção semântica fixa pela primeira versão, 1:N versões e segmentos; não excluir histórico | Chave composta espaço/id; leitura owner; índice por espaço/id; outra direction exige série nova, sem migração automática |
+| Versão de série | id, série, revisão, vigência por slot/corte, nome, direção, natureza, meio esperado, referência própria opcional, categoria sugestiva, política V, V nullable | Append-only; direção deve coincidir com a primeira versão; natureza pode mudar por C02 prospectivamente em livres, sem novo segmento; V/nature não determinam D | Revisão única por série; origem/categoria no mesmo espaço; índice série/vigência/revisão; natureza das protegidas preservada pela versão aplicada |
 | Segmento e eventos de vigência | id, série, frequência, âncora civil, dia/mês preferidos, início/fim nominal; eventos de corte/pausa/retomada/cancelamento | Regra original imutável; encerramento por evento, não reescrita do passado; ordinais estáveis | Sem sobreposição de caudas ativas; corte não atravessa protegidas; índice espaço/série/início/fim |
 | Identidade materializada de ocorrência | espaço, série, segmento, ordinal; id opaco opcional, nominal verificável; versão/condições aplicadas ao proteger o slot | Uma por chave lógica, criada por comando; condições protegidas só mudam por revisão explícita, nunca pelo preço novo global | Unicidade das quatro partes; FKs compostas; ordinal válido; versão pertence à série/espaço e recibo comprova condições preservadas (AT-02) |
 | Evento de ocorrência | id, ocorrência, revisão, espécie, dados tipados de exceção/V/D/dispensa/reabertura/encerramento por estorno/pausa, motivo, autoria/instante, operação | Append-only; abatimento, dispensa, reabertura e encerramento LF-02 são distintos; histórico antes/depois | Revisão única; Dpositivo ou desconhecido qualificado, V>=0 ou null; sem D0 para dispensar; encerramento tem prova própria; índice ocorrência/revisão |
@@ -300,7 +308,7 @@ Payload malformado não é coercido; dados de outro espaço não são revelados 
 | Operação conceitual | Entradas específicas / pré-condições | Persistência e saída | Concorrência/erros além de C |
 | --- | --- | --- | --- |
 | Criar recorrência | Nome, direção, meio/referência, V/política, cadência/âncora, intervalo; revisão inicial | Série/versão/segmento/recibo, sem expandir todos os slots | UUID único; referência própria, arquivada sinaliza configuração; datas/valor inválidos recusados |
-| Revisar série | Revisão esperada, condições, corte nominal; prévia de livres/protegidas | Nova versão; segmento novo só por mudança estrutural; recibo lista efeitos | Corte atravessando protegida/conjunto alterado recusa, sem editar toda a série |
+| Revisar série | Revisão esperada, condições, corte nominal; prévia de livres/protegidas | Nova versão, inclusive natureza classificatória por C02; direção fixa; segmento novo só por mudança estrutural do calendário; recibo lista efeitos | Natureza nova só em livres; protegidas preservadas; alteração de direção recusa e exige série nova |
 | Pausar/retomar/cancelar | Revisão, intervalo/corte e motivo; sem remoção de história | Eventos de vigência e recibo | Não recuperar pausa; protegido exige revisão específica; cancelamento não quita vencido |
 | Reagendar ocorrência | Chave estável, revisões série/slot, data ajustada, motivo | Materialização/exceção/recibo | Pagamento parcial preservado; concorrência invalida revisão; nominal não muda |
 | Confirmar/revisar D, inclusive abatimento PF-P01 | Chave, D positivo, revisão, motivo da concessão/revisão | Evento devido/recibo; pode compor comando de vínculo; D100→40/E40 preserva pagamento | Fechar origens já vinculadas (AT-01); excesso não cria crédito; não inferir D=V |
@@ -482,7 +490,7 @@ nem converte unknown em zero. S4-A não cria dívida/fatura/total de caixa próp
 ## 11. Matriz técnica de testes futuros
 
 Todas as linhas são **não executadas**; nenhuma aprovação humana ou técnica é
-simulada. Os79 IDs funcionais permanecem a fonte do resultado esperado.
+simulada. Os87 IDs funcionais são a fonte do resultado esperado; A01–A79 preservados.
 
 | Critérios | Invariantes / operações | Camadas e evidência futura |
 | --- | --- | --- |
@@ -496,6 +504,7 @@ simulada. Os79 IDs funcionais permanecem a fonte do resultado esperado.
 | A50–A55 | PF-A02 null/zero/D positivo/dispensa | Domínio/JSON/SQL/COMMIT/replay, calendário/histórico/E2E; novembro dispensado não regenera, dezembro preservado |
 | A56–A67 | PF-P01 dispensa E0, abatimento, excesso, reabertura e recomposição | SQL/API/COMMIT/replay, concorrência, domínio e E2E; D100→40/E40 não altera ledger |
 | A68–A79 | LF-01 D desconhecido e LF-02 encerramento integral comprovado | PG01–PG16 dos protocolos; bruto/líquido, revisão/cortes/replay e série preservados, sem fato novo |
+| A80–A87 | DF-01 direção fixa, natureza classificatória prospectiva C02, sem mudança individual C14 | PG07/09/12; versão/faixas/protegidas, K/segmento, replay/concorrência e ledger inalterados |
 | A24 e todos os fluxos visuais | S0–S3 preservadas e UX acessível | Quatro jobs CI, SQL original, HTTP500/undo/histórico/Panorama, domínio/componentes/builds/lint/tipos/advisors/audit/bundle, demo e Auth Chromium/WebKit; homologação humana separada |
 
 Verificações transversais: dinheiro no limite e acima, agregado além de inteiro
@@ -593,7 +602,7 @@ no histórico Git `e04e170`, com razões de alteração explícitas acima.
 guardas, locks e modelo físico mínimo; não aprovar tecnicamente em nome do
 proprietário. Não executar código, banco ou testes de produto nesta rodada.
 
-## 16. Consolidação de LF-01/LF-02 e protocolos — estado vigente
+## 16. Consolidação de LF-01/LF-02, DF-01 e protocolos — estado vigente
 
 LF-01/LF-02 foram aprovadas no pedido posterior à base `0c90e3c`, em28/10/2026.
 As seções funcionais e o registro integram os aceites; antigos estados de pendência
@@ -608,5 +617,21 @@ identificada de modificar S0–S3; essa premissa precisa ser confirmada pelo DDL
 **GATE A — apto para submeter o desenho técnico à aprovação.** AT-01/06 têm
 protocolos coerentes para revisão; P2 têm resolução conceitual ou protocolo
 proposto, aguardando validação. Severidades originais e riscos empíricos não
-foram apagados.79 cenários de aceite NE, preservadas as67 linhas anteriores.
+foram apagados.87 cenários de aceite NE, preservadas as79 linhas anteriores.
 Não há aprovação técnica do proprietário nem autorização de implementação.
+
+DF-01 foi aprovada funcionalmente no pedido posterior a `0de4770`. A direção
+da primeira versão permanece fixa em F02/F03; natureza muda por C02/F03/F05
+somente em livres. F06 conserva natureza aplicada da protegida, C14 não a edita
+e C03 não recebe mudança de natureza pelo atalho de calendário. O
+[modelo físico](S4_A_MODELO_FISICO_PROPOSTO.md) e os
+[contratos de operações](S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md) consolidam isso.
+20 decisões e87 critérios NE; A01–A79 preservados e A80–A87 acrescentados.
+
+Verificação documental direcionada: nenhuma pendência funcional necessária ao
+escopo inicial identificada. P4-01/08/09 e contratos B–F não são aprovados por
+extensão. AT-01/06 e provas de concorrência/RLS/COMMIT/replay/desempenho seguem
+pendentes empiricamente, com16 grupos PostgreSQL planejados. Os protocolos
+IN/L/OP/PG não foram alterados: DF-01 qualifica condições versionadas e elegibilidade
+sem mudar serialização, capacidade financeira ou ledger. Próximo checkpoint:
+apreciação técnica final e autorização expressa para S4A-T1, ainda não executada.

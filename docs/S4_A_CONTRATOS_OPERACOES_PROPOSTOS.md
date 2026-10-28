@@ -7,7 +7,12 @@ SQL ou RPCs implementadas. Não há código executável neste documento.
 Fontes: [contrato funcional](S4_A_CONTRATO_RECORRENCIAS.md),
 [modelo físico F01–F13](S4_A_MODELO_FISICO_PROPOSTO.md),
 [protocolos IN/L/OP/PG](S4_A_PROTOCOLOS_INTEGRIDADE.md),
-[79 critérios NE](S4_A_CRITERIOS_ACEITE.md) e [aprovações](S4_REGISTRO_DECISOES.md).
+[87 critérios NE](S4_A_CRITERIOS_ACEITE.md) e [aprovações](S4_REGISTRO_DECISOES.md).
+
+**DF-01 aprovada funcionalmente em 28/10/2026, base `0de4770`:** direction fixa
+na série; nature classificatória só muda prospectivamente por C02 em nova F03
+para livres. São20 decisões funcionais; nenhum contrato técnico ou comando foi
+implementado/aprovado por extensão. Os79 cenários anteriores permanecem intactos.
 
 Recomendam-se **14 comandos e seis consultas**. Os quinze grupos solicitados
 separam confirmar/revisar/abater e leitura de série/recibo/atendimento/histórico;
@@ -29,7 +34,7 @@ financeira: revisão específica já consta do contrato §3.3/4.
 | Expected | {space_revision:Natural, series_revision:Natural ou null para criação, occurrence_revision:Natural ou null quando sem ocorrência}; slot não materializado usa"0" |
 | Forecast | {mode:"unknown", amount_minor:null} ou {mode:"fixed"/"estimated", amount_minor:Money>=0} |
 | PaymentExpectation | {medium:"bank", account_id:UUID ou null, card_id:null} ou {medium:"card", account_id:null, card_id:UUID ou null}; fonte deve ser própria, arquivada gera configuração pendente |
-| Terms | {name:text1–100, direction:"income"/"expense", nature:"recurring_bill"/"subscription", payment:PaymentExpectation, category_id:UUID ou null, forecast:Forecast}; card só direction expense. Em revisão de série, mutabilidade de direction/nature depende de DF-01, ainda NÃO aprovada |
+| Terms | {name:text1–100, direction:"income"/"expense", nature:"recurring_bill"/"subscription", payment:PaymentExpectation, category_id:UUID ou null, forecast:Forecast}; card só direction expense. C01 define ambos; depois direction sempre confere com a inicial, e nature só é editável por C02, prospectivamente em livres, conforme DF-01 aprovada |
 | Schedule | {frequency:"weekly"/"monthly"/"yearly", anchor_on:CivilDate, starts_on:CivilDate, ends_before:CivilDate ou null}; anchor_on é referência da grade, starts_on é limite inclusivo=F04.nominal_start; ordinal0 é primeiro slot nominal elegível, não necessariamente a âncora; regra completa em modelo F04.1 |
 | OriginRef | {kind:"bank", entry_id:UUID, account_id:UUID} ou {kind:"card_purchase", transaction_id:UUID}; não admite FITID/claim/recibo/parcela como origem |
 | AllocationInput | {origin:OriginRef, amount_minor:Money>0, expected_origin_revision:Natural, replaces_allocation_id:UUID ou null}; sem duas entradas para a mesma origem canônica |
@@ -159,6 +164,8 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 - **Responsabilidade/pré-condições:** criar intenção própria; Expected série/slot
   null, espaço revision0 ou atual; campos de data futura são permitidos só aqui
   como previsão. Recursos opcionais próprios, inclusive arquivados sinalizados.
+- DF-01: define direction/nature iniciais. C01 de outra direção cria série nova
+  independente, sem transportar ocorrências, D, pagamentos ou vínculos da anterior.
 - **Locks/releitura:** W sem origens de atendimento; cartão esperado entra no
   conjunto se sua configuração foi revista. Revalidar ausência/referências.
 - **Persistência/COMMIT:** F01 se ausente, F02/F03/F04/F05, evento de criação F07,
@@ -170,7 +177,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
   esgotado, sem inventar uma cobrança ou impor igualdade de datas.
 - **Resultado:** IDs série/versão/segmento, condições, configuração contextual e
   revisão1. Concorrente com mesmo UUID é replay; similaridade não deduplica séries.
-- **Invariantes/testes:** IN01/02/08/09/10; A01–A04,A20–A24,A44–A52, PG06/07/12/14.
+- **Invariantes/testes:** IN01/02/08/09/10; A01–A04,A20–A24,A44–A52,A81; PG06/07/12/14.
 
 ### C02 — public.revise_personal_recurrence
 
@@ -178,20 +185,23 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
   p_terms jsonb:Terms, p_reason text.
 - **Escopo:** condições prospectivas de slots livres, sem mudar cadência/âncora.
   Expected série obrigatório; Review lista exatamente faixas/livres/protegidas.
-- **DF-01 pendente:** recomendação é conservar direction/nature da primeira
-  versão na série, usando os valores recebidos só para conferência. O contrato
-  não deliberou expressamente essa política; não autorizar sua implementação
-  como regra aprovada. Alternativas e pergunta ao proprietário no modelo F03.1.
-  Reajuste de valor, categoria sugerida e meio não equivalem a mudar esses campos.
+- **DF-01 aprovada:** direction recebida deve coincidir com a primeira versão;
+  divergência recusa (S4_STATE_CONFLICT), mesmo sem evidências ou protegidas.
+  nature pode trocar recurring_bill↔subscription em nova F03, somente nos slots
+  livres da vigência prospectiva. Mesma série/segmento/K; protegidas preservam
+  versão/natureza aplicada. Não modificar D/E, fatos ou alocações, nem gerar novas
+  regras financeiras. Reajuste de valor/categoria/meio mantém suas regras próprias.
 - **Locks/releitura:** W série/S4, recursos de configuração pertinentes; reler
   faixas e cabeças protegidas. Não bloquear todas as origens de protegidas só
   porque mudou preço de livres; protegida permanece com versão própria.
 - **Persistência/guarda:** F03 nova, divisão F05 e evento com antes/depois; validar
   cobertura/não sobreposição e nenhuma alteração de F06 protegida. F01/F02 crescem.
+- Registrar autor, instante, motivo, natureza anterior/posterior por faixa na
+  revisão/recibo/trilha. Troca apenas de natureza não cria F04 ou ocorrência nova.
 - **Resultado/erro:** lista de faixas e protegidas preservadas; corte passado ou
   conjunto/revisão divergentes recusam. Não substituir versão futura sem apresentá-la
   como efeito explícito na prévia. Replay não reaplica versão.
-- **Critérios:** IN02/03/08/11; A05,A22,A31,A54,A67,A78; PG07/15.
+- **Critérios:** IN02/03/08/11; A05,A22,A31,A54,A67,A78,A80,A82–A86; PG07/09/12/15.
 
 ### C03 — public.replace_personal_recurrence_schedule
 
@@ -204,15 +214,17 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
   não preencher cobranças por catch-up nem deslocar a âncora para o corte.
   Rejeitar qualquer protegida na cauda que seria cortada; resolver intenção
   individual ou escolher corte após ela, conforme contrato, nunca remapear K.
-- DF-01 também rege p_terms neste comando: mudar calendário não é autorização
-  para mudar direction/nature da série. Enforcement da opção recomendada aguarda
-  aprovação funcional, sem afetar o contrato de segmentação já aprovado.
+- DF-01 rege p_terms: direction confere com a inicial. nature é cópia de
+  conferência da versão-base de condições que o servidor apresenta e revalida
+  na transição, respeitando vigências existentes; divergência recusa, sem escolher
+  versão arbitrária. C03 muda calendário, não natureza. Se também quiser mudar
+  a classificação, usar C02 explicitamente e revisar de novo entre comandos.
 - **W/COMMIT:** reler fronteiras/protegidas após mutex; cortar domínio livre F04,
   novas F03/F04/F05 e evento F07; validar domínios nominais disjuntos e preservação
   das identidades. Fatos financeiros não participam de geração automática.
 - **Saída/concorrência:** IDs de segmento e intervalo coberto; mudança concorrente
   conflita por revisão/cursor. Same-date de exceções não é colisão de K.
-- **Critérios:** IN02/03/11; A04,A06,A07,A21,A22,A31,A35,A41,A78; PG07/15.
+- **Critérios:** IN02/03/11; A04,A06,A07,A21,A22,A31,A35,A41,A78,A80,A82; PG07/15.
 
 ### C04 — public.set_personal_recurrence_lifecycle
 
@@ -367,14 +379,15 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
   dados não cobertos pelo catálogo recebem STATE_CONFLICT, sem transição implícita.
 - p_intent active pode retomar uma pausa individual revisada, não reabrir uma
   ocorrência cancelada/dispensada ou retirar encerramento LF-02 por esse atalho.
-- Override continua sem direction/nature: essa exclusão individual não decide
-  sua mutabilidade entre versões da série, que permanece DF-01 pendente.
+- DF-01 aprovada mantém Override sem direction/nature. Campo extra recusa como
+  S4_INVALID_INPUT; não promover pedido individual a revisão da série. Natureza
+  da protegida permanece a aplicada; mudança em livres da série é somente C02.
 - **W:** fecha origens correntes quando a expectativa afeta decisão de atendimento;
   meio novo incompatível com alocações correntes recusa em vez de misturar banco/
   cartão. Referência arquivada preservada e configuração pendente explícita.
 - **COMMIT/saída:** evento com condições antes/depois, override de F06, revisão;
   previsão alterada não muda D nem pagamentos. Não substitui âncora permanente.
-- **Critérios:** IN02/03/05/07/08; A05–A08,A22,A31,A39,A44–A49,A54,A67,A78; PG07/09/14.
+- **Critérios:** IN02/03/05/07/08; A05–A08,A22,A31,A39,A44–A49,A54,A67,A78,A80,A87; PG07/09/14.
 
 ## 3. Consultas — Q01–Q06
 
@@ -481,17 +494,22 @@ correspondem OP03/04/08; C07=OP07, C09=OP09, C10=OP01/02, C11=OP05, C12=OP06,
 C13=OP10. C01–C05/C14 cobrem série/calendário/condições já exigidos pelo contrato.
 Q01–Q06 cobrem leitura/revisão/recibo sem comandos implícitos.
 
-As 19 decisões funcionais continuam rastreadas na auditoria §10.4; todas estão
+As19 decisões anteriores continuam rastreadas na auditoria §10.4; DF-01 adiciona
+o vigésimo aceite no registro e modelo F03.1, sem reescrever a auditoria histórica.
+Os20 aceites estão
 representadas aqui: A-DC01/06/07+AJ-01/04 em C01–C05/C14/Q03, A-DC02/08+AJ-02
 em C06/C08/Q04/Q05, A-DC03/05 em C10–C12, A-DC04/09+AJ-03+LF-02 em C13/Q04,
 A-DC10 em Q03, PF-A01 em C01/C02/C14/Q04, PF-A02/PF-P01/LF-01 em C06–C09/Q04.
+DF-01 está em Terms/C01/C02/C03/C14; Q01–Q05 leem condições conforme a versão
+aplicável e Q06 conserva o recibo original, sem reinterpretá-lo pela natureza atual.
+A80–A87/PG07/09/12 cobrem imutabilidade, classificação prospectiva e auditabilidade.
 Todas operações têm W ou leitura sem mutação, mesma autorização owner, erros
 fechados e testes futuros. ACL/COMMIT ainda não foram executados.
 
-**Parecer operacional atualizado após revisão pontual da base `8e99ea8`:**
-calendário, cobertura e recuperação esclarecidos; DF-01 permanece decisão
-funcional pendente antes de fechar F03/C02/C03 para a primeira migration.
-Não solicitar autorização irrestrita de implementação enquanto essa escolha
-não for deliberada e integrada. Não há autorização obtida nem desempenho/
-deadlock/segurança empiricamente demonstrados. As fatias continuam planejamento;
-nenhuma nova auditoria abrangente ou implementação foi iniciada.
+**Parecer operacional após DF-01, base `0de4770`:** contrato funcional consolidado
+e catálogo técnico pronto para apreciação final. Nenhuma decisão funcional
+necessária ao escopo inicial ficou pendente nesta verificação direcionada.
+Autorização expressa de implementação e aceite técnico continuam separados e
+não foram obtidos por esta consolidação. AT-01/06, concorrência, RLS, COMMIT,
+replay e desempenho precisam de prova futura. As fatias continuam planejamento;
+nenhum teste de produto, banco ou implementação foi executado.

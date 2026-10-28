@@ -5,6 +5,10 @@
 **Complemento de28/10/2026: LF-01/LF-02 aprovadas funcionalmente**, base `0c90e3c`.
 As67 linhas anteriores são preservadas; A68–A79 cobrem as novas aprovações.
 
+**DF-01 aprovada funcionalmente em 28/10/2026, base `0de4770`:** direção fixa
+na série e natureza classificatória prospectiva por C02; A80–A87 acrescentados,
+preservando literalmente A01–A79. Total atual: **87 cenários, todos NE**.
+
 27/10/2026. Referência: [contrato A](S4_A_CONTRATO_RECORRENCIAS.md) e
 [registro de decisões](S4_REGISTRO_DECISOES.md). A é
 recorrências/ocorrências/vínculos; B será projeção. P4-07 não autoriza orçamento
@@ -118,8 +122,9 @@ mesma identidade é preservado em A35. Não se apagou essa cobertura anterior.
   só local e sem dados bancários brutos. Encerrar stack após execução autorizada.
 
 **Estado desta entrega:** somente critérios escritos e verificados documentalmente.
-**79 cenários NE**:24 obrigatórios,10 complementares anteriores,9 adicionais da
-consolidação,12 de PF-A01/PF-A02,12 de PF-P01 e12 de LF-01/LF-02. Nenhum teste implementado, executado, ignorado ou aprovado.
+**87 cenários NE**:24 obrigatórios,10 complementares anteriores,9 adicionais da
+consolidação,12 de PF-A01/PF-A02,12 de PF-P01,12 de LF-01/LF-02 e8 de DF-01.
+Nenhum teste implementado, executado, ignorado ou aprovado.
 
 ## Complemento aprovado PF-A01/PF-A02 — A44–A55
 
@@ -187,3 +192,24 @@ resultados, mecanismos físicos ou execução. Todas as invariantes comuns valem
 | A77 | Compra em novembro, refund em dezembro, decisão de encerramento posterior | Consultar cortes antes/depois, incluindo correção posterior retroativa S2 | Antes do refund, não há prova financeira futura de integral; depois, bruto/líquido e trilha corretos; indicar revisão posterior | Corte financeiro e conhecimento não confundidos; sem reprodução bitemporal prometida | Domínio, SQL/API, histórico, contratos web | NE |
 | A78 | Novembro encerrado por refund; dezembro previsto; ocorrência reagendada e versões existentes | Consultar/paginar/recalcular e mudar versão futura | Identidade/histórico de novembro preservados, sem nova cobrança para mesma competência; dezembro e série continuam conforme decisões próprias | Sem encerramento/cancelamento global, escrita em leitura ou desaparecimento silencioso | Domínio metamórfico, SQL/API, E2E | NE |
 | A79 | Compra100/refund100; fatura parcialmente paga e crédito aplicado em outro ciclo conforme S2 | Encerrar acompanhamento e repetir leitura/replay | Compra/refund, consumo líquido, crédito/faturas e caixa mantêm os resultados S2; nenhum efeito adicional | Não ratear pagamento por compra, criar depósito/crédito novo ou duplicar consumo/caixa; origem não reutilizada | SQL/API/COMMIT, integração S2/S3, E2E Chromium/WebKit | NE |
+
+## DF-01 aprovada — direção fixa e natureza versionada — A80–A87
+
+Os79 cenários anteriores mantêm IDs, texto e status não executado. Estes oito
+cenários são requisitos futuros, não testes rodados. DF-01 não autoriza desenho
+físico, migration ou implementação. Todos preservam as invariantes comuns.
+
+| ID | Estado inicial | Operação futura | Resultado esperado | Invariantes financeiras específicas | Camada indicada | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| A80 | Série income com slots livres, versão inicial e histórico; outro cenário expense com parcial | Tentar inverter direction por C02, C03, C14 e escrita privilegiada controlada em nova F03 | Recusar na RPC/guarda pertinente e no COMMIT quando aplicável; nenhuma revisão parcial ou série invertida, mesmo sem vínculos | Direção semântica da série permanece inicial; fatos/D/E/alocações/saldos preservados; payload divergente em replay continua sujeito à idempotência | Domínio, SQL/API/COMMIT, RLS, componente | NE |
+| A81 | Série income com histórico e evidências próprias; proprietário deseja planejar expense | Criar outra série por C01 com nova direção | Nova série permitida, com IDs/segmento/K próprios; anterior e seu histórico intactos; nenhum transporte automático de pagamentos ou ocorrências | Previsão não posta fato; capacidade ocupada não é copiada nem liberada; nenhuma migração contábil | Domínio, SQL/API/COMMIT, E2E | NE |
+| A82 | Série expense recurring_bill, valor40, livres futuros e vigência prospectiva revisada | C02 altera somente nature para subscription; em cenário separado tentar mudar natureza por C03 | C02 cria F03/faixas F05 dos livres; mesma série/segmento/K e antes/depois com autor/instante/motivo, sem F04 novo. C03 recusa natureza divergente de sua versão-base, sem atalho de calendário | Classificação não muda valor, D/E, pagamentos, alocações, calendário, consumo, caixa ou regras financeiras | Domínio, SQL/API/COMMIT, componente, E2E | NE |
+| A83 | Série subscription com próxima vigência livre e referências legítimas | C02 altera somente nature para recurring_bill | Transição inversa aceita, prospectiva e auditável; mesma identidade; protegidas preservadas | Sem reinterpretação de dívida/assinatura ou criação de receita/despesa; preço/categoria/meio continuam sujeitos aos próprios contratos | Domínio, SQL/API/COMMIT, E2E | NE |
+| A84 | Slots protegidos por D, pagamentos parciais, exceção ou dispensa em nature recurring_bill; outros livres | Revisar nature para subscription por C02 e consultar condições de todos | Livres abrangidos usam nova versão; protegidos conservam applied_version_id/natureza anteriores, independentemente de estarem antes ou depois da vigência | Não alterar D, E, dispensa, evidências ou condições protegidas por propagação global; sem falsa quitação | SQL/API/COMMIT, domínio, componente, E2E | NE |
+| A85 | Série/segmento com slots calculados e materializados, mesmas datas e valores | Aplicar as duas revisões legítimas de natureza e comparar calendário/identidades | K, ordinais, segmento e datas inalterados; só versões/faixas/eventos/revisões autorizadas mudam; consulta repetida sem mutação | Sem duplicação de ocorrência, renumeração, desaparecimento, geração financeira ou alteração de capacidade | Domínio metamórfico, SQL/API, E2E | NE |
+| A86 | Revisão de natureza confirmada com resposta perdida; outro cenário com duas sessões e mesma revisão esperada | Replay igual/divergente; concorrer duas revisões C02 nas duas ordens | Replay igual devolve mesma versão/evento/recibo; divergente recusa; concorrente obsoleta recusa integralmente, só prossegue com nova prévia e confirmação | Nenhum evento/versão duplicado, vigência sobreposta ou atualização perdida; rollback até COMMIT e protocolo RE01–RE08 preservados | SQL/API/HTTP, conexões reais, COMMIT, E2E | NE |
+| A87 | Ocorrência livre ou protegida e C14 disponível para condições individuais permitidas | Enviar nature ou direction em p_override de C14; em separado revisar nome/valor permitido | Campos proibidos recusados por schema/servidor, sem promover comando para C02. Revisão legítima de outros campos mantém regras existentes; natureza da protegida não muda | Nenhuma classificação individual arbitrária, inversão de direção, edição do diário ou migração de alocação | Domínio, SQL/API/COMMIT, componente, E2E | NE |
+
+Rastreabilidade: DF-01 → F02/F03/F05/F06 → C01/C02/C03/C14 e leituras por versão
+→ A80–A87 → grupos futuros PG07/PG09/PG12. Nenhuma linha acrescenta nova natureza
+contábil ou altera os contratos S0–S3. Verificação empírica continua pendente.

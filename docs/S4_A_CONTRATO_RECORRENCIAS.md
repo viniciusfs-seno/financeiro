@@ -3,6 +3,12 @@
 **DECISÕES FUNCIONAIS A-DC01–A-DC10 E AJ-01–AJ-04 APROVADAS PELO PROPRIETÁRIO.**
 **DESENHO TÉCNICO PROPOSTO, AINDA NÃO APROVADO; IMPLEMENTAÇÃO NÃO AUTORIZADA.**
 
+**DF-01 aprovada funcionalmente em 28/10/2026**, no pedido “consolidar DF-01 e
+encerrar o planejamento técnico”, base `0de4770`: direction imutável na série;
+nature classificatória versionável prospectivamente por C02, somente em livres,
+preservando protegidas, segmento e K. São20 decisões funcionais rastreadas;
+isso não aprova o desenho técnico, migrations, permissões ou implementação.
+
 **Complemento funcional aprovado em 27/10/2026: PF-A01 e PF-A02**, conforme
 pedido “S4-A: consolidação funcional final e desenho técnico proposto”. Este
 aceite sucede as pendências da base `2f7ca64`, sem aprovar a
@@ -99,6 +105,20 @@ categoria opcional compatível e somente sugestiva, política de valor,
 frequência, âncora, início/fim, versões de vigência e situação da série.
 Assinatura não é segundo mecanismo de cobrança. Não coletar dados de acesso.
 
+**DF-01 — direção e natureza:** income/expense são identidades semânticas
+imutáveis da série. C02, C03, C14 ou outra operação S4-A não podem inverter sua
+direção. Criar outra série para receita↔despesa, preservando a anterior e sem
+migrar automaticamente ocorrências, pagamentos ou vínculos.
+
+recurring_bill↔subscription é classificação alterável prospectivamente por C02
+em nova versão F03. Só slots livres da vigência recebem a nova natureza; os
+protegidos mantêm a anteriormente aplicada. Mesma série, segmento e K, sem
+segmentação por mera classificação. C14 não altera direction nem nature
+individualmente. Registrar autor/instante/motivo e condições antes/depois.
+Não mudar D, E, pagamentos, alocações, saldos ou fatos S0–S3; nenhuma regra
+financeira adicional deriva do rótulo. Diferenças financeiras futuras exigem
+contrato próprio. Reajustar preço, categoria ou meio não é inverter direção.
+
 Valores: **fixo** é expectativa constante; **estimado** é quantia incerta;
 **desconhecido** é null explícito, não zero. Último pagamento pode ser sugerido
 para estimar, nunca copiado silenciosamente como valor certo.
@@ -155,8 +175,9 @@ mudança. Não sobrescrever pagamentos nem materializações antigas. AJ-01 dist
 
 1. Reagendamento individual altera só a data prevista ajustada e preserva slot,
    segmento e identidade nominal.
-2. Mudança apenas de valor cria versão com vigência, preservando a cadência e
-   a identidade dos slots aos quais se aplica.
+2. Mudança de valor ou de natureza classificatória por DF-01 cria versão com
+   vigência, preservando cadência e identidade dos slots aos quais se aplica;
+   natureza muda só por C02 em livres, sem reclassificar protegidas.
 3. Mudança permanente da frequência ou da âncora estrutural do calendário
    (inclusive do dia preferido permanente) inicia **novo segmento prospectivo**.
 
@@ -189,8 +210,9 @@ Identidade lógica = **espaço + série + segmento de cadência + ordinal do slo
 Ordinal é posição nominal, não número da página, data ajustada, nome, montante,
 hash do arquivo ou versão de preço. Identificador opaco de transporte pode ser
 derivado/associado a essa chave; sua representação técnica não está aprovada.
-Uma versão apenas de preço ou uma exceção individual de data não cria nova
-identidade; mudar a âncora permanente cria segmento prospectivo, conforme AJ-01.
+Uma versão de preço ou natureza classificatória por DF-01, ou uma exceção
+individual de data, não cria nova identidade; mudar a âncora permanente cria
+segmento prospectivo, conforme AJ-01.
 Duas séries legítimas iguais podem existir, com aviso de similaridade;
 não colapsar por nome/data/valor.
 

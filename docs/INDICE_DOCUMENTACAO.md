@@ -9,9 +9,9 @@
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
 | `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
-| `S4_REGISTRO_DECISOES.md` | Aceites A-DC/AJ/PF/LF-01/LF-02, histórico e fronteiras; P4-01/08/09 e implementação não aprovadas |
+| `S4_REGISTRO_DECISOES.md` |20 aceites A-DC/AJ/PF/LF/DF-01, histórico e fronteiras; direção fixa e natureza classificatória versionável; P4-01/08/09 e implementação não aprovadas |
 | `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional consolidado; LF-01 reabre D desconhecido, LF-02 encerra por estorno integral comprovado sem dispensa |
-| `S4_A_CRITERIOS_ACEITE.md` | 67 cenários anteriores preservados e12 de LF-01/LF-02:79 cenários NE, sem implementação autorizada |
+| `S4_A_CRITERIOS_ACEITE.md` |79 cenários anteriores preservados e8 DF-01:87 cenários NE, sem implementação autorizada |
 | `S4_A_DESENHO_TECNICO_PROPOSTO.md` | Proposta técnica aguardando revisão: inventário, entidades, geração híbrida, operações, RLS/locks/COMMIT, escala, matriz de testes e riscos; não autoriza implementação |
 | `S4_A_AUDITORIA_TECNICA.md` | Oito achados/severidades preservados; seção10 reavalia19 decisões, protocolos e gate A de submissão; sem resolução empírica |
 | `S4_A_PROTOCOLOS_INTEGRIDADE.md` | Proposta concreta de locks/releitura, manifesto/guardas/RLS/COMMIT, operações, capacidade, cursores/vencidos e testes futuros; implementação não autorizada |
