@@ -29,15 +29,20 @@ P4-02/03/04/05/06/07/10/11/12, com alcance no
 [registro de decisões](S4_REGISTRO_DECISOES.md). Incluem múltiplos pagamentos
 parciais de uma ocorrência; P4-01/08/09 continuam pendentes. O pedido atual chama
 A de recorrências/ocorrências/vínculos e B de projeção, diferindo do plano histórico.
-[Contrato A](S4_A_CONTRATO_RECORRENCIAS.md) e
-[critérios A](S4_A_CRITERIOS_ACEITE.md) são propostas aguardando aprovação final;
-A-DC01–A-DC10 pendentes, nenhum teste S4 executado. Nenhuma autorização de schema,
-RPC, migration ou implementação. Plano/análise anteriores preservados.
+[Contrato A](S4_A_CONTRATO_RECORRENCIAS.md) agora consolida A-DC01–A-DC10 e
+AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. As quatro
+ambiguidades foram resolvidas: segmentação estrutural, D atual no corte recomposto,
+devolução ambígua podendo permanecer pendente e calendário pela data ajustada.
+[Critérios A](S4_A_CRITERIOS_ACEITE.md):43 cenários NE; nenhum teste S4 executado.
+PF-A01/PF-A02 (arquivamento e zero/dispensa) continuam propostas específicas,
+sem aprovação inferida. Nenhuma autorização de schema, RPC, migration ou
+implementação. Plano/análise históricos preservados.
 
-**Próxima etapa:** revisar o contrato A e discutir a divisão [S4-A–F](S4_PLANO_PRELIMINAR.md). Recorrências,
+**Próxima etapa:** revisar desenho técnico A e propostas residuais antes de autorizar
+execução; divisão global [S4-A–F](S4_PLANO_PRELIMINAR.md) ainda não integralmente aprovada. Recorrências,
 projeção geral, orçamentos, metas/projetos e hábitos ainda não implementados;
-a projeção de compromissos de cartões S2 já existe. O plano e as decisões
-complementares precisam de aprovação final antes de mudar banco ou frontend. Esta tarefa
+a projeção de compromissos de cartões S2 já existe. Aceite funcional não aprova
+detalhes técnicos nem autoriza mudar banco ou frontend. Esta tarefa
 autoriza somente documentação/commits locais, sem operações de banco.
 
 ## Histórico das revisões S3 anteriores ao merge
