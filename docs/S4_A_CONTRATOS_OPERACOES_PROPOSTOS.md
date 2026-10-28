@@ -29,8 +29,8 @@ financeira: revisão específica já consta do contrato §3.3/4.
 | Expected | {space_revision:Natural, series_revision:Natural ou null para criação, occurrence_revision:Natural ou null quando sem ocorrência}; slot não materializado usa"0" |
 | Forecast | {mode:"unknown", amount_minor:null} ou {mode:"fixed"/"estimated", amount_minor:Money>=0} |
 | PaymentExpectation | {medium:"bank", account_id:UUID ou null, card_id:null} ou {medium:"card", account_id:null, card_id:UUID ou null}; fonte deve ser própria, arquivada gera configuração pendente |
-| Terms | {name:text1–100, direction:"income"/"expense", nature:"recurring_bill"/"subscription", payment:PaymentExpectation, category_id:UUID ou null, forecast:Forecast}; card só direction expense |
-| Schedule | {frequency:"weekly"/"monthly"/"yearly", anchor_on:CivilDate, starts_on:CivilDate, ends_before:CivilDate ou null}; dia/mês preferidos derivados da âncora, sem feriados |
+| Terms | {name:text1–100, direction:"income"/"expense", nature:"recurring_bill"/"subscription", payment:PaymentExpectation, category_id:UUID ou null, forecast:Forecast}; card só direction expense. Em revisão de série, mutabilidade de direction/nature depende de DF-01, ainda NÃO aprovada |
+| Schedule | {frequency:"weekly"/"monthly"/"yearly", anchor_on:CivilDate, starts_on:CivilDate, ends_before:CivilDate ou null}; anchor_on é referência da grade, starts_on é limite inclusivo=F04.nominal_start; ordinal0 é primeiro slot nominal elegível, não necessariamente a âncora; regra completa em modelo F04.1 |
 | OriginRef | {kind:"bank", entry_id:UUID, account_id:UUID} ou {kind:"card_purchase", transaction_id:UUID}; não admite FITID/claim/recibo/parcela como origem |
 | AllocationInput | {origin:OriginRef, amount_minor:Money>0, expected_origin_revision:Natural, replaces_allocation_id:UUID ou null}; sem duas entradas para a mesma origem canônica |
 | DueChoice | {mode:"unknown", amount_minor:null} ou {mode:"confirmed", amount_minor:Money>0}; confirm_due/rebate aceitam só confirmed; desconhecido é usado em reopen |
@@ -141,6 +141,13 @@ fosse erro local da última chamada interna. Guardas emitem mensagens mínimas;
 cliente mapeia erro não catalogado para falha genérica e nunca mostra sucesso.
 Mapear mensagem não suprime exceção/rollback nem registra payload sensível.
 
+A [matriz de recuperação dos protocolos §7.1](S4_A_PROTOCOLOS_INTEGRIDADE.md)
+é a regra específica para perda de resposta,40P01/40001/57014, conflitos,
+evidência alterada, integridade diferida e replay divergente. Uma tentativa
+abortada não prova que outra tentativa anterior do mesmo UUID não comitou;
+lookup sem recibo tampouco prova ausência de pedido em curso. Não trocar UUID
+para recuperar resultado desconhecido nem alterar payload sob o mesmo UUID.
+
 ## 2. Catálogo de comandos — C01–C14
 
 Todos usam W, retornam Receipt e guardas/erros comuns. As linhas abaixo fixam
@@ -155,7 +162,12 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 - **Locks/releitura:** W sem origens de atendimento; cartão esperado entra no
   conjunto se sua configuração foi revista. Revalidar ausência/referências.
 - **Persistência/COMMIT:** F01 se ausente, F02/F03/F04/F05, evento de criação F07,
-  F13/F12; segmento ordinal0, faixa inicial. Não materializar próximas ocorrências.
+  F13/F12; domínio elegível calculado conforme modelo F04.1, ordinal0 no primeiro
+  nominal >=starts_on quando houver slot. Não materializar próximas ocorrências.
+- Schedule.anchor_on e starts_on podem diferir em qualquer ordem: preservar a
+  grade e não emitir nominal anterior ao início. F04.nominal_start=starts_on;
+  não substituir esse limite pelo primeiro nominal. Prévia informa domínio vazio/
+  esgotado, sem inventar uma cobrança ou impor igualdade de datas.
 - **Resultado:** IDs série/versão/segmento, condições, configuração contextual e
   revisão1. Concorrente com mesmo UUID é replay; similaridade não deduplica séries.
 - **Invariantes/testes:** IN01/02/08/09/10; A01–A04,A20–A24,A44–A52, PG06/07/12/14.
@@ -166,6 +178,11 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
   p_terms jsonb:Terms, p_reason text.
 - **Escopo:** condições prospectivas de slots livres, sem mudar cadência/âncora.
   Expected série obrigatório; Review lista exatamente faixas/livres/protegidas.
+- **DF-01 pendente:** recomendação é conservar direction/nature da primeira
+  versão na série, usando os valores recebidos só para conferência. O contrato
+  não deliberou expressamente essa política; não autorizar sua implementação
+  como regra aprovada. Alternativas e pergunta ao proprietário no modelo F03.1.
+  Reajuste de valor, categoria sugerida e meio não equivalem a mudar esses campos.
 - **Locks/releitura:** W série/S4, recursos de configuração pertinentes; reler
   faixas e cabeças protegidas. Não bloquear todas as origens de protegidas só
   porque mudou preço de livres; protegida permanece com versão própria.
@@ -181,9 +198,15 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 - **Parâmetros:** p_series_id uuid, p_segment_id uuid, p_cutoff_on date,
   p_schedule jsonb:Schedule, p_terms jsonb:Terms, p_reason text.
 - **Pré-condições:** mudança permanente de âncora/frequência, corte prospectivo
-  nominal; novo segmento começa no corte ou depois, sem recriar lacuna passada.
+  nominal; Schedule.starts_on>=p_cutoff_on, F04.nominal_start=starts_on e nova
+  grade conforme modelo F04.1. A âncora pode preceder/suceder o início; nenhum
+  slot nominal anterior ao início é criado. Mostrar lacuna até o primeiro slot,
+  não preencher cobranças por catch-up nem deslocar a âncora para o corte.
   Rejeitar qualquer protegida na cauda que seria cortada; resolver intenção
   individual ou escolher corte após ela, conforme contrato, nunca remapear K.
+- DF-01 também rege p_terms neste comando: mudar calendário não é autorização
+  para mudar direction/nature da série. Enforcement da opção recomendada aguarda
+  aprovação funcional, sem afetar o contrato de segmentação já aprovado.
 - **W/COMMIT:** reler fronteiras/protegidas após mutex; cortar domínio livre F04,
   novas F03/F04/F05 e evento F07; validar domínios nominais disjuntos e preservação
   das identidades. Fatos financeiros não participam de geração automática.
@@ -344,6 +367,8 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
   dados não cobertos pelo catálogo recebem STATE_CONFLICT, sem transição implícita.
 - p_intent active pode retomar uma pausa individual revisada, não reabrir uma
   ocorrência cancelada/dispensada ou retirar encerramento LF-02 por esse atalho.
+- Override continua sem direction/nature: essa exclusão individual não decide
+  sua mutabilidade entre versões da série, que permanece DF-01 pendente.
 - **W:** fecha origens correntes quando a expectativa afeta decisão de atendimento;
   meio novo incompatível com alocações correntes recusa em vez de misturar banco/
   cartão. Referência arquivada preservada e configuração pendente explícita.
@@ -362,7 +387,7 @@ apenas authenticated. Nenhum cliente ganha EXECUTE em helper privado.
 | --- | --- | --- | --- |
 | Q01 public.preview_personal_recurrence_command(p_command text,p_arguments jsonb,p_expected jsonb) | Review canônico, efeitos propostos, existentes/novas/protegidas e conflitos; sem reservar capacidade/IDs novos | Catálogo C01–C14 e schemas exatos; owner/IDs antes de ler, descobrir dependências completas; comando posterior relê sob locks e pode recusar | A18,A20,A21,A30,A32,A64; PG01/06/09/14 |
 | Q02 public.get_personal_recurrence_series(p_series_id uuid nullable,p_cursor jsonb nullable,p_page_size integer) | Série/versões/segmentos/condições e configuração atual; lista paginada por série UUID | Cabeças/space_revision e filtros no cursor; revisão mudou→CURSOR_CONFLICT. Página técnica proposta50 padrão/máximo100, sujeita revisão; não limita séries totais | A05,A20–A22,A44–A49; PG06/07/15/16 |
-| Q03 public.get_personal_recurrence_calendar(p_range jsonb nullable,p_cutoff date nullable,p_filters jsonb,p_cursor jsonb nullable,p_page_size integer) | Calendário/pendências e dados para B, cobertura e indicador externo explícitos, próxima página | Range padrão90dias/máximo12meses; cutoff<=diafinanceiro para posição realizada. Filtros fechados series_ids UUID[],direction income/expense/null,medium bank/card/null,intents lista,financial_state all/pending; não permitir filtro arbitrário. Keyset/data ajustada/K, universo U antes do cursor e fingerprint para pending/totais; snapshot de uma chamada, não entre chamadas | A21,A32,A33,A35,A37,A40–A42,A48,A55,A66,A77,A78; PG07/11/15/16 |
+| Q03 public.get_personal_recurrence_calendar(p_range jsonb nullable,p_cutoff date nullable,p_filters jsonb,p_cursor jsonb nullable,p_page_size integer) | Calendário/pendências e dados para B, universo do intervalo avaliado, página completa e has_more/next_cursor explícitos; indicador externo separado | Range padrão90dias/máximo12meses; cutoff<=diafinanceiro para posição realizada. Filtros fechados series_ids UUID[],direction income/expense/null,medium bank/card/null,intents lista,financial_state all/pending; não permitir filtro arbitrário. Keyset/data ajustada/K, universo U antes do cursor e fingerprint para pending/totais; snapshot de uma chamada, não entre chamadas; sem afirmar entrega de todas as páginas por avaliar U | A21,A32,A33,A35,A37,A40–A42,A48,A55,A66,A77,A78; PG07/11/15/16 |
 | Q04 public.get_personal_recurrence_occurrence(p_key jsonb,p_cutoff date nullable) | Nominal/ajustada, condições/V/D/E, evidências válidas/inválidas, bruto/líquido, revisão/dispensa/encerramento/fatura/configuração; mesma K ainda calculada pode ser retornada sem persistir | Efetividade atual/corte recomposto; D atual e revisão posterior explícitos; não recuperar alocação liberada nem inferir pagamento por fatura. Inclui revisões; Review de um comando específico é obtido em Q01 | A09–A17,A26–A29,A33–A39,A46,A50–A79; PG01/04/05/10/11/14 |
 | Q05 public.get_personal_recurrence_history(p_series_id uuid,p_key jsonb nullable,p_cursor jsonb nullable,p_page_size integer) | Eventos/versões/recibos referenciados antes/depois, autoria e instantes reais | Ordenação(series_revision,id) para série inteira e(entity_revision,id) para slot; cursor prende revisão/head e filtros, revisão mudou→reinício. Não afirmar bitemporalidade ou que D revisto era conhecido no passado | A19,A20,A22,A37,A55,A63,A66,A70,A77; PG06/11/12/15 |
 | Q06 public.get_personal_recurrence_receipt(p_request_id uuid) | F12 original autorizado, separado do estado atual | Não retorna manifesto privado; UUID desconhecido/alheio RESOURCE_NOT_AVAILABLE. Só comando replay compara payload integral. Não revalida estado mutável para alterar recibo | A19,A20,A63,A70,A79; PG06/12 |
@@ -392,11 +417,36 @@ Dados monetários ausentes têm qualificador, não string0 inventada.
 
 CalendarView contém version,context,range,ordering,space_revision,
 financial_dependency_digest nullable,items[],next_cursor nullable,
-coverage:{complete_for_range:true,has_overdue_outside:boolean,
-outside_access:"explicit_range"}. Em falha de prova/custo, RPC retorna erro,
-não esse objeto com indicador falso ou itens truncados. complete_for_range
-refere-se ao universo calculado validado naquela chamada, não páginas futuras
-imutáveis, não projeção B completa. Browser não soma itens de páginas para total.
+coverage:{interval_evaluation:"complete",page:{complete:true,returned_count:integer,
+has_more:boolean},overdue_outside:{exists:boolean,context:objeto de referência
+temporal da chamada,access:"explicit_range"}}. **complete_for_range foi retirado
+da proposta**, pois não distingue avaliação do universo de entrega das páginas.
+Nenhuma RPC anterior existia para exigir compatibilidade com esse campo.
+
+| Conceito | Semântica obrigatória |
+| --- | --- |
+| Universo U | União de slots calculados e exceções/materializadas pela data ajustada no intervalo, por K, ANTES de filtro financeiro e keyset; não é só a página já entregue |
+| interval_evaluation=complete | U e as dependências necessárias à consulta foram avaliados sem truncamento no snapshot desta chamada. Não significa que todos os itens de U foram enviados |
+| Conjunto R | Resultado dos filtros sobre U. A página P é o próximo trecho ordenado de R após a chave do cursor, até page_size |
+| page.complete=true | O trecho P solicitado foi calculado integralmente, sem corte por erro/limite oculto; returned_count=items.length. Página parcial por timeout não é resposta de sucesso |
+| has_more / next_cursor | has_more=true se há outro item em R após P; equivale a next_cursor não null. false identifica última página, não prova que o cliente recebeu as anteriores |
+| Continuidade | Revisões/contexto e, quando pertinente, dependências financeiras de U revalidados ANTES do keyset. Conflito invalida a travessia; começar outra consulta, sem juntar revisões |
+| Dependências financeiras | Fingerprint do universo pertinente para filtros/totais financeiros, nunca apenas da página. Sem filtro, E pode ser ao vivo; entregar todas K não congela seus valores entre chamadas |
+| Pendências externas | Indicador exists exige prova completa no snapshot atual, mas refere-se a OUTRO conjunto fora do intervalo. Não integra nem é congelado pelo cursor de U; acesso explícito com janela/cursor próprios |
+
+Cliente só apresenta “todas as páginas recebidas” quando iniciou sem cursor,
+seguiu toda cadeia de next_cursor sem saltos/conflitos e chegou a has_more=false
+sob o contexto de continuidade. O servidor sem estado não atesta recepção de
+páginas anteriores pelo browser. Em conflito, descartar a agregação/travessia
+antiga; não anunciar completude e não somar páginas para total financeiro.
+
+Exemplo: três itens com page_size2: primeira página avalia U inteiro, entrega
+dois e retorna has_more=true; segunda entrega o último com has_more=false.
+Se uma correção inserir uma pendência antes do cursor, dependências de U mudam:
+segunda chamada recusa cursor e exige reinício, não retorna “última página”.
+Se não for possível provar U, página ou existência de pendências externas dentro
+do orçamento, RPC falha explicitamente; não retornar cobertura indeterminada
+como completa, indicador falso ou itens silenciosamente truncados.
 
 ## 4. Limites de estado e comportamento seguro
 
@@ -438,8 +488,10 @@ A-DC10 em Q03, PF-A01 em C01/C02/C14/Q04, PF-A02/PF-P01/LF-01 em C06–C09/Q04.
 Todas operações têm W ou leitura sem mutação, mesma autorização owner, erros
 fechados e testes futuros. ACL/COMMIT ainda não foram executados.
 
-**Parecer operacional:** catálogo completo para revisão técnica do escopo
-aprovado; recomendável solicitar autorização somente após aceitação expressa
-dos contratos/modelo, inclusive limites técnicos e tratamento das fronteiras.
-Não há autorização obtida nem desempenho/deadlock/segurança empiricamente
-demonstrados. As fatias futuras e os dois pareceres finais estão no modelo §9/10.
+**Parecer operacional atualizado após revisão pontual da base `8e99ea8`:**
+calendário, cobertura e recuperação esclarecidos; DF-01 permanece decisão
+funcional pendente antes de fechar F03/C02/C03 para a primeira migration.
+Não solicitar autorização irrestrita de implementação enquanto essa escolha
+não for deliberada e integrada. Não há autorização obtida nem desempenho/
+deadlock/segurança empiricamente demonstrados. As fatias continuam planejamento;
+nenhuma nova auditoria abrangente ou implementação foi iniciada.

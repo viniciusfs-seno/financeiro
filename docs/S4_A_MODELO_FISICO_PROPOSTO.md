@@ -14,6 +14,12 @@ Autoridade funcional: [contrato](S4_A_CONTRATO_RECORRENCIAS.md) e
 [contratos de operações desta rodada](S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md).
 Os [79 critérios](S4_A_CRITERIOS_ACEITE.md) não são modificados nem executados.
 
+**Revisão independente pontual — base `8e99ea8`,28/10/2026:** somente esclarecer
+calendário F04.1, mutabilidade DF-01 em F03.1, cobertura/paginação e recuperação
+de pedidos. DF-01 está pendente de aprovação funcional; não tratar a recomendação
+de imutabilidade como aceite nem iniciar primeira migration antes de deliberá-la.
+AT-01–AT-08 e demais protocolos permanecem, sem nova auditoria abrangente.
+
 ## 1. Base real e limites de reutilização
 
 Referências correspondem aos arquivos da base acima; símbolos permitem conferir
@@ -109,15 +115,109 @@ Tipo/limite inválido recusa integralmente, sem clamp de data ou renumeração.
 | Índices/operação | (space_id,series_id,series_revision DESC); nova versão em criação/revisão; proprietário e natureza da categoria/conta validados no comando/guarda |
 | Invariantes/risco | Versão arquivada não é apagada; recurso arquivado permitido como referência pendente. FK isolada não prova kind de conta/categoria; guarda valida condição declarada, sem exigir recurso ativo para sempre |
 
+#### F03.1 DF-01 — direction/nature da série: decisão funcional pendente
+
+A revisão pontual da base `8e99ea8` recomenda manter **direction e nature
+imutáveis entre versões da mesma série na S4-A**, exigindo série nova para
+mudá-las. Esta recomendação NÃO está aprovada. O contrato funcional §3.1 enumera
+os campos, §3.3 aprova versionamento prospectivo e §6.1 exige compatibilidade da
+evidência, mas não delibera expressamente se esses dois campos podem mudar na
+série. C14 já exclui mudança individual; isso não decide a política de C02/C03.
+
+| Alternativa pendente | Consequência |
+| --- | --- |
+| A — congelar ambos na série, recomendada | Mantém significado de receita/despesa e assinatura/conta periódica; mudança exige outra série, sem migrar slots, D ou evidências automaticamente |
+| B — congelar direction, versionar nature informativa | Permite renomear a classificação assinatura/conta periódica sem inverter fluxo; exige regra de vigência e preservação das protegidas |
+| C — versionar ambos prospectivamente | Mais flexível, mas exige contratar elegibilidade, filtros/histórico e transição entre receita/despesa; não autoriza alterar fatos nem reinterpretar protegidas |
+
+Na alternativa A, a primeira F03 (series_revision=1) já guarda o par canônico;
+comando e guarda comparam cópias posteriores a ela, sem novas tabelas/colunas em
+F02. C02/C03 recebem Terms completo, mas direction/nature seriam valores de
+conferência, não editáveis. C01 define o par; C14 continua sem esses campos.
+**Esse enforcement é condicional ao aceite de DF-01**, não constraint aprovada.
+
+Valor, categoria sugerida, nome e meio esperado não são direction/nature: continuam
+sujeitos às revisões já contratadas e à proibição de mistura de evidências.
+Exemplo: reajustar assinatura de R$40 para R$45 não requer nova série; transformar
+receita prevista em despesa exigiria nova série se A for aprovada. O ledger não
+muda em nenhuma alternativa. Aprovação necessária antes de fechar validações
+de F03/C02/C03 para a primeira migration. Teste futuro PG07/PG09: tentar alterar
+o par, manter preço/categoria/meio legitimamente revisáveis e preservar protegidas.
+
 ### F04 — public.recurrence_segments
 
 | Item | Especificação |
 | --- | --- |
 | Finalidade/campos | space_id,id,series_id uuid; frequency weekly/monthly/yearly; anchor_on date; preferred_day smallint nullable; preferred_month smallint nullable; nominal_start date; initial_ends_before date nullable; nominal_end date nullable exclusivo para geração livre corrente; end_ordinal bigint nullable exclusivo; paused_ordinals int8multirange; revision bigint; created_operation_id,last_operation_id uuid |
 | Cardinalidade/mutação | Série 1:N segmentos; identidade/âncora/frequência/start/initial_ends_before imutáveis; end/pausas/revisão são projeções auditáveis de cortes dos livres, não edição destrutiva |
-| Constraints | PK(space_id,id), UNIQUE(space_id,series_id,id); FK série; semanal day/month null, mensal day1..31 e month null, anual day1..31/month1..12, preferência extraída da âncora; ordinal0 é a âncora, apenas slots dentro da vigência original são elegíveis; pausas finitas/não negativas dentro do domínio original |
+| Constraints | PK(space_id,id), UNIQUE(space_id,series_id,id); FK série; semanal day/month null, mensal day1..31 e month null, anual day1..31/month1..12, preferência extraída da âncora; ordinal0 é o primeiro slot nominal elegível conforme F04.1, não necessariamente anchor_on; pausas finitas/não negativas dentro do domínio original |
 | Índices/operação | (space_id,series_id,nominal_start,id), (space_id,series_id,nominal_end); criar/cortar/pausar/retomar por comando; multirange normalizada sem extensão |
 | Invariantes/risco | Guarda serializada proíbe sobreposição de domínios livres de segmentos e corte estrutural que atravesse protegidas; cancelar geração livre não elimina protegidas além do corte. Não usar UNIQUE(data) para proibir coincidência de datas ajustadas. Intervalos não enumeram décadas |
+
+#### F04.1 Âncora de cadência, início e ordinal inicial
+
+Esclarecimento técnico que sucede a frase “ordinal0 é a âncora” da base
+`8e99ea8`; não exige anchor_on=starts_on nem proíbe início anterior à âncora.
+O contrato aprova K e cadência civil, mas não aprovou aquela convenção física.
+
+| Campo/conceito | Regra proposta precisa |
+| --- | --- |
+| Schedule.anchor_on / F04.anchor_on | Referência civil imutável da grade, não limite inicial adicional; fornece fase semanal ou dia/mês preferidos |
+| Schedule.starts_on / F04.nominal_start | Mesmo valor: limite inclusivo ORIGINAL da vigência nominal do segmento, imutável; não é substituído pela primeira data emitida |
+| Schedule.ends_before / F04.initial_ends_before | Mesmo limite exclusivo original, ou null; se informado, maior que starts_on. Cortes posteriores de livres usam nominal_end, sem reescrever esse original |
+| k_start | Deslocamento inteiro assinado da grade que produz a primeira data >=nominal_start. Derivado de âncora/início imutáveis, não nova coluna nem ordinal recebido do cliente |
+| Ordinal n | Inteiro não negativo a partir do primeiro slot elegível: nominal(n)=grade(k_start+n). Não é a quantidade de itens entregues, não muda por pausa, preço, dispensa ou reagendamento |
+
+Grade(k), conceitualmente, sem SQL executável: semanal=anchor_on+7k dias;
+mensal=mês da âncora deslocado k meses, com dia preferido ORIGINAL limitado ao
+último dia daquele mês; anual=ano da âncora+k com mês/dia preferidos ORIGINAIS e
+mesma regra de mês curto. k pode ser negativo; não criar datas fora de1900–9999.
+Encontrar k_start por diferença de dias/meses/anos e comparação com o candidato
+local, não expandindo desde a âncora. Nunca calcular março somando mês a28/02.
+
+No semanal, k_start=ceil((nominal_start−anchor_on)/7), com divisão matemática
+correta também para diferenças negativas. No mensal, começar pela diferença
+inteira dos meses; no anual, pela diferença dos anos: construir o candidato
+com a preferência original e incrementar k uma vez se ele preceder o início.
+Detectar exaustão de ano/mês em aritmética antes de construir date fora do limite.
+
+Emitir somente n>=0 com data nominal dentro da vigência original e do domínio
+civil, depois aplicar cortes de livres/pausas e exceções protegidas. A grade
+anterior ao início não gera ocorrência, identidade materializada ou cobrança.
+Um slot elegível pausado mantém seu n: o primeiro item VISÍVEL pode ter ordinal
+maior que0. Reagendamento ajusta a seleção operacional, não refaz k_start ou n.
+O limite de início vale para a data nominal; não introduz restrição adicional
+ao reagendamento individual já aprovado. Não há ocorrências S4 implementadas
+para renumerar: este ajuste substitui uma convenção técnica ainda proposta.
+
+Se nenhuma data da grade couber no domínio/vigência, o conjunto é vazio e a
+resposta informa esgotamento/ausência de slots elegíveis; não gerar ordinal0
+fictício nem fazer clamp para o início/fim. Comando para K inexistente recusa.
+Essa situação não impõe proibição nova de cadastro ou obrigação de igualar datas.
+Em fim civil9999, encerrar geração em vez de tentar construir ano10000.
+
+| Exemplo conceitual | k_start / sequência elegível |
+| --- | --- |
+| Semanal: âncora05/10/2026, início08/10/2026 | k_start=1; n0=12/10, n1=19/10;05/10 não é ocorrência dessa vigência |
+| Semanal: mesma âncora, início27/09/2026 | k_start=-1; n0=28/09, n1=05/10; início anterior à âncora é aceito sem deslocar a semana |
+| Mensal: âncora31/01/2026, início10/02/2026 | k_start=1; n0=28/02, n1=31/03; não criar10/02 ou preservar dia28 como nova âncora |
+| Mensal: âncora31/01/2028, início10/02/2028 | n0=29/02, n1=31/03; regra bissexta, mesma preferência31 |
+| Anual: âncora29/02/2024, início01/02/2025 | k_start=1; n0=28/02/2025, n1=28/02/2026, n2=28/02/2027, n3=29/02/2028 |
+| Anual: mesma âncora, início01/01/2023 | k_start=-1; n0=28/02/2023, n1=29/02/2024; sem proibição de início anterior à referência |
+| Limite inferior: mensal31/01/1900, início01/02/1900 | n0=28/02/1900;1900 não bissexto. Em2000 fevereiro pode ter29, em2100 tem28 |
+| Limite superior: mensal31/12/9999, início31/12/9999 | Apenas n0 válido; próximo slot esgotado. Anual29/02/2024 com início01/03/9999 não tem slot representável antes do limite |
+
+C01 cria segmento e faixas F05 a partir do domínio elegível, sem materializar
+slots; ordinal inicial é0 se o domínio não estiver vazio. Em C03, exigir
+Schedule.starts_on>=p_cutoff_on; nominal_start=starts_on do novo segmento, não
+max implícito nem âncora forçada ao corte. A prévia mostra eventual intervalo
+sem slots entre corte e primeiro nominal. Fim do segmento anterior limita seus
+livres; os protegidos continuam sujeitos à recusa de corte já contratada. Cada
+novo segmento tem seu k_start/n próprios, sem renumerar segmento antigo.
+F05 cobre o domínio de ordinais elegíveis; F06 recalcula nominal pela mesma
+função, usando vigência original. Não muda a definição financeira de competência.
+Exemplos são especificações não executadas; provas futuras A01–A08/A23/A31,
+PG07/PG15 incluem igualdade SQL/domínio, bordas e ausência de mutação em leitura.
 
 ### F05 — public.recurrence_version_ranges
 
@@ -442,7 +542,11 @@ de canonicalização e serialização inequívoca, sem concatenação ambígua.
 Cada página verifica universo/dependências antes de aplicar última chave.
 Mudou: CURSOR_CONFLICT/reinício. Sem filtro financeiro, E é ao vivo no snapshot
 da página, com contexto; não anunciar E congelado. Totais integrais vêm de U,
-não soma de páginas; timeout/prova incompleta é erro, não complete=true.
+não soma de páginas; timeout/prova incompleta é erro, não cobertura completa.
+CalendarView dos contratos §3.1 distingue interval_evaluation de page.complete/
+has_more/next_cursor: avaliar U inteiro não afirma que todas as páginas foram
+entregues. O cliente só marca travessia recebida após a cadeia inteira coerente,
+desde a primeira até a página sem próxima; conflito invalida a agregação anterior.
 
 Vencidos externos: faixas de ordinais livres de F04 menos pausas/cortes/chaves
 materializadas demonstram existência sem expandir décadas; livres não têm D,
@@ -529,19 +633,22 @@ e depois dos locks e novamente na guarda final; se atravessar dia, recusa pedido
 novo e pede revisão. Replay não reexecuta a transição. Não usar now() fixo na
 transação para afirmar que o dia não mudou; não alterar helper S0–S3.
 
-**A — Completude: completa para revisão técnica da alternativa recomendada.**
-Tipos, FKs viáveis, controles, papéis, operações e provas estão especificados;
-escolhas técnicas continuam propostas. Não foi demonstrada necessidade de mudar
-regra funcional aprovada ou escritor S0–S3. O DDL futuro não pode inventar atalhos.
+**A — Completude após os quatro esclarecimentos:** especificação organizada
+para revisão final, com DF-01 explicitamente pendente. Tipos/controles/protocolos
+não aprovam a restrição funcional recomendada para direction/nature. O contrato
+funcional não foi editado. Nenhuma mudança de escritor S0–S3 foi proposta.
 
-**B — Recomendável solicitar autorização de implementação, condicionada à
-aprovação expressa desta especificação e à execução dos testes durante o
-desenvolvimento.** Não é autorização já obtida. AT-01/06 seguem sem prova empírica;
-grafo/ACL reais e PG01–PG16 podem refutar premissas e reabrir bloqueio. Custo de
-manifesto/vencidos/U e nenhum timeout8s ainda são riscos a medir. Não há promessa
-de performance ou de ausência de deadlocks. Nenhum contrato da S4-B foi aprovado.
+**B — Prontidão condicionada à decisão DF-01:** não solicitar autorização
+irrestrita de desenvolvimento ou da primeira migration antes de o proprietário
+deliberar essa escolha e integrar o resultado em F03/C02/C03. As demais três
+ambiguidades receberam esclarecimento documental; nenhum P1 foi dado como
+validado empiricamente. O Gate A anterior permanece histórico. Após DF-01,
+revisar o resultado e pedir autorização expressa por etapas, com PG01–PG16 e
+regressões obrigatórias durante a implementação. Grafos/ACL/custo ainda não
+executados; sem promessa de ausência de deadlocks, ganho ou cumprimento de8s.
+Nenhum contrato da S4-B foi aprovado nem implementação iniciada.
 
-## 11. Verificações documentais desta entrega
+## 11. Histórico — verificações da entrega `8e99ea8`
 
 Quatro arquivos Markdown no diff, UTF-8 válido e89 links locais com destino
 existente. Os79 critérios permanecem literalmente iguais à base `b197b774`,
@@ -552,3 +659,14 @@ AGENTS, fontes canônicas e contratos financeiros anteriores não alterados.
 Validador temporário ignorado em .supabase, fora do commit. Não foram executados
 testes de produto, consultas de banco, benchmarks ou verificações de catálogo
 em instalação real. Existência de link/ID não comprova mecanismo PostgreSQL.
+
+## 12. Verificação pontual após revisão independente — base `8e99ea8`
+
+Somente os três documentos de especificação indicados foram alterados. UTF-8,
+60 referências locais existentes e git diff --check conferidos. Os79 critérios
+de aceite continuam idênticos à base e NE; linhas IN01–IN12, L00–L09, OP01–OP10
+e PG01–PG16 preservadas literalmente. Permanecem13 tabelas,14 comandos/seis
+consultas propostos; matriz RE01–RE08 acrescenta detalhamento de recuperação,
+não resultados de teste. Contrato funcional, registro de aprovações e S0–S3
+intactos; DF-01 não registrada como aprovada. Validador temporário ignorado,
+fora do commit. Nenhum teste de produto, benchmark ou banco foi executado.

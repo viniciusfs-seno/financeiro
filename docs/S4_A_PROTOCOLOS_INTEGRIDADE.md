@@ -291,6 +291,42 @@ resposta, repetir UUID/payload; com recusa definitiva, revisar antes de pedido
 novo. Em deadlock/serialização/cancelamento, rollback integral, sem aumentar
 timeout; investigar interleaving e repetir apenas de forma segura, nunca ocultar falha.
 
+### 7.1 Matriz objetiva de recuperação — complemento pontual da base `8e99ea8`
+
+Aplica-se a C01–C14 dos [contratos de operações](S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md).
+UUID identifica um payload canônico imutável, incluindo revisão; não mudar
+payload sob o mesmo UUID nem gerar UUID novo para contornar resultado desconhecido.
+“Repetir igual” significa replay integral autorizado sob L02, não só lookup Q06.
+Q06 sem recibo não prova que o primeiro pedido não está em curso. Replay aguarda
+o lock de pedido e compara recibo; se o primeiro abortou, pode executar uma única
+vez a intenção original ainda válida. Se comitou, só recupera seu resultado.
+
+Erro transacional recebido de forma confiável informa rollback da TENTATIVA
+que o produziu. Não prova que outra tentativa anterior do mesmo UUID jamais
+comitou. Havendo incerteza anterior, resolvê-la pelo pedido integral igual antes
+de trocar UUID ou intenção. Erros de rede, HTTP genérico, autenticação ou forma
+antes do replay não são prova de ausência do recibo original. Nenhuma política
+de retry automático oculta40P01/40001/57014 ou falha de integridade.
+
+| Caso | Resultado do primeiro pedido conhecido? | UUID original / nova prévia | Novo UUID | Frontend proposto | Prova futura, não executada |
+| --- | --- | --- | --- | --- | --- |
+| RE01 Perda de resposta depois do COMMIT | Banco comitou no cenário; cliente ainda não sabe | Reutilizar OBRIGATORIAMENTE UUID/payload exatos para recuperar; prévia nova não é pré-condição do replay | Nunca como recuperação. Só para outra intenção após resolver pedido anterior e revisar estado atual | Mostrar “resultado ainda não confirmado”; impedir segunda submissão da mesma intenção com UUID novo; após replay mostrar recibo original e consultar estado atual separadamente | PG12/A19/A63/A70: cortar resposta após COMMIT, reenviar e conferir mesmos IDs/uma operação |
+| RE02 Deadlock40P01 | Tentativa que devolveu erro abortou; incerteza anterior continua possível | Sem incerteza anterior, tentativa manual IGUAL pode usar mesmo UUID/payload; prévia não obrigatória se nada mudar, servidor revalida. Se revisão conflitar ou intenção mudar, nova prévia obrigatória | Só após ausência de resultado incerto e revisão explícita; não trocar nonce para “destravar” | Mostrar falha e opção explícita de repetir igual/revisar; registrar ocorrência, sem loop ou afirmar sucesso | PG01/PG12/A18/A30: interleaving com erro real/injetado controladamente, rollback/IDs e retry integral |
+| RE03 Serialization failure40001 | Mesma regra de rollback da tentativa e possível incerteza anterior | Mesmo UUID/payload para repetição integral manual; nunca continuar a transação abortada. Novo contexto/payload exige prévia | Somente após resolução anterior e revisão; isolamento não suportado recusa, não mudar isolamento automaticamente | Exibir conflito transacional; não repetir só a última alocação nem reaproveitar decisão parcial | PG12/A19/A30:40001 e isolamento não suportado, nenhuma escrita parcial e recuperação igual |
+| RE04 Timeout/cancelamento |57014 confiável aborta tentativa; timeout HTTP/desconexão deixa resultado desconhecido | Se desconhecido, recuperar com UUID/payload originais. Mesmo com57014, resolver eventual tentativa anterior incerta; sem mudança, repetição manual igual é permitida. Após conflito/mudança, prévia obrigatória | Não enquanto houver resultado desconhecido; depois apenas com revisão explícita | Distinguir “não foi possível conhecer o resultado” de falha confirmada; não aumentar timeout nem mascarar falha com retries | PG12/PG16/A19/A30/A32: cancelamento antes do COMMIT e perda de transporte após COMMIT, consultar estado e conferir atomicidade |
+| RE05 Conflito de revisão | S4_REVIEW_CONFLICT ocorre APÓS L02 sem recibo; pedido novo não comitou | Não insistir em snapshot obsoleto; nova prévia obrigatória. Não alterar Review mantendo UUID antigo | Sim, somente após nova revisão/confirmação; o payload revisto é outro pedido | Invalidar confirmação preparada, preservar escolhas ainda aplicáveis e explicar necessidade de revisão; não mostrar sucesso | PG01/PG09/PG14/A30/A32/A64: contexto alterado durante espera e nenhuma mutação parcial |
+| RE06 Evidência financeira alterada | Recusa EVIDENCE_INVALID/REVIEW_CONFLICT após replay sem recibo confirma ausência de novo COMMIT | Nova prévia obrigatória; não reassociar/substituir automaticamente nem repetir decisão antiga como válida | Só após revisão e escolha explícita atual, por exemplo C12; nunca para contornar identidade/capacidade | Mostrar evidência corrigida/neutralizada e opções contratadas, preservar histórico; nenhuma quitação baseada no fato antigo | PG01/PG03–PG05/A16/A17/A65/A76: duas ordens, saldo/fatos preservados e vínculo atual explícito |
+| RE07 Falha de integridade diferida23514 | COMMIT da tentativa foi recusado, mesmo que a função tenha produzido um resultado antes; incerteza anterior ainda deve ser resolvida | Não repetir automaticamente. Se houve tentativa anterior incerta, recuperar UUID original; no caso confirmado, investigar causa e exigir revisão antes de novo pedido | Só após causa tratada e revisão explícita; não gerar UUID novo para ocultar a guarda | Mostrar falha de confirmação, sem recibo de sucesso; descartar resultado provisório e manter ledger intacto. Não reduzir asserções ou suprimir exceção | PG12/PG13/A30: forçar falha final, conferir ausência de cabeças/eventos/alocações/recibo parciais |
+| RE08 Payload divergente em replay | S4_IDEMPOTENCY_CONFLICT significa que há recibo com outro payload; tentativa divergente não executa | Recuperar apenas com payload ORIGINAL, se disponível; não modificar o pedido para fazê-lo passar. Lookup autorizado não substitui comparação integral | Só para intenção realmente nova, depois de identificar resultado anterior e obter nova prévia/confirmação; nunca como bypass da colisão | Informar UUID já utilizado com conteúdo diferente; não sobrescrever recibo nem afirmar sucesso para payload divergente | PG12/A19/A63/A70: mesmoUUID/mesmopayload versus divergente, sem segunda operação |
+
+Prévia é leitura, não prova de rollback nem reserva; abrir outra prévia sozinho
+não resolve pedido anterior desconhecido. Toda recuperação deve preservar a
+autorização atual antes do replay, mesmo se o fato foi corrigido ou a ocorrência
+mudou depois. Resultado original recuperado não reaplica sua transição antiga.
+Os testes acima são refinamentos de PG existentes, não testes executados ou
+novos critérios funcionais. Não persistir payload financeiro em browser storage
+para implementar recuperação: continuam válidas as restrições de privacidade.
+
 ## 8. AT-06 — ameaça, RLS, privilégios e guardas
 
 ### 8.1 Papéis e fronteiras
@@ -396,6 +432,11 @@ PG não executado significa compatibilidade ainda não comprovada empiricamente.
 
 ### 10.1 Slots e consultas sem mutação
 
+Relação precisa entre âncora/início e ordinal: [modelo físico F04.1](S4_A_MODELO_FISICO_PROPOSTO.md).
+Grade preserva a âncora; ordinal0 é o primeiro nominal elegível a partir do início
+original, e não necessariamente a própria data da âncora. Pausas/exceções/versões
+não recalculam essa origem. Não há nova restrição anchor_on=starts_on.
+
 Versão/preço não integra K. Ao materializar por D/dispensa/vínculo/exceção, fixar
 condições/version_id antes da mudança global subsequente. Novas versões afetam
 livres futuros; corte de segmento recusa protegidas atravessadas. Pausa/cancelamento
@@ -435,6 +476,14 @@ de continuidade foram rejeitadas por ampliar integração ou violar A41.
 Consultas acima do horizonte ou que não consigam completar U/prova no orçamento
 retornam erro explícito, não primeira página com falsa completude. Não persistir
 cursor/rascunho em browser storage ou salvar snapshot em consulta.
+
+**Cobertura não é entrega de todas as páginas:** contratos Q03/CalendarView
+substituem o antigo complete_for_range por interval_evaluation e page.complete/
+has_more/next_cursor. Avaliar U inteiro pode produzir uma página com has_more=true.
+Somente o cliente que percorreu toda cadeia coerente, desde o início até último
+cursor, pode afirmar recepção integral. Indicador externo usa contexto próprio;
+fingerprint financeiro de U não congela pendências fora do intervalo. Falha de
+prova não pode virar página parcial de sucesso ou indicador falso.
 
 ### 10.3 Vencidos externos sem enumerar décadas
 
