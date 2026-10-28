@@ -1,7 +1,7 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — consolidação funcional S4-A, 27/10/2026:** somente integrar
-aprovações expressas e atualizar contrato, registro e critérios, com commits locais na branch
+**Autorização vigente — planejamento S4-A, 27/10/2026:** somente integrar
+PF-A01/PF-A02 aprovadas e propor desenho técnico documental, com commits locais na branch
 `docs/s3-encerramento-s4-preliminar`, criada da `main` sincronizada. Nenhuma
 implementação S4, alteração de banco local/remoto, frontend, contrato S0–S3,
 push, merge ou deploy está autorizada nesta tarefa. Verificações proporcionais
@@ -23,12 +23,14 @@ financeira S4. O pedido atual designa A = recorrências/ocorrências/vínculos e
 B = projeção; o plano e a análise anteriores ficam históricos, sem revisão silenciosa.
 Contrato `docs/S4_A_CONTRATO_RECORRENCIAS.md` consolida A-DC01–A-DC10 e
 AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. Critérios
-`docs/S4_A_CRITERIOS_ACEITE.md`:43 cenários, todos NE. Restrições aceitas incluem
+`docs/S4_A_CRITERIOS_ACEITE.md`:55 cenários, todos NE; os 43 anteriores preservados. Restrições aceitas incluem
 N→1, D explícito mesmo em série fixa, separação banco/cartão, devolução ambígua
-em revisão e calendário90dias/12meses. PF-A01/PF-A02 (arquivamento e zero/dispensa)
-permanecem propostas específicas não cobertas pelo aceite. Nenhum schema, RPC,
-migration ou implementação aprovado. Próximo checkpoint: desenho técnico,
-pendências residuais e autorização expressa de execução, sem começar por conta própria.
+em revisão e calendário90dias/12meses. PF-A01/PF-A02 aprovadas funcionalmente:
+arquivamento preserva história e exige configuração futura explícita; V=null/zero,
+D positivo e dispensa são distintos. `docs/S4_A_DESENHO_TECNICO_PROPOSTO.md`
+aguarda revisão. PF-P01 isola dispensa após atendimento/reabertura ainda não deliberada.
+Nenhum schema, RPC, migration ou implementação aprovado. Próximo checkpoint:
+revisão técnica e autorização expressa, sem começar por conta própria.
 Preservar integralmente S0–S3 e consultar os três documentos em `docs/specs/`.
 
 **Histórico S3 — 24/10/2026:** B09/B10 foram autorizados e implementados em

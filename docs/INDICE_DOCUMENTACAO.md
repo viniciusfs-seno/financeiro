@@ -9,9 +9,10 @@
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
 | `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
-| `S4_REGISTRO_DECISOES.md` | Diretrizes preliminares preservadas e aceite funcional expresso A-DC01–A-DC10/AJ-01–AJ-04; sem aprovação integral P4-01/08/09 ou implementação |
-| `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional A-DC/AJ consolidado, parciais N→1, datas/histórico/ambiguidade/calendário; desenho técnico e PF-A01/PF-A02 pendentes |
-| `S4_A_CRITERIOS_ACEITE.md` | 24 jornadas mínimas, 10 complementares e 9 adicionais:43 cenários NE, sem implementação autorizada |
+| `S4_REGISTRO_DECISOES.md` | Diretrizes preliminares preservadas e aceite funcional expresso A-DC01–A-DC10/AJ-01–AJ-04/PF-A01/PF-A02; sem aprovação integral P4-01/08/09 ou implementação |
+| `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional A-DC/AJ/PF-A01/PF-A02 consolidado; N→1, calendário, arquivamento e zero/dispensa; PF-P01 restrito ainda não deliberado |
+| `S4_A_CRITERIOS_ACEITE.md` | 43 cenários anteriores preservados e 12 de PF-A01/PF-A02:55 cenários NE, sem implementação autorizada |
+| `S4_A_DESENHO_TECNICO_PROPOSTO.md` | Proposta técnica aguardando revisão: inventário, entidades, geração híbrida, operações, RLS/locks/COMMIT, escala, matriz de testes e riscos; não autoriza implementação |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |

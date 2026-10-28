@@ -1,6 +1,6 @@
 # S4-A — Critérios de aceite do contrato funcional
 
-**A-DC01–A-DC10 E AJ-01–AJ-04 APROVADAS FUNCIONALMENTE. TESTES NÃO EXECUTADOS.**
+**A-DC01–A-DC10, AJ-01–AJ-04 E PF-A01/PF-A02 APROVADAS FUNCIONALMENTE. TESTES NÃO EXECUTADOS.**
 
 27/10/2026. Referência: [contrato A](S4_A_CONTRATO_RECORRENCIAS.md) e
 [registro de decisões](S4_REGISTRO_DECISOES.md). A é
@@ -8,8 +8,9 @@ recorrências/ocorrências/vínculos; B será projeção. P4-07 não autoriza or
 em A. Nenhum cenário abaixo foi executado; **NE = não executado**, não aprovado.
 Resultados esperados consolidam os aceites funcionais do pedido do proprietário
 “S4-A: consolidação final das decisões aprovadas”. Isso não aprova resultado de
-teste, homologação humana, desenho SQL ou execução. PF-A01/PF-A02 permanecem
-propostas residuais; testes desses comportamentos dependem da decisão correspondente.
+teste, homologação humana, desenho SQL ou execução. PF-A01/PF-A02 foram aprovadas
+funcionalmente no complemento “consolidação funcional final e desenho técnico
+proposto”; A44–A55 cobrem esse aceite. PF-P01 continua fora de resultados presumidos.
 
 ## Preparação futura e invariantes comuns
 
@@ -112,5 +113,26 @@ mesma identidade é preservado em A35. Não se apagou essa cobertura anterior.
   só local e sem dados bancários brutos. Encerrar stack após execução autorizada.
 
 **Estado desta entrega:** somente critérios escritos e verificados documentalmente.
-**43 cenários NE**:24 obrigatórios,10 complementares anteriores e9 adicionais da
-consolidação. Nenhum teste implementado, executado, ignorado ou aprovado.
+**55 cenários NE**:24 obrigatórios,10 complementares anteriores,9 adicionais da
+consolidação e12 de PF-A01/PF-A02. Nenhum teste implementado, executado, ignorado ou aprovado.
+
+## Complemento aprovado PF-A01/PF-A02 — A44–A55
+
+As 43 linhas anteriores são preservadas. Esta extensão não escolhe o comportamento
+de dispensa com atendimento positivo ou reabertura (PF-P01); não simular esse
+aceite usando novembro gratuito sem pagamento. Todas as invariantes comuns valem.
+
+| ID | Estado inicial | Operação futura | Resultado esperado | Invariantes financeiras específicas | Camada indicada | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| A44 | Recorrência vinculada a conta própria A; passado e futuro existentes | Arquivar A pelo fluxo vigente e consultar | Série e passado preservados; expectativa futura visível com configuração pendente | Não cancelar previsão, reativar conta ou mudar saldo | SQL/API, componente, E2E | NE |
+| A45 | Assinatura mensal40 no cartão A; cartão B ativo | Arquivar A; revisar explicitamente expectativa futura para B | Passado continua em A; sem seleção automática de B; futuras passam a B só após revisão | Não criar compra em B, alterar fatura A ou quitar assinatura | Integração S2, SQL/API, E2E | NE |
+| A46 | Evidências históricas efetivas em conta/cartão depois arquivados | Consultar atendimento e recibos após arquivamento | Vínculos e validade histórica preservados; arquivamento isolado não zera E | Nenhum fato/claim/recibo apagado; nenhuma compensação | SQL/API, histórico, componente | NE |
+| A47 | Fato antigo efetivo em conta/cartão próprio arquivado; ocorrência histórica compatível | Associar após revisão; tentar origem alheia ou neutralizada | Primeiro permitido por elegibilidade; demais recusados | Vínculo não é nova postagem; preserva correções legítimas e isolamento | SQL/API/COMMIT, RLS, E2E | NE |
+| A48 | Futuras com referência arquivada: uma V40, outra V=null | Consultar calendário e informação para B | Ambas visíveis como configuração pendente; V40 e desconhecido distintos; origem substituta ausente | Sem zero implícito, dispensa ou liquidação; B não recebe falsa certeza | Domínio, contratos, SQL/API, componente | NE |
+| A49 | Recurso arquivado e intenção futura | Tentar usar S4 como criação de compra/despesa comum; exercitar correção histórica autorizada S1/S2 em cenário separado | S4 não oferece nem executa postagem; regra antiga recusa nova postagem; correção histórica mantém contrato | Nenhuma extensão de permissões nem bloqueio novo em S0–S3 | SQL/API, regressão S1/S2/S3, E2E | NE |
+| A50 | Conta variável V=null, D desconhecido e sem evidência | Consultar e revisar valor | Desconhecido e restante desconhecido explícitos, sem quitação | Null não convertido em zero; zero fatos financeiros | Domínio, contratos, SQL/API, componente | NE |
+| A51 | Estimativa explicitamente V=0; D desconhecido | Criar intenção e consultar/recalcular | Zero informativo preservado, não pago nem dispensado; confirmação monetária não inferida | Não criar evento zero nem definir D=0; identidade preservada | Domínio, SQL/API/COMMIT, E2E | NE |
+| A52 | V fixo50 ou V0/null em cenários separados; fato compatível50 | Confirmar D50 explicitamente; tentar D0/negativo | D positivo aceito e auditável; D0/negativo recusados; atendimento depende do fato válido | Confirmação não altera ledger nem transforma V em devido automaticamente | Domínio, SQL/API/COMMIT, componente | NE |
+| A53 | Assinatura50; novembro sem evidência e gratuito por concessão individual | Registrar dispensa explícita com motivo/revisão | Novembro dispensado, não pago; histórico da decisão e recibo preservados | Sem D monetário zero, pagamento fictício, receita ou compensação | SQL/API/COMMIT, replay, E2E | NE |
+| A54 | Novembro dispensado A53, dezembro previsto50 | Repetir consultas, paginar e alterar versão prospectiva sem revisão de protegida | Mesma identidade dispensada, não reaparece cobrança; dezembro segue50 até alteração própria válida | Leitura sem mutação; dispensa protege slot, não toda série | Domínio metamórfico, SQL/API, E2E | NE |
+| A55 | Novembro previsto50 e posteriormente dispensado sem pagamento; evento registrado em dezembro | Consultar posição recomposta de novembro e trilha de revisão | Estado atualmente aplicável identificado com aviso da revisão posterior; trilha mantém expectativa e instante real; não afirmar conhecimento prévio ou pagamento | Somente fatos até corte compõem E; sem reprodução bitemporal ou dispensa financeira fictícia | Domínio, SQL/API, histórico, contratos web | NE |

@@ -1,7 +1,12 @@
 # S4-A — Contrato funcional de recorrências, ocorrências e vínculos
 
 **DECISÕES FUNCIONAIS A-DC01–A-DC10 E AJ-01–AJ-04 APROVADAS PELO PROPRIETÁRIO.**
-**DESENHO TÉCNICO E IMPLEMENTAÇÃO NÃO AUTORIZADOS.**
+**DESENHO TÉCNICO PROPOSTO, AINDA NÃO APROVADO; IMPLEMENTAÇÃO NÃO AUTORIZADA.**
+
+**Complemento funcional aprovado em 27/10/2026: PF-A01 e PF-A02**, conforme
+pedido “S4-A: consolidação funcional final e desenho técnico proposto”. Este
+aceite sucede as pendências da base `2f7ca64`, sem aprovar a
+[proposta técnica](S4_A_DESENHO_TECNICO_PROPOSTO.md) ou sua implementação.
 
 Consolidação em 27/10/2026, base `c60b085`, branch
 `docs/s3-encerramento-s4-preliminar`. Evidência de aceite: pedido do proprietário
@@ -86,10 +91,15 @@ Assinatura não é segundo mecanismo de cobrança. Não coletar dados de acesso.
 
 Valores: **fixo** é expectativa constante; **estimado** é quantia incerta;
 **desconhecido** é null explícito, não zero. Último pagamento pode ser sugerido
-para estimar, nunca copiado silenciosamente como valor certo. Inicialmente,
-quantias conhecidas positivas e dispensa de ocorrência sem cobrança eram propostas
-do rascunho: política de zero/dispensa permanece em PF-A02 (seção 13), sem aceite
-implícito desses detalhes. Nenhum fato financeiro zero é criado pela S4.
+para estimar, nunca copiado silenciosamente como valor certo.
+PF-A02 aprova **V=null** para desconhecido e **V=0** como estimativa explicitamente
+zero, informativa. Zero não prova pagamento, quitação, isenção ou dispensa.
+Cobrança monetária confirmada exige **D>0**; ausência de pagamento exigível é
+registrada por **dispensa explícita**, com estado próprio, autoria e histórico.
+Dispensada não significa paga nem exige pagamento fictício. Nenhum fato financeiro
+zero é criado pela S4. A dispensa individual sobrevive ao recálculo do calendário
+e não altera os outros slots: assinatura de R$ 50 tem novembro dispensado por
+concessão específica e dezembro continua previsto em R$ 50.
 D inicia desconhecido mesmo em série fixa;
 usuário pode confirmá-lo na mesma revisão de um vínculo, sem tela redundante. Mudar V não altera D
 confirmado sem decisão explícita. Reduzir D após pagamentos mostra eventual excesso.
@@ -98,12 +108,19 @@ Conta/cartão esperados não autorizam alvo automaticamente. Vínculo que difere
 da conta esperada requer revisão explícita e ajuste da expectativa da ocorrência,
 sem mudar a conta da série ou do fato. Não há transferência/abertura prevista.
 
-Proposta residual PF-A01, não coberta pelos IDs aprovados: novas séries/atribuições de expectativa exigiriam
-conta/cartão próprios ativos. Arquivar depois preserva série, vínculos e leitura,
-mas sinaliza expectativa indisponível para ocorrências ainda abertas; não troca
-automaticamente a conta. Um fato histórico efetivo de conta agora arquivada pode
-ser associado, pois vínculo não é nova postagem. Não reativar conta/cartão ou
-alterar regras S1/S2 para viabilizar essa associação.
+PF-A01 aprova preservar referências e vínculos históricos com recursos arquivados.
+Fatos históricos ainda efetivos podem ser associados após revisão de elegibilidade;
+isso não é nova postagem. Recorrência futura com conta/cartão arquivado continua
+visível com **configuração pendente**: não cancelar, dispensar, quitar ou zerar
+sua previsão. Não selecionar substituto automaticamente. O usuário revisa a forma
+de pagamento antes de utilizar outra origem; S4 não cria movimentações financeiras
+comuns em recursos arquivados. Operações históricas/corretivas já permitidas por
+S1–S3 permanecem válidas. Não inferir uma nova proibição de cadastro de intenção
+apenas por haver referência arquivada; esta não autoriza movimentar o recurso.
+
+Exemplo: assinatura de R$ 40 no cartão A, depois arquivado. Registros antigos
+continuam em A; futuras ocorrências exigem revisão explícita para cartão B, sem
+criar compras em B. Arquivamento e validade da evidência são eixos distintos.
 
 ### 3.2 Cadências e datas
 
@@ -217,6 +234,13 @@ não um único campo “pago” editável. Os nomes abaixo são semânticos, nã
 | Atendimento em cartão | Sem compra; realização parcial/integral de consumo; com devolução; em revisão. Nunca significa fatura paga |
 | Revisão | Regular; requer revisão por correção/neutralização/devolução/incompatibilidade; bloqueia declaração de quitação |
 | Temporal | A vencer, hoje ou vencida, derivados da data prevista e dia financeiro; “atendida com atraso/antecipação” é informação histórica |
+
+PF-A02 distingue dispensa de pausa e de pagamento: evento individual auditável,
+preservado entre versões/consultas, sem lançamento e sem quitação monetária.
+V=null, V=0, D positivo e dispensa são quatro situações diferentes; não representar
+dispensa como D monetário zero. PF-A01 acrescenta o eixo de configuração:
+referência arquivada exige revisão da origem futura, sem apagar os demais eixos.
+Um fato histórico elegível não perde efetividade somente pelo arquivamento.
 
 Transições: planejar → materializar/revisar → vincular parcial → vincular novas
 partes → atendida (se critérios abaixo); qualquer vínculo → desassociação
@@ -436,6 +460,14 @@ D=120, E=100 e restante R$ 20, com indicação da revisão em dezembro. Um pagam
 de R$ 20 em dezembro não compõe E de novembro. A trilha mantém a confirmação100
 e revisão120 em seus instantes, sem dizer que120 já era conhecido em novembro.
 
+PF-A02: uma dispensa registrada posteriormente também precisa de autoria e
+instante reais. A posição recomposta identifica o estado atualmente aplicável
+e a revisão posterior ao corte, sem chamar a ocorrência de paga e sem fabricar
+fatos até C. A trilha conserva a expectativa/devido anteriores e a dispensa;
+não oferece reprodução bitemporal completa. Uma dispensa não é automaticamente
+cancelada por nova versão da série. Reabrir dispensa ou aplicá-la quando já há
+atendimento positivo exige explicitar o alcance da decisão (seção 13).
+
 Vencido sem evidência não se exclui nem se confirma; atraso não altera valor/D.
 Leitura devolve data nominal, prevista, qualificação de valor, revisão e contexto
 de fuso/dia atual. Prévia antiga, mudança de fuso ou de cadeia obriga revisão
@@ -511,6 +543,8 @@ Não somar `projected_cash_minor` S2 com outro total projetado S4.
 | Bancária parcialmente atendida | Alocações/fatos válidos e datas, E(C), restante confirmado ou estimado/desconhecido e excesso/revisão | Contar só resíduo elegível; fato realizado já está na base/corte, não outra saída |
 | Receita futura | V/D conhecidos ou null, data, atraso e parcela ainda não recebida | Conservador não adiciona; estimado decide elegibilidade/premissas, especialmente receita vencida |
 | Despesa sem valor | Identidade/data/meio e qualidade desconhecida; pagamentos conhecidos não inventam total | Total incompleto/contagem visível, nunca zero silencioso; contrato de variáveis |
+| Configuração pendente PF-A01 | Referência arquivada, motivo, V/D e qualificação preservados; nenhuma origem substituta inferida | Expor incerteza da alocação futura, sem omitir obrigação ou converter desconhecido em zero |
+| Zero ou dispensa PF-A02 | V=0 informativo separado de null; dispensa individual explícita com revisão/autoria, sem estado pago | Distinguir ausência de estimativa, estimativa zero e dispensa; não criar caixa nem nova obrigação |
 | Compra recorrente no cartão | Compra/alocação, bruto realizado, refund/líquido e revisões; referências de parcela/fatura da agenda autorizada | Substituir estimativa representada por obrigação S2; resíduo da recorrência só uma vez |
 | Faturas S2 abertas/futuras/parciais/vencidas | A apenas referencia fontes; valores, vencimentos, pagamentos e créditos são lidos da agenda S2 no corte | Deduzir restante elegível, inclusive política de vencidos, sem dobrar compra/pagamento ou tratar crédito como banco |
 | Mudança de ciclo/compra corrigida | Estado da associação/revisão e origem efetiva escolhida; estimativa de ciclo identificada | Recomputar cenário com versão autorizada, sem editar agenda histórica |
@@ -557,8 +591,8 @@ implementação ou homologação.
 
 Não há alegação de 17 problemas implementados ou homologados. A classificação
 anterior (3/5/3/3/2/1) pertence ao rascunho `3e1f9ba`, não ao estado de aprovação
-atual. B/C/D/E/F e P4-01/08/09 conservam seus checkpoints. PF-A01/PF-A02 abaixo
-isolam propostas adicionais do corpo do rascunho não cobertas pelas 14 aprovações.
+atual. B/C/D/E/F e P4-01/08/09 conservam seus checkpoints. PF-A01/PF-A02 foram
+aprovadas expressamente no complemento atual, sem ampliar as demais subetapas.
 
 ## 13. Pendências remanescentes e próximo checkpoint
 
@@ -567,23 +601,24 @@ as quatro ambiguidades do checkpoint estão resolvidas nas seções 3/4/7/9. Nã
 há contradição entre essas aprovações: N→1 admite parciais sem partilhar uma
 origem; excesso sobre D não autoriza exceder evidência; cartão não é banco.
 
-Dois recortes de comportamento do rascunho **não foram objeto dessas decisões**
-e permanecem propostas específicas, sem aprovação inferida:
+PF-A01/PF-A02 estão aprovadas funcionalmente nas seções 3/5/9/11. A proposta
+anterior de exigir apenas valores conhecidos positivos foi substituída pelo aceite
+explícito de V=0; D monetário continua positivo. Arquivamento não impede vínculo
+histórico elegível nem autoriza novas postagens. Nenhum detalhe físico foi aprovado.
 
-| ID | Proposta residual | Pendência funcional antes de implementar esse fluxo |
-| --- | --- | --- |
-| PF-A01 | Política de referências a contas/cartões arquivados da seção3.1 | Confirmar as condições propostas de cadastro/atribuição, aviso de indisponibilidade e associação de fatos históricos; não deduzir aceite disso da aprovação de RLS ou da imutabilidade |
-| PF-A02 | Quantias conhecidas positivas e dispensa de ocorrência sem cobrança | Confirmar tratamento de V/D iguais a zero versus dispensa explícita, inclusive estado de atendimento sem fato; desconhecido continua diferente de zero e nenhuma hipótese autoriza postagem zero |
+**Recorte ainda não deliberado PF-P01:** dispensa após atendimento positivo ou
+reabertura de uma dispensa. Exemplo D100/E40: dispensar pode significar liberar
+apenas o restante60 ou declarar ausência de cobrança integral; não são equivalentes.
+O aceite de novembro gratuito sem pagamento não escolhe entre essas alternativas.
+Preservar fatos/vínculos, não produzir compensação, não chamar dispensa de pagamento
+e submeter esse fluxo específico à decisão antes de implementá-lo. Não reabrir
+automaticamente dispensa por calendário, versão ou mudança de recurso.
 
-Essas pendências não reabrem A-DC/AJ. Bloqueiam a implementação dos comportamentos
-correspondentes enquanto não deliberadas; não escolher uma solução silenciosa
-para declarar o desenho inteiro pronto. Os detalhes técnicos da seção10 seguem
-separados, inclusive limites de itens, formatos, assinaturas, privilégios e locks.
-
-Próximo checkpoint: revisar o desenho técnico e os
-[critérios](S4_A_CRITERIOS_ACEITE.md), resolver PF-A01/PF-A02 e apresentar contratos
-de dados/operações exatos sem modificar S0–S3. Só então obter autorização expressa
-de execução. Nenhum teste S4 foi executado ou aprovado. Sem banco nesta etapa.
+Próximo checkpoint: revisar o [desenho técnico proposto](S4_A_DESENHO_TECNICO_PROPOSTO.md),
+resolver PF-P01 para esse fluxo e apresentar contratos exatos de dados/operações
+antes de autorização expressa de implementação. Os [critérios](S4_A_CRITERIOS_ACEITE.md)
+continuam não executados. Detalhes da seção10, schema, RPCs, privilégios, locks e
+limites técnicos não recebem aprovação automática. Sem banco nesta etapa.
 
 ## DECISÕES COMPLEMENTARES — APROVAÇÃO FUNCIONAL REGISTRADA
 

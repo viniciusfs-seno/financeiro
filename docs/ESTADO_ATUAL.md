@@ -33,12 +33,16 @@ A de recorrências/ocorrências/vínculos e B de projeção, diferindo do plano 
 AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. As quatro
 ambiguidades foram resolvidas: segmentação estrutural, D atual no corte recomposto,
 devolução ambígua podendo permanecer pendente e calendário pela data ajustada.
-[Critérios A](S4_A_CRITERIOS_ACEITE.md):43 cenários NE; nenhum teste S4 executado.
-PF-A01/PF-A02 (arquivamento e zero/dispensa) continuam propostas específicas,
-sem aprovação inferida. Nenhuma autorização de schema, RPC, migration ou
-implementação. Plano/análise históricos preservados.
+[Critérios A](S4_A_CRITERIOS_ACEITE.md):55 cenários NE, preservados os43 anteriores;
+nenhum teste S4 executado. PF-A01/PF-A02 aprovadas funcionalmente: recursos
+arquivados preservam história e tornam configuração futura pendente; V=null,
+V=0, D positivo e dispensa explícita são distintos. O
+[desenho técnico](S4_A_DESENHO_TECNICO_PROPOSTO.md) é proposta aguardando revisão,
+sem autorização de schema, RPC, migration ou implementação. PF-P01 identifica
+somente dispensa após atendimento/reabertura ainda não deliberada.
+Plano/análise históricos preservados.
 
-**Próxima etapa:** revisar desenho técnico A e propostas residuais antes de autorizar
+**Próxima etapa:** revisar desenho técnico A e o recorte PF-P01 antes de autorizar
 execução; divisão global [S4-A–F](S4_PLANO_PRELIMINAR.md) ainda não integralmente aprovada. Recorrências,
 projeção geral, orçamentos, metas/projetos e hábitos ainda não implementados;
 a projeção de compromissos de cartões S2 já existe. Aceite funcional não aprova
