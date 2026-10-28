@@ -1,5 +1,13 @@
 # S4 — Registro de decisões do proprietário
 
+**Autorização operacional posterior — S4A-T1, 28/10/2026:** pedido expresso
+“implementação do domínio puro e testes”, após merge PR #14 em `384dc4b`.
+Somente TypeScript puro, testes locais, documentação e commits na branch
+`feat/s4a-t1-dominio`. Não é nova decisão funcional nem aprovação global do
+desenho técnico; SQL/RPC, privilégios, locks, persistência e outras fatias
+continuam pendentes. Evidências em [relatório T1](S4A_T1_RELATORIO_DOMINIO.md).
+As restrições históricas abaixo são sucedidas exclusivamente nesse recorte.
+
 **Consolidação:** 27/10/2026, base `c60b085`.
 **Natureza atual:** aprovação funcional expressa de A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02, PF-P01, LF-01/LF-02 e DF-01;
 schema, migration, SQL/RPC, permissões e implementação **não autorizados**.

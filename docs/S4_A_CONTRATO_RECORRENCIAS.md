@@ -1,5 +1,12 @@
 # S4-A — Contrato funcional de recorrências, ocorrências e vínculos
 
+**Escopo operacional posterior — S4A-T1, 28/10/2026:** após merge PR #14, o
+proprietário autorizou somente implementação local do domínio puro e testes.
+[Relatório T1](S4A_T1_RELATORIO_DOMINIO.md). As aprovações funcionais abaixo não
+mudam; as indicações anteriores de implementação não autorizada são históricas
+e continuam válidas para SQL, persistência, API, frontend e demais fatias. Nenhum
+desenho físico ou protocolo PostgreSQL foi aprovado por extensão.
+
 **DECISÕES FUNCIONAIS A-DC01–A-DC10 E AJ-01–AJ-04 APROVADAS PELO PROPRIETÁRIO.**
 **DESENHO TÉCNICO PROPOSTO, AINDA NÃO APROVADO; IMPLEMENTAÇÃO NÃO AUTORIZADA.**
 
