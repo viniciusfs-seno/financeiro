@@ -1,7 +1,7 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — planejamento S4-A, 27/10/2026:** somente integrar
-PF-A01/PF-A02 aprovadas e propor desenho técnico documental, com commits locais na branch
+**Autorização vigente — auditoria documental S4-A, 28/10/2026:** somente integrar
+PF-P01 aprovada e auditar/revisar a proposta técnica em modo leitura, com commits locais na branch
 `docs/s3-encerramento-s4-preliminar`, criada da `main` sincronizada. Nenhuma
 implementação S4, alteração de banco local/remoto, frontend, contrato S0–S3,
 push, merge ou deploy está autorizada nesta tarefa. Verificações proporcionais
@@ -23,14 +23,18 @@ financeira S4. O pedido atual designa A = recorrências/ocorrências/vínculos e
 B = projeção; o plano e a análise anteriores ficam históricos, sem revisão silenciosa.
 Contrato `docs/S4_A_CONTRATO_RECORRENCIAS.md` consolida A-DC01–A-DC10 e
 AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. Critérios
-`docs/S4_A_CRITERIOS_ACEITE.md`:55 cenários, todos NE; os 43 anteriores preservados. Restrições aceitas incluem
+`docs/S4_A_CRITERIOS_ACEITE.md`:67 cenários, todos NE; os 55 anteriores preservados. Restrições aceitas incluem
 N→1, D explícito mesmo em série fixa, separação banco/cartão, devolução ambígua
 em revisão e calendário90dias/12meses. PF-A01/PF-A02 aprovadas funcionalmente:
 arquivamento preserva história e exige configuração futura explícita; V=null/zero,
 D positivo e dispensa são distintos. `docs/S4_A_DESENHO_TECNICO_PROPOSTO.md`
-aguarda revisão. PF-P01 isola dispensa após atendimento/reabertura ainda não deliberada.
-Nenhum schema, RPC, migration ou implementação aprovado. Próximo checkpoint:
-revisão técnica e autorização expressa, sem começar por conta própria.
+aguarda revisão. PF-P01 aprovada: dispensa integral com E0, abatimento por revisão
+de D após pagamento, excesso sem crédito automático e reabertura explícita.
+LF-01 isola reabertura sem novo montante; não restaurar D/evidências por inferência.
+LF-02 isola dispensa após refund integral de compra com atendimento bruto positivo.
+`docs/S4_A_AUDITORIA_TECNICA.md`: gate não apto, com bloqueios;8 achados de projeto,
+não bugs executados. Nenhum schema, RPC, migration ou implementação aprovado.
+Próximo checkpoint: LF-01/LF-02/protocolos técnicos e autorização expressa, sem iniciar execução.
 Preservar integralmente S0–S3 e consultar os três documentos em `docs/specs/`.
 
 **Histórico S3 — 24/10/2026:** B09/B10 foram autorizados e implementados em

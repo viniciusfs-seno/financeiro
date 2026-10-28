@@ -9,10 +9,11 @@
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
 | `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
-| `S4_REGISTRO_DECISOES.md` | Diretrizes preliminares preservadas e aceite funcional expresso A-DC01–A-DC10/AJ-01–AJ-04/PF-A01/PF-A02; sem aprovação integral P4-01/08/09 ou implementação |
-| `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional A-DC/AJ/PF-A01/PF-A02 consolidado; N→1, calendário, arquivamento e zero/dispensa; PF-P01 restrito ainda não deliberado |
-| `S4_A_CRITERIOS_ACEITE.md` | 43 cenários anteriores preservados e 12 de PF-A01/PF-A02:55 cenários NE, sem implementação autorizada |
+| `S4_REGISTRO_DECISOES.md` | Aceites A-DC/AJ/PF-A01/PF-A02/PF-P01, histórico e fronteiras; P4-01/08/09 e implementação não aprovadas |
+| `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional consolidado, dispensa E0, abatimento por D e reabertura explícita PF-P01; bordas LF-01/LF-02 pendentes |
+| `S4_A_CRITERIOS_ACEITE.md` | 55 cenários anteriores preservados e12 de PF-P01:67 cenários NE, sem implementação autorizada |
 | `S4_A_DESENHO_TECNICO_PROPOSTO.md` | Proposta técnica aguardando revisão: inventário, entidades, geração híbrida, operações, RLS/locks/COMMIT, escala, matriz de testes e riscos; não autoriza implementação |
+| `S4_A_AUDITORIA_TECNICA.md` | Auditoria adversarial de proposta, evidências de código,8 achados (2 P1/6 P2), corridas e rastreabilidade; gate não apto, com bloqueios |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |

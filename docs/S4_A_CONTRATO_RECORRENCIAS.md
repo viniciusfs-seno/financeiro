@@ -8,6 +8,11 @@ pedido “S4-A: consolidação funcional final e desenho técnico proposto”. E
 aceite sucede as pendências da base `2f7ca64`, sem aprovar a
 [proposta técnica](S4_A_DESENHO_TECNICO_PROPOSTO.md) ou sua implementação.
 
+**Complemento funcional de 28/10/2026: PF-P01 aprovada expressamente pelo
+proprietário**, no pedido “aprovação de PF-P01 e auditoria adversarial do desenho
+técnico”, base `e04e170`. Integra dispensa integral, abatimento por revisão de D,
+excesso e reabertura explícita. Não aprova desenho técnico nem implementação.
+
 Consolidação em 27/10/2026, base `c60b085`, branch
 `docs/s3-encerramento-s4-preliminar`. Evidência de aceite: pedido do proprietário
 “S4-A: consolidação final das decisões aprovadas”, nesta conversa, que explicita
@@ -242,6 +247,46 @@ dispensa como D monetário zero. PF-A01 acrescenta o eixo de configuração:
 referência arquivada exige revisão da origem futura, sem apagar os demais eixos.
 Um fato histórico elegível não perde efetividade somente pelo arquivamento.
 
+### 5.1 PF-P01 — dispensa, abatimento e reabertura aprovados
+
+Dispensa integral exige ausência de atendimento financeiro positivo e concessão
+de isenção integral, motivo e revisão explícitos. Vale também com V desconhecido
+ou V=0: nenhum desses valores dispensa por si. Preservar identidade, decisões,
+fatos e histórico; não criar pagamento zero, chamar de paga, afetar outros slots
+ou permitir que regeneração reative a cobrança. A condição usa atendimento atual
+válido no dia financeiro autorizado, não E de um corte antigo escolhido para
+ocultar um pagamento posterior. Evidências antigas inválidas não são apagadas.
+
+Após atendimento positivo, a redução real da obrigação usa **revisão explícita
+de D**, não dispensa integral nem desistência de acompanhar dívida exigível.
+Exemplo obrigatório: D original R$ 100, E válido R$ 40, fornecedor dispensa os
+R$ 60 restantes: confirmar novo D=R$ 40 com motivo, autor e instante reais.
+E=40 permanece, a ocorrência fica integralmente atendida se não houver outra
+revisão pendente, e o histórico conserva D100→40. Nenhuma nova partida é criada.
+Revisar D abaixo de E preserva o excesso e exige revisão, sem crédito/devolução
+automáticos. As restrições de capacidade, N→1 e devoluções permanecem intactas.
+
+| Estado anterior / ação | Transição funcional aprovada | Invariantes |
+| --- | --- | --- |
+| E atual=0 e isenção integral concedida | Dispensa explícita com motivo, revisão e recibo | Não é pago ou D monetário zero; não perder identidade |
+| E positivo e abatimento real do restante | Revisão positiva de D, podendo igualar E | Preservar V, D anterior, E e vínculos; não ocultar obrigação ainda exigível |
+| D revisado inferior a E | Excesso e revisão explícitos | Não truncar E nem criar crédito ou devolução |
+| Dispensada e ação explícita de reabrir | Mesma ocorrência reaberta, histórico preservado, nova confirmação de devido quando aplicável | Sem lançamento, regeneração ou vínculo automático; concorrência/replay auditáveis |
+| Pagamento corrigido após abatimento | D confirmado permanece até nova decisão; E reavaliado por efetividade | Não reduzir D automaticamente para conservar atendimento; reassociação explícita |
+
+Exemplo posterior: D100→40 após E40; pagamento corrigido para30: antes de
+reassociar o substituto, E antigo é inválido; após escolha explícita, E30/D40
+deixa restante10 e revisão conforme o caso. Não transformar D em30 por conveniência.
+
+Na reabertura, a dispensa anterior não é apagada nem um D antigo é apresentado
+como nova confirmação. **Lacuna de transição LF-01:** falta escolher se o comando
+de reabertura de cobrança monetária deve sempre incluir novo D positivo ou pode
+reabrir com devido ainda desconhecido, exigindo confirmação posterior. A auditoria
+apresenta alternativas sem aprová-las. Além dessa escolha, a revisão técnica deve
+comprovar as transições com evidências históricas inválidas/liberadas e série já
+cancelada: não reativar evidências, capacidade ou a série automaticamente.
+PF-P01 está aprovada; nenhuma borda recebe regra inventada por extensão.
+
 Transições: planejar → materializar/revisar → vincular parcial → vincular novas
 partes → atendida (se critérios abaixo); qualquer vínculo → desassociação
 explícita → estado recomputado; fato alterado → requer revisão; revisão explícita
@@ -385,6 +430,14 @@ operação futura contratada. Não fabricar resolução para fechar o estado, cr
 nova cobrança, liberar capacidade ou gerar compensação. Isso é limitação funcional
 aceita, não pendência a resolver automaticamente pela implementação.
 
+**Lacuna LF-02 após PF-P01:** a opção de dispensa citada acima não define a
+transição de compra ainda efetiva com E bruto positivo e refund integral que
+torna o consumo líquido zero. PF-P01 condiciona dispensa integral à ausência
+de atendimento positivo; não converter E bruto em líquido silenciosamente para
+cumprir essa condição. Compatibilizar essa borda expressamente antes de oferecer
+o fluxo: preservar bruto/líquido, vínculos e revisão, sem compensação, rateio,
+liberação automática de capacidade ou conclusão de inexistência de obrigação.
+
 Refund corrigido segue a cadeia/agenda S2; não criar terceira devolução em S4.
 Devolução bancária S1 não possui contrato próprio de reembolso equivalente ao
 S2. Não usar S1-D (erro de cadastro) como devolução real nem classificar entrada
@@ -465,8 +518,14 @@ instante reais. A posição recomposta identifica o estado atualmente aplicável
 e a revisão posterior ao corte, sem chamar a ocorrência de paga e sem fabricar
 fatos até C. A trilha conserva a expectativa/devido anteriores e a dispensa;
 não oferece reprodução bitemporal completa. Uma dispensa não é automaticamente
-cancelada por nova versão da série. Reabrir dispensa ou aplicá-la quando já há
-atendimento positivo exige explicitar o alcance da decisão (seção 13).
+cancelada por nova versão da série. PF-P01 (seção5.1) distingue reabertura
+explícita de abatimento por revisão de D após atendimento positivo.
+
+Abatimento de D registrado posteriormente também segue AJ-02: D100 de novembro
+revisto para40 em dezembro, pagamento40 efetivo em novembro: posição recomposta
+de novembro usa D40/E40 com indicação da revisão em dezembro; a trilha conserva
+D100 e a concessão/revisão no instante real. Pagamento de dezembro não entra
+no E de novembro. Isso não simula o conhecimento que existia naquela época.
 
 Vencido sem evidência não se exclui nem se confirma; atraso não altera valor/D.
 Leitura devolve data nominal, prevista, qualificação de valor, revisão e contexto
@@ -606,16 +665,16 @@ anterior de exigir apenas valores conhecidos positivos foi substituída pelo ace
 explícito de V=0; D monetário continua positivo. Arquivamento não impede vínculo
 histórico elegível nem autoriza novas postagens. Nenhum detalhe físico foi aprovado.
 
-**Recorte ainda não deliberado PF-P01:** dispensa após atendimento positivo ou
-reabertura de uma dispensa. Exemplo D100/E40: dispensar pode significar liberar
-apenas o restante60 ou declarar ausência de cobrança integral; não são equivalentes.
-O aceite de novembro gratuito sem pagamento não escolhe entre essas alternativas.
-Preservar fatos/vínculos, não produzir compensação, não chamar dispensa de pagamento
-e submeter esse fluxo específico à decisão antes de implementá-lo. Não reabrir
-automaticamente dispensa por calendário, versão ou mudança de recurso.
+**PF-P01 aprovada em 28/10/2026:** a seção5.1 sucede a pendência da base `e04e170`.
+Dispensa integral sem E positivo, abatimento por revisão auditável de D, excesso
+sem crédito automático e reabertura explícita estão aprovados. LF-01 isola a
+reabertura sem novo montante; LF-02, dispensa após devolução integral de compra
+com atendimento bruto positivo (§7.2). Não reabrem o aceite principal, mas exigem
+compatibilização explícita antes desses fluxos.
 
 Próximo checkpoint: revisar o [desenho técnico proposto](S4_A_DESENHO_TECNICO_PROPOSTO.md),
-resolver PF-P01 para esse fluxo e apresentar contratos exatos de dados/operações
+resolver LF-01/LF-02 e os bloqueios da [auditoria técnica](S4_A_AUDITORIA_TECNICA.md),
+e apresentar contratos exatos de dados/operações
 antes de autorização expressa de implementação. Os [critérios](S4_A_CRITERIOS_ACEITE.md)
 continuam não executados. Detalhes da seção10, schema, RPCs, privilégios, locks e
 limites técnicos não recebem aprovação automática. Sem banco nesta etapa.

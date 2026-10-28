@@ -33,16 +33,23 @@ A de recorrências/ocorrências/vínculos e B de projeção, diferindo do plano 
 AJ-01–AJ-04 aprovadas funcionalmente pelo proprietário nesta conversa. As quatro
 ambiguidades foram resolvidas: segmentação estrutural, D atual no corte recomposto,
 devolução ambígua podendo permanecer pendente e calendário pela data ajustada.
-[Critérios A](S4_A_CRITERIOS_ACEITE.md):55 cenários NE, preservados os43 anteriores;
+[Critérios A](S4_A_CRITERIOS_ACEITE.md):67 cenários NE, preservados os55 anteriores;
 nenhum teste S4 executado. PF-A01/PF-A02 aprovadas funcionalmente: recursos
 arquivados preservam história e tornam configuração futura pendente; V=null,
 V=0, D positivo e dispensa explícita são distintos. O
 [desenho técnico](S4_A_DESENHO_TECNICO_PROPOSTO.md) é proposta aguardando revisão,
-sem autorização de schema, RPC, migration ou implementação. PF-P01 identifica
-somente dispensa após atendimento/reabertura ainda não deliberada.
+sem autorização de schema, RPC, migration ou implementação. PF-P01 aprovada
+funcionalmente em28/10/2026: dispensa integral sem E positivo, abatimento por
+revisão de D após pagamento, excesso sem crédito automático e reabertura explícita.
+LF-01 conserva apenas a transição de reabertura sem novo valor ainda não escolhida.
+LF-02 registra a dispensa após devolução integral de compra com E bruto positivo,
+que precisa ser compatibilizada sem zerar evidência ou presumir quitação líquida.
+A [auditoria adversarial](S4_A_AUDITORIA_TECNICA.md) registra8 achados de projeto
+(2 P1/6 P2), sem bugs de produto reproduzidos; gate **não apto, com bloqueios**.
+Provas de locks, guardas, cursores e carga não foram executadas.
 Plano/análise históricos preservados.
 
-**Próxima etapa:** revisar desenho técnico A e o recorte PF-P01 antes de autorizar
+**Próxima etapa:** deliberar LF-01/LF-02 e resolver bloqueios do desenho técnico antes de autorizar
 execução; divisão global [S4-A–F](S4_PLANO_PRELIMINAR.md) ainda não integralmente aprovada. Recorrências,
 projeção geral, orçamentos, metas/projetos e hábitos ainda não implementados;
 a projeção de compromissos de cartões S2 já existe. Aceite funcional não aprova

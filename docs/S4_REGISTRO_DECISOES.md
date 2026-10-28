@@ -1,7 +1,7 @@
 # S4 — Registro de decisões do proprietário
 
 **Consolidação:** 27/10/2026, base `c60b085`.
-**Natureza atual:** aprovação funcional expressa de A-DC01–A-DC10, AJ-01–AJ-04 e PF-A01/PF-A02;
+**Natureza atual:** aprovação funcional expressa de A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02 e PF-P01;
 schema, migration, SQL/RPC, permissões e implementação **não autorizados**.
 Evidência: pedido do proprietário “S4-A: consolidação final das decisões
 aprovadas”, nesta conversa, que enumera o conteúdo deliberado. Não é aprovação
@@ -25,10 +25,30 @@ recebe dispensa individual; dezembro permanece50. S4-B recebe configuração e
 qualidade monetária sem transformar obrigação incerta em zero. AJ-02 mantém
 posição recomposta e trilha de conhecimento separadas também para dispensas.
 
-O recorte **PF-P01** (dispensa após pagamento parcial ou reabertura de dispensa)
-não foi deliberado: não inferir perdão do restante, apagamento de evidência ou
-compensação. As alternativas estão no contrato e na proposta técnica; esse fluxo
-específico precisa de decisão. Isso não reabre os dois aceites acima.
+**PF-P01 aprovada funcionalmente em 28/10/2026**, no pedido “aprovação de PF-P01
+e auditoria adversarial do desenho técnico”, base `e04e170`. Sucede a pendência
+registrada no checkpoint anterior:
+
+- Isenção integral com E atual válido zero: dispensa individual explícita, com
+  motivo/histórico, nunca pagamento ou postagem zero; não ressuscita por calendário.
+- D100/E40 e concessão real dos60 restantes: revisar D para40, preservando D100,
+  E40, motivo/autor/instante; integralmente atendida sem novo lançamento.
+- D reduzido abaixo de E: excesso/revisão, sem descartar vínculos ou criar crédito.
+- Reabrir dispensa: ação explícita, mesma identidade/histórico, nova confirmação
+  de devido quando aplicável; revisão, concorrência, replay e auditoria obrigatórios.
+
+V=null, V=0, D positivo, dispensa, abatimento e reabertura permanecem distintos.
+Nenhum aceite técnico ou da S4-B decorre desse complemento. **LF-01** registra
+a escolha ainda não fechada: reabrir já com novo D ou com devido desconhecido.
+Histórico de evidências inválidas/liberadas e série cancelada exige demonstração
+técnica de transições sem reativação implícita. A auditoria não escolhe alternativas
+funcionais pelo proprietário; PF-P01 em si está aprovada.
+
+**LF-02**, identificada na auditoria: compra efetiva conserva E bruto positivo
+após refund integral, embora o líquido seja zero. A menção anterior a dispensa
+após devolução não define como cumprir a condição E0 de PF-P01 nesse caso.
+Não equiparar bruto/líquido, liberar origem ou dispensar automaticamente;
+compatibilização funcional explícita pendente, sem alterar S2/A-DC09/AJ-03.
 
 As diretrizes preliminares P4-02/03/04/05/06/07/10/11/12 continuam no alcance
 anterior; o aceite atual detalha o recorte funcional A, não aprova integralmente
@@ -79,7 +99,7 @@ todos os módulos P4. **P4-01, P4-08 e P4-09 não estão integralmente aprovadas
   mensagens e execução de testes continuam para revisão técnica, sem autorização
   de implementação, banco, infraestrutura, push/merge/deploy ou dependências.
 - PF-A01/PF-A02, antes propostas residuais, foram aprovadas no complemento acima.
-  PF-P01 permanece restrito ao caso não deliberado da seção13 do contrato.
+  PF-P01 foi aprovada no complemento de28/10; LF-01/LF-02 conservam apenas bordas não especificadas.
   O desenho técnico é proposta; não autoriza migrations, RPCs ou implementação.
 
 As quatro ambiguidades do checkpoint final estão resolvidas por AJ-01–AJ-04.
@@ -148,6 +168,7 @@ infraestrutura ou uso real. P4-08/09 não são aprovadas por essa exclusão.
 
 O [contrato funcional A](S4_A_CONTRATO_RECORRENCIAS.md) integra o aceite e os
 [critérios](S4_A_CRITERIOS_ACEITE.md) descrevem verificações futuras, todas NE.
-Revisar o [desenho técnico proposto](S4_A_DESENHO_TECNICO_PROPOSTO.md) e PF-P01 antes
+Revisar o [desenho técnico proposto](S4_A_DESENHO_TECNICO_PROPOSTO.md), LF-01/LF-02 e a
+[auditoria independente](S4_A_AUDITORIA_TECNICA.md) antes
 de autorizar os fluxos correspondentes. Aprovação funcional não aprova schema, migration,
 assinatura RPC ou permissões. Esta tarefa cobre somente documentação e commits.

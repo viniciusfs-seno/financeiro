@@ -1,6 +1,6 @@
 # S4-A — Critérios de aceite do contrato funcional
 
-**A-DC01–A-DC10, AJ-01–AJ-04 E PF-A01/PF-A02 APROVADAS FUNCIONALMENTE. TESTES NÃO EXECUTADOS.**
+**A-DC01–A-DC10, AJ-01–AJ-04, PF-A01/PF-A02 E PF-P01 APROVADAS FUNCIONALMENTE. TESTES NÃO EXECUTADOS.**
 
 27/10/2026. Referência: [contrato A](S4_A_CONTRATO_RECORRENCIAS.md) e
 [registro de decisões](S4_REGISTRO_DECISOES.md). A é
@@ -10,7 +10,8 @@ Resultados esperados consolidam os aceites funcionais do pedido do proprietário
 “S4-A: consolidação final das decisões aprovadas”. Isso não aprova resultado de
 teste, homologação humana, desenho SQL ou execução. PF-A01/PF-A02 foram aprovadas
 funcionalmente no complemento “consolidação funcional final e desenho técnico
-proposto”; A44–A55 cobrem esse aceite. PF-P01 continua fora de resultados presumidos.
+proposto”; A44–A55 cobrem esse aceite. PF-P01 aprovada em28/10/2026 está coberta
+por A56–A67, sem presumir resultados de teste ou resolver LF-01 pelo proprietário.
 
 ## Preparação futura e invariantes comuns
 
@@ -113,14 +114,14 @@ mesma identidade é preservado em A35. Não se apagou essa cobertura anterior.
   só local e sem dados bancários brutos. Encerrar stack após execução autorizada.
 
 **Estado desta entrega:** somente critérios escritos e verificados documentalmente.
-**55 cenários NE**:24 obrigatórios,10 complementares anteriores,9 adicionais da
-consolidação e12 de PF-A01/PF-A02. Nenhum teste implementado, executado, ignorado ou aprovado.
+**67 cenários NE**:24 obrigatórios,10 complementares anteriores,9 adicionais da
+consolidação,12 de PF-A01/PF-A02 e12 de PF-P01. Nenhum teste implementado, executado, ignorado ou aprovado.
 
 ## Complemento aprovado PF-A01/PF-A02 — A44–A55
 
-As 43 linhas anteriores são preservadas. Esta extensão não escolhe o comportamento
-de dispensa com atendimento positivo ou reabertura (PF-P01); não simular esse
-aceite usando novembro gratuito sem pagamento. Todas as invariantes comuns valem.
+As 43 linhas anteriores são preservadas. Esta extensão registrou o aceite
+PF-A01/PF-A02; PF-P01 recebeu aprovação posterior própria, documentada abaixo.
+Não atribuir o novo aceite ao checkpoint antigo. Todas as invariantes comuns valem.
 
 | ID | Estado inicial | Operação futura | Resultado esperado | Invariantes financeiras específicas | Camada indicada | Estado |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -136,3 +137,29 @@ aceite usando novembro gratuito sem pagamento. Todas as invariantes comuns valem
 | A53 | Assinatura50; novembro sem evidência e gratuito por concessão individual | Registrar dispensa explícita com motivo/revisão | Novembro dispensado, não pago; histórico da decisão e recibo preservados | Sem D monetário zero, pagamento fictício, receita ou compensação | SQL/API/COMMIT, replay, E2E | NE |
 | A54 | Novembro dispensado A53, dezembro previsto50 | Repetir consultas, paginar e alterar versão prospectiva sem revisão de protegida | Mesma identidade dispensada, não reaparece cobrança; dezembro segue50 até alteração própria válida | Leitura sem mutação; dispensa protege slot, não toda série | Domínio metamórfico, SQL/API, E2E | NE |
 | A55 | Novembro previsto50 e posteriormente dispensado sem pagamento; evento registrado em dezembro | Consultar posição recomposta de novembro e trilha de revisão | Estado atualmente aplicável identificado com aviso da revisão posterior; trilha mantém expectativa e instante real; não afirmar conhecimento prévio ou pagamento | Somente fatos até corte compõem E; sem reprodução bitemporal ou dispensa financeira fictícia | Domínio, SQL/API, histórico, contratos web | NE |
+
+## PF-P01 aprovada — dispensa, abatimento e reabertura — A56–A67
+
+As 55 linhas anteriores permanecem idênticas. Para cada cenário, valem as
+invariantes comuns e a ausência de qualquer alteração do ledger pela operação S4.
+A reabertura com devido desconhecido e demais bordas LF-01 não têm resultado
+funcional inventado: a cobertura abaixo usa nova confirmação explícita de D
+quando a cobrança monetária é conhecida; o caso adicional aguarda deliberação.
+LF-02 (dispensa após refund integral com bruto positivo) também depende de
+compatibilização explícita; TA08 da auditoria descreve o teste futuro dessa borda,
+sem alterar ou presumir aprovação dos resultados de A29/A38/A56.
+
+| ID | Estado inicial | Operação futura | Resultado esperado | Invariantes financeiras específicas | Camada indicada | Estado |
+| --- | --- | --- | --- | --- | --- | --- |
+| A56 | Ocorrência V50, E atual0, fornecedor concede isenção integral | Dispensar com motivo/revisão; tentar sem motivo ou com revisão antiga | Dispensa individual auditável no caso válido; demais recusam integralmente | Não é paga, D monetário zero, exclusão de identidade ou concessão aos outros slots | Domínio, SQL/API/COMMIT, E2E | NE |
+| A57 | V=null, D desconhecido, E0; isenção integral explícita | Registrar dispensa e consultar | Dispensada sem fabricar estimativa ou pagamento; V histórico desconhecido preservado | Ausência de estimativa não virou zero; nenhum fato financeiro | Domínio, contratos, SQL/API, componente | NE |
+| A58 | V=0 informativo, D desconhecido, E0 | Consultar antes; depois dispensar expressamente com motivo | Antes não dispensada/paga; depois dispensa auditável por ação própria | Zero não prova isenção; sem pagamento fictício ou mutação em leitura | Domínio, SQL/API, E2E | NE |
+| A59 | D100/E40, fornecedor dispensa os60 restantes de obrigação real | Revisar D para40 com motivo, autor e revisão esperada | Integralmente atendida, D100→40 e E40 preservados; concessão real identificada | Não apagar pagamento40 nem declarar dispensa integral; ledger idêntico | Domínio, SQL/API/COMMIT, E2E | NE |
+| A60 | D100/E40 em dois pagamentos10+30; V estimado120 | Confirmar explicitamente D=E=40 | Restante0 sem alterar V ou pagamentos; histórico de revisão preservado | Igualdade sozinha não confirma D; não somar os dois lados contábeis ou gerar alocação nova | Domínio, SQL/API, componente | NE |
+| A61 | D100/E40, fatos ainda válidos | Revisar D para20 | Excesso20 e necessidade de revisão, vínculos preservados; não afirmar quitação sem tratar revisão | Sem crédito, devolução ou descarte automático do excesso; capacidade original intacta | Domínio, SQL/API/COMMIT, E2E | NE |
+| A62 | Ocorrência dispensada sem E; fornecedor volta a cobrar50 | Reabrir explicitamente com nova confirmação D50 e revisão | Mesma identidade, dispensa histórica intacta, D50 atual explícito e atendimento pendente | Nenhum pagamento, ocorrência nova ou evidência antiga reativada; LF-01 não é decidida por esse caso | SQL/API/COMMIT, histórico, E2E | NE |
+| A63 | Dispensa confirmada e depois reabertura confirmada; respostas perdidas | Repetir cada UUID/payload; divergir payload; consultar estado atual separado | Mesmos recibos/IDs originais; divergência recusa; replay da dispensa não desfaz reabertura posterior | Autorização atual antes do replay; sem nova transição ou alocação | SQL/API/HTTP/COMMIT, E2E | NE |
+| A64 | E0 na prévia, fato40 elegível ainda não associado | Duas sessões tentam dispensa e vínculo do fato nas duas ordens; outro caso revisa D simultaneamente | Uma revisão vence; pedido obsoleto recusa integralmente; não confirmar dispensa integral com E atual positivo | Locks/revisão cobrem origens já vinculadas e novas; sem estado dispensada e atendida criado silenciosamente | Conexões reais, SQL/API/HTTP/COMMIT | NE |
+| A65 | Abatimento D100→40 após E40 | Corrigir pagamento40 para30 por S1-D; consultar e escolher substituto explicitamente | Antes da reassociação E antigo inválido/revisão; depois E30/D40/restante10; D não vira30 automaticamente | Só S1-D altera saldo; sem seguir cadeia, bloquear correção ou preservar falsa quitação | SQL/API/COMMIT, concorrência, integração S3, E2E | NE |
+| A66 | Novembro D100 e pagamento40 em novembro; abatimento para40 em dezembro; outro pagamento posterior em cenário separado | Consultar corte novembro e trilha antes/depois da revisão | Posição recomposta usa D40 e somente E até novembro; aviso da revisão em dezembro; trilha mantém valores/instantes reais | Sem antecipar pagamento posterior ou conhecimento passado; AJ-02 preservado | Domínio, SQL/API, histórico, contratos web | NE |
+| A67 | Novembro dispensado, dezembro livre; versões e reagendamento individual no histórico | Repetir consultas/páginas/recalcular calendário e alterar valor futuro; depois reabrir só por comando explícito | Dispensa não ressuscita, não duplica nem desaparece; só reabertura explícita muda intenção com mesma chave | Sem escrita em leitura, recuperação automática ou efeito na outra ocorrência; revisão incompatível pede nova consulta | Domínio metamórfico, SQL/API, componente, E2E | NE |
