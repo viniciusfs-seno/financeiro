@@ -219,6 +219,11 @@ scenario('Segurança de catálogo: RLS, search_path, funções e grants mínimos
     'categories','credit_cards','financial_spaces','journal_entries','journal_lines','line_category_events','memberships','personal_corrections',
     'personal_operation_receipts','personal_space_bootstraps','technical_accounts',
     'classification_rule_versions','import_batches','import_claims','import_claim_reconciliations','import_rows','import_undos',
+    // Additive T2 objects remain in the exact closed catalog; all RLS and
+    // private-function ACL assertions below continue to cover them as well.
+    'recurrence_space_heads','recurrence_series','recurrence_versions','recurrence_segments',
+    'recurrence_version_ranges','recurrence_occurrences','recurrence_events','recurrence_origins',
+    'recurrence_allocations','recurrence_allocation_releases','recurrence_refund_proofs','recurrence_operation_receipts',
   ].sort());
   assert.ok(tables.rows.every(r => r.relrowsecurity));
   const funcs = await db.query(`select n.nspname,p.proname,p.prosecdef,p.proconfig,

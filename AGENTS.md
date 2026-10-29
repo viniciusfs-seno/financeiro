@@ -1,6 +1,61 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — S4A-T1, 28/10/2026:** proprietário autorizou exclusivamente
+**Checkpoint vigente — reconstrução pós-PR16,29/10/2026:** branch nova
+`feat/s4a-t2-integridade-pr`, baseada na main35ce91e. Original T2 preservada
+em6163fae. Transportado somente o delta líquido de nove arquivos por comparação
+direta das árvores; código e testes em c4baf9a idênticos à original, sem reaplicar
+manutenção de portas. Ler os checkpoints finais de
+`docs/S4A_T2_RELATORIO_INTEGRIDADE.md` e `docs/S4A_T2_AUDITORIA_FINAL.md` para os
+resultados desta execução. Relatos/contagens abaixo são históricos e preservam
+seus SHAs. Autorização atual somente reorganização/validação/documentação/commits
+locais; sem push/PR/merge/deploy ou início de T3. Os87 aceites integrais continuam
+NE; AT-01/AT-06 parciais, sem comandos C01–C14.
+Validação repetida em c4baf9a:180 domínio,233 SQL/API (63 T2),63 componentes,
+120 Auth; lint/tipagens/build/bundle/advisors aprovados. Stack parada, volume e
+64 capturas preservados. Reconstrução aprovada e Draft recomendável mediante
+nova autorização; ressalvas históricas de browser e provas T3/T5 continuam abertas.
+
+**Auditoria final local T2 —29/10/2026:** ler
+`docs/S4A_T2_AUDITORIA_FINAL.md`. Três lacunas físicas P2 reproduzidas e
+corrigidas em cb84381: versão aplicada na primeira materialização, meio das
+evidências correntes e prova de refund com alocação liberada. F05 preservada,
+sem redesenho. SQL/API233/233 (63 T2 distintos), domínio180/180 e componentes63/63
+aprovados; testes físicos não encerram AT-01/AT-06 nem os87 critérios integrais.
+Auth final120/120 no cb84381, após todas as correções; stack parada, volume e
+64 capturas preservados. Gates físico/segurança T2 aptos, compatibilidade com
+ressalvas históricas e PR recomendável mediante nova autorização.
+Preparar revisão de PR não autoriza publicar ou iniciar T3; continuam proibidos
+push/PR/merge/deploy, banco remoto e alterações em escritores S0–S3.
+
+**Autorização vigente — retomada S4A-T2,29/10/2026:** proprietário aceitou
+expressamente as ressalvas da manutenção de portas e autorizou seu transporte
+local por cherry-pick -x e validação/correções físicas T2. Portas15420–15423;
+connect continua restrito a127.0.0.1:15422, projeto/container/label exatos.
+Ler `docs/S4A_T2_RELATORIO_INTEGRIDADE.md`, complemento de29/10: duas migrations
+instaladas em PostgreSQL17.11,13 tabelas novas fechadas para DML cliente e
+guardas privadas. Conferir ali as contagens/gates efetivos, não resultados WIP.
+Final local:180 domínio,63 componentes,224 SQL/API (54 T2) e120 Auth aprovados;
+lint/advisors/build aprovados, stack parada e volume preservado. Infraestrutura
+apta para revisão; próximo checkpoint é solicitar autorização T3, não executá-la.
+Sem C01–C14/Q01–Q06, frontend S4, escritores/migrations históricos S0–S3,
+banco remoto, push/PR/merge/deploy ou início de T3. Os87 aceites integrais
+continuam NE; AT-01/AT-06 têm provas parciais, não comprovação completa.
+Timeout WebKit histórico e ERR_NO_BUFFER_SPACE continuam inconclusivos e
+aceitos como ressalvas operacionais; não declarar correção causal.
+
+**Histórico WIP — S4A-T2, 28/10/2026:** infraestrutura física aditiva,
+RLS/privilégios, helpers/guardas privados e testes PostgreSQL locais, na branch
+`feat/s4a-t2-integridade`, base main/PR15 `f60a03eccecd332cf1f1266c95d5d8a2ff790215`.
+Ler `docs/S4A_T2_RELATORIO_INTEGRIDADE.md`: checkpoint INCOMPLETO. Duas migrations
+novas escritas, nenhuma instalada;17 testes novos falharam no connect. Windows
+reservou55355–55454, incluindo55422; não contornar guardas nem alterar reservas
+ou portas silenciosamente. Stack parada, sem reset. Retomar T2 e validar no banco
+antes de recomendar T3.180/180 domínio, typecheck/lint/check aprovados;87 aceites
+integrais NE. Sem C01–C14/Q01–Q06, frontend, escritores S0–S3, banco remoto,
+dependências novas, push/PR/merge/deploy ou início de fatia posterior.
+Commits locais de checkpoint autorizados; AT-01/AT-06 não comprovados.
+
+**Histórico — S4A-T1, 28/10/2026:** proprietário autorizou exclusivamente
 domínio puro TypeScript e testes locais em `feat/s4a-t1-dominio`, a partir da main
 sincronizada `384dc4b1c39dd14f4a6ac84c0c270af4fe09a2f2` (merge PR #14).
 Ler `docs/S4A_T1_RELATORIO_DOMINIO.md` e os contratos S4-A. Calendário, versões,
@@ -88,8 +143,8 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** manter S3 encerrada no histórico e preparar a discussão S4; consultar o estado atual e o registro pós-merge no relatório S3. Não tratar o PR #13 como aberto nem as contagens de suas revisões antigas como a validação final.
-- **Autorização atual:** apenas S4A-T1, domínio puro e testes, conforme cabeçalho. Checklist humano permanece não executado até avaliação humana efetiva. S4-A não concluída; persistência e interface ausentes; sem projeto hospedado, serviços pagos, deploy ou push/merge automático.
+- **Prioridade 1:** concluir a entrega local de infraestrutura T2 e registrar seus gates, preservando S0–S3 e o domínio T1. S3 já incorporada; resultados antigos não substituem esta execução.
+- **Autorização atual:** retomada S4A-T2 local conforme cabeçalho e relatório próprio; infraestrutura instalada, resultados físicos/regressões no complemento vigente. Checklist humano e87 aceites integrais permanecem NE. S4-A não concluída; sem API/frontend S4, T3, projeto hospedado, serviços pagos, deploy ou push/merge automático.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.
