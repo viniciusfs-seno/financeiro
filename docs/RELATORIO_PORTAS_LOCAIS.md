@@ -1,8 +1,10 @@
 # Manutenção coordenada das portas do Supabase local
 
-**Complemento posterior:** investigação WebKit na seção final deste relatório.
-As contagens119/120 e o gate bloqueado abaixo são históricos da primeira rodada;
-não devem ser substituídos por resultados de repetição.
+**Checkpoint vigente —29/10/2026:** manutenção **APTA COM RESSALVAS** para
+solicitar autorização de transporte; ver a última seção. WebKit e Chromium
+continuam com ocorrências históricas de causa local inconclusiva, não corrigidas.
+As contagens119/120 e os gates bloqueados anteriores são históricos de suas
+respectivas rodadas; não devem ser substituídos por resultados de repetição.
 
 28/10/2026. Branch `fix/local-supabase-ports`, da main sincronizada
 `f60a03eccecd332cf1f1266c95d5d8a2ff790215`. Autorização expressa para manutenção
@@ -357,7 +359,7 @@ Os43 achados da primeira rodada continuam registrados como históricos;41 é
 a contagem desta execução, não uma correção de41 problemas. Não houve alteração
 de SQL, índices, regras do advisor ou exceções para produzir esse resultado.
 
-### Gate desta investigação e próximo checkpoint
+### Gate histórico da investigação WebKit e próximo checkpoint
 
 **AINDA BLOQUEADA para transporte.** O remapeamento e as proteções de destino
 continuam funcionais. O cenário original passou nas três execuções específicas,
@@ -389,3 +391,169 @@ whitespace inválido e64 PNGs idênticos aos bytes do HEAD. Hooks removidos; log
 e scripts diagnósticos em `.supabase/` ignorados e fora do conjunto versionado.
 Sem alteração de produto, migrations, dependências, contratos, configuração
 global de Windows, push, PR, merge ou deploy.
+
+## Checkpoint proporcional — ERR_NO_BUFFER_SPACE,29/10/2026
+
+Base desta rodada: `f21b6a423387fb8e1b0a4efeb2778248b412869a`, árvore limpa.
+Inspeção, experimento mínimo sem Auth e documentação, sem alterar flags
+permanentes, produto, banco ou Windows. A classificação abaixo substitui a
+recomendação operacional dos gates anteriores, preservando seus resultados.
+Não representa aprovação do proprietário nem execução do transporte.
+
+### Ambiente real e aplicabilidade da hipótese externa
+
+| Item | Evidência coletada nesta rodada |
+| --- | --- |
+| Windows | Windows11 Pro25H2, versão10.0.26200, build completo26200.8655; CIM e registro somente leitura |
+| Playwright instalado |1.64.1, pacote e lockfile não modificados |
+| Navegador efetivamente iniciado | CDP Browser.getVersion: HeadlessChrome/156.0.8078.4, revisão f842f52ef39fd97b449eb27cff414bf05a98ddce; browsers.json: revisão Playwright1248 |
+| TcpPortRandomizationWin | Nome presente no executável headless e em chrome.dll; ausente da lista padrão local de disable-features; nenhuma ativação/desativação específica na configuração Auth |
+| Docker | Engine29.9.2 responde; contexto desktop-linux; nenhum container listado, Supabase permanece parado; volume supabase_db_financeiro-s0-test preservado |
+| Portas locais | Sem listeners15420–15423; fora das exclusões IPv4/IPv6 atuais. A exclusão55355–55454 continua ativa |
+| TCP dinâmico IPv4 |49152–65535,16384 portas; nenhuma configuração alterada |
+| Amostra anterior ao experimento |95 Bound,40 TIME_WAIT,96 Established,60 Listen; cerca de10GiB de memória física livre |
+| Processos de navegador |18 chrome e9 msedge na primeira amostra;0 Playwright. Totais de navegadores variaram26–28 antes dos blocos, pertencentes a outros usos e não encerrados |
+
+O [relato Chromium572515601](https://issuetracker.google.com/issues/572515601)
+descreve falhas intermitentes de loopback em Windows11 com randomização de portas.
+A abertura direta exigiu login; a busca retornou a descrição pública indexada,
+com Chromium153/build26300, diferente do ambiente local. O relato isolado é uma
+hipótese, não um diagnóstico do Financeiro.
+
+Há evidência primária adicional no
+[issue oficial Playwright43545](https://github.com/microsoft/playwright/issues/43545):
+uma primeira investigação não reproduziu a falha; outra reproduziu com a amostra
+fornecida. Os ambientes e volumes diferem dos nossos. O
+[PR43605](https://github.com/microsoft/playwright/pull/43605/files), incorporado
+ao repositório upstream em25/10, acrescenta a desativação à lista padrão. Esse
+patch não está na lista do pacote1.64.1 instalado; não foi instalada atualização.
+Isso sustenta a plausibilidade técnica externa, sem atribuir a ocorrência local
+ao mesmo defeito.
+
+A [definição Chromium de referência](https://chromium.googlesource.com/chromium/src/net/+/2fbb313ef06df2e7c6b63b5f172b96a281aa4a06/base/features.cc)
+habilita o recurso por padrão, com mínimo Windows11 22H2. Essa referência não é
+a revisão exata do binário; existência local foi conferida separadamente no
+binário e a lista efetiva de flags foi inspecionada. Windows25H2 atende ao requisito
+de plataforma. Não houve instrumentação Winsock nem comprovação direta de
+SO_RANDOMIZE_PORT/erro nativo10055 no Financeiro; não declarar o estado interno
+do kernel como medido.
+
+A primeira consulta CDP da linha de comando foi recusada por ausência de
+enable-automation. O processo foi fechado no finally. Em seguida, a coleta usou
+somente as opções enable/disable-features extraídas em memória dos processos
+ms-playwright. Não se gravou a linha de comando completa nem se acrescentou
+enable-automation para contornar a recusa.
+
+### O que os registros históricos permitem concluir
+
+| Pergunta | Evidência e limite |
+| --- | --- |
+| Recurso solicitado | cards.spec.ts:98 faz reload do documento operacional de Cartões, em preview127.0.0.1:4173. Não é chamada explícita de RPC. O log não contém requestfailed/CDP da execução C1 para identificar qual socket/recurso de baixo nível falhou |
+| Resposta HTTP | page.reload rejeitou com net::ERR_NO_BUFFER_SPACE e não retornou Response/status. Não houve resposta HTTP utilizável registrada; sem instrumentação nessa rodada, não se prova se o servidor recebeu alguma parte da tentativa |
+| Antes/depois | No próprio cenário, leituras API e verificações de compra, pagamento, estorno e correção passaram antes do reload. O caso Chromium seguinte, cards.spec.ts:101, passou9,3s e os testes restantes continuaram. Os mesmos percursos passaram em C2 |
+| Navegador indisponível | Não houve falha global da suíte. Playwright cria página/contexto por teste; a continuidade de outros testes não prova que o contexto que falhou conseguiria recuperar a conexão |
+| Servidor preview/Supabase | Houve operações locais bem-sucedidas antes/depois. Não há falha correspondente de servidor registrada no log C1; isso não exclui um evento transitório não capturado. Não há health check simultâneo à falha para afirmar resposta ininterrupta |
+| Contextos e sockets | O erro ocorreu no reload do mesmo contexto, após testes anteriores. Não foram medidos processos/sockets no instante do erro; nenhuma correlação quantitativa com criação/destruição de contextos foi demonstrada |
+| Esgotamento | As amostras posteriores e o evento4231 anterior à rodada não comprovam esgotamento. ERR_NO_BUFFER_SPACE isolado não mede portas livres, memória de kernel ou buffers |
+
+Não inspecionar/republicar corpos, credenciais ou snapshots Auth para preencher
+essas lacunas. A instrumentação de C2 não reconstitui a ocorrência C1.
+
+### Experimento limitado sem Auth — A/B
+
+Servidor Node temporário ligado somente a127.0.0.1:4173, sem conflito de listener,
+servindo documento sintético e seis recursos estáticos pequenos, com no-store.
+Nenhuma aplicação financeira, Auth, cookie, token, RPC ou Supabase foi usado.
+Dois blocos por condição, ordem A–B–B–A; cada bloco25 contextos novos, uma
+navegação e um reload por contexto. Total100 contextos e200 navegações, não
+milhares. Um único navegador por vez; sem retries, paralelismo ou loops abertos.
+
+- A: opções padrão do Playwright instalado.
+- B: desativação somente no processo de teste. A opção disable-features original
+  foi retirada por correspondência exata usando ignoreDefaultArgs e recolocada
+  com a mesma lista mais TcpPortRandomizationWin. A lista efetiva foi conferida
+  em cada lançamento, com uma única opção; nenhum default descartado.
+
+Isso evita o problema descrito no issue43545: uma segunda opção disable-features
+pode substituir a lista padrão inteira. Nenhuma configuração de teste, browser
+do usuário, dependência ou arquivo rastreado recebeu a flag experimental.
+
+| Bloco | Contextos / navegações | Falhas de navegação/requests | HTTP não200 / recursos incompletos | Mediana navegação | Bloco total* |
+| --- | --- | --- | --- | --- | --- |
+| A1 padrão |25 /50 |0 /0 |0 /0 |31ms |8854ms |
+| B1 desativado |25 /50 |0 /0 |0 /0 |29ms |8745ms |
+| B2 desativado |25 /50 |0 /0 |0 /0 |29ms |8966ms |
+| A2 padrão |25 /50 |0 /0 |0 /0 |30ms |9084ms |
+
+*Total inclui criação/fechamento de contextos, inspeções e fechamento do browser;
+não é benchmark de rede. Navegações individuais13–50ms. Cada bloco serviu350
+requests e a prova de saúde ao final respondeu200:1404 respostas contando quatro
+provas. Servidor:0 clientError e0 erros. Todos os assets foram conferidos, não
+somente o evento load.
+
+No início do experimento:98 TIME_WAIT,96 Established,96 Bound. Amostras após
+blocos: TIME_WAIT198/294/393/468; ao fechar servidor470, Established98 e Bound99.
+Esse crescimento é compatível com o churn limitado e inclui tráfego de outros
+processos; não demonstra pressão de buffers. Havia cerca de10GiB livres.
+As amostras durante cada bloco mostraram3 processos Playwright, e0 após cada
+fechamento e no fim. Outros navegadores permaneceram intactos. Não houve vazamento
+persistente de processo de teste observado. Não se mediu capacidade livre do
+pool de sockets/kernel; não inferir esse número da contagem TCP.
+
+**Resultado: inconclusivo para causalidade.** A não falhou, B não falhou; não
+existe ganho causal demonstrado nem justificativa para versionar a flag. Esta
+carga pequena não reproduz toda a suíte nem a amostra extensa do relato externo.
+Não ampliar para milhares de navegações apenas para tentar provocar o erro.
+Servidor e browsers foram fechados; Supabase não foi iniciado nesta rodada.
+Scripts/resultados sanitizados ficaram ignorados em `.supabase/`, fora do commit.
+
+### Revisão final do diff contra main
+
+Main local `f60a03e`; diff completo revisado,15 arquivos, sem mudança de base.
+
+| Grupo | Caminhos e alcance |
+| --- | --- |
+| Portas e destino local | supabase/config.toml; scripts/local-db.mjs e local-auth.mjs; apps/web/src/auth/local-client.ts. Portas fixas15420–15423, mesma identidade, extração de validateLocalContainer sem aceitar destino externo |
+| Testes de destino | supabase/tests/local-target.test.mjs (três negativos/positivos de metadados), http.test.mjs (porta), auth/contracts.test.ts (allowlist e recusa da antiga), e2e-auth/first-use.spec.ts (contador API) |
+| Proteção de UI | OperationDialog.test.tsx: dois testes, nenhuma mudança em OperationDialog/CorrectMovement/MovementDetail/operation de produção |
+| Documentação | AGENTS.md, ambientes S0/S1-B, ESTADO_ATUAL, índice e este relatório |
+| Temporários | Scripts, logs e resultados em .supabase ignorados; nenhum rastreado, nenhum hook diagnóstico em apps |
+
+Não há diff em migrations, escritores/RPCs/triggers/RLS, domínio financeiro,
+dependências/lockfiles, CI/deploy, timeouts ou workers. A alteração de allowlist
+frontend é exclusivamente do destino local, não da lógica financeira. As64
+capturas históricas continuam idênticas aos bytes da main. Nenhuma alteração
+global do Windows; volume preservado. T2 permanece exatamente em7f7603a.
+
+### Gates separados e recomendação vigente
+
+| Gate | Classificação e fundamento |
+| --- | --- |
+| A — Funcionalidade das portas | Validada localmente: publicação/conexão nas portas novas e destino protegido, SQL/API170/170, domínio180/180, componentes63/63, typechecks/build/bundle, lint e advisors aprovados nas rodadas registradas |
+| B — WebKit | **Ocorrência histórica não reproduzida, causa inconclusiva.** Nenhum patch causal; estados busy/dismiss/after normais nas amostras. Preservados timeout e resultados históricos |
+| C — Chromium | **Hipótese de bug Chromium/Windows**, com evidência upstream aplicável à plataforma/recurso, mas causa local inconclusiva. A/B não reproduziu. Não classificar como defeito local corrigido nem responsabilizar PostgreSQL/frontend/Playwright |
+| D — Transporte | **APTA COM RESSALVAS** para solicitar autorização. Manutenção funcional validada, última integral120/120, sem regressão de produto reproduzida ou evidência causal contra o remapeamento. Intermitências históricas continuam abertas como risco operacional |
+
+O gate proporcional substitui o bloqueio por insuficiência causal da rodada
+anterior; não apaga119/120, não transforma hipótese externa em diagnóstico,
+não aprova tecnicamente S4-A nem prova AT-01/AT-06. Não há requisito de repetir
+integrais indefinidamente. Aceitar a manutenção com ressalvas significa aceitar
+possível nova falha intermitente em teste local, custo de diagnóstico e ausência
+de explicação completa do evento histórico. Se reaparecer, preservar metadados
+sanitizados antes de concluir se é transporte ou produto; falha financeira
+reproduzida continua bloqueante.
+
+Recomendação: solicitar autorização específica para transportar os commits
+locais da manutenção à T2, conferindo conflitos e revalidando o alvo antes dos
+testes físicos S4. Não transportar nesta rodada. Não aplicar automaticamente
+flag ou atualização de Playwright; eventual mitigação exige revisão própria.
+Nenhuma nova integral, teste de produto ou banco foi necessária nesta rodada
+documental/diagnóstica; os resultados de170/180/63/120 são os executados e
+registrados anteriormente, não uma nova aprovação presumida.
+
+Verificação de encerramento desta rodada: UTF-8 válido, referências locais
+existentes, diff --check aprovado; somente este Markdown alterado.64 PNGs
+comparados byte a byte com main e preservados; nenhum temporário rastreado ou
+hook diagnóstico em apps. Servidor4173 fechado,0 processos ms-playwright e
+nenhum container em execução; volume e T2 preservados. Sem cherry-pick,
+push/PR/merge/deploy, migrations S4 ou início de T3.
