@@ -8,6 +8,32 @@ import pg from 'pg';
 export const container = 'supabase_db_financeiro-s0-test';
 const root = fileURLToPath(new URL('../', import.meta.url));
 const cliEnvironment = { ...process.env, SUPABASE_TELEMETRY_DISABLED: '1', DO_NOT_TRACK: '1' };
+// Exact M1 signatures, covered by recurrence-http/recovery/concurrency tests.
+// This only classifies the expected authenticated-definer advisor notice;
+// it does not grant privileges, bypass a finding category, or allow overloads.
+const recurrenceRpcSignatures = new Map([
+  ['create_personal_recurrence','p_terms jsonb, p_schedule jsonb'],
+  ['revise_personal_recurrence','p_series_id uuid, p_segment_id uuid, p_from_ordinal jsonb, p_terms jsonb, p_reason jsonb'],
+  ['replace_personal_recurrence_schedule','p_series_id uuid, p_segment_id uuid, p_cutoff_on date, p_schedule jsonb, p_terms jsonb, p_reason jsonb'],
+  ['set_personal_recurrence_lifecycle','p_series_id uuid, p_segment_id uuid, p_action text, p_from_ordinal jsonb, p_until_ordinal jsonb, p_reason jsonb'],
+  ['reschedule_personal_recurrence_occurrence','p_key jsonb, p_adjusted_on date, p_reason jsonb'],
+  ['set_personal_recurrence_due','p_key jsonb, p_mode text, p_due_minor jsonb, p_reason jsonb'],
+  ['waive_personal_recurrence_occurrence','p_key jsonb, p_reason jsonb, p_supplier_waiver_confirmed jsonb'],
+  ['rebate_personal_recurrence_due','p_key jsonb, p_due_minor jsonb, p_reason jsonb, p_supplier_reduction_confirmed jsonb'],
+  ['reopen_personal_recurrence_occurrence','p_key jsonb, p_due jsonb, p_reason jsonb'],
+  ['allocate_personal_recurrence_evidence','p_key jsonb, p_allocations jsonb, p_due_confirmation jsonb, p_override jsonb, p_accept_excess jsonb, p_reason jsonb'],
+  ['release_personal_recurrence_evidence','p_key jsonb, p_allocation_ids jsonb, p_reason jsonb'],
+  ['rebind_personal_recurrence_evidence','p_key jsonb, p_previous_allocation_id uuid, p_replacement jsonb, p_override jsonb, p_reason jsonb'],
+  ['close_personal_recurrence_by_refund','p_key jsonb, p_proofs jsonb, p_obligation_closed_confirmed jsonb, p_reason jsonb'],
+  ['revise_personal_recurrence_occurrence_terms','p_key jsonb, p_override jsonb, p_intent text, p_reason jsonb'],
+].map(([name,args])=>[name,'p_request_id uuid, p_expected jsonb, p_review jsonb, '+args]).concat([
+  ['preview_personal_recurrence_command','p_command text, p_arguments jsonb, p_expected jsonb'],
+  ['get_personal_recurrence_series','p_series_id uuid, p_cursor jsonb, p_page_size integer'],
+  ['get_personal_recurrence_calendar','p_range jsonb, p_cutoff date, p_filters jsonb, p_cursor jsonb, p_page_size integer'],
+  ['get_personal_recurrence_occurrence','p_key jsonb, p_cutoff date'],
+  ['get_personal_recurrence_history','p_series_id uuid, p_key jsonb, p_cursor jsonb, p_page_size integer'],
+  ['get_personal_recurrence_receipt','p_request_id uuid'],
+]));
 export function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', ...options });
   if (result.error || result.status !== 0) {
@@ -122,7 +148,8 @@ async function main() {
              (r.metadata?.name === 'confirm_personal_import' && r.metadata?.arguments === 'p_request_id uuid, p_data jsonb') ||
              (r.metadata?.name === 'get_personal_import' && r.metadata?.arguments === 'p_batch_id uuid, p_before uuid') ||
              (r.metadata?.name === 'undo_personal_import' && r.metadata?.arguments === 'p_request_id uuid, p_batch_id uuid, p_reason text, p_preview boolean') ||
-             (r.metadata?.name === 'personal_import_rules' && r.metadata?.arguments === 'p_request_id uuid, p_rule_id uuid, p_data jsonb')))));
+             (r.metadata?.name === 'personal_import_rules' && r.metadata?.arguments === 'p_request_id uuid, p_rule_id uuid, p_data jsonb') ||
+             (recurrenceRpcSignatures.has(r.metadata?.name) && recurrenceRpcSignatures.get(r.metadata.name) === r.metadata?.arguments)))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }
