@@ -127,8 +127,9 @@ begin
   (value->>'adjusted_on',value->'key'->>'series_id',value->'key'->>'segment_id',(value->'key'->>'ordinal')::bigint)>
   (after_key->>'adjusted_on',after_key->'key'->>'series_id',after_key->'key'->>'segment_id',(after_key->'key'->>'ordinal')::bigint)
   order by value->>'adjusted_on',value->'key'->>'series_id',value->'key'->>'segment_id',(value->'key'->>'ordinal')::bigint limit n+1),
- page as(select * from selected limit n)
- select coalesce(jsonb_agg(v||jsonb_build_object('configuration',private.s4a_configuration(sid,v->'conditions'))),'[]'),(select count(*)>n from selected) into items,more from page;
+ page as(select * from selected order by v->>'adjusted_on',v->'key'->>'series_id',v->'key'->>'segment_id',(v->'key'->>'ordinal')::bigint limit n)
+ select coalesce(jsonb_agg(v||jsonb_build_object('configuration',private.s4a_configuration(sid,v->'conditions'))
+  order by v->>'adjusted_on',v->'key'->>'series_id',v->'key'->>'segment_id',(v->'key'->>'ordinal')::bigint),'[]'),(select count(*)>n from selected) into items,more from page;
  if more then item:=items->(jsonb_array_length(items)-1);cursor:=jsonb_build_object('version','1','query','Q03','context',ctx,'space_revision',rev,'scope',scope,'financial_dependency_digest',digest,'after',jsonb_build_object('adjusted_on',item->'adjusted_on','key',item->'key'));end if;
  overdue:=private.s4a_overdue_outside(sid,lo,hi,day,cut,f);
  return jsonb_build_object('version','1','context',ctx||jsonb_build_object('cutoff',cut,'recomposed',true),'range',scope->'range','ordering','adjusted_on,series_id,segment_id,ordinal',
