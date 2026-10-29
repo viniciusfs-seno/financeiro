@@ -199,7 +199,7 @@ language sql volatile security definer set search_path='' as $$
  select private.s4a_execute('C02',p_request_id,p_expected,p_review,jsonb_build_object('p_series_id',p_series_id,'p_segment_id',p_segment_id,'p_from_ordinal',p_from_ordinal,'p_terms',p_terms,'p_reason',p_reason));
 $$;
 
-create function public.replace_personal_recurrence_schedule(p_request_id uuid,p_expected jsonb,p_review jsonb,p_series_id uuid,p_segment_id uuid,p_cutoff_on date,p_schedule jsonb,p_terms jsonb,p_reason jsonb) returns jsonb
+create function public.replace_personal_recurrence_schedule(p_request_id uuid,p_expected jsonb,p_review jsonb,p_series_id uuid,p_segment_id uuid,p_cutoff_on jsonb,p_schedule jsonb,p_terms jsonb,p_reason jsonb) returns jsonb
 language sql volatile security definer set search_path='' as $$
  select private.s4a_execute('C03',p_request_id,p_expected,p_review,jsonb_build_object('p_series_id',p_series_id,'p_segment_id',p_segment_id,'p_cutoff_on',p_cutoff_on,'p_schedule',p_schedule,'p_terms',p_terms,'p_reason',p_reason));
 $$;
@@ -209,7 +209,7 @@ language sql volatile security definer set search_path='' as $$
  select private.s4a_execute('C04',p_request_id,p_expected,p_review,jsonb_build_object('p_series_id',p_series_id,'p_segment_id',p_segment_id,'p_action',p_action,'p_from_ordinal',p_from_ordinal,'p_until_ordinal',p_until_ordinal,'p_reason',p_reason));
 $$;
 
-create function public.reschedule_personal_recurrence_occurrence(p_request_id uuid,p_expected jsonb,p_review jsonb,p_key jsonb,p_adjusted_on date,p_reason jsonb) returns jsonb
+create function public.reschedule_personal_recurrence_occurrence(p_request_id uuid,p_expected jsonb,p_review jsonb,p_key jsonb,p_adjusted_on jsonb,p_reason jsonb) returns jsonb
 language sql volatile security definer set search_path='' as $$
  select private.s4a_execute('C05',p_request_id,p_expected,p_review,jsonb_build_object('p_key',p_key,'p_adjusted_on',p_adjusted_on,'p_reason',p_reason));
 $$;

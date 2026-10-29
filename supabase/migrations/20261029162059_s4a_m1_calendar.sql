@@ -93,10 +93,10 @@ begin
  return false;
 end $$;
 
-create function public.get_personal_recurrence_calendar(p_range jsonb,p_cutoff date,p_filters jsonb,p_cursor jsonb,p_page_size integer) returns jsonb
+create function public.get_personal_recurrence_calendar(p_range jsonb,p_cutoff jsonb,p_filters jsonb,p_cursor jsonb,p_page_size integer) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare sid uuid:=private.personal_operation_space();ctx jsonb:=private.s4a_context(sid);day date:=(ctx->>'financial_day')::date;
- cut date:=coalesce(p_cutoff,day);lo date;hi date;max_hi date;f jsonb:=private.s4a_filters(p_filters);n integer:=private.s4a_page_size(p_page_size);
+ cut date:=case when p_cutoff is null or p_cutoff='null'::jsonb then day else private.s4a_date(p_cutoff) end;lo date;hi date;max_hi date;f jsonb:=private.s4a_filters(p_filters);n integer:=private.s4a_page_size(p_page_size);
  item jsonb;items jsonb;eligible jsonb;
  deps jsonb:='[]'::jsonb;digest text;rev text;after_key jsonb;cursor jsonb;more boolean;overdue boolean;scope jsonb;candidate_count integer:=0;
 begin
@@ -139,5 +139,5 @@ end $$;
 
 revoke all on function private.s4a_filters(jsonb),private.s4a_matches(jsonb,jsonb),private.s4a_is_pending(jsonb,jsonb),private.s4a_overdue_outside(uuid,date,date,date,date,jsonb) from public,anon,authenticated,service_role;
 revoke all on function private.s4a_calendar_universe(uuid,date,date,jsonb),private.s4a_virtual_attendance(jsonb) from public,anon,authenticated,service_role;
-revoke all on function public.get_personal_recurrence_calendar(jsonb,date,jsonb,jsonb,integer) from public,anon,authenticated,service_role;
-grant execute on function public.get_personal_recurrence_calendar(jsonb,date,jsonb,jsonb,integer) to authenticated;
+revoke all on function public.get_personal_recurrence_calendar(jsonb,jsonb,jsonb,jsonb,integer) from public,anon,authenticated,service_role;
+grant execute on function public.get_personal_recurrence_calendar(jsonb,jsonb,jsonb,jsonb,integer) to authenticated;

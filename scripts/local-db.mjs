@@ -14,9 +14,9 @@ const cliEnvironment = { ...process.env, SUPABASE_TELEMETRY_DISABLED: '1', DO_NO
 const recurrenceRpcSignatures = new Map([
   ['create_personal_recurrence','p_terms jsonb, p_schedule jsonb'],
   ['revise_personal_recurrence','p_series_id uuid, p_segment_id uuid, p_from_ordinal jsonb, p_terms jsonb, p_reason jsonb'],
-  ['replace_personal_recurrence_schedule','p_series_id uuid, p_segment_id uuid, p_cutoff_on date, p_schedule jsonb, p_terms jsonb, p_reason jsonb'],
+  ['replace_personal_recurrence_schedule','p_series_id uuid, p_segment_id uuid, p_cutoff_on jsonb, p_schedule jsonb, p_terms jsonb, p_reason jsonb'],
   ['set_personal_recurrence_lifecycle','p_series_id uuid, p_segment_id uuid, p_action text, p_from_ordinal jsonb, p_until_ordinal jsonb, p_reason jsonb'],
-  ['reschedule_personal_recurrence_occurrence','p_key jsonb, p_adjusted_on date, p_reason jsonb'],
+  ['reschedule_personal_recurrence_occurrence','p_key jsonb, p_adjusted_on jsonb, p_reason jsonb'],
   ['set_personal_recurrence_due','p_key jsonb, p_mode text, p_due_minor jsonb, p_reason jsonb'],
   ['waive_personal_recurrence_occurrence','p_key jsonb, p_reason jsonb, p_supplier_waiver_confirmed jsonb'],
   ['rebate_personal_recurrence_due','p_key jsonb, p_due_minor jsonb, p_reason jsonb, p_supplier_reduction_confirmed jsonb'],
@@ -29,8 +29,8 @@ const recurrenceRpcSignatures = new Map([
 ].map(([name,args])=>[name,'p_request_id uuid, p_expected jsonb, p_review jsonb, '+args]).concat([
   ['preview_personal_recurrence_command','p_command text, p_arguments jsonb, p_expected jsonb'],
   ['get_personal_recurrence_series','p_series_id uuid, p_cursor jsonb, p_page_size integer'],
-  ['get_personal_recurrence_calendar','p_range jsonb, p_cutoff date, p_filters jsonb, p_cursor jsonb, p_page_size integer'],
-  ['get_personal_recurrence_occurrence','p_key jsonb, p_cutoff date'],
+  ['get_personal_recurrence_calendar','p_range jsonb, p_cutoff jsonb, p_filters jsonb, p_cursor jsonb, p_page_size integer'],
+  ['get_personal_recurrence_occurrence','p_key jsonb, p_cutoff jsonb'],
   ['get_personal_recurrence_history','p_series_id uuid, p_key jsonb, p_cursor jsonb, p_page_size integer'],
   ['get_personal_recurrence_receipt','p_request_id uuid'],
 ]));

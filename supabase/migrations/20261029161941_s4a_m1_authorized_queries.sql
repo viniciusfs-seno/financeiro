@@ -14,9 +14,9 @@ begin
   'evidence',att->'evidence','invoice_context',invoice,'context',ctx||jsonb_build_object('cutoff',cut,'recomposed',true,'later_revisions',later));
 end $$;
 
-create function public.get_personal_recurrence_occurrence(p_key jsonb,p_cutoff date) returns jsonb
+create function public.get_personal_recurrence_occurrence(p_key jsonb,p_cutoff jsonb) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
-declare sid uuid:=private.personal_operation_space();ctx jsonb:=private.s4a_context(sid);cut date:=coalesce(p_cutoff,(ctx->>'financial_day')::date);
+declare sid uuid:=private.personal_operation_space();ctx jsonb:=private.s4a_context(sid);cut date:=case when p_cutoff is null or p_cutoff='null'::jsonb then (ctx->>'financial_day')::date else private.s4a_date(p_cutoff) end;
 begin
  if cut<date '1900-01-01' or cut>(ctx->>'financial_day')::date then raise exception 'S4_RANGE_INVALID' using errcode='22023';end if;
  return private.s4a_occurrence_view(sid,private.s4a_key(p_key),cut,ctx);
