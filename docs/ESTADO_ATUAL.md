@@ -1,5 +1,58 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## S4A-T2 — auditoria adversarial final local —29/10/2026
+
+Auditoria do HEAD8ce9a75, com três defeitos P2 reproduzidos e corrigidos em
+cb84381: primeira materialização fora da versão vigente, meio incompatível com
+evidências correntes e prova nova de refund sobre alocação liberada. F05 mantém
+PK/modelo; UPDATE planejado, partição multi-linha, histórico e protegidas testados.
+SQL/API233/233 (63 T2), domínio180/180, componentes63/63, lint/tipagens/build/
+bundle e advisors aprovados. [Auditoria final](S4A_T2_AUDITORIA_FINAL.md) registra
+reproduções, evidências, resultado Auth final, gates e riscos residuais.
+Auth final120/120 no cb84381, após todas as correções. Gates: físico APTO,
+segurança APTO no recorte T2 fechado, compatibilidade APTO COM RESSALVAS e PR
+RECOMENDÁVEL mediante autorização posterior. Stack encerrada, volume e64
+capturas históricas preservados; nenhum temporário rastreado.
+
+Escrita S4 continua fechada para clientes, sem RPCs de negócio ou frontend S4.
+Os87 aceites integrais permanecem NE; AT-01/AT-06 têm comprovação parcial e
+dependências T3/T5. Preparação para PR não autoriza publicação ou início de T3.
+As seções abaixo preservam resultados históricos, inclusive contagens anteriores.
+
+## S4A-T2 — retomada física local —29/10/2026
+
+Manutenção de portas transportada com autorização expressa e cherry-pick -x,
+sem conflitos; portas15420–15423 e verificações estritas preservadas. Duas
+migrations S4 instaladas em PostgreSQL17.11,13 tabelas com RLS, DML cliente
+negado, manifesto privado e guardas por linha/diferida. Lacunas estruturais
+reproduzidas foram corrigidas sem alterar writers/contratos S0–S3.
+Resultados e gates efetivos no [complemento T2](S4A_T2_RELATORIO_INTEGRIDADE.md#retomada-autorizada-e-evidências-físicas-29102026).
+Nenhuma RPC de negócio/consulta S4, frontend S4 ou fatia T3 iniciada.
+Final local:180/180 domínio,63/63 componentes,224/224 SQL/API (54 T2),
+Auth120/120, lint/advisors/build aprovados. Infraestrutura apta para revisão;
+recomendável solicitar autorização T3 após essa revisão, sem início automático.
+Stack encerrada, volume preservado. Provas financeiras de comandos ainda pendentes.
+Os87 critérios integrais continuam NE; provas AT-01/AT-06 são parciais e não
+substituem as transações futuras T3/T5. As intermitências de browser da manutenção
+permanecem documentadas, sem alegação de correção. Publicação não autorizada.
+
+## Histórico S4A-T2 — checkpoint local incompleto — 28/10/2026
+
+T1 incorporada pelo PR #15, merge `f60a03eccecd332cf1f1266c95d5d8a2ff790215`.
+Main sincronizada por fast-forward e branch nova `feat/s4a-t2-integridade`.
+Infraestrutura T2 autorizada separadamente; duas migrations aditivas com13
+tabelas/ACL/guardas escritas, **nenhuma instalada ou validada em PostgreSQL**.
+O Windows reservou55355–55454 e impediu Docker de publicar55422; stack parada,
+sem reset, volume preservado. Não se alteraram portas ou proteções do harness.
+
+Typecheck, lint, check e domínio180/180 aprovados.17 testes físicos tentados,
+17 falhas na preparação da conexão; nenhum SQL executado. SQL S0–S3, catálogo,
+RLS/COMMIT/concorrência e instalação continuam pendentes. Os87 critérios
+integrais permanecem NE. [Relatório T2](S4A_T2_RELATORIO_INTEGRIDADE.md) distingue
+pendências da própria T2 de T3/T5. Gate: infraestrutura incompleta; não recomendar
+T3. Sem comandos/consultas S4, alterações de writers S0–S3, push/PR/merge/deploy.
+Históricos abaixo preservam o estado das respectivas entregas.
+
 ## S4A-T1 — domínio puro local — 28/10/2026
 
 PR #14 incorporado à main por `384dc4b1c39dd14f4a6ac84c0c270af4fe09a2f2`.

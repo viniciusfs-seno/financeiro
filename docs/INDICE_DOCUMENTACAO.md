@@ -8,6 +8,8 @@
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4A_T1_RELATORIO_DOMINIO.md` | Implementação local autorizada de domínio puro T1, interfaces, cobertura parcial A01–A87, validações e pendências para T2 |
+| `S4A_T2_RELATORIO_INTEGRIDADE.md` | Retomada local T2: transporte de portas, instalação real F01–F13, guardas/RLS/COMMIT, falhas e correções, regressões e gates; WIP histórico preservado, sem iniciar T3 |
+| `S4A_T2_AUDITORIA_FINAL.md` | Auditoria final independente T2: F05, manifestos, ACL/BYPASSRLS, três correções físicas P2, novas regressões e limites das provas; preparação de revisão sem publicação |
 | `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
 | `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
 | `S4_REGISTRO_DECISOES.md` |20 aceites A-DC/AJ/PF/LF/DF-01, histórico e fronteiras; T1 puro autorizado separadamente, P4-01/08/09 e persistência continuam pendentes |
