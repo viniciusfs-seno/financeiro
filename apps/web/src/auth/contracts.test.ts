@@ -19,9 +19,10 @@ describe('fronteira Auth e financeira S1-B', () => {
   it('rejeita destinos remotos, URL com credenciais e chaves privilegiadas', () => {
     const anon = 'e30.' + btoa(JSON.stringify({ role: 'anon' })) + '.x';
     const admin = 'e30.' + btoa(JSON.stringify({ role: 'service_role' })) + '.x';
-    expect(localConfig('http://127.0.0.1:55421', anon)?.url).toBe('http://127.0.0.1:55421');
-    for (const url of ['https://abc.supabase.co', 'http://127.0.0.1:54321', 'http://x:y@127.0.0.1:55421', 'http://127.0.0.1:55421/?x=1']) expect(localConfig(url, anon)).toBeNull();
-    for (const key of [admin, 'sb_secret_fake', 'invalid']) expect(localConfig('http://127.0.0.1:55421', key)).toBeNull();
+    expect(localConfig('http://127.0.0.1:15421', anon)?.url).toBe('http://127.0.0.1:15421');
+    expect(localConfig('http://localhost:15421', anon)?.url).toBe('http://localhost:15421');
+    for (const url of ['https://abc.supabase.co', 'http://127.0.0.1:55421', 'http://localhost:55421', 'http://127.0.0.1:54321', 'http://x:y@127.0.0.1:15421', 'http://127.0.0.1:15421/?x=1']) expect(localConfig(url, anon)).toBeNull();
+    for (const key of [admin, 'sb_secret_fake', 'invalid']) expect(localConfig('http://127.0.0.1:15421', key)).toBeNull();
   });
   it('isola canais entre instâncias e impede escrita da instância descartada', () => {
     const storage = sessionStorage; storage.clear(); let active = true;
