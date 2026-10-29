@@ -1,5 +1,20 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+**Checkpoint vigente — reconstrução pós-PR16,29/10/2026:** branch nova
+`feat/s4a-t2-integridade-pr`, baseada na main35ce91e. Original T2 preservada
+em6163fae. Transportado somente o delta líquido de nove arquivos por comparação
+direta das árvores; código e testes em c4baf9a idênticos à original, sem reaplicar
+manutenção de portas. Ler os checkpoints finais de
+`docs/S4A_T2_RELATORIO_INTEGRIDADE.md` e `docs/S4A_T2_AUDITORIA_FINAL.md` para os
+resultados desta execução. Relatos/contagens abaixo são históricos e preservam
+seus SHAs. Autorização atual somente reorganização/validação/documentação/commits
+locais; sem push/PR/merge/deploy ou início de T3. Os87 aceites integrais continuam
+NE; AT-01/AT-06 parciais, sem comandos C01–C14.
+Validação repetida em c4baf9a:180 domínio,233 SQL/API (63 T2),63 componentes,
+120 Auth; lint/tipagens/build/bundle/advisors aprovados. Stack parada, volume e
+64 capturas preservados. Reconstrução aprovada e Draft recomendável mediante
+nova autorização; ressalvas históricas de browser e provas T3/T5 continuam abertas.
+
 **Auditoria final local T2 —29/10/2026:** ler
 `docs/S4A_T2_AUDITORIA_FINAL.md`. Três lacunas físicas P2 reproduzidas e
 corrigidas em cb84381: versão aplicada na primeira materialização, meio das

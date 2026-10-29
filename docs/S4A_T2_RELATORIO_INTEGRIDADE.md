@@ -1,5 +1,8 @@
 # S4A-T2 — infraestrutura e integridade PostgreSQL local
 
+**Checkpoint atual:** reconstrução pós-PR16 ao final; nova base35ce91e e branch
+`feat/s4a-t2-integridade-pr`. Os resultados anteriores mantêm suas bases originais.
+
 **Execução vigente de29/10/2026:** transporte autorizado, migrations instaladas
 e testes reais descritos no complemento final. Os bloqueios e contagens abaixo
 são históricos dos checkpoints anteriores; não os interpretar como estado atual.
@@ -862,3 +865,133 @@ Os87 aceites integrais continuam NE. Publicação recomendada: manutenção prim
 depois integração de base T2 com autorização específica e conferência do diff;
 cherry-picks não tornam automaticamente a manutenção ancestral da T2.
 Nenhum push/PR/merge/deploy ou início de T3 nesta auditoria.
+## Reconstrução pós-PR16 —29/10/2026
+
+Checkpoint operacional novo; as execuções históricas acima continuam vinculadas
+aos seus SHAs originais. Não foram reatribuídas à nova branch.
+
+- Merge do PR #16/main remota conferida após fetch:
+  `35ce91eacc959f7b27c329b970d7e1fc9ff9b54c`, com pais f60a03e e40830db.
+- Branch original `feat/s4a-t2-integridade` preservada integralmente em
+  `6163fae512f021b8cf9050a4dc9f8485d57c4413`, sem rebase, merge ou alteração de ref.
+- Branch nova `feat/s4a-t2-integridade-pr`, criada diretamente dessa main,
+  sem upstream de publicação e sem executar merge/rebase/cherry-pick.
+- Método: inspeção do diff **direto entre duas árvores**, `git diff origin/main
+  feat/s4a-t2-integridade`, e aplicação do patch binário desse delta, conferido
+  antes com git apply --check. Não se usou diff de três pontos para seleção.
+- Commit de reconstrução: `c4baf9abc1d4280788dd4d7adae1e86d30a695d9`.
+  Sua árvore completa é idêntica à original6163fae, agora com35ce91e como ancestral.
+  Os quatro cherry-picks antigos de portas não foram reaplicados.
+
+### Delta líquido transportado
+
+Nove arquivos, sem remoções:
+
+1. `AGENTS.md` — estado/autorização T2, preservando o complemento de portas.
+2. `docs/ESTADO_ATUAL.md` — checkpoints T2 adicionados, histórico main preservado.
+3. `docs/INDICE_DOCUMENTACAO.md` — duas entradas T2, sem retirar manutenção.
+4. `docs/S4A_T2_RELATORIO_INTEGRIDADE.md` — relatório e histórico original.
+5. `docs/S4A_T2_AUDITORIA_FINAL.md` — auditoria e evidências anteriores.
+6. `supabase/migrations/20261028215315_s4a_recurrence_infrastructure.sql`.
+7. `supabase/migrations/20261028215426_s4a_recurrence_guards.sql`.
+8. `supabase/tests/recurrence-infrastructure.test.mjs` —63 físicos originais.
+9. `supabase/tests/foundation.test.mjs` — catálogo aditivo S4, asserts antigos intactos.
+
+Os dois SQLs permanecem byte a byte iguais aos blobs originais e em LF.
+Os testes têm os mesmos blobs Git; CRLF de checkout Windows não foi confundido
+com mudança de código. PKs, FKs, ACL/RLS, guards, dinheiro e correções AF-01/02/03
+não receberam edição nesta reconstrução. Nenhum writer/migration S0–S3 mudou.
+Nenhum diagnóstico de `.supabase` foi copiado para a branch.
+
+Após o transporte exato, somente quatro Markdown recebem diferenças intencionais
+contra6163fae: este relatório, auditoria final, estado e AGENTS, para registrar
+base/branch/resultados novos e substituir a orientação operacional antiga de
+publicação pela preparação atual. O índice e toda a implementação permanecem
+iguais à árvore original. Configuração, harness, allowlist, testes de portas/UI,
+dependências e64 capturas são herdados da main; não integram o delta deste PR.
+
+### Referências aos commits originais
+
+| Grupo da branch original | SHAs e tratamento |
+| --- | --- |
+| WIP/diagnóstico inicial T2 |78229cd,559be7a,7f7603a; históricos preservados no relatório, sem recriar os commits |
+| Cherry-picks antigos da manutenção |e613f8c,ccfe782,73076d7,52ad0a4; efeitos já na main pelo PR16, excluídos do transporte líquido |
+| Correções de infraestrutura |f3a76a1,0a78e90,cb84381; conteúdo final preservado integralmente |
+| Relatórios/auditoria |8ce9a75,6163fae; evidências e bases originais mantidas |
+
+### Nova validação local
+
+Alvo verificado antes do reset: Docker Financeiro/projeto/label/volume esperados,
+host127.0.0.1 e binding15422; PostgreSQL17.11,353 usuários fictícios e nenhum
+e-mail fora dos domínios de fixtures verificados, nenhuma outra sessão cliente
+ativa. Volume descartável autorizado, sem operação/dado real a preservar.
+Reset protegido aprovado. Nova execução no commit de transporte
+`c4baf9abc1d4280788dd4d7adae1e86d30a695d9`; somente os quatro Markdown de
+checkpoint foram editados durante as validações, sem mudança de código/SQL.
+
+| Verificação repetida | Resultado desta reconstrução |
+| --- | --- |
+| Reinstalação desde S0 | Reset protegido aprovado; duas migrations T2 aplicadas na ordem, sem edição |
+| Check / domínio | Lint e tipagem aprovados,180/180, zero falhas/skips |
+| SQL S0 | Aprovado, ROLLBACK final |
+| SQL/API integral |233/233 em237,98s;170 anteriores/destino +63 T2, zero falhas/skips |
+| PG06/PG12/PG13 físicos |63 casos distintos preservados;7/56/6 rótulos sobrepostos, não69 testes independentes |
+| Web typecheck / componentes | Aprovados;63/63 em14 arquivos |
+| Build autenticado / bundle | Aprovados; configuração pública presente, chave administrativa ausente |
+| SQL lint | Aprovado |
+| Advisors oficiais |81 achados, nenhum bloqueante pelo verificador vigente, nenhuma exceção nova |
+| Auth integral Chromium/WebKit |120/120 em11,4min; Chromium60/60 e WebKit60/60;11:45–11:56 de29/10 (America/Fortaleza), no código c4baf9a |
+| Catálogo após regressões |26 migrations, incluindo ambas S4;13 tabelas,129 constraints,39 índices,27 triggers não internos,9 funções privadas e13 políticas |
+| Roles/timeouts reais | Owner postgres: rolsuper=false, rolbypassrls=true; authenticated8s e anon3s preservados |
+| Encerramento | db:stop aprovado, nenhum container ativo; volume preservado e64 PNGs históricos sem diff contra35ce91e |
+
+Nenhum teste foi removido/alterado, nenhum skip/retry/timeout ampliado. O build
+informou callbacks lentos de plugins Vite/Tailwind/worker, mas concluiu; não houve
+alteração do bundler ou dependências para contornar a observação. As durações
+são amostras locais, não benchmark ou prova de desempenho futuro S4.
+
+Os63 físicos reexecutados cobrem catálogo/ownership e RLS A/B/anônimo,
+ACL/EXECUTE privado, manifesto da transação/autor/plano, imagens e conjunto exato,
+recibo/evento, guardas diferidas e rollback integral, F05/protegidas, origens/
+ocupação N→1/capacidade, limites monetários, refund proofs e os três P2 corrigidos.
+A prova concorrente interna S4 continua incluída; isso não substitui as futuras
+operações T3 nem a corrida com efetividade financeira dos writers antigos T5.
+
+Blobs Git dos SQLs, iguais na original e na reconstruída:
+
+| Migration | Blob |
+| --- | --- |
+|20261028215315_s4a_recurrence_infrastructure.sql |b7b7e2d552d5ef67545a88ad5785348a9807f3f1 |
+|20261028215426_s4a_recurrence_guards.sql |fe049997313d19c8bc7f2531274aa055455623fa |
+
+AT-01/AT-06 continuam parciais; comandos, replay, locks financeiros/efetividade
+e integração T3/T5 não decorrem da igualdade das árvores nem da instalação.
+Os87 aceites integrais permanecem NE. Sem publicação ou início de T3.
+
+Nenhum erro SQL ou falha de teste foi observado nesta repetição. Não se fez
+correção de produto/SQL, retry, skip ou ampliação de timeout. O cenário WebKit
+de correção sucessiva passou7,0s; não houve ERR_NO_BUFFER_SPACE. Uma execução
+integral verde não determina a causa dos dois eventos históricos, que continuam
+inconclusivos e aceitos como ressalva operacional, sem alegação de correção.
+
+Conferência final: comparação de dois e de três pontos com a nova base retorna
+os mesmos nove caminhos T2; nenhum arquivo de portas/harness/frontend no diff.
+Diferenças contra a original6163fae restritas aos quatro Markdown declarados,
+sem alteração dos blobs de implementação/testes. UTF-8, referências locais,
+LF dos SQL, diff --check e pesquisa de padrões reconhecíveis de segredo aprovados.
+Os quatro helpers locais desta rodada foram removidos, nenhum diagnóstico de
+`.supabase` rastreado; logs sanitizados ficam ignorados, fora da entrega.
+
+### Gates desta reconstrução
+
+| Gate | Parecer | Limite |
+| --- | --- | --- |
+| A — Reconstrução | **APROVADO** | Base35ce91e ancestral, original6163fae preservada, delta líquido sem duplicação de PR16 |
+| B — Integridade/regressões T2 | **APROVADO COM RESSALVAS** | Instalação/catálogo/63 físicos e regressões integrais aprovados; permanecem as intermitências históricas inconclusivas e as provas futuras T3/T5 |
+| C — Publicação de PR Draft | **RECOMENDÁVEL** | Solicitar autorização específica para publicar somente a nova branch; nenhum push/PR executado aqui |
+
+Próximo checkpoint: revisão do delta de nove arquivos e autorização de publicação
+Draft da branch `feat/s4a-t2-integridade-pr` contra main. Não transportar commits
+antigos de portas nem reescrever a original. T3 exige revisão/autorização própria;
+AT-01/AT-06 continuam parciais, sem comprovação completa de efetividade, locks
+financeiros/replay por comandos ou desempenho de grandes footprints.

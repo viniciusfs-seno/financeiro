@@ -1,5 +1,8 @@
 # S4A-T2 — auditoria adversarial final local
 
+**Checkpoint atual:** reconstrução pós-PR16 ao final. A auditoria histórica
+e seus SHAs abaixo continuam preservados, sem atribuição retroativa à nova base.
+
 Data: 29/10/2026. Auditoria de infraestrutura, não aceite integral da S4-A nem
 autorização de T3. Branch `feat/s4a-t2-integridade`; base/main
 `f60a03eccecd332cf1f1266c95d5d8a2ff790215`; HEAD inicial revisado
@@ -311,3 +314,62 @@ integrar a main real à T2 por merge normal e revisar a base comum/diff do PR.
 Alternativa: branch de revisão nova sobre essa main, transportando só commits T2
 pertinentes e resolvendo documentação explicitamente. Nenhuma alternativa foi
 executada; esta rodada não faz merge, rebase, nova branch ou publicação.
+
+## Checkpoint de reconstrução pós-PR16 —29/10/2026
+
+Este complemento sucede somente a estratégia operacional de branch/publicação
+acima. A auditoria em8ce9a75/cb84381 e seus resultados não mudam de base histórica.
+
+Main pós-PR16: `35ce91eacc959f7b27c329b970d7e1fc9ff9b54c`.
+Original `feat/s4a-t2-integridade` preservada em6163fae. Nova branch
+`feat/s4a-t2-integridade-pr`, commit de transporte c4baf9a, parte diretamente
+da main atual, sem duplicar os quatro cherry-picks da manutenção.
+
+Foram comparadas diretamente as árvores finais main/original, não seu ancestral
+comum antigo. O delta líquido de nove arquivos foi aplicado e a árvore completa
+do commit c4baf9a conferida idêntica a6163fae. Os SQLs são byte a byte os mesmos,
+em LF; os testes têm os mesmos blobs Git. Assim AF-01 (versão aplicada), AF-02
+(meio das evidências), AF-03 (prova sobre alocação liberada), F05 e os63 casos
+físicos não foram reimplementados nem enfraquecidos.
+
+Diferenças adicionais intencionais contra a original limitam-se a quatro docs:
+AGENTS, estado, relatório T2 e este complemento. Atualizam base, branch e novas
+execuções, sem sobrescrever evidências antigas ou orientações válidas da main.
+O [relatório T2](S4A_T2_RELATORIO_INTEGRIDADE.md) lista os nove arquivos e os12
+commits exclusivos da branch antiga, incluindo os quatro de manutenção excluídos.
+Nada mudou em portas/harness, writers S0–S3, dependências, contratos ou capturas.
+
+Verificações antes dos testes: diff --check, UTF-8 e LF dos SQL, pesquisa de padrões
+reconhecíveis de segredo sem correspondências, nenhuma referência local ausente,
+nenhum temporário rastreado e ancestral35ce91e confirmado. Sem aprovação funcional
+nova. AT-01/AT-06 permanecem parciais; os87 aceites integrais continuam NE.
+
+Reinstalação limpa, domínio180/180, SQL/API233/233 (63 físicos T2), componentes
+63/63, lint, tipagens, build/bundle, SQL lint e advisors81/nenhum bloqueante
+foram repetidos e aprovados no commit de transporte c4baf9a, com somente Markdown
+de checkpoint em edição. Não são resultados atribuídos ao HEAD antigo.
+Auth integral executada às11:45–11:56 de29/10 (America/Fortaleza), depois das
+demais suítes:120/120 em11,4min, Chromium60/60 e WebKit60/60. Sem falhas, skips,
+retries ou alteração de timeout; cenário WebKit de correção sucessiva7,0s.
+Os eventos históricos de browser continuam inconclusivos, não declarados corrigidos.
+
+Catálogo final real:26 migrations, ambas S4 presentes,13 tabelas/129 constraints/
+39 índices/27 triggers não internos/9 funções privadas/13 políticas. Owner
+postgres não-superuser e BYPASSRLS preservado; ACL/RLS/visão integral e COMMIT
+retestados nos63 casos, sem inferir autorização de negócios T3. Timeouts8s/3s
+inalterados. Nenhuma falha de integridade ou regressão financeira observada;
+nenhuma correção de código/SQL foi necessária na reconstrução.
+
+| Gate pós-PR16 | Parecer |
+| --- | --- |
+| A — Reconstrução da branch | **APROVADO**: base35ce91e e delta líquido comprovados, original6163fae intacta |
+| B — Integridade/regressões T2 | **APROVADO COM RESSALVAS**: provas aplicáveis aprovadas, limitações históricas/AT-01/AT-06/T3/T5 preservadas |
+| C — PR Draft T2 | **RECOMENDÁVEL**: branch pronta para solicitar autorização de publicação, sem publicar nesta rodada |
+
+Os gates A–D da auditoria anterior continuam históricos, não foram reescritos.
+Agora não é necessário integrar main por merge/rebase: a nova branch já parte
+do PR16. Comparações de dois/três pontos na base nova mostram os mesmos nove
+caminhos T2, sem portas/harness/frontend. Contra a original, só os quatro docs
+de checkpoint divergem; SQL e testes são os mesmos. Original, volume e64 capturas
+preservados, stack encerrada, quatro helpers temporários removidos e nenhum
+diagnóstico rastreado. Sem push/PR/merge/deploy ou T3. Os87 aceites continuam NE.

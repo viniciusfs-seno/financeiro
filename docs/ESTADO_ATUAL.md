@@ -1,5 +1,23 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## S4A-T2 — reconstrução pós-PR16 —29/10/2026
+
+PR16 incorporado na main35ce91e. Nova branch `feat/s4a-t2-integridade-pr`,
+sem publicar, criada diretamente dessa base; original T2 permanece em6163fae.
+Transporte por patch do diff direto das árvores finais, nove arquivos T2,
+sem rebase/merge ou reaplicação de commits da manutenção. Commit c4baf9a tem
+árvore idêntica à original; SQL/testes/AF-01–03 preservados. Somente quatro docs
+recebem novos checkpoints, sem alterar os relatos históricos abaixo.
+
+Reinstalação local e regressões repetidas:180/180 domínio,233/233 SQL/API
+(63 T2),63/63 componentes e120/120 Auth, lint/tipagens/build/bundle/advisors
+aprovados. Gate reconstrução APROVADO, integridade/regressões APROVADO COM
+RESSALVAS históricas e publicação Draft RECOMENDÁVEL mediante autorização.
+Stack encerrada, volume e64 capturas preservados. Resultados e limites nos
+complementos do [relatório](S4A_T2_RELATORIO_INTEGRIDADE.md) e da
+[auditoria](S4A_T2_AUDITORIA_FINAL.md). Os87 critérios integrais continuam NE,
+AT-01/AT-06 parciais; sem comandos S4, publicação ou início de T3.
+
 ## S4A-T2 — auditoria adversarial final local —29/10/2026
 
 Auditoria do HEAD8ce9a75, com três defeitos P2 reproduzidos e corrigidos em
