@@ -1,5 +1,11 @@
 # S1-B — ambiente exclusivamente local
 
+**Manutenção de28/10/2026:** API local remapeada para15421, mantendo allowlist
+exata127.0.0.1/localhost e recusando a porta antiga55421. Não reutilizar build
+integrado anterior: recompilar pelo script protegido. Sessões anteriores podem
+exigir novo login; não exportar ou editar tokens. Ver
+[RELATORIO_PORTAS_LOCAIS.md](RELATORIO_PORTAS_LOCAIS.md).
+
 Não criar/vincular projeto hospedado. Somente usuários `example.invalid` e valores
 fictícios. O banco é descartável; não há importação bancária nem serviço pago.
 Leia também [AMBIENTE_LOCAL_S0.md](AMBIENTE_LOCAL_S0.md) para runtime, portas e
@@ -28,7 +34,7 @@ contas técnicas, uma conta manual e, se positivo, a abertura em uma transação
 Com zero, nenhum evento de valor zero é criado; a data de referência é auditável.
 Espaço legado sem vínculo impede o onboarding e exige revisão, sem adoção automática.
 
-Os scripts leem o status local em Node, validam destino `127.0.0.1:55421` e passam
+Os scripts leem o status local em Node, validam destino `127.0.0.1:15421` e passam
 ao Vite **somente URL/chave pública**. Não é necessário arquivo `.env` nem login
 Supabase hospedado. A chave administrativa é usada apenas por fixtures Node.
 Não executar `supabase link`, `db push` ou comandos remotos.

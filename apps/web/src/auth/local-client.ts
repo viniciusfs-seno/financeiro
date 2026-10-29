@@ -6,7 +6,7 @@ export function localConfig(url?: string, key?: string): LocalConfig | null {
   if (!url || !key) return null;
   try {
     const parsed = new URL(url);
-    if (!['http://127.0.0.1:55421', 'http://localhost:55421'].includes(parsed.origin) || parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) return null;
+    if (!['http://127.0.0.1:15421', 'http://localhost:15421'].includes(parsed.origin) || parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) return null;
     // Only public keys. A service role JWT must fail closed before SDK creation.
     const publicKey = key.startsWith('sb_publishable_') || JSON.parse(atob(key.split('.')[1])).role === 'anon';
     return publicKey ? { url: parsed.origin, key } : null;

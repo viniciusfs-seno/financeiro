@@ -17,16 +17,19 @@ export function run(command, args, options = {}) {
 }
 
 // Never accepts DATABASE_URL, a remote host, or a container name from the environment.
-export async function connect() {
-  const details = JSON.parse(run('docker', ['inspect', container]))[0];
-  if (details.Name !== `/${container}` ||
-      details.Config.Labels['com.supabase.cli.project'] !== 'financeiro-s0-test') {
+export function validateLocalContainer(details) {
+  if (details?.Name !== `/${container}` ||
+      details.Config?.Labels?.['com.supabase.cli.project'] !== 'financeiro-s0-test') {
     throw new Error('Not the disposable Financeiro S0 container');
   }
-  const binding = details.NetworkSettings.Ports['5432/tcp']?.find(p =>
+  const binding = details.NetworkSettings?.Ports?.['5432/tcp']?.find(p =>
     ['127.0.0.1', '0.0.0.0'].includes(p.HostIp));
-  if (binding?.HostPort !== '55422') throw new Error('Unexpected local database port');
-  const client = new pg.Client({ host: '127.0.0.1', port: 55422, database: 'postgres',
+  if (binding?.HostPort !== '15422') throw new Error('Unexpected local database port');
+}
+export async function connect() {
+  const details = JSON.parse(run('docker', ['inspect', container]))[0];
+  validateLocalContainer(details);
+  const client = new pg.Client({ host: '127.0.0.1', port: 15422, database: 'postgres',
     user: 'postgres', password: 'postgres', connectionTimeoutMillis: 10000 });
   await client.connect();
   return client;
@@ -36,7 +39,7 @@ async function main() {
   const action = process.argv[2];
   const config = readFileSync(new URL('../supabase/config.toml', import.meta.url), 'utf8');
   if (!/^project_id = "financeiro-s0-test"$/m.test(config) ||
-      !/\[db\][\s\S]*?\nport = 55422\r?\n/.test(config)) {
+      !/\[db\][\s\S]*?\nport = 15422\r?\n/.test(config)) {
     throw new Error('Refusing to operate outside the Financeiro S0 test configuration');
   }
   const binary = fileURLToPath(new URL('../node_modules/supabase/dist/supabase.js', import.meta.url));

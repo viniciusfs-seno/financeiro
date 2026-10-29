@@ -50,6 +50,7 @@
 | `RELATORIO_S1_C1.md` | Entrega SQL C1, contratos efetivos, locks, resultados locais e limites; sem UI C2–C5 |
 | `RELATORIO_S1_C2.md` | Conta manual adicional no navegador, recuperação, precisão, capturas e testes; sem C3–C5 |
 | `AMBIENTE_LOCAL_S0.md` | Ferramentas fixadas e reprodução segura do Supabase local |
+| `RELATORIO_PORTAS_LOCAIS.md` | Manutenção local autorizada15420–15423, proteções de destino, regressões reais e reversão; sem mudanças financeiras |
 | `GUIA_VSCODE_GIT_CODEX.md` | Extração, VS Code, GitHub e Codex no Windows |
 | `PRIMEIRA_MENSAGEM_CODEX.md` | Prompt para abrir a próxima tarefa com Codex |
 | `TESTES_LOCAIS.txt` | Relatório original das verificações S0 |

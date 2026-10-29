@@ -460,3 +460,11 @@ histórica da S2. S3 foi incorporada pelo PR #13; implementação e CI aprovados
 substituem a homologação humana. Próximo trabalho: discutir o plano S4 e suas
 decisões pendentes. Na tarefa documental vigente, nenhum banco local/remoto deve
 ser alterado; nenhuma implementação, publicação ou merge automático autorizado.
+
+## Complemento operacional — portas locais,28/10/2026
+
+Manutenção autorizada em branch própria da main f60a03e: shadow15420, API15421,
+PostgreSQL15422 e Studio15423, mantendo identificação e destino estritos.
+A reserva global do Windows não foi alterada. Evidências e limites em
+[RELATORIO_PORTAS_LOCAIS.md](RELATORIO_PORTAS_LOCAIS.md).
+A manutenção não implementa S4 nem conclui as provas PostgreSQL da T2.

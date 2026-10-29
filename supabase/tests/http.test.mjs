@@ -12,7 +12,7 @@ test('Data API local: sessões reais A/B, anon, RPC e saldos por corte', async (
     cwd: fileURLToPath(new URL('../../', import.meta.url)),
     env: { ...process.env, SUPABASE_TELEMETRY_DISABLED:'1', DO_NOT_TRACK:'1' },
   }));
-  assert.equal(status.API_URL, 'http://127.0.0.1:55421');
+  assert.equal(status.API_URL, 'http://127.0.0.1:15421');
   async function request(path, { token, method = 'GET', body, admin = false } = {}) {
     const response = await fetch(`${status.API_URL}${path}`, {
       method, headers: { apikey: status.ANON_KEY,

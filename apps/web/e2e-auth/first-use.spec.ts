@@ -132,7 +132,7 @@ test('abas A/B isoladas, logout, rede indisponível e demonstração sem requisi
   // Finish those requests before measuring whether the demo initiates any API calls.
   await expect(page.getByTestId('period-income')).toHaveText('R$ 0,00');
   await expect(page.getByText('Consultando últimos registros…', { exact: true })).toHaveCount(0);
-  let apiCalls = 0; page.on('request', r => { if (r.url().includes(':55421/')) apiCalls++; });
+  let apiCalls = 0; page.on('request', r => { if (r.url().includes(':15421/')) apiCalls++; });
   await page.goto('/demo'); await expect(page.getByText('R$ 965,00', { exact: true })).toBeVisible();
   expect(apiCalls).toBe(0);
   await other.close();

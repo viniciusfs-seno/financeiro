@@ -126,3 +126,14 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 - `docs/ESTADO_ATUAL.md` — fotografia honesta do progresso
 
 Em caso de conflito, não adivinhe: identifique a divergência ao proprietário e proponha uma resolução documentada; código e testes prevalecem para afirmar o estado **atual**, não para modificar silenciosamente os requisitos.
+
+## Complemento operacional — manutenção local de portas,28/10/2026
+
+Autorização específica posterior à T1: manutenção em `fix/local-supabase-ports`,
+da main `f60a03e`, preservando o WIP T2 na branch própria. Portas locais passam
+a shadow15420/API15421/DB15422/Studio15423, sem mudar reservas do Windows.
+Projeto/container/label, host127.0.0.1, portas e API permanecem rígidos; sem
+DATABASE_URL arbitrária ou fallback remoto/antigo. Ler
+`docs/RELATORIO_PORTAS_LOCAIS.md`. Validar manutenção sobre S0–S3/T1 antes do
+cherry-pick local autorizado para T2. Sem push/PR/merge/deploy ou início de T3.
+Resultados de implantação e segurança T2 não decorrem da aprovação de portas.

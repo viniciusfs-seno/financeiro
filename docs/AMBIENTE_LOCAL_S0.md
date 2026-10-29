@@ -1,5 +1,13 @@
 # Supabase local descartável — S0
 
+**Manutenção autorizada de portas — 28/10/2026:** o Windows exclui ativamente
+55355–55454. A configuração operacional passa a shadow15420, API15421,
+PostgreSQL15422 e Studio15423, preservando projeto, volume e verificações de
+destino. Studio continua omitido pelo harness, mas seu binding configurado também
+fica fora da exclusão. Não mudar reservas globais nem aceitar URL remota por env.
+Resultados e limites em [RELATORIO_PORTAS_LOCAIS.md](RELATORIO_PORTAS_LOCAIS.md).
+Relatórios de execuções antigas mantêm as portas efetivamente utilizadas nelas.
+
 Este procedimento opera somente no projeto local `financeiro-s0-test`. Não usa
 Supabase hospedado, login na plataforma, link de projeto, deploy ou serviço pago.
 
@@ -46,8 +54,8 @@ testes antes de o comando terminar. Não há dependência de `psql` global.
 Os scripts conferem configuração, nome/rótulo do container e porta; não aceitam
 `DATABASE_URL` nem parâmetros para trocar o banco por um destino remoto.
 
-Portas reservadas: API `127.0.0.1:55421`, PostgreSQL `127.0.0.1:55422`, shadow
-`55420`. A CLI pode publicar portas Docker em todas as interfaces: mantenha o
+Portas reservadas: API `127.0.0.1:15421`, PostgreSQL `127.0.0.1:15422`, shadow
+`15420`. A CLI pode publicar portas Docker em todas as interfaces: mantenha o
 firewall local, não exponha essas portas por túnel/rede pública e pare a stack
 após os testes. Credenciais locais de demonstração não são credenciais de produção.
 
