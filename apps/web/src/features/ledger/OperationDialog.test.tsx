@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, it, vi } from 'vitest';
 import { OperationDialog } from './OperationDialog';
@@ -63,4 +63,57 @@ it('não rouba o foco de um campo quando o primeiro frame chega após a digitaç
     await act(async () => { for (const frame of frames.splice(0)) frame(0); });
     expect(field).toHaveFocus();expect(field).toHaveValue('Exemplo');
   } finally { schedule.mockRestore(); }
+});
+
+// UI timing contracts only: these mocks do not prove PostgreSQL/COMMIT behavior.
+function confirmedCategoryRpc() {
+  return vi.fn<Rpc>(async (_method, params) => ({ version: 1, space_id: space,
+    operation: 'category_create', request_id: params.p_request_id, category_id: category,
+    account_id: null, entry_id: null, classification_id: null, revision: null, replayed: false }));
+}
+function timingDialog(rpc: Rpc, after: () => Promise<void>, close: (confirmed: boolean) => void) {
+  return <OperationDialog title="Categoria fictícia" rpc={rpc} space={space}
+    method="create_personal_category" operation="category_create" after={after} close={close}
+    signOut={() => undefined} restoreFocus={() => undefined}
+    form={review => <button onClick={() => review({ p_kind: 'expense', p_name: 'Fictícia' })}>Preparar</button>}
+    review={() => <p>Revisão fictícia</p>} />;
+}
+it('recibo e timer liberado não permitem sair enquanto a leitura posterior estiver pendente', async () => {
+  vi.useFakeTimers();
+  try {
+    const rpc = confirmedCategoryRpc(), close = vi.fn();
+    let finishRead!: () => void;
+    const after = vi.fn(() => new Promise<void>(resolve => { finishRead = resolve; }));
+    render(timingDialog(rpc, after, close));
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar registro' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar registro' }));
+    });
+    expect(screen.getByRole('heading', { name: 'Registro confirmado.' })).toBeVisible();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
+    const done = screen.getByRole('button', { name: 'Conferir registros' });
+    expect(done).toBeDisabled(); fireEvent.click(done);
+    expect(close).not.toHaveBeenCalled(); expect(rpc).toHaveBeenCalledOnce(); expect(after).toHaveBeenCalledOnce();
+    await act(async () => { finishRead(); });
+    expect(done).toBeEnabled(); fireEvent.click(done); expect(close).toHaveBeenCalledWith(true);
+    expect(rpc).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); }
+});
+it('leitura concluída não libera a saída do recibo antes dos 500ms de proteção', async () => {
+  vi.useFakeTimers();
+  try {
+    const rpc = confirmedCategoryRpc(), close = vi.fn();
+    const after = vi.fn(async () => undefined);
+    render(timingDialog(rpc, after, close));
+    fireEvent.click(screen.getByRole('button', { name: 'Preparar' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Confirmar registro' })); });
+    const done = screen.getByRole('button', { name: 'Conferir registros' });
+    expect(after).toHaveBeenCalledOnce(); expect(done).toBeDisabled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(499); });
+    expect(done).toBeDisabled(); expect(close).not.toHaveBeenCalled();
+    await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+    expect(done).toBeEnabled(); fireEvent.click(done); expect(close).toHaveBeenCalledWith(true);
+    expect(rpc).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); }
 });
