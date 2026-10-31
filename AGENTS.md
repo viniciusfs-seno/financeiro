@@ -13,6 +13,15 @@ Novas execuções31/10:check/domínio180 e componentes63/tipagem web aprovados;
 SQL/API333 e Auth120 de29/10 continuam históricos, não validam a correção nova.
 Os87 aceites integrais permanecem NE; AT-01/AT-06 não recebem garantia universal.
 
+**Descoberta pós-M1,31/10/2026:** seis necessidades em
+`docs/FEEDBACK_STAKEHOLDER_20261028.md` e organização proposta em
+`docs/PLANO_MACROENTREGAS_POS_M1.md`: M2 interface/Central/avulsas/lembretes,
+M3 projeção/metas/compra/projetos/orçamentos, M4 PWA/mobile/engajamento opcional.
+Experiência confortável é transversal desde M2. D01–D20 permanecem abertas;
+feedback não aprova contratos nem implementação. Não usar série artificial para
+avulsa, PWA como overlay, reserva como despesa ou proposta de aporte como dinheiro.
+Preservar nomenclaturas históricas e não ampliar S4-B por inferência.
+
 **Histórico da autorização — S4A-M1,29/10/2026:** após PR17/main
 `4b6658263e8c97a15622bd3b7fa9f83380283bf1`, proprietário autorizou uma
 macroentrega local integrada em `feat/s4a-m1-motor-operacional`: C01–C14,

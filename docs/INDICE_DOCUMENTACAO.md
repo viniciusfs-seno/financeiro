@@ -9,6 +9,8 @@
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md` | Macroentrega local do backend C01–C14/Q01–Q06: arquitetura real, contratos, provas SQL/HTTP/concorrência, carga, riscos e gates; sem frontend S4 ou publicação automática |
 | `S4A_M1_AUDITORIA_INDEPENDENTE.md` | Revisão posterior de bad2cf0: IA-M1-01/C04 corrigido aditivamente, teste PostgreSQL pendente por Docker indisponível; gate atual não recomenda publicação |
+| `FEEDBACK_STAKEHOLDER_20261028.md` | Descoberta FB-F01–FB-F06, histórias, exemplos, riscos, aceites propostos e decisões D01–D20; sem aprovação funcional nova ou implementação |
+| `PLANO_MACROENTREGAS_POS_M1.md` | Organização proposta M2/M3/M4, dependências reais, protótipos textuais, gates e limites; sem renomear contratos históricos ou autorizar novas funcionalidades |
 | `S4A_M1_MATRIZ_COBERTURA.md` | Rastreabilidade individual A01–A87: operações, invariantes, testes, camadas comprovadas e limites; todos os aceites integrais continuam NE |
 | `S4A_T1_RELATORIO_DOMINIO.md` | Implementação local autorizada de domínio puro T1, interfaces, cobertura parcial A01–A87, validações e pendências para T2 |
 | `S4A_T2_RELATORIO_INTEGRIDADE.md` | Retomada local T2: transporte de portas, instalação real F01–F13, guardas/RLS/COMMIT, falhas e correções, regressões e gates; WIP histórico preservado, sem iniciar T3 |

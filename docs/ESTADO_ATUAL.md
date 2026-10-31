@@ -18,6 +18,18 @@ sem novas garantias universais AT-01/AT-06. Os87 critérios integrais continuam 
 Não houve novo reset, banco remoto, mudança de Windows, push/PR/merge/deploy
 ou implementação de funcionalidades futuras. Os checkpoints abaixo são históricos.
 
+## Descoberta e macroentregas futuras —31/10/2026
+
+[Feedback](FEEDBACK_STAKEHOLDER_20261028.md): objetivos ponderados, viabilidade
+de gasto, projetos/eventos, experiência sem pressão, acesso rápido mobile e Central
+de Contas/lembretes. São propostas, sem contratos novos aprovados ou código.
+[Plano pós-M1](PLANO_MACROENTREGAS_POS_M1.md) propõe M2 operacional/Central,
+M3 projeção/planejamento e M4 mobile/engajamento; conforto é transversal desde M2.
+D01–D20 ainda exigem validação; avulsas/lembretes precisam de modelos/serviços que
+a M1 não oferece. Projeção/metas não podem duplicar saldo, obrigação ou reserva.
+P4-01/08/09 e políticas detalhadas pertinentes seguem pendentes. O plano preliminar
+e contratos S4-A/S4-B são preservados; nenhuma M2/M3/M4/S4-B foi iniciada.
+
 ## S4A-M1 — backend operacional entregue localmente —31/10/2026
 
 PR17/T2 incorporado na main `4b6658263e8c97a15622bd3b7fa9f83380283bf1`.
