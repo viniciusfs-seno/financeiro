@@ -2,6 +2,14 @@
 
 **Entrega local M1 concluída para revisão, com ressalvas explícitas. Sem publicação.**
 
+**Revisão posterior31/10:** a [auditoria independente](S4A_M1_AUDITORIA_INDEPENDENTE.md)
+encontrou IA-M1-01/P2 em C04 multissegmento. Correção ef09da8 em nona migration
+aditiva e três testes SQL preparados, sem instalação/execução por Docker
+indisponível. Os gates de publicação abaixo descrevem o checkpoint anterior;
+o parecer vigente é **NÃO RECOMENDÁVEL até validar a correção em PostgreSQL**.
+Check/domínio180 e componentes63/tipagem web passaram na revisão, sem nova prova
+SQL/API/Auth. Nenhuma das oito migrations anteriores foi reescrita.
+
 Fechamento documental em **31/10/2026**. As validações abaixo ocorreram em
 **29/10/2026**, sobre o código `6454f55`; a retomada não é uma nova execução
 dessas suítes. Commits documentais posteriores preservam esse código e seus testes.
@@ -321,7 +329,8 @@ restringem espaço/série/IDs antes de efetividade; virtuais não consultam o le
 individualmente. Contagens e durações são observações locais, não SLA aprovado.
 
 Permanecem sem benchmark completo:500 séries semanais na janela máxima, anos
-de alocações/materializações, todos os planos máximos de100 origens, profundidade
+de alocações/materializações, planos com100 ou mais origens (não há teto geral
+contratado de100), profundidade
 ilimitada de versões e impacto isolado de crescimento de outro espaço. O custo
 de manifesto/guardas pode crescer com o plano; P3 de escala continua aberto.
 O orçamento50000 e o timeout falham explicitamente, sem cobertura falsa.

@@ -1,6 +1,19 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — S4A-M1,29/10/2026:** após PR17/main
+**Autorização vigente — revisão independente M1 e descoberta,31/10/2026:**
+auditar o delta local, corrigir defeitos comprovados restritos à M1, acrescentar
+regressões e formalizar feedback/roadmap propostos. Sem implementar novas
+funcionalidades, M2/M3/M4/S4-B, push/PR/merge/deploy ou banco remoto.
+Ler `docs/S4A_M1_AUDITORIA_INDEPENDENTE.md`: IA-M1-01/P2 no cancelamento de
+vários segmentos foi demonstrado por fluxo estático. Correção ef09da8 em nona
+migration aditiva e três testes SQL, ainda não instalados/executados: Docker
+Engine indisponível. Não editar as26 migrations incorporadas ou oito M1
+anteriores, nem writers/contratos S0–S3. Publicação não recomendável até prova PG.
+Novas execuções31/10:check/domínio180 e componentes63/tipagem web aprovados;
+SQL/API333 e Auth120 de29/10 continuam históricos, não validam a correção nova.
+Os87 aceites integrais permanecem NE; AT-01/AT-06 não recebem garantia universal.
+
+**Histórico da autorização — S4A-M1,29/10/2026:** após PR17/main
 `4b6658263e8c97a15622bd3b7fa9f83380283bf1`, proprietário autorizou uma
 macroentrega local integrada em `feat/s4a-m1-motor-operacional`: C01–C14,
 Q01–Q06, adaptadores financeiros somente leitura, migrations aditivas, provas
@@ -167,8 +180,8 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** revisar a macroentrega local M1 em `feat/s4a-m1-motor-operacional`, com código6454f55 e fechamento documental posterior. T2 está incorporada; resultados históricos e provas atuais são separados no relatório M1.
-- **Autorização atual:** entrega local integrada M1 conforme cabeçalho, sem publicação. API PostgreSQL/PostgREST C01–C14/Q01–Q06 implementada; frontend S4, projeção B e homologação humana permanecem futuros. Os87 aceites integrais continuam NE; sem projeto hospedado, serviços pagos, deploy ou push/PR/merge automático.
+- **Prioridade 1:** validar IA-M1-01/ef09da8 em PostgreSQL protegido quando o Docker estiver disponível e reemitir os gates; não publicar M1 com a correção ainda não testada no banco. Preservar datas/SHAs das provas históricas.
+- **Autorização atual:** revisão M1 e descoberta documental conforme cabeçalho. Novas necessidades são propostas, sem implementação autorizada. API M1 existe, mas C04 aguarda nova prova; frontend S4/projeção/metas/avulsas/lembretes/PWA continuam futuros. Os87 aceites integrais permanecem NE; sem projeto hospedado, serviços pagos, deploy ou push/PR/merge automático.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.

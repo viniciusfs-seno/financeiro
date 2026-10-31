@@ -1,5 +1,23 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Revisão independente M1 —31/10/2026
+
+[Auditoria atual](S4A_M1_AUDITORIA_INDEPENDENTE.md) revisou bad2cf0 contra
+origin/main4b665826 após fetch. IA-M1-01/P2: o construtor de C04 reutilizava
+corte/ordinal de segmento futuro conforme ordem dos UUIDs. Contraexemplo
+estático demonstrado; nenhuma reprodução SQL nesta rodada, Docker indisponível.
+Correção local ef09da8 em nona migration aditiva e três regressões PostgreSQL
+preparadas, não instaladas/executadas. Oito migrations M1 anteriores e S0–S3/T2
+intactas. Check/domínio180/180, tipagem web e componentes63/63 aprovados agora;
+333 SQL/API/36 corridas/120 Auth continuam resultados29/10, antes da correção.
+
+Gates atuais: integridade transacional para liberação e catálogo bloqueados até
+prova C04; segurança apta no recorte revisado; compatibilidade com ressalvas;
+publicação Draft não recomendável agora. Sem P1 novo identificado estaticamente,
+sem novas garantias universais AT-01/AT-06. Os87 critérios integrais continuam NE.
+Não houve novo reset, banco remoto, mudança de Windows, push/PR/merge/deploy
+ou implementação de funcionalidades futuras. Os checkpoints abaixo são históricos.
+
 ## S4A-M1 — backend operacional entregue localmente —31/10/2026
 
 PR17/T2 incorporado na main `4b6658263e8c97a15622bd3b7fa9f83380283bf1`.
