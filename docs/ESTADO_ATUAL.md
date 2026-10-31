@@ -1,5 +1,33 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## S4A-M2 — interface local,31/10/2026
+
+Branch `feat/s4a-m2-interface-recorrencias`, base M1 explícita a1227ee; original
+M1 preservada em c69b744, sem operação remota para atualizar/publicar referências.
+Interface conectada para C01–C14/Q01–Q06, listagem, condições prospectivas,
+calendário, obrigação/evidências, histórico/recibos, Central, lembretes internos
+e ação rápida mobile. Avulsas/alertas externos/PWA/projeção não implementados.
+
+Código local final **dacd4545676a6e1b18c5b19a4c8169bdd351a923**. Check e domínio
+180/180, componentes109/109 (63 anteriores), SQL S0 e SQL/API359/359 (355
+anteriores+4 leituras HTTP M2), lint SQL e advisors97 sem bloqueantes aprovados.
+Build autenticado/bundle aprovados. Auth integral Chromium/WebKit **136/136**
+em dacd454 (68 por navegador;120 anteriores+16 execuções M2),12,1min, sem
+falhas/skips. Nenhum reset ou SQL novo. Stack encerrada pelo harness, volume
+preservado e64 capturas históricas intactas;52 regravações E2E restauradas aos
+bytes recebidos. Apta para revisão local com ressalvas de escala/metadata;
+publicação/transporte remoto continuam não autorizados nesta rodada.
+
+Prévia, confirmação explícita e replay integral conservam UUID/payload em memória
+entre rotas; logout/reload não persistem pedido. Posição financeira pertence ao
+backend. Leitura F08 usa owner_read existente, count exato e revisão textual;
+se ausência não puder ser comprovada, falha explicitamente. Limite conservador
+de1000 registros dessa metadata e demais riscos no
+[relatório M2](S4A_M2_RELATORIO_INTERFACE.md). Os87 aceites integrais continuam NE;
+AT-01/AT-06 não se tornam garantias universais pela existência da interface.
+Sem push/PR/merge/deploy, modificação M1/ledger/35 migrations, banco remoto
+ou início M3/M4. Feedback e20 decisões abertas preservados.
+
 ## Correção P2 C13 do PR18 —02/11/2026
 
 [Relatório da correção](S4A_M1_CORRECAO_C13_PR18.md): comentário Codex4440263901

@@ -1,5 +1,22 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+**Checkpoint vigente — S4A-M2 local,31/10/2026:** autorização posterior permite
+frontend integrado aos C01–C14/Q01–Q06 existentes, testes locais, documentação
+e commits na única branch `feat/s4a-m2-interface-recorrencias`. Base explícita
+a1227ee; M1 original permanece em c69b744, sem rebase/alteração. Ler
+`docs/S4A_M2_RELATORIO_INTERFACE.md` para estado e limites efetivos; proibições
+históricas de frontend S4 abaixo não restringem essa autorização nova.
+Sem operações remotas, push/PR/merge/deploy, banco hospedado, migrations novas,
+writers antigos, M3/M4 ou avulsas improvisadas. Pedidos/replay apenas em memória
+da sessão; nenhuma persistência financeira no navegador. Backend/35 migrations,
+stakeholder/20 decisões e87 aceites integrais NE preservados. Código dacd454:
+180 domínio,109 componentes,359 SQL/API (355 anteriores+4 HTTP M2),136 Auth
+Chromium/WebKit aprovados; check/tipagens/build/bundle/lint aprovados, advisors97
+sem bloqueantes. Nenhum reset/migration nova. Stack parada pelo harness, volume
+e64 capturas preservados (52 regravadas pelo E2E restauradas). Entrega local apta
+para revisão com ressalva de metadata F08 limitada/completude explícita; não
+autoriza publicação. Transporte futuro somente do delta M2 após merge da M1.
+
 **Checkpoint vigente — correção P2 C13/PR18,02/11/2026:** autorização específica
 permite migration aditiva, regressões locais, commit/push só da M1 existente,
 atualização do PR18 e pedido de nova revisão Codex; sem merge/auto-merge/deploy,
