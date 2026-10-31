@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { CreditCard, Eye, EyeOff, LayoutDashboard, List, LogOut, Moon, RefreshCw, Settings2, ShieldCheck, Sun, Wallet, Waves } from 'lucide-react';
+import { CreditCard, Eye, EyeOff, LayoutDashboard, List, LogOut, Moon, RefreshCw, Settings2, ShieldCheck, Sun, Wallet, Waves, Repeat2, CalendarDays } from 'lucide-react';
 import { usePreferences } from '../components/preferences';
 import { civilLabel, formatMinor } from '../lib/money';
 import type { AccountSnapshot } from './contracts';
@@ -14,25 +14,38 @@ import { Cards } from '../features/cards/Cards';
 import { envelope, movement, type Rpc } from '../features/ledger/contracts';
 import { Imports } from '../features/imports/Imports';
 import { ImportRules } from '../features/imports/Rules';
+import { Recurrences } from '../features/recurrences/Recurrences';
+import { RecurrenceOperationHost,useRecurrenceOperations } from '../features/recurrences/OperationHost';
+import { QuickActions } from '../features/recurrences/QuickActions';
+import type { OriginReader } from '../features/recurrences/origins';
 
 const destinations = [
   { to: '/app', label: 'Panorama', icon: LayoutDashboard },
   { to: '/app/movimentacoes', label: 'Movimentações', icon: List },
   { to: '/app/contas', label: 'Contas', icon: Wallet },
   { to: '/app/cartoes', label: 'Cartões', icon: CreditCard },
+  { to: '/app/recorrencias', label: 'Recorrências', icon: Repeat2 },
+  { to: '/app/vencimentos', label: 'Vencimentos', icon: CalendarDays },
   { to: '/app/ajustes', label: 'Ajustes', icon: Settings2 },
 ];
-export function PersonalSpace({ rpc, snapshot, signOut, refresh, submitAccount, refreshAccounts }: {
+interface PersonalSpaceProps {
   rpc: Rpc; snapshot: AccountSnapshot; signOut: () => void; refresh: () => void;
   submitAccount: (request: AccountRequest, signal: AbortSignal) => Promise<AccountReceipt>;
   refreshAccounts: () => Promise<AccountSnapshot>;
-}) {
+  readOrigins?:OriginReader;
+}
+export function PersonalSpace(props:PersonalSpaceProps){return <RecurrenceOperationHost key={props.snapshot.space_id} rpc={props.rpc} space={props.snapshot.space_id} signOut={props.signOut}><PersonalSpaceContent {...props}/></RecurrenceOperationHost>;}
+function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, submitAccount, refreshAccounts,readOrigins }:PersonalSpaceProps) {
+  const operations=useRecurrenceOperations();
+  // A context refresh unmounts PersonalSpace. Never discard a submitted M2
+  // request while its outcome is unknown; use the existing non-unmounting read.
+  function refresh(){if(operations.pending)return;refreshContext();}
   const { hidden, setHidden, theme, setTheme } = usePreferences();
   const { pathname } = useLocation(); const navigate = useNavigate();
   const newAccount = pathname === '/app/contas/nova', newMovement = pathname === '/app/novo-lancamento';
   const detailId = pathname.startsWith('/app/movimentacoes/') ? pathname.split('/')[3] : undefined;
   const importing = pathname === '/app/importacoes';
-  const screen = newAccount ? '/app/contas' : newMovement || detailId || importing ? '/app/movimentacoes' : pathname.startsWith('/app/ajustes/') ? '/app/ajustes' : pathname;
+  const screen = newAccount ? '/app/contas' : newMovement || detailId || importing ? '/app/movimentacoes' : pathname.startsWith('/app/ajustes/') ? '/app/ajustes' : pathname.startsWith('/app/recorrencias/')?'/app/recorrencias':pathname;
   const title = destinations.find(d => d.to === screen)?.label;
   const previous = useRef(pathname);
   // Focus before paint so navigation cannot interrupt the first field edit (WebKit).
@@ -48,7 +61,7 @@ export function PersonalSpace({ rpc, snapshot, signOut, refresh, submitAccount, 
     <div className="workspace"><div className="demo-banner"><ShieldCheck size={16} aria-hidden="true" /><span><strong>Desenvolvimento local</strong> — registros fictícios persistidos somente no banco descartável</span></div>
       <header className="topbar"><div className="space-label"><span className="space-avatar" aria-hidden="true">M</span><span>{snapshot.space_name}<span className="space-subtitle">Espaço pessoal · BRL</span></span></div><div className="topbar-actions"><button className="icon-button" aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? <EyeOff size={20} /> : <Eye size={20} />}</button><button className="icon-button" aria-label={theme === 'light' ? 'Ativar tema escuro' : 'Ativar tema claro'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}</button><button className="icon-button" aria-label="Sair desta sessão" onClick={signOut}><LogOut size={20} /></button></div></header>
       <main id="main-content" className="main-content" tabIndex={-1}>
-        <div className="personal-heading"><div><span className="eyebrow">SEU ESPAÇO PESSOAL</span><h1 id="page-title" tabIndex={-1}>{title ?? 'Este caminho ainda não existe'}</h1><p>Seu dinheiro, com clareza e sem pressa.</p></div><div className="ledger-actions"><Link id="new-movement" className="button primary" to="/app/novo-lancamento">Novo lançamento</Link><button className="button secondary" onClick={refresh}><RefreshCw size={16} aria-hidden="true" />Atualizar saldos</button></div></div>
+        <div className="personal-heading"><div><span className="eyebrow">SEU ESPAÇO PESSOAL</span><h1 id="page-title" tabIndex={-1}>{title ?? 'Este caminho ainda não existe'}</h1><p>Seu dinheiro, com clareza e sem pressa.</p></div><div className="ledger-actions"><Link id="new-movement" className="button primary" to="/app/novo-lancamento">Novo lançamento</Link><button className="button secondary" disabled={operations.pending} onClick={refresh}><RefreshCw size={16} aria-hidden="true" />Atualizar saldos</button></div></div>
         {pathname === '/app' && <><section className="personal-balance"><div><span>SALDO DAS CONTAS MANUAIS</span><strong data-testid="personal-total">{amount(snapshot.total_balance_minor)}</strong><p>Realizado até {civilLabel(snapshot.as_of)} · {snapshot.timezone}</p></div><div className="balance-illustration" aria-hidden="true"><Waves size={64} /></div></section>
           <Dashboard rpc={rpc} snapshot={snapshot} />
           <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} compact />
@@ -57,13 +70,14 @@ export function PersonalSpace({ rpc, snapshot, signOut, refresh, submitAccount, 
         {pathname === '/app/ajustes' && <div className="personal-grid"><section className="panel personal-panel"><h2>Seu jeito de visualizar</h2><p>Preferências ficam na memória e são reiniciadas ao recarregar.</p><button className="button secondary" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Usar tema {theme === 'light' ? 'escuro' : 'claro'}</button><button className="button secondary" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button><Link className="button secondary" to="/app/ajustes/categorias">Gerenciar categorias</Link></section><section className="panel personal-panel"><h2>Sessão e ambiente</h2><p>Somente a sessão Auth fica no sessionStorage desta aba. Nenhum saldo, rascunho ou senha é salvo pelo app no navegador.</p><p>Use somente dados fictícios. Este ambiente não conecta bancos nem projetos hospedados.</p><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></div>}
         {pathname === '/app/ajustes/categorias' && <Categories rpc={rpc} space={snapshot.space_id} signOut={signOut} />}
         {pathname === '/app/cartoes' && <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} />}
+        {(screen==='/app/recorrencias'||screen==='/app/vencimentos')&&<Recurrences key={`${snapshot.space_id}:${pathname}`} rpc={rpc} snapshot={snapshot} readOrigins={readOrigins} view={pathname==='/app/vencimentos'?'due':pathname==='/app/recorrencias/calendario'?'calendar':'series'}/>}
         {pathname === '/app/movimentacoes' && <div className="ledger-actions"><Link className="button secondary" to="/app/importacoes">Importar extrato e consultar lotes</Link><Link className="text-button" to="/app/ajustes/regras">Regras de categorias</Link></div>}
         {importing && <Imports key={snapshot.space_id} rpc={rpc} snapshot={snapshot} afterWrite={refreshAccounts} />}
         {pathname === '/app/ajustes/regras' && <ImportRules rpc={rpc} space={snapshot.space_id} />}
         {screen === '/app/movimentacoes' && !newMovement && !importing && <History rpc={rpc} snapshot={snapshot} detailId={detailId} closeDetail={() => navigate('/app/movimentacoes')} afterWrite={refreshAccounts} signOut={signOut} />}
         {!title && <section className="panel personal-panel"><p>Este caminho não existe.</p><Link className="button primary" to="/app">Voltar ao Panorama</Link></section>}
       </main><footer className="workspace-footer"><span>Um passo de cada vez.</span><Link to="/demo">Demonstração separada ↗</Link></footer>
-    </div><div className="bottom-navigation">{navigation('Navegação no celular')}</div>
+    </div><div className="bottom-navigation">{navigation('Navegação no celular')}</div><QuickActions rpc={rpc} snapshot={snapshot}/>
     {newAccount && <NewAccount snapshot={snapshot} submit={submitAccount} refresh={refreshAccounts} signOut={signOut} close={() => navigate('/app/contas')} checkAccounts={() => { navigate('/app/contas'); refresh(); }} restoreFocus={() => (document.getElementById('add-account') ?? document.getElementById('page-title'))?.focus()} />}
     {newMovement && <NewMovement rpc={rpc} snapshot={snapshot} signOut={signOut} close={confirmed => { navigate('/app/movimentacoes'); if (!confirmed) refresh(); }} after={async result => {
       const data = envelope(await rpc('get_personal_movement', { p_entry_id: result.entry_id }, AbortSignal.timeout(15000)), snapshot.space_id);
