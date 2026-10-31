@@ -1,0 +1,9 @@
+import {expect,test,vi} from 'vitest';
+import type {SupabaseClient} from '@supabase/supabase-js';
+import {originReader} from './origins';
+const space='10000000-0000-4000-8000-000000000001',origin='10000000-0000-4000-8000-000000000002';
+function fixture(data:unknown[],count:number|null){const q={select:vi.fn(),eq:vi.fn(),order:vi.fn(),limit:vi.fn(),abortSignal:vi.fn()};for(const name of ['select','eq','order','limit'] as const)q[name].mockReturnValue(q);q.abortSignal.mockResolvedValue({data,count,error:null});return{q,read:originReader({from:()=>q} as unknown as SupabaseClient,space)};}
+test('absence proves revision zero only when the owner-scoped result is complete',async()=>{const f=fixture([],0);expect(await f.read('bank',[origin],new AbortController().signal)).toEqual([]);expect(f.q.eq).toHaveBeenCalledWith('kind','bank');expect(f.q.select).toHaveBeenCalledWith(expect.stringContaining('revision::text'),{count:'exact'});});
+test.each([null,1001])('truncated metadata fails closed, count %s',async count=>{const f=fixture([],count);await expect(f.read('bank',[origin],new AbortController().signal)).rejects.toThrow('incompleta');});
+test('known origins retain exact large revisions, without putting IDs into query filters',async()=>{const f=fixture([{space_id:space,kind:'bank',bank_line_id:origin,revision:'9007199254740993',current_allocation_id:null}],1200);expect((await f.read('bank',[origin],new AbortController().signal))[0].revision).toBe('9007199254740993');expect(f.q.eq.mock.calls).toEqual([['kind','bank']]);});
+test('numeric revisions are not accepted as exact text',async()=>{const f=fixture([{space_id:space,kind:'bank',bank_line_id:origin,revision:1,current_allocation_id:null}],1);await expect(f.read('bank',[origin],new AbortController().signal)).rejects.toThrow();});
