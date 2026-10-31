@@ -5,6 +5,10 @@ push exclusivo da M1, Draft PR, CI e correções comprovadas dentro da M1. PR18
 aberto em `feat/s4a-m1-motor-operacional` contra main4b665826, SHA inicial
 a1227ee; Draft e auto-merge desabilitado confirmados. Resultados remotos e gates
 estão no novo checkpoint do relatório M1; resultados locais anteriores não são CI.
+#116/#117 de a1227ee passaram, mas #118/#119 de97c99ca foram recusados antes
+das etapas por cobrança/limite da conta GitHub. CI do HEAD e merge BLOQUEADOS
+até intervenção do proprietário em Billing & plans e nova execução dos quatro
+jobs no SHA vigente. Não alterar cobrança/limites ou repetir reruns sem liberação.
 Sem merge/auto-merge/deploy, banco hospedado, writers/contratos S0–S3 alterados
 ou M2/M3/M4/S4-B. Feedback e20 decisões futuras permanecem propostas.
 
@@ -217,7 +221,7 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** concluir revisão técnica do Draft PR18 e deliberar posteriormente sobre merge; IA-M1-01 já foi validado em PostgreSQL, não repetir o bloqueio histórico. Consultar o checkpoint remoto do relatório M1 e os checks do SHA atual.
+- **Prioridade 1:** proprietário resolver impedimento Billing & plans do GitHub; depois executar os quatro checks do HEAD do Draft PR18 antes de deliberar merge. IA-M1-01 já foi validado em PostgreSQL; o bloqueio atual é externo e anterior à execução dos jobs, não SQL. Consultar o relatório M1 e checks atuais.
 - **Autorização atual:** publicação e revisão M1, com correções comprovadas restritas ao escopo; nenhuma autorização de merge/auto-merge ou produto futuro. API M1 existe; frontend S4/projeção/metas/avulsas/lembretes/PWA continuam futuros. Os87 aceites integrais permanecem NE; sem projeto hospedado, serviços pagos ou deploy.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.

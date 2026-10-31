@@ -697,9 +697,9 @@ controladas remotas do workflow não alteram as64 imagens históricas locais.
 | Gate solicitado | Parecer | Limite |
 | --- | --- | --- |
 | A — publicação |**APROVADO** |PR18 Draft, base/head/SHA corretos,32 patches idênticos, auto-merge desabilitado |
-| B — CI remoto |**APROVADO no SHA a1227ee / PR #117** |Quatro jobs success; validar novamente os checks do commit documental posterior |
+| B — CI remoto |**BLOQUEADO no HEAD documental posterior** |a1227ee passou; #118/#119 no97c99ca falharam antes das etapas por cobrança/limite da conta GitHub |
 | C — revisão adversarial |**APROVADO COM RESSALVAS** |Nenhum novo P1/P2 demonstrado; IA-M1-01 corrigido; IA-M1-02/P3 e limites AT-01/AT-06 explícitos |
-| D — prontidão para merge |**RECOMENDÁVEL tecnicamente, condicionado ao CI do HEAD final** |Revisão/deliberação humana posterior, mantendo Draft; não autoriza executar merge |
+| D — prontidão para merge |**NÃO RECOMENDÁVEL agora** |Resolver impedimento externo e executar os quatro jobs no HEAD final; aprovação anterior não substitui essa execução |
 
 O fechamento do acompanhamento no PR registra SHA e checks finais sem criar um
 ciclo indefinido de commits documentais para documentar o próprio CI. Este é o
@@ -709,3 +709,41 @@ Nenhuma aprovação humana, aceite integral ou segurança universal foi inferida
 Para M2: experiência operacional S4, acessibilidade/jornadas/homologação e contratos
 novos de avulsas/lembretes/Central continuam pendentes;20 decisões da stakeholder
 preservadas. Não houve merge, auto-merge, deploy ou início dessas funcionalidades.
+
+### Impedimento externo após o registro documental —31/10/2026
+
+O commit **97c99cad6e03eb030d8d723191b0f8e9e42a87de** registrou a publicação e
+o CI117 em três Markdown, sem mudança de código, SQL, testes ou workflow.
+Sua publicação disparou
+[push #118](https://github.com/viniciusfs-seno/financeiro/actions/runs/41242389071)
+e [PR #119](https://github.com/viniciusfs-seno/financeiro/actions/runs/41242393427).
+**Os quatro jobs de cada execução tiveram failure antes de executar qualquer
+step**; não houve instalação, SQL, testes ou build nesses jobs. Logs de execução
+não existem (endpoint retorna BlobNotFound); a causa está nas annotations do
+check-run, consultadas pela API oficial via gh, recurso não exposto pelo conector.
+
+Mensagem literal do GitHub, com menos de25 palavras: “The job was not started
+because recent account payments have failed or your spending limit needs to be
+increased.” A mensagem apresenta alternativas; não foi determinado qual estado
+de cobrança da conta gerou o bloqueio. O aviso adicional de migração do label
+ubuntu-latest para Ubuntu26 é notice, não a causa failure.
+
+Classificação: **infraestrutura/conta GitHub externa ao produto**, sem falha
+financeira M1 demonstrada e sem relação comprovada com Docker local ou browser.
+Antes disso, #116 e #117 de a1227ee concluíram os quatro jobs com success,
+incluindo120 Auth; esse histórico permanece válido apenas para aquele SHA.
+O registro documental deste impedimento não recebe aprovação de CI por herança.
+
+Não houve alteração de cobrança, plano, limite de gastos, runner, timeout,
+permissão, dependência ou testes. Não foi solicitado rerun para tentar contornar
+a restrição. O push final deste registro dispara somente os hooks já existentes;
+não é mudança de produto nem prova de execução. Seu status atual deve ser
+conferido nos checks do PR, sem ciclo de commits para documentar o próprio CI.
+
+**Intervenção necessária do proprietário:** verificar Billing & plans da conta
+responsável, resolver pagamento ou deliberar sobre limite conforme o diagnóstico
+da própria conta. Nenhuma cobrança/aumento está autorizado ao agente. Após o
+GitHub liberar runners, reexecutar core/database/web/first-use no **HEAD vigente**
+e reemitir gate B/D apenas quando todos forem success. Manter Draft e auto-merge
+desabilitado até deliberação posterior. Não recomendar merge com o CI atual
+bloqueado, ainda que os commits posteriores sejam exclusivamente documentais.

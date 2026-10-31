@@ -16,6 +16,14 @@ permanece aberto. Resultados dos quatro jobs, limites e gate de merge estão no
 Provas AT-01/AT-06 continuam delimitadas,87 aceites integrais NE, interface S4 e
 homologação pendentes. Feedback/roadmap seguem propostas sem implementação.
 
+**Bloqueio posterior:** #116/#117 em a1227ee passaram nos quatro jobs; a publicação
+documental97c99ca disparou #118/#119, ambos failure em todos os jobs **sem steps**.
+Annotations indicam falha de pagamentos recentes ou limite de gastos GitHub,
+sem causa de produto demonstrada. Resolver Billing & plans é intervenção externa
+do proprietário, não autorização de gasto ao agente. CI do HEAD **BLOQUEADO** e
+merge **NÃO RECOMENDÁVEL** até nova execução integral dos quatro jobs no SHA
+vigente. Não elevar limites, alterar CI ou solicitar reruns para contornar a conta.
+
 ## Recuperação, C04 e regressão M1 —31/10/2026
 
 Checkpoint posterior à revisão abaixo. Docker Desktop fechado recuperado por uma
