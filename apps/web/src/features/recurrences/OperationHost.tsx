@@ -55,7 +55,7 @@ export function RecurrenceOperationHost({rpc,space,signOut,children}:{rpc:Rpc;sp
  function close(){if(busy||(receipt&&!dismiss))return;if(uncertain){setVisible(false);return;}setVisible(false);setDraft(null);setPrepared(null);setRequest(null);setReceipt(null);setDismiss(false);setProblem(null);lastIntent.current=null;}
  async function review(intent:Intent){const signal=controller.current?.signal;if(!signal||pending.current)return;lastIntent.current=intent;pending.current=true;setBusy(true);setProblem(null);setPrepared(null);
   try{const p=await prepare(rpc,space,intent,signal);if(!signal.aborted){setPrepared(p);setRequest(null);}}
-  catch(e){if(!signal.aborted)setProblem({...failure(e),kind:'review'});}
+  catch(e){if(!signal.aborted){const f=failure(e);setProblem({kind:'review',message:f.kind==='uncertain'?'Não foi possível consultar a prévia. Esta consulta não enviou uma nova escrita. Confira a conexão e consulte novamente.':f.message});}}
   finally{pending.current=false;if(!signal.aborted)setBusy(false);}
  }
  async function confirm(){const signal=controller.current?.signal;if(!signal||pending.current||!prepared)return;
