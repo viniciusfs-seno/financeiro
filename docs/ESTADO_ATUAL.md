@@ -1,5 +1,28 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## S4A-M1 — backend operacional entregue localmente —31/10/2026
+
+PR17/T2 incorporado na main `4b6658263e8c97a15622bd3b7fa9f83380283bf1`.
+Backend integrado em `feat/s4a-m1-motor-operacional`:14 comandos, seis consultas,
+adaptadores somente leitura S0–S3, oito migrations aditivas e44 funções privadas.
+As13 tabelas T2 são reutilizadas; não há ledger S4, DML cliente ou writer antigo
+alterado. Código6454f55 validado em29/10:180/180 domínio,333/333 SQL/API (63 T2
+e100 resultados M1 incluídos),63/63 componentes,120/120 Auth; SQL S0,
+check/tipagens/build/bundle/lint/advisors aprovados.98 achados advisor não bloqueantes.
+[Relatório M1](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md) e
+[matriz A01–A87](S4A_M1_MATRIZ_COBERTURA.md) registram provas, correções,
+limitações e gates: A/D aprovados; B/C/E aprovados com ressalvas.
+AT-01/AT-06 foram exercitados com operações reais, sem alegar comprovação universal.
+Escala P3, meia-noite real, interface S4 e homologação permanecem pendentes/limitadas.
+Fechamento documental31/10 não redata os testes29/10. Na retomada o Docker Engine
+estava indisponível: sem nova execução PostgreSQL, reset ou db:stop alegado;
+nenhum volume removido. As64 capturas históricas permanecem preservadas.
+Os checkpoints T1/T2 abaixo permanecem históricos, inclusive suas proibições
+de iniciar as etapas seguintes naquela autorização. Os87 aceites integrais
+continuam NE. Próximo checkpoint: revisão independente e eventual autorização
+para Draft PR; não iniciado frontend S4 ou S4-B. Nenhuma publicação, merge,
+deploy ou banco remoto.
+
 ## S4A-T2 — reconstrução pós-PR16 —29/10/2026
 
 PR16 incorporado na main35ce91e. Nova branch `feat/s4a-t2-integridade-pr`,

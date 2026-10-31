@@ -7,19 +7,21 @@
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
+| `S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md` | Macroentrega local do backend C01–C14/Q01–Q06: arquitetura real, contratos, provas SQL/HTTP/concorrência, carga, riscos e gates; sem frontend S4 ou publicação automática |
+| `S4A_M1_MATRIZ_COBERTURA.md` | Rastreabilidade individual A01–A87: operações, invariantes, testes, camadas comprovadas e limites; todos os aceites integrais continuam NE |
 | `S4A_T1_RELATORIO_DOMINIO.md` | Implementação local autorizada de domínio puro T1, interfaces, cobertura parcial A01–A87, validações e pendências para T2 |
 | `S4A_T2_RELATORIO_INTEGRIDADE.md` | Retomada local T2: transporte de portas, instalação real F01–F13, guardas/RLS/COMMIT, falhas e correções, regressões e gates; WIP histórico preservado, sem iniciar T3 |
 | `S4A_T2_AUDITORIA_FINAL.md` | Auditoria final independente T2: F05, manifestos, ACL/BYPASSRLS, três correções físicas P2, novas regressões e limites das provas; preparação de revisão sem publicação |
 | `S4_PLANO_PRELIMINAR.md` | Proposta histórica S4-A–F anterior às diretrizes preliminares; divisão A/B original preservada, sem implementação autorizada |
 | `S4_ANALISE_DECISOES.md` | Análise histórica P4-01–P4-12, alternativas, impactos e 17 lacunas; alcance dos aceites posteriores no registro de decisões |
-| `S4_REGISTRO_DECISOES.md` |20 aceites A-DC/AJ/PF/LF/DF-01, histórico e fronteiras; T1 puro autorizado separadamente, P4-01/08/09 e persistência continuam pendentes |
+| `S4_REGISTRO_DECISOES.md` |20 aceites A-DC/AJ/PF/LF/DF-01 e fronteiras; P4-01/08/09 permanecem pendentes; execução técnica posterior T1/T2/M1 documentada nos relatórios |
 | `S4_A_CONTRATO_RECORRENCIAS.md` | Contrato funcional consolidado; LF-01 reabre D desconhecido, LF-02 encerra por estorno integral comprovado sem dispensa |
-| `S4_A_CRITERIOS_ACEITE.md` |79 cenários anteriores preservados e8 DF-01:87 cenários integrais NE; recortes unitários T1 no relatório próprio |
-| `S4_A_DESENHO_TECNICO_PROPOSTO.md` | Proposta técnica aguardando revisão: inventário, entidades, geração híbrida, operações, RLS/locks/COMMIT, escala, matriz de testes e riscos; não autoriza implementação |
+| `S4_A_CRITERIOS_ACEITE.md` |79 cenários anteriores preservados e8 DF-01:87 cenários integrais NE; provas parciais T1/T2/M1 nos relatórios e matriz M1 |
+| `S4_A_DESENHO_TECNICO_PROPOSTO.md` | Desenho de referência: inventário, geração híbrida, RLS/locks/COMMIT e riscos; autorizações/implementação/provas posteriores estão nos relatórios T1/T2/M1 |
 | `S4_A_AUDITORIA_TECNICA.md` | Oito achados/severidades preservados; seção10 reavalia19 decisões, protocolos e gate A de submissão; sem resolução empírica |
-| `S4_A_PROTOCOLOS_INTEGRIDADE.md` | Proposta concreta de locks/releitura, manifesto/guardas/RLS/COMMIT, operações, capacidade, cursores/vencidos e testes futuros; implementação não autorizada |
-| `S4_A_MODELO_FISICO_PROPOSTO.md` | Tradução física proposta: 13 tabelas, FKs/índices/guardas, privilégios, interleavings, rastreabilidade e sequência futura; sem DDL ou banco |
-| `S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md` | Proposta de 14 comandos/seis consultas, tipos/revisões/erros/replay e resultados; catálogo aguardando aprovação técnica, sem RPC implementada |
+| `S4_A_PROTOCOLOS_INTEGRIDADE.md` | Referência IN/L/OP/PG de locks/releitura, manifesto, RLS/COMMIT e capacidade; alcance efetivamente implementado/testado discriminado nos relatórios T2/M1 |
+| `S4_A_MODELO_FISICO_PROPOSTO.md` | Referência física F01–F13, FKs/índices/guardas e privilégios; instalação T2 e evolução operacional M1 nos relatórios, sem reescrever esta proposta histórica |
+| `S4_A_CONTRATOS_OPERACOES_PROPOSTOS.md` | Catálogo C01–C14/Q01–Q06 autorizado e implementado localmente na M1; tipos JSON estritos e exceções materiais das assinaturas SQL registradas no checkpoint vigente |
 | `S3_PLANO_IMPLEMENTACAO.md` | Plano S3-A–D aprovado e fotografia da base antes da implementação |
 | `S3_CONTRATO_IMPORTACAO_RECONCILIACAO.md` | Contrato D1–D7 aprovado explicitamente, com alternativas históricas |
 | `S3_CRITERIOS_ACEITE.md` | Matriz de cenários e sequência de validação; resultados no relatório |

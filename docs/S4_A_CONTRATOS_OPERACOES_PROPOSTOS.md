@@ -1,9 +1,44 @@
 # S4-A — Contratos de operações propostos
 
-**PROPOSTA OPERACIONAL — AGUARDANDO APROVAÇÃO TÉCNICA E AUTORIZAÇÃO DE IMPLEMENTAÇÃO.**
+**Checkpoint M1,29/10/2026:** catálogo autorizado para implementação local
+integrada pelo proprietário, após PR17/main `4b665826`. Resultados e gates em
+[relatório M1](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md). A proposta original e suas
+deliberações permanecem históricas; implementação não equivale a aceite dos87
+critérios integrais, UI, publicação ou autorização de S4-B.
 
-28/10/2026, base `b197b774`. Assinaturas são notação documental, não definições
-SQL ou RPCs implementadas. Não há código executável neste documento.
+### Compatibilidade material comprovada no transporte HTTP
+
+Testes reais reproduziram HTTP200 ao enviar JSON number para Money, Natural,
+motivo e confirmação; C05 também aceitava timestamp truncado para date. Os
+parâmetros SQL faziam o PostgREST coagir o valor **antes** dos validadores.
+A cláusula de incompatibilidade material da
+autorização M1 é aplicada somente a esses tipos de entrada. Nomes de parâmetros,
+JSON válido,20 endpoints e regras funcionais permanecem os mesmos.
+
+| Comandos / campos | Tipo SQL proposto anteriormente | Tipo SQL implementado / JSON obrigatório |
+| --- | --- | --- |
+| C02 from_ordinal; C04 from_ordinal/until_ordinal | text nullable conforme campo | jsonb, contendo Natural textual canônico ou null permitido |
+| C03 cutoff_on; C05 adjusted_on; Q03/Q04 cutoff | date nullable conforme campo | jsonb, string YYYY-MM-DD real; null somente no corte de consulta |
+| C06/C08 due_minor | text | jsonb, contendo Money textual positivo |
+| C02–C14 reason | text | jsonb, contendo string aparada de1–300 pontos de código |
+| C07 supplier_waiver_confirmed; C08 supplier_reduction_confirmed; C10 accept_excess; C13 obligation_closed_confirmed | boolean | jsonb, contendo boolean JSON real; verdade literal quando a operação a exige |
+
+JSON number, objeto/array ou string truthy não substituem esses tipos. Os
+validadores comuns fazem essa conferência antes de locks/escritas. Não há
+overloads permissivos text/boolean/date preservados. Para chamada SQL direta, usar
+por exemplo to_jsonb de texto, não um número JSON; HTTP continua enviando strings
+de centavos/ordinais/motivos/datas e booleans, exatamente como contratado.
+Datas externas C03/C05/Q03/Q04 usam jsonb para validar a string civil original,
+sem truncar timestamp ou interpretar today/tomorrow. UUIDs continuam tipados e
+passam por ownership/canonicalização. Erros de cast do transporte (22P02) podem
+preceder o corpo da RPC; representam entrada recusada, nunca confirmação.
+
+Esta é correção técnica de representação de entrada, não nova decisão financeira
+ou alteração de S0–S3/T2. As linhas do catálogo abaixo refletem esses tipos SQL;
+as regras de domínio, L00–L09 e RE01–RE08 permanecem.
+
+Histórico: proposta de28/10/2026, base `b197b774`. A notação deste documento
+não é SQL executável; a implementação local M1 é identificada acima.
 Fontes: [contrato funcional](S4_A_CONTRATO_RECORRENCIAS.md),
 [modelo físico F01–F13](S4_A_MODELO_FISICO_PROPOSTO.md),
 [protocolos IN/L/OP/PG](S4_A_PROTOCOLOS_INTEGRIDADE.md),
@@ -181,8 +216,8 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 ### C02 — public.revise_personal_recurrence
 
-- **Parâmetros:** p_series_id uuid, p_segment_id uuid, p_from_ordinal text:Natural,
-  p_terms jsonb:Terms, p_reason text.
+- **Parâmetros:** p_series_id uuid, p_segment_id uuid, p_from_ordinal jsonb:Natural,
+  p_terms jsonb:Terms, p_reason jsonb:Text.
 - **Escopo:** condições prospectivas de slots livres, sem mudar cadência/âncora.
   Expected série obrigatório; Review lista exatamente faixas/livres/protegidas.
 - **DF-01 aprovada:** direction recebida deve coincidir com a primeira versão;
@@ -205,8 +240,8 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 ### C03 — public.replace_personal_recurrence_schedule
 
-- **Parâmetros:** p_series_id uuid, p_segment_id uuid, p_cutoff_on date,
-  p_schedule jsonb:Schedule, p_terms jsonb:Terms, p_reason text.
+- **Parâmetros:** p_series_id uuid, p_segment_id uuid, p_cutoff_on jsonb:CivilDate,
+  p_schedule jsonb:Schedule, p_terms jsonb:Terms, p_reason jsonb:Text.
 - **Pré-condições:** mudança permanente de âncora/frequência, corte prospectivo
   nominal; Schedule.starts_on>=p_cutoff_on, F04.nominal_start=starts_on e nova
   grade conforme modelo F04.1. A âncora pode preceder/suceder o início; nenhum
@@ -229,8 +264,8 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 ### C04 — public.set_personal_recurrence_lifecycle
 
 - **Parâmetros:** p_series_id uuid, p_segment_id uuid, p_action text
-  pause/resume/cancel, p_from_ordinal text, p_until_ordinal text nullable,
-  p_reason text. Pause/resume exigem faixa finita; cancel usa corte e fim null.
+  pause/resume/cancel, p_from_ordinal jsonb:Natural, p_until_ordinal jsonb:Natural nullable,
+  p_reason jsonb:Text. Pause/resume exigem faixa finita; cancel usa corte e fim null.
 - **Pré-condições:** vigência prospectiva, revisão da série e conjunto de livres/
   protegidas revisado. Cancel da série preserva vencidos e protegidas; resume
   termina pausa para slots futuros escolhidos, não recupera slots pausados passados.
@@ -244,7 +279,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 ### C05 — public.reschedule_personal_recurrence_occurrence
 
-- **Parâmetros:** p_key jsonb:K, p_adjusted_on date, p_reason text.
+- **Parâmetros:** p_key jsonb:K, p_adjusted_on jsonb:CivilDate, p_reason jsonb:Text.
 - **Pré-condições:** slot real da série/segmento, data ajustada válida hoje/futura
   conforme contrato; revisão série/slot. Não alterar nominal/ordinal/preferred_day.
 - **W:** fechar evidências existentes de slot protegido para revisar situação
@@ -258,7 +293,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 ### C06 — public.set_personal_recurrence_due
 
 - **Parâmetros:** p_key jsonb:K, p_mode text confirm/revise,
-  p_due_minor text:Money>0, p_reason text.
+  p_due_minor jsonb:Money>0, p_reason jsonb:Text.
 - **Pré-condições:** confirm requer D desconhecido e intenção não dispensada;
   revise requer D confirmado. Confirmar D fixo é explícito; não inferir V/E.
 - **W:** C0/C1 inclui TODAS alocações existentes; revisãoE não é só novo vínculo.
@@ -270,7 +305,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 ### C07 — public.waive_personal_recurrence_occurrence
 
-- **Parâmetros:** p_key jsonb:K, p_reason text, p_supplier_waiver_confirmed boolean.
+- **Parâmetros:** p_key jsonb:K, p_reason jsonb:Text, p_supplier_waiver_confirmed jsonb:Boolean.
 - **Pré-condições:** concessão integral confirmada=true, E atual válido0 no dia
   autorizado; V null/0/positivo não interfere. Não usar corte antigo para ocultar E.
 - **W/COMMIT:** fechar fatos antigos, reler após mutex, impedir corrida com
@@ -282,8 +317,8 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 ### C08 — public.rebate_personal_recurrence_due
 
-- **Parâmetros:** p_key jsonb:K, p_due_minor text>0, p_reason text,
-  p_supplier_reduction_confirmed boolean=true obrigatória.
+- **Parâmetros:** p_key jsonb:K, p_due_minor jsonb:Money>0, p_reason jsonb:Text,
+  p_supplier_reduction_confirmed jsonb:Boolean=true obrigatória.
 - **Pré-condições:** D confirmado e redução real da obrigação explicitada,
   novo D positivo menor que D atual; não mera desistência de acompanhamento.
 - **W:** mesmas origens existentes de C06, capacidade e E atual relidos.
@@ -293,7 +328,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 ### C09 — public.reopen_personal_recurrence_occurrence
 
-- **Parâmetros:** p_key jsonb:K, p_due jsonb:DueChoice, p_reason text.
+- **Parâmetros:** p_key jsonb:K, p_due jsonb:DueChoice, p_reason jsonb:Text.
 - **Pré-condições:** intenção dispensada, revisão série/slot; desconhecido
   expressamente permitido LF-01, não restaura D antigo nem exige quantia inventada.
 - **W/COMMIT:** reavaliar evidências correntes, sem reativar liberadas/substituídas;
@@ -307,7 +342,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 - **Parâmetros:** p_key jsonb:K, p_allocations jsonb:AllocationInput[],
   p_due_confirmation jsonb nullable (confirmed somente), p_override jsonb:Override,
-  p_accept_excess boolean, p_reason text.
+  p_accept_excess jsonb:Boolean, p_reason jsonb:Text.
 - **Responsabilidade:** uma ou várias origens legítimas/novos parciais na mesma
   ocorrência; pode confirmar D explicitamente na revisão sem tela redundante.
   Não permite distribuir uma origem entre ocorrências.
@@ -326,7 +361,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 ### C11 — public.release_personal_recurrence_evidence
 
-- **Parâmetros:** p_key jsonb:K, p_allocation_ids jsonb:UUID[], p_reason text.
+- **Parâmetros:** p_key jsonb:K, p_allocation_ids jsonb:UUID[], p_reason jsonb:Text.
 - **Pré-condições:** lista não vazia sem duplicatas, atribuições correntes da
   MESMA ocorrência; pode liberar evidência atualmente neutralizada. Não exigir
   capacidade positiva de fato inválido como condição de desassociação.
@@ -341,7 +376,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 ### C12 — public.rebind_personal_recurrence_evidence
 
 - **Parâmetros:** p_key jsonb:K, p_previous_allocation_id uuid,
-  p_replacement jsonb:AllocationInput, p_override jsonb:Override, p_reason text.
+  p_replacement jsonb:AllocationInput, p_override jsonb:Override, p_reason jsonb:Text.
 - **Pré-condições:** descendente escolhido explicitamente, comprovadamente na
   cadeia S1-D/S2, efetivo e compatível com decisão; não é qualquer mesmo valor.
   Dados divergentes de conta/data/valor precisam estar na revisão, sem mudar fato.
@@ -355,7 +390,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 
 - **Parâmetros:** p_key jsonb:K, p_proofs jsonb de objetos
   {allocation_id:UUID, refund_transaction_ids:UUID[]},
-  p_obligation_closed_confirmed boolean, p_reason text.
+  p_obligation_closed_confirmed jsonb:Boolean, p_reason jsonb:Text.
 - **Pré-condições:** LF-02, compra efetiva vinculada e refunds reais válidos;
   confirmação=true de aplicabilidade segura/ausência de obrigação ainda exigível.
   Servidor resolve TODOS refunds relevantes da raiz e confronta com revisão,
@@ -372,7 +407,7 @@ recursos/validações específicos; nenhum comando toca ledger/agenda/claims S0�
 ### C14 — public.revise_personal_recurrence_occurrence_terms
 
 - **Parâmetros:** p_key jsonb:K, p_override jsonb:Override,
-  p_intent text active/paused/cancelled ou null para preservar, p_reason text.
+  p_intent text active/paused/cancelled ou null para preservar, p_reason jsonb:Text.
 - **Responsabilidade:** revisão específica de protegida/expectativa, necessária
   a AT-02/PF-A01, sem promover reajuste em massa. Não altera K, direction, D,
   dispensa ou encerramento por esse atalho. Para dispensa/reabertura usar C07/C09;
@@ -400,8 +435,8 @@ apenas authenticated. Nenhum cliente ganha EXECUTE em helper privado.
 | --- | --- | --- | --- |
 | Q01 public.preview_personal_recurrence_command(p_command text,p_arguments jsonb,p_expected jsonb) | Review canônico, efeitos propostos, existentes/novas/protegidas e conflitos; sem reservar capacidade/IDs novos | Catálogo C01–C14 e schemas exatos; owner/IDs antes de ler, descobrir dependências completas; comando posterior relê sob locks e pode recusar | A18,A20,A21,A30,A32,A64; PG01/06/09/14 |
 | Q02 public.get_personal_recurrence_series(p_series_id uuid nullable,p_cursor jsonb nullable,p_page_size integer) | Série/versões/segmentos/condições e configuração atual; lista paginada por série UUID | Cabeças/space_revision e filtros no cursor; revisão mudou→CURSOR_CONFLICT. Página técnica proposta50 padrão/máximo100, sujeita revisão; não limita séries totais | A05,A20–A22,A44–A49; PG06/07/15/16 |
-| Q03 public.get_personal_recurrence_calendar(p_range jsonb nullable,p_cutoff date nullable,p_filters jsonb,p_cursor jsonb nullable,p_page_size integer) | Calendário/pendências e dados para B, universo do intervalo avaliado, página completa e has_more/next_cursor explícitos; indicador externo separado | Range padrão90dias/máximo12meses; cutoff<=diafinanceiro para posição realizada. Filtros fechados series_ids UUID[],direction income/expense/null,medium bank/card/null,intents lista,financial_state all/pending; não permitir filtro arbitrário. Keyset/data ajustada/K, universo U antes do cursor e fingerprint para pending/totais; snapshot de uma chamada, não entre chamadas; sem afirmar entrega de todas as páginas por avaliar U | A21,A32,A33,A35,A37,A40–A42,A48,A55,A66,A77,A78; PG07/11/15/16 |
-| Q04 public.get_personal_recurrence_occurrence(p_key jsonb,p_cutoff date nullable) | Nominal/ajustada, condições/V/D/E, evidências válidas/inválidas, bruto/líquido, revisão/dispensa/encerramento/fatura/configuração; mesma K ainda calculada pode ser retornada sem persistir | Efetividade atual/corte recomposto; D atual e revisão posterior explícitos; não recuperar alocação liberada nem inferir pagamento por fatura. Inclui revisões; Review de um comando específico é obtido em Q01 | A09–A17,A26–A29,A33–A39,A46,A50–A79; PG01/04/05/10/11/14 |
+| Q03 public.get_personal_recurrence_calendar(p_range jsonb nullable,p_cutoff jsonb:CivilDate nullable,p_filters jsonb,p_cursor jsonb nullable,p_page_size integer) | Calendário/pendências e dados para B, universo do intervalo avaliado, página completa e has_more/next_cursor explícitos; indicador externo separado | Range padrão90dias/máximo12meses; cutoff<=diafinanceiro para posição realizada. Filtros fechados series_ids UUID[],direction income/expense/null,medium bank/card/null,intents lista,financial_state all/pending; não permitir filtro arbitrário. Keyset/data ajustada/K, universo U antes do cursor e fingerprint para pending/totais; snapshot de uma chamada, não entre chamadas; sem afirmar entrega de todas as páginas por avaliar U | A21,A32,A33,A35,A37,A40–A42,A48,A55,A66,A77,A78; PG07/11/15/16 |
+| Q04 public.get_personal_recurrence_occurrence(p_key jsonb,p_cutoff jsonb:CivilDate nullable) | Nominal/ajustada, condições/V/D/E, evidências válidas/inválidas, bruto/líquido, revisão/dispensa/encerramento/fatura/configuração; mesma K ainda calculada pode ser retornada sem persistir | Efetividade atual/corte recomposto; D atual e revisão posterior explícitos; não recuperar alocação liberada nem inferir pagamento por fatura. Inclui revisões; Review de um comando específico é obtido em Q01 | A09–A17,A26–A29,A33–A39,A46,A50–A79; PG01/04/05/10/11/14 |
 | Q05 public.get_personal_recurrence_history(p_series_id uuid,p_key jsonb nullable,p_cursor jsonb nullable,p_page_size integer) | Eventos/versões/recibos referenciados antes/depois, autoria e instantes reais | Ordenação(series_revision,id) para série inteira e(entity_revision,id) para slot; cursor prende revisão/head e filtros, revisão mudou→reinício. Não afirmar bitemporalidade ou que D revisto era conhecido no passado | A19,A20,A22,A37,A55,A63,A66,A70,A77; PG06/11/12/15 |
 | Q06 public.get_personal_recurrence_receipt(p_request_id uuid) | F12 original autorizado, separado do estado atual | Não retorna manifesto privado; UUID desconhecido/alheio RESOURCE_NOT_AVAILABLE. Só comando replay compara payload integral. Não revalida estado mutável para alterar recibo | A19,A20,A63,A70,A79; PG06/12 |
 

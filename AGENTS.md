@@ -1,6 +1,30 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Checkpoint vigente — reconstrução pós-PR16,29/10/2026:** branch nova
+**Autorização vigente — S4A-M1,29/10/2026:** após PR17/main
+`4b6658263e8c97a15622bd3b7fa9f83380283bf1`, proprietário autorizou uma
+macroentrega local integrada em `feat/s4a-m1-motor-operacional`: C01–C14,
+Q01–Q06, adaptadores financeiros somente leitura, migrations aditivas, provas
+SQL/HTTP/concorrência/COMMIT, regressões, documentação e commits locais.
+Continuar autonomamente entre checkpoints internos. Os limites históricos de
+T2 abaixo não proíbem esse escopo novo. Não modificar escritores/contratos
+S0–S3 nem migrations incorporadas T2; sem frontend S4, S4-B, banco remoto,
+push/PR/merge/rebase/deploy. Ler o estado efetivo no
+`docs/S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md`; não confundir autorização com
+conclusão ou com os87 aceites integrais, que continuam NE.
+
+**Encerramento local M1 —31/10/2026:** backend C01–C14/Q01–Q06 implementado
+em oito migrations aditivas; código final validado em6454f55. Execuções reais
+de29/10:180 domínio,333 SQL/API (63 físicos T2 e100 resultados M1 incluídos),
+63 componentes e120 Auth; check/tipagens/build/bundle/lint/advisors aprovados.
+Ler relatório M1 e matriz individual A01–A87. AT-01/AT-06 têm provas operacionais
+nos cenários documentados, não prova universal; escala P3/meia-noite e UI S4
+permanecem limitadas/pendentes. Gates A/D aprovados; B/C/E com ressalvas.
+Docker Engine indisponível na retomada31/10: sem nova execução de banco ou
+db:stop alegado, sem remoção de volumes. Capturas históricas preservadas.
+Próximo checkpoint é revisão independente e autorização para Draft PR; sem
+publicação automática, interface S4, S4-B ou nova fatia iniciada.
+
+**Checkpoint histórico — reconstrução pós-PR16,29/10/2026:** branch nova
 `feat/s4a-t2-integridade-pr`, baseada na main35ce91e. Original T2 preservada
 em6163fae. Transportado somente o delta líquido de nove arquivos por comparação
 direta das árvores; código e testes em c4baf9a idênticos à original, sem reaplicar
@@ -27,7 +51,7 @@ ressalvas históricas e PR recomendável mediante nova autorização.
 Preparar revisão de PR não autoriza publicar ou iniciar T3; continuam proibidos
 push/PR/merge/deploy, banco remoto e alterações em escritores S0–S3.
 
-**Autorização vigente — retomada S4A-T2,29/10/2026:** proprietário aceitou
+**Histórico da autorização — retomada S4A-T2,29/10/2026:** proprietário aceitou
 expressamente as ressalvas da manutenção de portas e autorizou seu transporte
 local por cherry-pick -x e validação/correções físicas T2. Portas15420–15423;
 connect continua restrito a127.0.0.1:15422, projeto/container/label exatos.
@@ -82,7 +106,7 @@ Esses resultados não são nova execução desta tarefa documental. Cinco migrat
 S3 incorporadas; detalhes e riscos em `docs/RELATORIO_S3.md`.
 Homologação humana continua pendente em `docs/CHECKLIST_VALIDACAO_MANUAL.md`.
 
-**Checkpoint S4:** ler `docs/S4_REGISTRO_DECISOES.md` para o alcance exato das
+**Checkpoint histórico S4 — planejamento:** ler `docs/S4_REGISTRO_DECISOES.md` para o alcance exato das
 aprovações preliminares P4-02/03/04/05/06/07/10/11/12; P4-01/08/09 continuam
 pendentes. P4-05 inclui múltiplos pagamentos parciais por ocorrência, sem criação
 financeira S4. O pedido atual designa A = recorrências/ocorrências/vínculos e
@@ -143,8 +167,8 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** concluir a entrega local de infraestrutura T2 e registrar seus gates, preservando S0–S3 e o domínio T1. S3 já incorporada; resultados antigos não substituem esta execução.
-- **Autorização atual:** retomada S4A-T2 local conforme cabeçalho e relatório próprio; infraestrutura instalada, resultados físicos/regressões no complemento vigente. Checklist humano e87 aceites integrais permanecem NE. S4-A não concluída; sem API/frontend S4, T3, projeto hospedado, serviços pagos, deploy ou push/merge automático.
+- **Prioridade 1:** revisar a macroentrega local M1 em `feat/s4a-m1-motor-operacional`, com código6454f55 e fechamento documental posterior. T2 está incorporada; resultados históricos e provas atuais são separados no relatório M1.
+- **Autorização atual:** entrega local integrada M1 conforme cabeçalho, sem publicação. API PostgreSQL/PostgREST C01–C14/Q01–Q06 implementada; frontend S4, projeção B e homologação humana permanecem futuros. Os87 aceites integrais continuam NE; sem projeto hospedado, serviços pagos, deploy ou push/PR/merge automático.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.
