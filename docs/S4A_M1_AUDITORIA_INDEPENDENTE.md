@@ -1,7 +1,8 @@
 # S4A-M1 — revisão independente para publicação
 
-31/10/2026. **Publicação não recomendável enquanto a correção IA-M1-01 não for
-instalada e validada em PostgreSQL local protegido.** Nenhuma publicação autorizada.
+31/10/2026. **Histórico da primeira revisão; ver o checkpoint de recuperação ao final.**
+Na primeira revisão, publicação não recomendável enquanto a correção IA-M1-01 não fosse
+instalada e validada em PostgreSQL local protegido. Nenhuma publicação autorizada.
 
 Branch `feat/s4a-m1-motor-operacional`. HEAD recebido/revisado:
 `bad2cf00698c4cbb63c813b6d36f963bd3b66bc9`; base e origin/main após fetch:
@@ -28,7 +29,8 @@ seus testes PostgreSQL foram escritos, mas não executados. Isso limita o gate.
 
 ### IA-M1-01 — P2: corte de cancelamento depende da ordem dos segmentos
 
-**Comprovado estaticamente; corrigido no código aditivo, prova PostgreSQL pendente.**
+**Estado na primeira revisão: comprovado estaticamente, código aditivo preparado,
+prova PostgreSQL pendente. A reprodução e validação posteriores estão ao final.**
 
 - Fonte original: [s4a_build](../supabase/migrations/20261029161343_s4a_m1_transactional_commands.sql#L44), laço de C04.
 - A descoberta entrega segmentos por UUID: [s4a_discover](../supabase/migrations/20261029161118_s4a_m1_operational_protocol.sql#L49).
@@ -128,7 +130,7 @@ execução SQL/API/HTTP/concorrência/Auth, instalação da nona migration, advi
 ou medição de escala. As64 capturas,26 migrations incorporadas e oito M1 anteriores
 devem permanecer idênticas a bad2cf0. Os87 critérios integrais continuam NE.
 
-## Gates desta revisão — substituem o parecer de publicação anterior
+## Gates históricos da primeira revisão — anteriores à recuperação
 
 | Gate | Parecer | Motivo |
 | --- | --- | --- |
@@ -149,3 +151,141 @@ três testes novos e a integral SQL/API, lint/advisors, regressões e Auth perti
 Testar também a recusa/rollback no COMMIT anterior à correção quando possível em
 alvo local separado e descartável, sem reescrever migrations ou enfraquecer guardas.
 Reemitir gates só com resultados efetivamente observados.
+
+## Recuperação e reprodução PostgreSQL —31/10/2026
+
+O Engine estava parado: Docker Desktop não respondia ao comando status, pipe
+desktop-linux ausente, nenhum processo Desktop/backend e distribuições WSL
+paradas, com serviço WSL disponível. Uma inicialização normal oficial
+`docker desktop start --timeout 60` recuperou Desktop/Engine29.9.2. Não foi
+necessário reiniciar; nenhum prune, remoção de volume, alteração WSL/rede ou
+destino remoto foi usado. Os quatro containers retomados pertenciam somente ao
+projeto `financeiro-s0-test`. `npm run db:start` confirmou a stack protegida.
+
+Antes do reset, o harness confirmou nome/label/container,127.0.0.1:15422,
+API15421, volume dedicado preservado e ausência de sessões ativas/dados de
+usuários não fictícios. Shadow15420/Studio15423 continuam configurados; Studio
+é excluído pelo script oficial. O banco tinha34 migrations e o construtor antigo.
+
+**Reprodução real antes da correção:** os três testes de
+`recurrence-cancellation.test.mjs` produziram1 aprovado/2 falhos, com SQLSTATE
+23514/RECURRENCE_CALENDAR_INVALID no COMMIT. A permutação futuro-primeiro
+falhou; prefixo-primeiro passou. A guarda impediu persistência parcial. Portanto
+IA-M1-01 deixa de ser apenas um contraexemplo estático: foi reproduzido em SQL.
+
+Após comprovar descartabilidade, `npm run db:reset` instalou **35/35 migrations**
+em PostgreSQL17.11:26 incorporadas e nove M1. A última é
+`20261031192559_s4a_m1_cancel_segment_cut.sql`, rastreada desde **ef09da8**.
+Ela substitui somente `private.s4a_build`: restaura n/cut em cada iteração e
+seleciona segmentos pelo corte original. Não houve nova alteração de SQL nesta
+retomada. Os34 arquivos anteriores e o SQL corretivo foram preservados.
+Depois da instalação, os três testes passaram, incluindo COMMIT real.
+
+### Matriz dirigida C04
+
+[recurrence-cancellation-deep.test.mjs](../supabase/tests/recurrence-cancellation-deep.test.mjs)
+acrescenta19 testes, em **04c6941**. Bateria dirigida total: **22/22**, zero
+skips/falhas na execução final. A primeira execução ampliada teve18/19: a fixture
+comparava o prefixo com sua imagem anterior à própria pausa/retomada. Corrigiu-se
+somente o ponto de captura do oráculo, preservando a comparação exata das imagens.
+Esse resultado não demonstrou outro defeito de produção.
+
+| Caso requerido | Prova executada |
+| --- | --- |
+|1 segmento;2 segmentos;3 ou mais |12 combinações com1/2/3/4 segmentos, datas e ordinais esperados explícitos |
+| UUID inverso/coincidente |IDs fixos asc/desc/zigzag e conferência da ordem real por UUID antes de chamar C04 público |
+| Primeiro/intermediário/último |Cortes no índice0/1/2, prefixos anteriores comparados integralmente |
+| Limite entre segmentos |Ordinal0 no início exato do segundo segmento, nas duas ordens de UUID |
+| Futuras livres/protegidas |Q03 sem livres após corte, K sem duplicação, hash integral das protegidas; D100/E40 e diário preservados |
+| Pausa/retomada anteriores |Intervalos remanescentes [1,2)/[3,4) e prefixo idênticos após cancelamento posterior |
+| Replay |Mesmo UUID/recibo/IDs com replayed=true; divergência23505 sem evento adicional |
+| Revisão obsoleta |55000, nenhum recibo ou corte parcial |
+| Concorrência no espaço |C04×C14 nas duas ordens, duas conexões, espera Lock observada e perdedor55000 |
+| Falha de guarda no COMMIT |Trigger diferido de falha local, resposta provisória seguida de23514; hashes das13 estruturas idênticos; retry do UUID original após retirar a falha |
+
+**Limite das fixtures:** para impor UUIDs sem tentativas probabilísticas, o teste
+instala temporariamente um construtor de fixture privado, copiado da definição
+real e alterado somente nos dois pontos de geração de ID de segmento. EXECUTE
+é revogado de clientes/PUBLIC/service_role; o helper é removido ao terminar.
+Ele prepara C01/C03, não substitui o C04 sob teste: cancelamento, revisão e replay
+usam a RPC pública e o construtor de produção. Não é prova independente da
+autorização de C01/C03; essas chamadas públicas permanecem na suíte SQL/HTTP.
+A falha diferida também é injetada somente por owner local e removida ao final.
+
+### Operações adjacentes e ordem
+
+| Caminho | Revisão e evidência |
+| --- | --- |
+| C02 |Construtor filtra o segmento selecionado; teste com UUID inverso preserva natureza/versão protegida e aplica subscription somente a livre |
+| C03 |Corte explícito do segmento selecionado; novo calendário testado depois do último protegido, sem usar UUID como tempo |
+| C04 pausa/retomada |Seleciona apenas o segmento indicado; diferença de multiranges conferida antes/depois do cancelamento |
+| C05/C14 |Usam K/slot direto, sem escolher segmento por UUID; teste preserva nominal10/08 e reagenda para02/09 uma única vez |
+| Q02 |Em authorized_queries.sql, segmentos ordenam por nominal_start,id; UUID da série é keyset legítimo, não cronologia |
+| Q03 |calendar.sql ordena adjusted_on e K; teste multissegmento confere cobertura, unicidade e precedência da data reagendada |
+| Q04 |Busca K diretamente; condições protegidas, D/E e prova de efetividade exercitados |
+| Q05 |authorized_queries.sql ordena revisões numéricas e id como desempate; sequência de eventos conferida |
+
+Fontes: `private.s4a_build` na nona migration (linhas43–78),
+`get_personal_recurrence_series/history` em
+`20261029161941_s4a_m1_authorized_queries.sql` (linhas37–81) e
+`get_personal_recurrence_calendar` em `20261029162059_s4a_m1_calendar.sql`,
+mais a ordenação explícita de6454f55. Nenhum outro defeito de ordem temporal
+foi reproduzido nessa busca delimitada; isso não prova ausência absoluta de erros.
+
+Catálogo reinspecionado:13 tabelas com RLS,130 constraints,39 índices,28 triggers;
+20 RPCs públicas,43 helpers com prefixo s4a_ e a guarda operacional privada.
+Nenhum DML cliente ou EXECUTE cliente nos helpers, nenhum helper de fixture
+residual. Owner postgres: rolsuper=false/rolbypassrls=true; ACL, autorização
+explícita e guardas continuam necessárias, além de RLS. A instalação não abriu
+permissões nem criou autoridade financeira S4.
+
+### Regressão final e gates após a correção
+
+**SHA de código/testes:**04c694124a2841afcfad71e2c3792163498466bd.
+Documentação de fechamento posterior não é reexecução dessas suítes. Em31/10:
+SQL S0 aprovado; integral **355/355** (63 T2,22 C04 incluídos), com **38 provas
+concorrentes operacionais** distintas (36 anteriores repetidas +2 C04×C14).
+As etiquetas PG06/12/13 se sobrepõem e não são somadas como testes independentes.
+
+check aprovou lint/typecheck:domain/**180/180**; web:typecheck e componentes
+**63/63** aprovados; build autenticado e bundle seguros; SQL lint aprovado.
+Advisor:97 achados, nenhum bloqueante (51 FKs sem índice,10 índices não usados,
+36 funções definers autenticadas classificadas pela assinatura exata do harness).
+**Auth integral120/120**,60 Chromium/60 WebKit,10,2min, encerrada17:22:01−03.
+Nenhum skip, aumento de timeout ou retry novo foi usado. O cenário histórico
+WebKit da correção sucessiva passou; as duas intermitências antigas continuam
+inconclusivas, não recebem explicação causal com base nesse resultado verde.
+
+Provas SQL/HTTP repetidas incluem autorização A/B/anônimo, tipos JSON originais,
+datas civis, C0/C1, evidências já vinculadas, S1-D/S1-C/S2/S3 nas corridas,
+replay simultâneo, perda de resposta pós-COMMIT,40001 controlado na guarda,
+57014 por espera real de8s e40P01 real. Somente as ordens/cenários descritos
+pelos testes são demonstrados; não há prova universal de ausência de anomalias.
+
+Escala repetida, em ms: Q03/90dias e12meses para1 série36/34;100 séries93/250;
+500 séries358/1089. Após12 protegidas/12 versões/cinco segmentos, HTTP Q03
+1254ms, C02 até172ms, C10/12 origens/plano29 linhas557ms, histórico página10
+36ms. EXPLAIN de F06: recurrence_calendar_idx,11 linhas, um loop, sete shared
+hits,0,031ms. Não é o plano completo da RPC ou uma garantia de escala. **IA-M1-02
+P3 permanece aberto**; arrays/manifestos/dependências maiores exigem medições
+adicionais. Nenhum índice foi alterado por hipótese de desempenho.
+
+| Gate atual | Parecer | Fundamento |
+| --- | --- | --- |
+| A — Docker/banco |**APROVADO** |Alvo local protegido,35 migrations, Engine recuperado por início normal |
+| B — C04 |**APROVADO** |Reprodução antes,22/22 depois, UUIDs determinísticos e rollback comprovado |
+| C — segurança/integridade |**APROVADO COM RESSALVAS** |Nenhum P1 novo reproduzido; ACL/guardas/SQL/HTTP reais; AT-01/06 e escala têm limites explícitos |
+| D — regressões |**APROVADO** |Novas execuções355/180/63/120 após nona migration, builds/lint/advisors aprovados |
+| E — Draft |**RECOMENDÁVEL** |Revisão remota ainda necessária; não autoriza push/PR/merge nem próxima macroentrega |
+
+IA-M1-01: **corrigido e validado empiricamente nos casos executados**. Sem
+redesenho T2, mudança funcional, writer antigo alterado ou defeito adicional
+de produção reproduzido. A única correção adicional foi do oráculo de fixture.
+AT-01/AT-06 não são certificações universais;87 aceites integrais continuam NE.
+
+Encerramento: catálogo final sem helper de fixture,13 tabelas RLS/ACL fechadas,
+zero sessões ativas antes do stop, volume dedicado preservado e stack Financeiro
+parada pelo harness. UTF-8/LF35 SQL preservados,32 arquivos no diff, nenhum
+temporário rastreado;64 capturas e feedback/roadmap idênticos aos recebidos.
+Ver [minuta Draft](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md#minuta-de-pr-draft--preparada-não-publicada).
+Não houve publicação, alteração remota, merge, deploy ou início de produto futuro.

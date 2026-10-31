@@ -2,11 +2,14 @@
 
 **Entrega local M1 concluída para revisão, com ressalvas explícitas. Sem publicação.**
 
-**Revisão posterior31/10:** a [auditoria independente](S4A_M1_AUDITORIA_INDEPENDENTE.md)
+**Checkpoint vigente31/10:** ver a seção “Recuperação, C04 e fechamento integral”
+ao final, que separa as novas execuções das evidências históricas abaixo.
+
+**Histórico da revisão posterior31/10:** a [auditoria independente](S4A_M1_AUDITORIA_INDEPENDENTE.md)
 encontrou IA-M1-01/P2 em C04 multissegmento. Correção ef09da8 em nona migration
 aditiva e três testes SQL preparados, sem instalação/execução por Docker
 indisponível. Os gates de publicação abaixo descrevem o checkpoint anterior;
-o parecer vigente é **NÃO RECOMENDÁVEL até validar a correção em PostgreSQL**.
+o parecer daquele momento era **NÃO RECOMENDÁVEL até validar a correção em PostgreSQL**.
 Check/domínio180 e componentes63/tipagem web passaram na revisão, sem nova prova
 SQL/API/Auth. Nenhuma das oito migrations anteriores foi reescrita.
 
@@ -38,6 +41,7 @@ Migrations novas, sem reescrever S0–S3 ou as duas T2 incorporadas:
 | `20261029161655_s4a_m1_operational_commit_guard.sql` | Validação operacional adicional no COMMIT: contexto/dia, dependências financeiras, recibo/IDs e LF-02/dispensa |
 | `20261029161941_s4a_m1_authorized_queries.sql` | Q02/Q04/Q05/Q06 somente leitura, paginação e posição recomposta |
 | `20261029162059_s4a_m1_calendar.sql` | Q03, universo virtual/materializado em conjuntos, fingerprint SHA-256, cursor e prova aritmética de vencidos externos |
+| `20261031192559_s4a_m1_cancel_segment_cut.sql` | Complemento31/10: IA-M1-01, corte C04 reinicializado por segmento e independente da ordem UUID; instalação e22 regressões comprovadas no fechamento |
 
 F01–F13 continuam as mesmas13 tabelas. Não há coluna de E, saldo ou pagamento
 S4, novo ledger, escritor financeiro chamado pelo motor, RRULE ou fatura
@@ -369,7 +373,7 @@ inalterados, blobs T2 idênticos, nenhum arquivo .supabase rastreado e diff sem
 erros de whitespace. A branch T2 original continua em6163fae; somente a branch
 M1 recebeu estes commits. A árvore deve estar limpa após o commit documental.
 
-## Gates finais M1
+## Gates históricos M1 — anteriores à revisão e recuperação C04
 
 | Gate | Parecer | Fundamentação / ressalva |
 | --- | --- | --- |
@@ -388,3 +392,201 @@ autorização específica para publicar um Draft PR, mantendo as ressalvas acima
 A futura macroentrega visual consumirá estes20 endpoints e deverá tratar prévia,
 resultado incerto/replay original, cursores inválidos, revisão e estados distintos;
 acessibilidade, responsividade e homologação S4 continuam pendentes. Não iniciadas.
+
+## Recuperação, C04 e fechamento integral —31/10/2026
+
+Base após novo fetch: origin/main
+`4b6658263e8c97a15622bd3b7fa9f83380283bf1`, ancestral da branch M1.
+HEAD recebido: `195dd1a1961cc4861339c3dc735cdc65cbedffe2`, árvore limpa.
+**Código/testes validados nesta rodada:**
+`04c694124a2841afcfad71e2c3792163498466bd`. Mudanças posteriores deste checkpoint
+são somente documentais; não se atribuem execuções antigas ao novo HEAD documental.
+
+### Recuperação e instalação
+
+Docker Desktop estava fechado, Engine/pipe indisponível e WSL sem distribuições
+em execução. Uma única **inicialização normal**, via comando oficial
+`docker desktop start --timeout 60`, recuperou o Engine29.9.2. Não houve restart,
+remoção de volume, mudança de portas ou alteração global de rede/WSL/Windows.
+Somente os quatro containers Financeiro retomaram; nenhuma outra stack apareceu.
+
+`npm run db:start` e connect verificaram o projeto `financeiro-s0-test`,
+container `supabase_db_financeiro-s0-test`, label correspondente, host127.0.0.1,
+DB15422 e API15421. Shadow15420 e Studio15423 permanecem configurados; o script
+oficial exclui Studio da stack mínima. Volume dedicado preservado. Antes do reset:
+nenhum cliente ativo concorrente, todos os usuários exclusivamente fictícios e
+inventário conhecido de34 migrations. O destino era o banco descartável previsto.
+
+**IA-M1-01 reproduzido no banco antigo:**1/3 testes passou e dois recusaram COMMIT
+com23514/RECURRENCE_CALENDAR_INVALID. A guarda evitou estado parcial; não houve
+prova de corrupção persistida. Após `npm run db:reset`, PostgreSQL17.11 instalou
+**35 migrations**,26 incorporadas + nove M1, sem duplicações ou erro SQL.
+
+A nona, **20261031192559_s4a_m1_cancel_segment_cut.sql**, está no diretório e
+índice Git desde **ef09da82300d6411cbf444b902e5f0f15917caa5**. Corrige somente
+o construtor privado, restaurando o corte por iteração e usando o corte revisado
+imutável para selecionar futuros. Os três testes originais passaram após instalar.
+Nenhum SQL de produção adicional foi necessário nesta retomada; todos os35
+arquivos recebidos permaneceram idênticos.
+
+Inventário real:13 tabelas com RLS,130 constraints,39 índices,28 triggers;
+20 RPCs públicas,43 helpers privados s4a_ e uma guarda operacional privada.
+Owner postgres sem rolsuper e com rolbypassrls; nenhum DML cliente nas tabelas,
+nem EXECUTE cliente nos helpers. Autorização explícita, ACL e guardas não são
+substituídas por BYPASSRLS. Não houve expansão de privilégios.
+
+### Cancelamento e revisão dirigida
+
+O commit **04c6941** acrescentou19 testes em
+[recurrence-cancellation-deep.test.mjs](../supabase/tests/recurrence-cancellation-deep.test.mjs),
+além dos três de ef09da8: **22/22** na bateria dirigida e novamente na integral.
+Cobertura dos16 casos solicitados e evidências estão na
+[auditoria](S4A_M1_AUDITORIA_INDEPENDENTE.md#matriz-dirigida-c04).
+
+Fixtures impõem UUIDs asc/desc/zigzag, sem esperar que aleatoriedade escolha
+uma ordem favorável. C04 público cancela primeiro/intermediário/último em1–4
+segmentos, inclusive ordinal0 na fronteira. Conferem cortes nominais/ordinais,
+prefixo, K/protegidas, D100/E40, ausência de nova postagem, evento/recibo, replay
+idêntico/divergente e revisão obsoleta. Duas conexões comprovam C04×C14 nas duas
+ordens. Falha diferida injeta recusa real de COMMIT, compara hashes das13 estruturas
+e recupera o mesmo UUID depois de retirar a falha, sem resíduo.
+
+Limite: um helper **privado e temporário de fixture** copia o construtor real para
+fixar somente IDs ao preparar C01/C03; não substitui C04 sob teste. Foi revogado
+de clientes e removido. Isso não demonstra autorização pública de C01/C03, já
+coberta separadamente em SQL/HTTP. A falha diferida também usa owner local.
+Uma falha inicial18/19 decorreu de capturar o oráculo antes da própria pausa;
+o teste foi corrigido para comparar o estado imediatamente anterior ao cancelamento,
+sem alterar produção ou relaxar a comparação das imagens.
+
+A revisão de C02/C03/C05/C14 e Q02–Q05 não reproduziu outro defeito de ordem:
+segmentos usam vigência explícita, slots usam K, calendário usa adjusted_on+K e
+histórico revisões numéricas. UUID é desempate/identidade, não relógio. Teste
+dirigido confirma natureza prospectiva, protegida, reagendamento único e histórico.
+
+### Novas execuções sobre04c6941
+
+Node24.22.1, PostgreSQL17.11; suítes que disputam recursos executadas em sequência.
+Logs sanitizados ignorados em `.supabase/c04-*.log`; não são anexos de Auth.
+
+| Verificação | Resultado observado31/10 |
+| --- | --- |
+| Instalação limpa |35/35 migrations, última20261031192559 |
+| SQL S0 |Aprovado, transação do teste revertida |
+| SQL/API integral |**355/355**, zero falhas/skips,374,709s; terminou17:10:38−03 |
+| T2 físico |**63/63**, incluídos nos355; PG06/12/13 têm sobreposição |
+| C04 dirigido |**22/22**, incluídos nos355, não somados novamente |
+| Concorrência operacional |**38 provas**:36 do arquivo M1 +2 C04×C14; incluídas na integral |
+| check |Lint, typecheck:domain e **180/180** aprovados; terminou17:11:00−03 |
+| web:typecheck / web:test |Aprovado / **63/63**, terminou17:11:14−03 |
+| Build autenticado / bundle |Aprovados, chave administrativa ausente; terminou17:11:32−03 |
+| db:lint |Aprovado |
+| db:advisors |**97 achados**, nenhum bloqueante;51 FKs sem índice,10 índices não usados,36 definers autenticados classificados por assinatura exata |
+| Auth Chromium/WebKit |**120/120**,60 por navegador,10,2min; sem falhas/skips ou novos retries; terminou17:22:01−03 |
+
+SQL/HTTP repetiu A/B/anônimo, JSON original fechado, datas civis, C01–C14/Q01–Q06,
+COMMIT/rollback e replay. Resposta perdida após COMMIT,40001 controlado na guarda,
+57014 por espera real de8s e deadlock40P01 real tiveram recuperação segura.
+As corridas incluem S1-D, classificação S1-C, S2/refund/correção/pagamento, S3 undo,
+origens já vinculadas, contexto/fuso, revisão e pedidos concorrentes.
+
+### Escala repetida e limite P3
+
+| Séries mensais | Q03 SQL90dias | Q03 SQL12meses |
+| --- | --- | --- |
+|1 |36ms |34ms |
+|100 |93ms |250ms |
+|500 |358ms |1089ms |
+
+Após12 protegidas/12 revisões/cinco segmentos: Q03 HTTP12meses1254ms,
+maior prévia+COMMIT C02 172ms, C10 com12 origens/plano29 linhas557ms,
+histórico página10 36ms. EXPLAIN pequeno de F06 usou recurrence_calendar_idx:
+11 linhas, um loop, sete shared hits,0,031ms. Não é plano completo da RPC nem
+benchmark de escala ilimitada. Nenhum índice foi alterado por esse microplano.
+
+**IA-M1-02/P3 permanece aberto:** arrays, planos, dependências e histórico podem
+crescer superlinearmente. Não se provaram500 séries semanais com muitos vencidos,
+planos de100+ origens ou profundidade ilimitada. Orçamento/timeout8s continuam
+falhando explicitamente; completude não é inferida de página curta.
+
+AT-01/AT-06 são comprovados **somente nos cenários executados**, sem garantia
+universal de interleavings, meia-noite, ausência de deadlocks ou papéis arbitrários.
+Os87 critérios integrais permanecem NE; nenhuma interface S4/homologação foi feita.
+As ocorrências históricas WebKit/ERR_NO_BUFFER_SPACE continuam inconclusivas,
+sem correção causal alegada. Os seis feedbacks e20 decisões futuras são preservados.
+
+### Minuta de PR Draft — preparada, não publicada
+
+**Título:** `feat(db): entrega motor operacional de recorrências S4A-M1`
+
+**Objetivo e escopo:** backend operacional S4-A com C01–C14/Q01–Q06, nove
+migrations aditivas, contratos JSON fechados, normalização de valores/datas,
+autorização por proprietário, leitura de fatos efetivos S0–S3, calendário/cursor,
+manifestos, revisão otimista, recibos, replay e guardas no COMMIT. Reutiliza as13
+tabelas T2 e preserva ledger/escritores/migrations incorporados. Não inclui UI S4.
+
+**Auditoria:** IA-M1-01/P2 reproduzido com23514 no banco anterior e corrigido
+por corte independente da ordem UUID em ef09da8;22 regressões dirigidas após
+instalação, incluindo fixtures de ordem controlada, protegidas, concorrência e
+rollback. A ampliação19 testes está em04c6941. Nenhum novo defeito de produção
+foi reproduzido na revisão dos caminhos adjacentes.
+
+**Validação local:** instalação limpa35 migrations/PostgreSQL17.11;355 SQL/API
+(incluem63 T2 e22 C04),38 provas concorrentes incluídas,180 domínio e63
+componentes; SQL S0/check/tipagens/build/bundle/lint aprovados. Advisors97 sem
+bloqueantes; Auth Chromium/WebKit **120/120** em nova execução. Resultados
+históricos permanecem separados desta rodada. Evidências do
+código04c6941; o commit de fechamento posterior é documental. Nenhum CI remoto
+foi executado para esta entrega ainda.
+
+**Segurança e limites:** tabelas fechadas para DML cliente, helpers privados sem
+EXECUTE cliente, owner técnico com BYPASSRLS e autorização/ACL/guardas explícitas.
+AT-01/AT-06 são provas dos cenários executados, não ausência universal de
+anomalias.87 critérios integrais continuam NE e dependem das camadas/jornadas
+pertinentes. IA-M1-02/P3 de escala continua aberto;500 séries mensais não provam
+escala ilimitada. Timeout SQL8s preservado. Intermitências históricas WebKit e
+ERR_NO_BUFFER_SPACE não recebem correção causal alegada.
+
+**Documentação:** [relatório M1](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md),
+[auditoria](S4A_M1_AUDITORIA_INDEPENDENTE.md),
+[matriz](S4A_M1_MATRIZ_COBERTURA.md) e
+[protocolos](S4_A_PROTOCOLOS_INTEGRIDADE.md). Os documentos de feedback/roadmap
+incluídos registram seis propostas e20 decisões abertas, sem implementação
+M2/M3/M4/S4-B ou novas aprovações funcionais.
+
+**Publicação:** PR Draft para revisão técnica. Merge não autorizado automaticamente.
+Esta entrega não inicia interface, projeção ou próxima macroentrega. A minuta
+não executa push, criação de PR, banco remoto, merge ou deploy.
+
+### Gates de fechamento — prevalecem sobre os checkpoints históricos
+
+| Gate requerido | Parecer | Evidência e limite |
+| --- | --- | --- |
+| A — Docker e banco local |**APROVADO** |Engine recuperado normalmente, harness/volume confirmados, instalação limpa35/35 |
+| B — correção C04 |**APROVADO** |Defeito reproduzido no banco antigo;22/22 após correção, ordens UUID controladas, duas conexões e COMMIT/rollback |
+| C — segurança e integridade M1 |**APROVADO COM RESSALVAS** |Auth/ACL/RLS/guardas/replay/efetividade passaram; AT-01/AT-06 delimitados, P3 de escala e jornadas S4 pendentes |
+| D — regressões S0–S3/T1/T2/M1 |**APROVADO** |355 SQL/API,180 domínio,63 componentes e120 Auth após a nona migration; lint/advisors/build/bundle aprovados |
+| E — prontidão Draft |**RECOMENDÁVEL** |Diff integrado e minuta preparados para revisão remota; não é autorização de publicação, merge ou próxima macroentrega |
+
+Código validado04c6941; commit de encerramento posterior modifica somente os
+cinco documentos de estado/auditoria/matriz/relatório/instruções. IA-M1-01 está
+**corrigido e validado no recorte**; nenhum outro defeito de produção foi reproduzido.
+Não se declara S4-A integralmente aceita. UI e homologação permanecem futuras.
+
+Conferência final:32 arquivos no delta contra origin/main4b665826, nove SQL M1,
+sem duplicar a manutenção de portas da base.26 migrations incorporadas e oito M1
+anteriores intactas, além da própria nona recebida. Sem dependências/lockfile,
+writers ou frontend alterados. UTF-8/LF dos35 SQL, referências locais,87 IDs da
+matriz, diff --check e busca por formatos reconhecíveis de segredos aprovados.
+Nenhum arquivo `.supabase/` rastreado; helpers locais diagnósticos não entram no commit.
+
+O E2E regravou46 PNG históricos: foram restaurados somente esses bytes de195dd1a;
+as64 capturas finais e os dois documentos da stakeholder estão idênticos aos
+recebidos. T2 original permanece em6163fae. Após confirmar zero clientes ativos,
+`npm run db:stop` encerrou somente Financeiro, sem no-backup ou remoção de volume.
+Volume `supabase_db_financeiro-s0-test` preservado. Nenhum push, PR, merge,
+deploy, banco remoto ou implementação M2/M3/M4/S4-B foi realizado.
+
+Próximo checkpoint: solicitar autorização para publicar esta única branch em
+Draft, usar a minuta acima e conferir CI remoto. Não iniciar experiência visual
+ou funcionalidades da stakeholder por extensão desta entrega.

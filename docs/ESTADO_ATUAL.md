@@ -1,6 +1,38 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
-## Revisão independente M1 —31/10/2026
+## Recuperação, C04 e regressão M1 —31/10/2026
+
+Checkpoint posterior à revisão abaixo. Docker Desktop fechado recuperado por uma
+inicialização normal oficial, sem restart, exclusão de volume ou mudança de rede.
+Stack local protegida `financeiro-s0-test`, host127.0.0.1, portas15420–15423.
+Reset autorizado somente após confirmar fixture descartável e ausência de sessões
+a preservar. PostgreSQL17.11 instalou35 migrations, incluindo a nona corretiva
+`20261031192559_s4a_m1_cancel_segment_cut.sql`, rastreada em ef09da8.
+
+IA-M1-01/P2 foi reproduzido antes da instalação (1/3, duas falhas23514 no COMMIT)
+e validado depois:22/22 testes C04 com cortes, UUIDs controlados nas duas ordens,
+protegidas, replay, duas conexões e rollback integral das13 estruturas. Código
+validado: **04c694124a2841afcfad71e2c3792163498466bd**. Nova integral SQL/API
+**355/355**, incluindo63 T2 e22 C04;38 provas concorrentes operacionais incluídas.
+Domínio180/180, componentes63/63, check/tipagens/build/bundle/SQL S0/lint
+aprovados. Advisors97 achados, nenhum bloqueante. **Auth Chromium/WebKit120/120**
+em nova execução31/10, encerrada17:22−03, sem falhas/skips ou retries novos.
+
+Os35 SQL recebidos, writers/contratos S0–S3 e roadmap da stakeholder permanecem
+inalterados. Sem novo defeito de produção reproduzido além do C04 já corrigido;
+a falha inicial de uma fixture ampliada foi corrigida no oráculo do teste.
+IA-M1-02/P3 permanece risco de escala; AT-01/AT-06 delimitados às provas reais,
+sem garantia universal. Os87 critérios integrais continuam NE, sem interface S4
+ou homologação. Gates Docker/C04/regressões **APROVADOS**; segurança/integridade
+**APROVADAS COM RESSALVAS** AT/escala; publicação Draft **RECOMENDÁVEL**,
+dependente de autorização específica. Stack encerrada pelo harness, volume e64
+capturas preservados;46 imagens regravadas pelo E2E foram restauradas aos bytes
+recebidos. Encerramento e minuta do PR estão no
+[relatório M1](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md#recuperação-c04-e-fechamento-integral-31102026)
+e na [auditoria](S4A_M1_AUDITORIA_INDEPENDENTE.md#recuperação-e-reprodução-postgresql-31102026).
+Nenhum push, PR, merge, deploy ou funcionalidade futura foi executado.
+
+## Histórico da revisão independente M1 —31/10/2026
 
 [Auditoria atual](S4A_M1_AUDITORIA_INDEPENDENTE.md) revisou bad2cf0 contra
 origin/main4b665826 após fetch. IA-M1-01/P2: o construtor de C04 reutilizava

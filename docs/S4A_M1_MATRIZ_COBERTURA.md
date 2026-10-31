@@ -6,6 +6,27 @@ D=domínio T1; S=PostgreSQL real; H=HTTP/JWT local; C=conexões concorrentes rea
 
 Arquivos de teste, todos em supabase/tests/: CMD=recurrence-commands.test.mjs; READ=recurrence-read-invariants.test.mjs; ADAPT=recurrence-financial-adapters.test.mjs; NORM=recurrence-operation-contracts.test.mjs; RACE=recurrence-concurrency.test.mjs; HTTP=recurrence-http.test.mjs; TYPES=recurrence-http-types.test.mjs; GUARD=recurrence-guard-adversarial.test.mjs; REC=recurrence-recovery.test.mjs; LOAD=recurrence-scale.test.mjs. Os nomes de subcasos citados constam literalmente ou como prefixo nesses arquivos. Contagens incluem subtestes Node, não soma de rótulos PG.
 
+Complemento31/10, **04c6941**: CANCEL=recurrence-cancellation.test.mjs (3)
+e DEEP=recurrence-cancellation-deep.test.mjs (19), executados22/22 após instalar
+a nona migration. Antes dela, CANCEL reproduziu IA-M1-01:1/3, com duas recusas
+23514 no COMMIT. Não se reclassifica nenhum aceite integral com essa prova.
+
+| Critérios relacionados | Complemento de prova técnica | Limite preservado |
+| --- | --- | --- |
+| A06/A07/A08/A31 | S:CANCEL/DEEP, cortes de1/2/3/4 segmentos com UUID asc/desc/zigzag, pausa/retomada e limite exclusivo | Calendários semanais/anuais não são integralmente homologados por uma fixture mensal |
+| A05/A21 | S:DEEP C02/C03/C05/C14 e Q02–Q05, protegidas e K/data nominal/ajustada | Sem interface S4; fixture privada somente controla a criação dos IDs de segmentos |
+| A19/A24 | S:DEEP replay idêntico/divergente e revisão antiga; C:DEEP C04×C14 nas duas ordens | Duas conexões e espera real não esgotam interleavings |
+| A20 | S:DEEP falha diferida no COMMIT, hashes das13 estruturas e retry original | Falha injetada por owner de teste, não endpoint público de diagnóstico |
+
+Detalhamento das16 situações requeridas, limites das fixtures e resultados
+integrais atuais constam no checkpoint da [auditoria](S4A_M1_AUDITORIA_INDEPENDENTE.md).
+
+Nova regressão integral31/10 no código04c6941:355 SQL/API (incluem63 T2,
+22 CANCEL/DEEP e38 provas concorrentes operacionais),180 domínio,63 componentes,
+120 Auth legado Chromium/WebKit, todos aprovados sem skips. O HEAD de fechamento
+é posterior e apenas documental. Esses resultados **não** executam a interface
+S4 ou a homologação humana e não mudam os87 estados integrais NE abaixo.
+
 | Critério | Operação | Invariante | Teste / camada | Evidência observada e limite | Estado integral / restante |
 | --- | --- | --- | --- | --- | --- |
 | A01 | C01/Q03 | Âncora, início, ordinal e fim exclusivo | D; S:CMD C01 / READ datas extremas | Valores e calendários civis em T1; geração e identidade SQL; nem toda combinação civil foi repetida em HTTP | NE; FE S4/humano pendentes; prova técnica parcial |

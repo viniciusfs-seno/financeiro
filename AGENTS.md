@@ -1,6 +1,26 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Autorização vigente — revisão independente M1 e descoberta,31/10/2026:**
+**Checkpoint vigente — recuperação Docker e C04,31/10/2026:** Desktop estava
+fechado; uma inicialização oficial normal recuperou o Engine, sem restart,
+remoção de volumes ou alteração de rede. Harness local15420–15423 preservado.
+35 migrations instaladas em PostgreSQL17.11, incluindo nona M1 de ef09da8.
+IA-M1-01 foi reproduzido antes (1/3, duas recusas23514 no COMMIT) e corrigido
+empiricamente depois:22/22 cancelamento, inclusive UUIDs fixos inversos,
+protegidas, replay, concorrência nas duas ordens e rollback das13 estruturas.
+Código/testes04c6941:355/355 SQL/API (63 T2 e22 C04 incluídos),38 corridas
+operacionais,180 domínio,63 componentes, check/tipagens/build/bundle/lint aprovados;
+advisors97 sem bloqueantes. Auth integral Chromium/WebKit120/120, sem falhas
+ou skips, encerrada17:22−03 após a correção. Stack parada pelo harness, volume
+e64 capturas preservados. Gates Docker/C04/regressões aprovados; segurança e
+integridade aprovadas com ressalvas AT/escala; Draft recomendável mediante
+autorização específica, não executada nesta rodada.
+Ler o fechamento no relatório/auditoria M1 antes de usar contagens históricas.
+IA-M1-02/P3 e limites AT-01/AT-06 permanecem;87 aceites integrais NE.
+Esta autorização é local: sem push/PR/merge/deploy, banco remoto, writers antigos,
+migrations incorporadas ou funcionalidades futuras. Feedbacks/20 decisões abertas
+preservados, sem M2/M3/M4/S4-B. Preparar Draft não autoriza publicá-lo.
+
+**Histórico — revisão independente M1 e descoberta,31/10/2026:**
 auditar o delta local, corrigir defeitos comprovados restritos à M1, acrescentar
 regressões e formalizar feedback/roadmap propostos. Sem implementar novas
 funcionalidades, M2/M3/M4/S4-B, push/PR/merge/deploy ou banco remoto.
