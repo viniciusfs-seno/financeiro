@@ -4,7 +4,7 @@ import {expect,it,vi} from 'vitest';
 import {PreferencesProvider} from '../../components/preferences';
 import {SeriesForm,OccurrenceForm} from './forms';
 import {readSeriesPage,readOccurrence} from './contracts';
-import {ids,day,key,snapshot,stubRpc,seriesWire,occurrenceWire} from './test-fixtures';
+import {ids,day,key,snapshot,stubRpc,seriesWire,occurrenceWire,calendarWire,item} from './test-fixtures';
 
 it('C01: criação com V desconhecido preserva null e zero fixo é explícito',async()=>{
  const submit=vi.fn(),user=userEvent.setup();render(<PreferencesProvider><SeriesForm command="C01" rpc={stubRpc()} snapshot={snapshot} submit={submit}/></PreferencesProvider>);
@@ -36,4 +36,12 @@ for(const command of ['C06','C07','C08','C09'] as const)it(`${command}: condiç�
 it('valor devido zero é recusado no formulário sem executar a intenção',async()=>{
  const submit=vi.fn(),user=userEvent.setup();render(<PreferencesProvider><OccurrenceForm command="C06" rpc={stubRpc()} snapshot={snapshot} submit={submit} occurrence={readOccurrence(occurrenceWire(),key)}/></PreferencesProvider>);
  await user.type(screen.getByLabelText('Novo valor devido confirmado (R$)'),'0,00');await user.type(screen.getByLabelText('Motivo da decisão'),'Não é dispensa');await user.click(screen.getByRole('button',{name:'Consultar prévia'}));expect(submit).not.toHaveBeenCalled();expect(screen.getByRole('alert')).toHaveTextContent('positivo');
+});
+it('C03 preenche frequência, âncora e fim do segmento escolhido, independentemente da ordem UUID',async()=>{
+ const wire=seriesWire();wire.items[0].segments[0].frequency='weekly';wire.items[0].segments[0].nominal_end='2028-04-01';
+ wire.items[0].segments.push({...wire.items[0].segments[0],id:ids.other,frequency:'yearly',nominal_start:'2027-01-01',anchor_on:'2027-01-01',nominal_end:'2028-01-01'});
+ const slot=item();slot.key={...key,ordinal:'1'};slot.nominal_on='2028-02-07';slot.adjusted_on=slot.nominal_on;
+ const fallback=stubRpc(),rpc:typeof fallback=async(m,p,s)=>m==='get_personal_recurrence_calendar'?calendarWire([slot]):fallback(m,p,s),submit=vi.fn(),user=userEvent.setup();
+ render(<PreferencesProvider><SeriesForm command="C03" rpc={rpc} snapshot={snapshot} submit={submit} series={readSeriesPage(wire,ids.space).items[0]}/></PreferencesProvider>);
+ expect(screen.getByLabelText('Frequência')).toHaveValue('weekly');await screen.findByRole('option',{name:/07\/02\/2028/});await user.selectOptions(screen.getByLabelText('Escolher uma data nominal'),`${ids.segment}:1`);expect(screen.getByLabelText('Âncora do calendário')).toHaveValue(day);expect(screen.getByLabelText('Data inicial')).toHaveValue('2028-02-07');expect(screen.getByLabelText('Data final exclusiva (opcional)')).toHaveValue('2028-04-01');await user.type(screen.getByLabelText('Motivo da decisão'),'Calendário revisado explicitamente');await user.click(screen.getByRole('button',{name:'Consultar prévia'}));expect(submit.mock.calls[0][0].args.p_schedule).toEqual({frequency:'weekly',anchor_on:day,starts_on:'2028-02-07',ends_before:'2028-04-01'});
 });
