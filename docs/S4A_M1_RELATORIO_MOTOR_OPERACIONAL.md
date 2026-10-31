@@ -590,3 +590,122 @@ deploy, banco remoto ou implementação M2/M3/M4/S4-B foi realizado.
 Próximo checkpoint: solicitar autorização para publicar esta única branch em
 Draft, usar a minuta acima e conferir CI remoto. Não iniciar experiência visual
 ou funcionalidades da stakeholder por extensão desta entrega.
+
+## Publicação Draft e revisão remota integrada —31/10/2026
+
+Autorização posterior do proprietário: push exclusivo da M1, criação Draft,
+acompanhamento do CI e correções comprovadas restritas à M1, com commits/pushes
+na mesma branch. Não autoriza merge/auto-merge, deploy, banco hospedado,
+writers/decisões S0–S3 alterados ou início M2/M3/M4. As restrições de publicação
+dos checkpoints anteriores registram suas autorizações históricas.
+
+**[PR #18](https://github.com/viniciusfs-seno/financeiro/pull/18)**, aberto como
+**Draft**, base main/4b665826 e head feat/s4a-m1-motor-operacional.
+SHA inicial publicado: **a1227ee295b281a7ab2d6c1b1607e4ef8279be7e**.
+Auto-merge ausente/desabilitado. Nenhuma outra branch foi publicada ou alterada.
+Conferência do SHA e auto-merge complementada pelo gh, pois as respostas do
+conector de runs não incluem todos esses campos.
+
+### Pré-publicação e conteúdo remoto
+
+Árvore inicialmente limpa, fetch confirmou origin/main e ancestral comum
+4b665826. Dez commits exclusivos:
+6283080,c1de956,8441355,6454f55,bad2cf0,ef09da8,1dddd5b,195dd1a,04c6941,a1227ee.
+O último contém somente cinco Markdown; código/testes são idênticos a04c6941,
+que possui a validação local integral anterior. Não houve nova execução local
+SQL/Auth nesta publicação sem alteração de código.
+
+Diff inicial: **32 arquivos,+4435/−35**, incluindo nove SQL M1 aditivos,
+testes/helper, catálogo de transporte, advisor por assinatura exata e documentos.
+Os32 patches obtidos do PR foram comparados aos hunks locais: **32/32 idênticos**.
+Não há duplicação da manutenção de portas, writer antigo, frontend, dependência,
+lockfile, CI ou migration incorporada alterados. As26 migrations da base e64 PNG
+são idênticos a origin/main;35 SQL UTF-8/LF,106 referências locais verificadas,
+diff --check limpo, nenhum temporário .supabase rastreado ou formato reconhecível
+de segredo encontrado. Nona migration C04 presente, ordenada e rastreada.
+Feedback/roadmap são somente documentação; seis propostas/20 decisões não foram
+implementadas nem aprovadas por inferência.
+
+### Revisão estática após publicação
+
+| Área | Evidência revisada / conclusão delimitada |
+| --- | --- |
+| Wrappers/auth/ACL |20 endpoints fixos, personal_operation_space deriva proprietário; funções privadas sem EXECUTE cliente, definers com search_path vazio; sem dispatcher SQL cliente |
+| JSON/dinheiro/datas |s4a_object/natural/money/date validam tipos originais, limites e civil; escalares sensíveis jsonb e incompatibilidade PostgREST explicitada no catálogo |
+| Pedido/replay/CAS |s4a_execute autoriza IDs, trava pedido e recupera F12 antes de estado mutável; payload divergente recusa; novo pedido exige revisão e Read Committed |
+| C0/C1/locks |Contexto SHARE, cartões, originais, classificações e S4; discover relido em nova instrução após esperas; divergência exige revisão, sem lock tardio |
+| Manifesto/COMMIT |Guardas T2 de conjunto/imagens mais require_s4a_operational_commit de autor/contexto/recibo/evidências; marker sozinho não autoriza escrita |
+| Origem/capacidade/refund |E derivado do ledger/compra efetiva; sem escrita financeira S4, rateio de fatura ou fechamento por coincidência zero; prova LF-02 reavaliada após correção |
+| Calendário/cursor |C04 restaura corte por segmento; Q03 avalia U antes do filtro/page, suprime K materializada mesmo movida fora, fingerprint financeiro pending e ordenação ajustada+K; completude do intervalo distinta de páginas futuras |
+| Escala |Concatenação/procura/revalidação de arrays/manifestos pode crescer superlinearmente; IA-M1-02/P3 continua aberto;500 séries mensais não são prova universal |
+
+Não foi identificado novo P1/P2 demonstrável nessa revisão dirigida. Não é outra
+aprovação externa/humana, nem prova de ausência absoluta de defeitos. Não houve
+correção de produto ou de CI motivada por hipótese; resultados e eventuais falhas
+remotas são tratados abaixo. Os87 aceites integrais permanecem NE.
+
+### CI remoto — evidência separada da validação local
+
+O workflow existente dispara tanto por push quanto por pull_request. Execuções
+iniciais no SHA a1227ee:
+[push #116](https://github.com/viniciusfs-seno/financeiro/actions/runs/41241025909)
+e [PR #117](https://github.com/viniciusfs-seno/financeiro/actions/runs/41241054770).
+Os respectivos head_sha e eventos foram conferidos; não se usa outro commit como
+prova da revisão publicada. Ambos executam em runners Linux com Supabase Docker
+descartável no localhost do próprio job, não em projeto Supabase hospedado.
+
+**Execução PR #117 concluída com success** em a1227ee; os quatro jobs abaixo
+terminaram com conclusão success, nenhum queued/in_progress/skipped tratado como
+aprovação. A execução push #116 é registrada separadamente na mesma revisão.
+
+| Job PR #117 | Conclusão | Evidência dos logs |
+| --- | --- | --- |
+| core |**success** |Lint/typecheck:domain e180/180 domínio |
+| database |**success** |Reset local do runner, SQL S0,355/355 SQL/API, zero falhas/skips, lint e98 advisors sem bloqueantes |
+| web |**success** |Tipagem,63/63 componentes, build e17/17 E2E demo |
+| first-use |**success** |Instalação local, build/bundle seguro,120/120 Auth em10,2min e stop seguro da stack do runner |
+
+Logs do database confirmam63 T2 e os22 casos dos dois arquivos dedicados C04,
+além do caso HTTP C04 já presente na integral. As38 provas concorrentes foram
+reexecutadas (36 M1 +2 C04×C14). Não somar esses rótulos aos355 resultados.
+Não confundir98 achados advisor do CI com97 da rodada local; ambos não bloqueantes.
+No runner #117, Q03 com500 séries:344ms/90dias,1216ms/12meses SQL;
+HTTP acumulado1249ms; C10/12 origens/plano29 linhas335ms. Medições pequenas
+e reproduzíveis, sem mudança de timeout ou demonstração de escala ilimitada.
+
+Nenhuma falha de CI ou defeito adicional de produto foi observado na execução
+PR #117. Portanto não houve patch corretivo de código, migration, dependência,
+workflow ou teste nesta publicação; novas verificações locais foram documentais.
+O registro posterior altera somente AGENTS, estado e este relatório; seu próprio
+CI deve ser conferido no SHA final do PR. As provas acima continuam associadas
+a a1227ee e não são reatribuídas a esse commit documental.
+
+Cobertura real do workflow: core roda lint/typecheck:domain/testes de domínio;
+database instala/reseta migrations locais do runner, roda SQL S0, todo o glob
+supabase/tests/*.test.mjs (inclui M1/C04/T2/HTTP/concorrência/escala), lint e advisors;
+web roda tipagens/componentes/build e E2E demo; first-use instala schema local,
+build autenticado/bundle e E2E Auth Chromium/WebKit. As quantidades C04/T2 e
+provas concorrentes são recortes da integral, não totais adicionais.
+
+Não há automação de UI S4 ou homologação humana; não há benchmark universal,
+certificação geral AT-01/AT-06 ou validação de produtos M2/M3/M4. Traces/vídeos
+Auth continuam desativados, artefatos Auth brutos não são anexados. Capturas
+controladas remotas do workflow não alteram as64 imagens históricas locais.
+
+### Gates da publicação/revisão inicial
+
+| Gate solicitado | Parecer | Limite |
+| --- | --- | --- |
+| A — publicação |**APROVADO** |PR18 Draft, base/head/SHA corretos,32 patches idênticos, auto-merge desabilitado |
+| B — CI remoto |**APROVADO no SHA a1227ee / PR #117** |Quatro jobs success; validar novamente os checks do commit documental posterior |
+| C — revisão adversarial |**APROVADO COM RESSALVAS** |Nenhum novo P1/P2 demonstrado; IA-M1-01 corrigido; IA-M1-02/P3 e limites AT-01/AT-06 explícitos |
+| D — prontidão para merge |**RECOMENDÁVEL tecnicamente, condicionado ao CI do HEAD final** |Revisão/deliberação humana posterior, mantendo Draft; não autoriza executar merge |
+
+O fechamento do acompanhamento no PR registra SHA e checks finais sem criar um
+ciclo indefinido de commits documentais para documentar o próprio CI. Este é o
+checkpoint versionado das provas de a1227ee; consultar também os
+[checks atuais do PR](https://github.com/viniciusfs-seno/financeiro/pull/18/checks).
+Nenhuma aprovação humana, aceite integral ou segurança universal foi inferida.
+Para M2: experiência operacional S4, acessibilidade/jornadas/homologação e contratos
+novos de avulsas/lembretes/Central continuam pendentes;20 decisões da stakeholder
+preservadas. Não houve merge, auto-merge, deploy ou início dessas funcionalidades.

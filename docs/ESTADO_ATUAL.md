@@ -1,5 +1,21 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Publicação Draft e revisão remota M1 —31/10/2026
+
+[PR #18](https://github.com/viniciusfs-seno/financeiro/pull/18) aberto em Draft,
+base main4b665826, branch feat/s4a-m1-motor-operacional. SHA inicial a1227ee,
+dez commits/32 arquivos/nove migrations M1. Auto-merge desabilitado e nenhuma
+outra branch publicada. A autorização posterior inclui publicação e correções
+CI comprovadas na M1; não inclui merge, deploy, banco hospedado ou M2/M3/M4.
+
+Conferência remota:32/32 patches iguais aos locais,26 migrations incorporadas e64
+capturas preservadas; nenhuma mudança de código após04c6941 na publicação inicial.
+Nova revisão estática dirigida sem outro P1/P2 demonstrado; IA-M1-02/P3 de escala
+permanece aberto. Resultados dos quatro jobs, limites e gate de merge estão no
+[checkpoint remoto do relatório](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md#publicação-draft-e-revisão-remota-integrada-31102026).
+Provas AT-01/AT-06 continuam delimitadas,87 aceites integrais NE, interface S4 e
+homologação pendentes. Feedback/roadmap seguem propostas sem implementação.
+
 ## Recuperação, C04 e regressão M1 —31/10/2026
 
 Checkpoint posterior à revisão abaixo. Docker Desktop fechado recuperado por uma
