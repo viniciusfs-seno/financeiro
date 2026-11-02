@@ -7,6 +7,7 @@
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
+| `S4A_M1_CORRECAO_C13_PR18.md` | P2 Codex do PR18: prova histórica completa LF-02 versus alocações atuais, migration36 aditiva, reprodução antes/depois, oráculo T1, segurança/COMMIT/MVCC e regressões |
 | `S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md` | Macroentrega local do backend C01–C14/Q01–Q06: arquitetura real, contratos, provas SQL/HTTP/concorrência, carga, riscos e gates; sem frontend S4 ou publicação automática |
 | `S4A_M1_AUDITORIA_INDEPENDENTE.md` | Revisão posterior de bad2cf0: IA-M1-01/C04 corrigido aditivamente, teste PostgreSQL pendente por Docker indisponível; gate atual não recomenda publicação |
 | `FEEDBACK_STAKEHOLDER_20261028.md` | Descoberta FB-F01–FB-F06, histórias, exemplos, riscos, aceites propostos e decisões D01–D20; sem aprovação funcional nova ou implementação |

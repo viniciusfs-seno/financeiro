@@ -1,6 +1,20 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Checkpoint vigente — publicação/revisão M1,31/10/2026:** proprietário autorizou
+**Checkpoint vigente — correção P2 C13/PR18,02/11/2026:** autorização específica
+permite migration aditiva, regressões locais, commit/push só da M1 existente,
+atualização do PR18 e pedido de nova revisão Codex; sem merge/auto-merge/deploy,
+banco remoto, writers antigos ou M2/M3. Ler `docs/S4A_M1_CORRECAO_C13_PR18.md`.
+Código1d581c6 compara o conjunto histórico completo de alocações comprovadas
+ao atual por EXCEPT nos dois sentidos; nenhuma das35 migrations anteriores
+foi editada. Instalação limpa36 migrations em PG17.11 e12 regressões novas;
+M2b89ba0c/15 commits preservada. Run antiga41242608484 attempt2 passou em c69b744,
+sem alteração de billing pelo agente; isso não valida o novo SHA. Conferir CI e
+revisão da correção publicada antes de deliberar merge.87 aceites integrais NE.
+Validação local da correção:367 SQL/API (355+12),180 domínio,63 componentes e120
+Auth aprovados; check/tipagens/build/bundle/SQL lint aprovados, advisors97 sem
+bloqueantes. Não confundir essas provas com CI do novo SHA. M2 permanece intocada.
+
+**Histórico — publicação/revisão M1,31/10/2026:** proprietário autorizou
 push exclusivo da M1, Draft PR, CI e correções comprovadas dentro da M1. PR18
 aberto em `feat/s4a-m1-motor-operacional` contra main4b665826, SHA inicial
 a1227ee; Draft e auto-merge desabilitado confirmados. Resultados remotos e gates

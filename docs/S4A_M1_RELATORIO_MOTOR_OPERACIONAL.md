@@ -1,5 +1,21 @@
 # S4A-M1 — motor operacional de recorrências
 
+## Checkpoint posterior — P2 C13 do PR18,02/11/2026
+
+[Correção e reprodução](S4A_M1_CORRECAO_C13_PR18.md): código1d581c6 acrescenta
+igualdade de conjuntos completos de alocações históricas/correntes à validação
+LF-02. Baseline real7/10, três conclusões indevidas closed_by_refund após C11;
+12/12 regressões específicas depois da migration aditiva20261102091247. São36
+migrations instaladas, sem editar as35 anteriores. SQL/API367/367 (355+12),180
+domínio,63 componentes e build/tipagens/bundle/lint aprovados; advisors97 sem
+bloqueantes. Auth120/120 aprovado; publicação/revisão estão discriminadas no relatório
+da correção e no PR18. Não reatribuir provas antigas ao SHA corrigido.
+
+M2b89ba0c e seus15 commits preservados; futura integração parte da main contendo
+esta correção, sem duplicar migrations.87 aceites integrais NE, AT-01/AT-06/P3
+com limites explícitos. Sem merge/auto-merge, deploy, banco remoto ou produto futuro.
+Os checkpoints abaixo, incluindo estado de publicação e billing, são históricos.
+
 **Entrega local M1 concluída para revisão, com ressalvas explícitas. Sem publicação.**
 
 **Checkpoint vigente31/10:** ver a seção “Recuperação, C04 e fechamento integral”

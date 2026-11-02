@@ -1,5 +1,23 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Correção P2 C13 do PR18 —02/11/2026
+
+[Relatório da correção](S4A_M1_CORRECAO_C13_PR18.md): comentário Codex4440263901
+reproduzido em PG17.11. C11 parcial mantinha closed_by_refund incorretamente;
+baseline7/10, três falhas reais após liberação/correção/replay. Código1d581c6
+acrescenta somente a comparação exata dos conjuntos histórico/atual em função
+privada, por migration aditiva20261102091247. São36 migrations;35 antigas intactas,
+sem writers S0–S3, T1, RLS/ACL ou significado de LF-02 alterados.
+
+Após instalação limpa,12/12 específicos e367/367 SQL/API aprovados,180 domínio,
+63 componentes, tipagem/build/bundle/SQL lint aprovados; advisors97 sem bloqueantes.
+Auth120/120 Chromium/WebKit aprovado. Limites finais constam no relatório. M2b89ba0c/15 commits
+preservada, sem transporte.87 aceites integrais NE e20 decisões abertas mantidos.
+
+Run41242608484 attempt2 passou nos quatro jobs em c69b744; bloqueio de billing
+anterior não impediu essa tentativa. Novo SHA corrigido depende de seu próprio
+CI e da revisão solicitada no mesmo PR18. Não autoriza merge ou auto-merge.
+
 ## Publicação Draft e revisão remota M1 —31/10/2026
 
 [PR #18](https://github.com/viniciusfs-seno/financeiro/pull/18) aberto em Draft,
