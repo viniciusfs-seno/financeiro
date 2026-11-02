@@ -1,5 +1,35 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Correção da revisão remota do PR19 —02/11/2026
+
+Draft publicado em https://github.com/viniciusfs-seno/financeiro/pull/19,
+base3cd5a4f, primeiro SHA b997bda. Revisão Codex solicitada; comentário
+https://github.com/viniciusfs-seno/financeiro/pull/19#discussion_r4446880507
+identificou **CR-M2-01/P2**: get_personal_cards usa p_from apenas nos resumos,
+não na lista de transações; a UI apresentava compras anteriores a Registros desde.
+
+Reproduzido com dois testes negativos de C10/C12: antes1/3 passou e2/3 falharam,
+com compra anterior indevidamente visível. Correção **50aa70a7c71ce206e1b539c90f504894706eaf2d**:
+EvidencePicker filtra purchases por datas inclusivas from/to em cada página e
+preserva next_cursor, inclusive se todos os candidatos da página forem excluídos.
+Não interrompe a paginação por supor ordenação cronológica de revisões. Nenhum
+SQL, contrato S2, capacidade ou autoridade financeira alterado.
+
+Depois:3/3 dirigidos;120/120 componentes;check/domínio180;tipagem/build/bundle
+aprovados.32/32 E2E de recorrências Chromium/WebKit aprovados, incluindo compras
+reais com data anterior e data inicial inclusiva, C13, correção de refund e replay.
+A rodada integral152 Auth e371 SQL/API acima ocorreu antes deste ajuste de UI,
+no código f83a6d1; não foi reatribuída a50aa70a. Regressões afetadas repetidas;
+CI do novo SHA executará novamente a integral. Primeira tentativa de build
+pós-review recusada corretamente pelo harness com stack parada; após db:start
+protegido, build/bundle/E2E passaram. Sem reset adicional ou mudança do harness.
+
+Aguardam conclusão nova do CI e nova revisão Codex no SHA publicado corrigido;
+os resultados remotos finais ficam no PR19. Comentário não resolvido
+automaticamente. Sem merge/auto-merge/deploy/M3/M4. Originais e36 migrations
+intactas;87 critérios NE e demais ressalvas preservados.
+
+
 **Fechamento M2 integrada —02/11/2026:** código f83a6d1 validado sobre main3cd5a4f:
 180 domínio,118 componentes,371 SQL/API e152 Auth Chromium/WebKit aprovados;
 check/tipagens/build/bundle/SQL lint aprovados, advisors97 sem bloqueantes.
