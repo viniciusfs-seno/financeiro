@@ -1,5 +1,26 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Preparação de integração M1/M2 —02/11/2026
+
+[Plano consolidado](S4A_M1_M2_PLANO_INTEGRACAO.md) criado sem transportar branches.
+PR18 permanece Draft/não incorporado em c69b744, main4b665826; consulta atual não
+encontrou run novo. Os quatro jobs da41242608484 continuam failure sem runner ou
+etapas; annotations de cobrança/limite. Regularização atual não comprovada, sem
+rerun: requer comprovação e nova autorização do usuário. Nenhum erro de testes
+foi inferido desses jobs.
+
+M2 recebida limpa em dc22c6d,14 commits exclusivos desde a1227ee; dois commits
+M1 posteriores são apenas documentais. Código1fbd660 preservado,24/24 testes
+dirigidos reexecutados nesta rodada; integral180/118/359/150 continua evidência
+anterior, sem nova execução SQL/E2E. Este fechamento acrescenta um commit documental
+aos14. Lista, conflitos AGENTS/estado, preservação do relatório M1 e procedimento
+de reconstrução futura estão no plano. Sem novas regras ou funcionalidades.
+
+Gates: M1 para merge bloqueada; M2 aprovada com ressalvas; estratégia aprovada;
+publicação M2 recomendável após M1, reconstrução/revalidação e nova autorização.
+Reload/metadata1000/homologação humana e avulsas continuam limites explícitos.
+Feedback/20 decisões abertas,87 aceites integrais NE e limites AT-01/AT-06 preservados.
+
 ## Auditoria integrada M1/M2 — 02/11/2026
 
 [PR18 M1](https://github.com/viniciusfs-seno/financeiro/pull/18) continua

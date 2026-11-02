@@ -1,5 +1,14 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+**Preparação de integração —02/11/2026:** ler
+`docs/S4A_M1_M2_PLANO_INTEGRACAO.md`. M1 c69b744/PR18 continua Draft e main4b665826;
+nenhum run novo, quatro jobs sem etapas com annotation de cobrança/limite. Não
+executar rerun sem regularização comprovada **e nova autorização**. M2 recebida
+em dc22c6d (14 commits exclusivos), código1fbd660 preservado;24 testes dirigidos
+aprovados nesta preparação. O novo commit é somente documental, adicional aos14.
+Transporte futuro condicionado a merge M1 autorizado, conciliação documental e
+revalidação; não executado. Sem push/PR/merge/rebase, billing, SQL ou M3/M4 nesta rodada.
+
 **Checkpoint vigente — auditoria integrada M1/M2,02/11/2026:** trabalho local
 na branch `feat/s4a-m2-interface-recorrencias`, base a1227ee; M1 original c69b744
 preservada. Ler `docs/S4A_M2_AUDITORIA_FINAL.md` para achados, novas provas e
