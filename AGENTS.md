@@ -1,6 +1,34 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Checkpoint vigente — S4A-M2 local,31/10/2026:** autorização posterior permite
+**Checkpoint vigente — auditoria integrada M1/M2,02/11/2026:** trabalho local
+na branch `feat/s4a-m2-interface-recorrencias`, base a1227ee; M1 original c69b744
+preservada. Ler `docs/S4A_M2_AUDITORIA_FINAL.md` para achados, novas provas e
+gates, distinguindo-os dos resultados históricos abaixo. PR18 continua Draft;
+core/database/web/first-use falharam antes do runner por mensagem de cobrança
+ou limite de gastos. Sem comprovação de liberação, rerun não executado. Não
+alterar orçamento, workflow ou produto para contornar essa falha de infraestrutura.
+Correções M2 reproduzidas preservam incerteza após nova recusa antes do replay,
+limpam seleção invisível de evidências, descartam respostas antigas de recibos
+e restauram foco explícito ao acionador, inclusive no WebKit (1fbd660);
+metadata incompleta falha explicitamente. Nenhum backend/35 migrations, writer,
+dependência ou contrato financeiro alterado. Reload/logout continuam perdendo
+UUID/payload em memória; o limite1000 de F08 pode impedir seleção C10/C12.
+Transporte futuro somente após merge M1 autorizado: commits exclusivos M2,
+preservando os dois commits documentais M1 ausentes desta ancestralidade.
+Sem merge/rebase/push/PR/deploy/transporte executado nesta rodada, banco remoto,
+M3/M4, avulsas/alertas externos ou aprovação dos87 aceites integrais NE.
+As prioridades antigas abaixo são históricas; C04 já foi validado no fechamento
+M1. O bloqueio remoto atual é CI/billing, sem nova falha financeira atribuída.
+Código1fbd660: novas provas180 domínio,118 componentes,359 SQL/API,150 Auth
+(75/navegador), check/tipagens/build/bundle/SQL S0/lint aprovados; advisors97 sem
+bloqueantes. SQL/harness intactos. Primeira integral144/148 revelou foco WebKit,
+corrigido e revalidado por5 dirigidos e integral150; históricos não apagados.
+Contratos/UX com ressalvas, regressões aprovadas; não integrar/publicar antes de
+CI/revisão e merge M1 autorizado.87 aceites integrais NE; testes não são homologação.
+Stack parada pelo harness, volume e64 capturas preservados (49 regravações
+restauradas nesta auditoria). Sem reset ou nova migration; fechamento final documental.
+
+**Checkpoint anterior — S4A-M2 local,31/10/2026:** autorização posterior permite
 frontend integrado aos C01–C14/Q01–Q06 existentes, testes locais, documentação
 e commits na única branch `feat/s4a-m2-interface-recorrencias`. Base explícita
 a1227ee; M1 original permanece em c69b744, sem rebase/alteração. Ler

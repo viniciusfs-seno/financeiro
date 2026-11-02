@@ -9,6 +9,7 @@
 | `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
 | `S4A_M1_CORRECAO_C13_PR18.md` | P2 Codex do PR18: prova histórica completa LF-02 versus alocações atuais, migration36 aditiva, reprodução antes/depois, oráculo T1, segurança/COMMIT/MVCC e regressões |
 | `S4A_M2_RELATORIO_INTERFACE.md` | Interface local C01–C14/Q01–Q06, Central, recuperação em memória, mobile, provas de componente/HTTP/E2E, limites e transporte futuro exclusivo da M2 |
+| `S4A_M2_AUDITORIA_FINAL.md` | Auditoria integrada de02/11: CI M1 bloqueado antes do runner por cobrança/limite, correções M2 reproduzidas, recuperação/metadata1000, UX, novas regressões e transporte futuro condicionado ao merge M1 |
 | `S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md` | Macroentrega local do backend C01–C14/Q01–Q06: arquitetura real, contratos, provas SQL/HTTP/concorrência, carga, riscos e gates; sem frontend S4 ou publicação automática |
 | `S4A_M1_AUDITORIA_INDEPENDENTE.md` | Revisão posterior de bad2cf0 e fechamento C04: bloqueio Docker histórico, reprodução/correção multissegmento e regressões posteriores; limites AT/escala preservados |
 | `FEEDBACK_STAKEHOLDER_20261028.md` | Descoberta FB-F01–FB-F06, histórias, exemplos, riscos, aceites propostos e decisões D01–D20; sem aprovação funcional nova ou implementação |

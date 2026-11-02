@@ -1,5 +1,42 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Auditoria integrada M1/M2 — 02/11/2026
+
+[PR18 M1](https://github.com/viniciusfs-seno/financeiro/pull/18) continua
+Draft/não incorporado, head c69b744. A execução41242608484 falhou nos quatro
+jobs sem runner/etapas; annotations de cobrança/limite, não erros de testes.
+Liberação atual não comprovada: não houve rerun, gasto autorizado por inferência,
+alteração da M1 ou tentativa de corrigir YAML por hipótese. Merge M1 não
+recomendado antes de regularização, CI efetivo e revisão/autorização próprias.
+
+M2 permaneceu na mesma branch/base a1227ee. Auditoria reproduziu e corrigiu
+incerteza perdida após erro de outra tentativa, seleção invisível após falha de
+página, corrida na consulta de recibo e count inválido como prova de ausência.
+Código final em1fbd660 inclui retorno de foco ao acionador no WebKit, após
+reprodução nos quatro tamanhos; ce929f1 sincroniza a fixture de histórico.
+O pedido anterior permanece incerto até prova contratual suficiente; nenhum
+novo UUID automático. Reload não recupera payload/UUID; histórico não é replay.
+Metadata F08 limitada a1000 continua com erro explícito de incompletude e pode
+impedir seleção C10/C12. Não houve nova função financeira para contornar limites.
+
+Revisão visual e jornadas adicionais verificam Central sem soma dupla com fatura,
+D desconhecido, temas/teclado/Radix e320/390/768/1440px. Homologação humana,
+leitor de tela real, zoom nativo e dispositivos físicos permanecem pendentes.
+Resultados finais, gates e lista exata para transporte futuro estão na
+[auditoria M2](S4A_M2_AUDITORIA_FINAL.md). Preservar os resultados datados abaixo:
+não são CI remoto nem execução no novo código. Os87 aceites integrais e20
+decisões abertas continuam preservados. Sem publicação/transporte ou merge.
+
+Novas provas: domínio180/180, componentes118/118, SQL/API359/359, Auth150/150
+(75 Chromium+75 WebKit), check/tipagens/build/bundle/SQL S0/lint aprovados;
+advisors97 sem bloqueantes. Código/testes1fbd660, fechamento documental posterior.
+SQL/harness permanecem idênticos aos executados nessa rodada. Primeira integral
+144/148 expôs retorno de foco WebKit: corrigido e revalidado, sem aumentar timeout.
+Gates: CI M1 bloqueado; contratos M2/UX com ressalvas; regressões aprovadas;
+integração não recomendada agora, até CI/revisão e merge M1 autorizado.
+Stack encerrada pelo harness, volume e64 capturas preservados;49 regravações
+desta rodada restauradas. Nenhum reset, SQL novo ou transporte executado.
+
 ## S4A-M2 — interface local,31/10/2026
 
 Branch `feat/s4a-m2-interface-recorrencias`, base M1 explícita a1227ee; original

@@ -1,5 +1,56 @@
 # S4A-M2 — interface operacional de recorrências
 
+## Checkpoint da auditoria integrada — 02/11/2026
+
+A revisão independente posterior está em
+[S4A_M2_AUDITORIA_FINAL.md](S4A_M2_AUDITORIA_FINAL.md). Ela atualiza o estado
+efetivo sem reatribuir as execuções de31/10 abaixo ao código novo. Branch M2
+mantida, recebida em c2574ca; código corrigido em **1fbd660**. Base a1227ee e
+M1 em c69b744 preservadas, sem merge/rebase/transporte/publicação.
+
+Correções com reprodução antes/depois: seleção de evidências invisível após
+falha de página, corrida de resposta Q06, count malformado usado como prova de
+ausência, descarte de incerteza anterior após nova recusa antes do replay e
+retorno de foco ao acionador no WebKit, reproduzido nos quatro tamanhos.
+Pedidos incertos conservam UUID/payload: só recibo válido ou a prova contratual
+específica de ausência após lock/lookup permite resolver a incerteza. Uma falha
+na tentativa seguinte não prova que a anterior deixou de gravar. Nenhuma
+migration, writer, regra financeira ou persistência financeira no navegador nova.
+
+Limites mantidos: reload/logout/expiração perdem a recuperação em memória;
+Q05/Q06 ajudam a consultar a trilha, mas não reconstroem replay integral.
+O teto1000 na metadata F08 afeta C10/C12: faltando uma origem, ausência só é
+comprovada se count exato igualar linhas entregues; caso contrário erro explícito.
+Paginar os fatos financeiros não pagina esses controles. Não se declarou solução
+de escala, nem inexistência de candidatos ou quitação diante de incompletude.
+
+Central mantém recorrências e faturas com significados distintos, sem soma dupla
+de consumo/passivo, estimativa como fato ou dispensa como pagamento. Avulsas
+seguem sem CRUD/schema. Revisão visual em320/390/768/1440px, teclado/Radix,
+tema claro/escuro e texto200%; leitor de tela real, zoom nativo e homologação
+em dispositivos físicos continuam pendentes.
+
+PR18 permanece Draft, não incorporado. Os quatro jobs da execução41242608484
+falharam antes de etapas (runner_id0); annotations apontam pagamento/limite de
+gastos. Sem comprovação de liberação, não houve rerun ou alteração de orçamento.
+O procedimento futuro no relatório de auditoria seleciona os commits exclusivos
+M2 e preserva os dois commits documentais M1 posteriores à base; não aplicar
+patch inteiro entre c69b744 e a árvore M2, que perderia registros de publicação.
+
+As contagens novas e os gates finais estão discriminados na auditoria. Os87
+aceites integrais permanecem NE e as20 decisões da stakeholder abertas.
+
+Fechamento desta rodada no código1fbd660: check/domínio180/180, componentes
+118/118, SQL/API359/359, Auth **150/150** (75 por navegador,15,3min), tipagens,
+build/bundle, SQL S0/lint aprovados e advisors97 sem bloqueantes. SQL não mudou
+entre sua execução e o código final. A primeira integral nova foi144/148, com
+quatro falhas de retorno de foco WebKit; corrigidas e comprovadas por5/5 dirigidos
+e pela integral final. A preparação da fixture Q06 também foi sincronizada após
+falha116/117 de componentes; final118/118 sem relaxar assert ou timeout.
+Resultados não são CI remoto, homologação humana ou aprovação dos87 cenários.
+Stack parada pelo harness, volume preservado e64 capturas intactas;49 regravações
+desta rodada restauradas aos bytes recebidos. Só documentação mudou após1fbd660.
+
 ## Escopo, base e autorização
 
 Entrega local de 31/10/2026 em `feat/s4a-m2-interface-recorrencias`, criada de
