@@ -1,5 +1,5 @@
 import {StrictMode,useState} from 'react';
-import {render,screen,waitFor} from '@testing-library/react';
+import {fireEvent,render,screen,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter,Link,Routes,Route} from 'react-router-dom';
 import {expect,it,vi} from 'vitest';
@@ -8,7 +8,7 @@ import {RecurrenceOperationHost,useRecurrenceOperations} from './OperationHost';
 import {ids,terms,schedule,stubRpc,receiptFor} from './test-fixtures';
 import type {Params,Rpc} from '../ledger/contracts';
 const intent={command:'C01' as const,title:'Criar fictícia',args:{p_terms:terms,p_schedule:schedule}};
-function Launch(){const ops=useRecurrenceOperations();return <><button onClick={()=>ops.open({title:'Nova recorrência fictícia',form:submit=><button onClick={()=>submit(intent)}>Consultar prévia</button>})}>Abrir operação fictícia</button><Link to="/outra">Ir para outra tela</Link><Routes><Route path="*" element={<p>Tela em memória</p>}/></Routes></>;}
+function Launch(){const ops=useRecurrenceOperations();return <><button onClick={e=>ops.open({returnFocus:e.currentTarget,title:'Nova recorrência fictícia',form:submit=><button onClick={()=>submit(intent)}>Consultar prévia</button>})}>Abrir operação fictícia</button><Link to="/outra">Ir para outra tela</Link><Routes><Route path="*" element={<p>Tela em memória</p>}/></Routes></>;}
 function setup(rpc:Rpc){render(<StrictMode><MemoryRouter><PreferencesProvider><RecurrenceOperationHost rpc={rpc} space={ids.space} signOut={vi.fn()}><Launch/></RecurrenceOperationHost></PreferencesProvider></MemoryRouter></StrictMode>);return userEvent.setup();}
 async function review(user:ReturnType<typeof userEvent.setup>){await user.click(screen.getByRole('button',{name:'Abrir operação fictícia'}));await user.click(screen.getByRole('button',{name:'Consultar prévia'}));await screen.findByRole('heading',{name:'Confira a prévia.'});}
 it('falha da consulta de prévia não é apresentada como escrita incerta ou replay disponível',async()=>{const fallback=stubRpc(),rpc=vi.fn<Rpc>(async(m,p,s)=>{if(m==='preview_personal_recurrence_command')throw TypeError('offline');return fallback(m,p,s);}),user=setup(rpc);await user.click(screen.getByRole('button',{name:'Abrir operação fictícia'}));await user.click(screen.getByRole('button',{name:'Consultar prévia'}));expect(await screen.findByRole('alert')).toHaveTextContent('Esta consulta não enviou uma nova escrita');expect(screen.queryByRole('button',{name:'Recuperar pedido original'})).not.toBeInTheDocument();expect(rpc.mock.calls.some(([m])=>m==='create_personal_recurrence')).toBe(false);});
@@ -45,3 +45,5 @@ it('não salva pedido/rascunho em storage e resposta tardia da sessão anterior 
  function Session(){const [actor,setActor]=useState(ids.space);return <RecurrenceOperationHost key={actor} space={actor} rpc={rpc} signOut={()=>setActor(ids.other)}><p>{actor===ids.space?'Sessão A':'Sessão B'}</p><Launch/></RecurrenceOperationHost>;}
  render(<StrictMode><MemoryRouter><PreferencesProvider><Session/></PreferencesProvider></MemoryRouter></StrictMode>);const user=userEvent.setup();await review(user);await user.click(screen.getByRole('button',{name:'Confirmar decisão'}));await waitFor(()=>expect(finish).toBeTypeOf('function'));await user.click(screen.getByRole('button',{name:'Sair desta sessão'}));finish?.(receiptFor(last));await screen.findByText('Sessão B');expect(screen.queryByRole('heading',{name:'Decisão confirmada.'})).not.toBeInTheDocument();expect(storage).not.toHaveBeenCalled();storage.mockRestore();
 });
+
+it('retorna foco ao acionador explícito mesmo quando o clique não o tornou ativo',async()=>{const user=setup(stubRpc()),trigger=screen.getByRole('button',{name:'Abrir operação fictícia'});screen.getByRole('link',{name:'Ir para outra tela'}).focus();fireEvent.click(trigger);expect(await screen.findByRole('heading',{name:'Nova recorrência fictícia'})).toHaveFocus();await user.keyboard('{Escape}');await waitFor(()=>expect(trigger).toHaveFocus());});

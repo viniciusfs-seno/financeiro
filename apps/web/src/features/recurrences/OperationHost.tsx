@@ -8,7 +8,7 @@ import { recurrenceNominalOn,type Schedule } from '@financeiro/domain';
 import { array, commandLabels, readTerms, type Receipt } from './contracts';
 import { bindRequest, execute, failure, prepare, provesNoOriginalReceipt, type Intent, type Prepared, type Request } from './client';
 
-interface Draft { title:string;form:(submit:(intent:Intent)=>void)=>ReactNode }
+interface Draft { title:string;form:(submit:(intent:Intent)=>void)=>ReactNode;returnFocus?:HTMLElement }
 function DraftFields({draft,submit,busy}:{draft:Draft;submit:(intent:Intent)=>void;busy:boolean}){return <fieldset disabled={busy}>{draft.form(submit)}</fieldset>;}
 interface Operations { open:(draft:Draft)=>void;revision:number;pending:boolean }
 const Context=createContext<Operations|null>(null);
@@ -66,7 +66,7 @@ export function RecurrenceOperationHost({rpc,space,signOut,children}:{rpc:Rpc;sp
    setProblem(unresolved.current&&f.kind!=='uncertain'?{kind:'uncertain',message:'Esta tentativa não confirmou o resultado do pedido anterior. Ele continua desconhecido. Preserve o pedido original e use a recuperação; não criaremos outro identificador.'}:f);}}
   finally{pending.current=false;if(!signal.aborted)setBusy(false);}
  }
- function open(next:Draft){if(draft){setVisible(true);return;}opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setDraft(next);setVisible(true);}
+ function open(next:Draft){if(draft){setVisible(true);return;}opener.current=next.returnFocus??(document.activeElement instanceof HTMLElement?document.activeElement:null);setDraft(next);setVisible(true);}
  return <Context.Provider value={{open,revision,pending:!!request&&!receipt}}>{children}
   {draft&&!visible&&<aside className="rec-recovery panel" role="status"><p>{uncertain?'Há um pedido de recorrência com resultado ainda não confirmado.':'Há uma operação de recorrência aberta.'}</p><button className="button primary" onClick={()=>setVisible(true)}>Retomar pedido original</button></aside>}
   {draft&&visible&&<Dialog.Root open onOpenChange={o=>{if(!o)close();}}><Dialog.Portal><Dialog.Overlay className="dialog-overlay"/>
