@@ -1,5 +1,132 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Correção P2 C13 do PR18 —02/11/2026
+
+[Relatório da correção](S4A_M1_CORRECAO_C13_PR18.md): comentário Codex4440263901
+reproduzido em PG17.11. C11 parcial mantinha closed_by_refund incorretamente;
+baseline7/10, três falhas reais após liberação/correção/replay. Código1d581c6
+acrescenta somente a comparação exata dos conjuntos histórico/atual em função
+privada, por migration aditiva20261102091247. São36 migrations;35 antigas intactas,
+sem writers S0–S3, T1, RLS/ACL ou significado de LF-02 alterados.
+
+Após instalação limpa,12/12 específicos e367/367 SQL/API aprovados,180 domínio,
+63 componentes, tipagem/build/bundle/SQL lint aprovados; advisors97 sem bloqueantes.
+Auth120/120 Chromium/WebKit aprovado. Limites finais constam no relatório. M2b89ba0c/15 commits
+preservada, sem transporte.87 aceites integrais NE e20 decisões abertas mantidos.
+
+Run41242608484 attempt2 passou nos quatro jobs em c69b744; bloqueio de billing
+anterior não impediu essa tentativa. Novo SHA corrigido depende de seu próprio
+CI e da revisão solicitada no mesmo PR18. Não autoriza merge ou auto-merge.
+
+## Publicação Draft e revisão remota M1 —31/10/2026
+
+[PR #18](https://github.com/viniciusfs-seno/financeiro/pull/18) aberto em Draft,
+base main4b665826, branch feat/s4a-m1-motor-operacional. SHA inicial a1227ee,
+dez commits/32 arquivos/nove migrations M1. Auto-merge desabilitado e nenhuma
+outra branch publicada. A autorização posterior inclui publicação e correções
+CI comprovadas na M1; não inclui merge, deploy, banco hospedado ou M2/M3/M4.
+
+Conferência remota:32/32 patches iguais aos locais,26 migrations incorporadas e64
+capturas preservadas; nenhuma mudança de código após04c6941 na publicação inicial.
+Nova revisão estática dirigida sem outro P1/P2 demonstrado; IA-M1-02/P3 de escala
+permanece aberto. Resultados dos quatro jobs, limites e gate de merge estão no
+[checkpoint remoto do relatório](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md#publicação-draft-e-revisão-remota-integrada-31102026).
+Provas AT-01/AT-06 continuam delimitadas,87 aceites integrais NE, interface S4 e
+homologação pendentes. Feedback/roadmap seguem propostas sem implementação.
+
+**Bloqueio posterior:** #116/#117 em a1227ee passaram nos quatro jobs; a publicação
+documental97c99ca disparou #118/#119, ambos failure em todos os jobs **sem steps**.
+Annotations indicam falha de pagamentos recentes ou limite de gastos GitHub,
+sem causa de produto demonstrada. Resolver Billing & plans é intervenção externa
+do proprietário, não autorização de gasto ao agente. CI do HEAD **BLOQUEADO** e
+merge **NÃO RECOMENDÁVEL** até nova execução integral dos quatro jobs no SHA
+vigente. Não elevar limites, alterar CI ou solicitar reruns para contornar a conta.
+
+## Recuperação, C04 e regressão M1 —31/10/2026
+
+Checkpoint posterior à revisão abaixo. Docker Desktop fechado recuperado por uma
+inicialização normal oficial, sem restart, exclusão de volume ou mudança de rede.
+Stack local protegida `financeiro-s0-test`, host127.0.0.1, portas15420–15423.
+Reset autorizado somente após confirmar fixture descartável e ausência de sessões
+a preservar. PostgreSQL17.11 instalou35 migrations, incluindo a nona corretiva
+`20261031192559_s4a_m1_cancel_segment_cut.sql`, rastreada em ef09da8.
+
+IA-M1-01/P2 foi reproduzido antes da instalação (1/3, duas falhas23514 no COMMIT)
+e validado depois:22/22 testes C04 com cortes, UUIDs controlados nas duas ordens,
+protegidas, replay, duas conexões e rollback integral das13 estruturas. Código
+validado: **04c694124a2841afcfad71e2c3792163498466bd**. Nova integral SQL/API
+**355/355**, incluindo63 T2 e22 C04;38 provas concorrentes operacionais incluídas.
+Domínio180/180, componentes63/63, check/tipagens/build/bundle/SQL S0/lint
+aprovados. Advisors97 achados, nenhum bloqueante. **Auth Chromium/WebKit120/120**
+em nova execução31/10, encerrada17:22−03, sem falhas/skips ou retries novos.
+
+Os35 SQL recebidos, writers/contratos S0–S3 e roadmap da stakeholder permanecem
+inalterados. Sem novo defeito de produção reproduzido além do C04 já corrigido;
+a falha inicial de uma fixture ampliada foi corrigida no oráculo do teste.
+IA-M1-02/P3 permanece risco de escala; AT-01/AT-06 delimitados às provas reais,
+sem garantia universal. Os87 critérios integrais continuam NE, sem interface S4
+ou homologação. Gates Docker/C04/regressões **APROVADOS**; segurança/integridade
+**APROVADAS COM RESSALVAS** AT/escala; publicação Draft **RECOMENDÁVEL**,
+dependente de autorização específica. Stack encerrada pelo harness, volume e64
+capturas preservados;46 imagens regravadas pelo E2E foram restauradas aos bytes
+recebidos. Encerramento e minuta do PR estão no
+[relatório M1](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md#recuperação-c04-e-fechamento-integral-31102026)
+e na [auditoria](S4A_M1_AUDITORIA_INDEPENDENTE.md#recuperação-e-reprodução-postgresql-31102026).
+Nenhum push, PR, merge, deploy ou funcionalidade futura foi executado.
+
+## Histórico da revisão independente M1 —31/10/2026
+
+[Auditoria atual](S4A_M1_AUDITORIA_INDEPENDENTE.md) revisou bad2cf0 contra
+origin/main4b665826 após fetch. IA-M1-01/P2: o construtor de C04 reutilizava
+corte/ordinal de segmento futuro conforme ordem dos UUIDs. Contraexemplo
+estático demonstrado; nenhuma reprodução SQL nesta rodada, Docker indisponível.
+Correção local ef09da8 em nona migration aditiva e três regressões PostgreSQL
+preparadas, não instaladas/executadas. Oito migrations M1 anteriores e S0–S3/T2
+intactas. Check/domínio180/180, tipagem web e componentes63/63 aprovados agora;
+333 SQL/API/36 corridas/120 Auth continuam resultados29/10, antes da correção.
+
+Gates atuais: integridade transacional para liberação e catálogo bloqueados até
+prova C04; segurança apta no recorte revisado; compatibilidade com ressalvas;
+publicação Draft não recomendável agora. Sem P1 novo identificado estaticamente,
+sem novas garantias universais AT-01/AT-06. Os87 critérios integrais continuam NE.
+Não houve novo reset, banco remoto, mudança de Windows, push/PR/merge/deploy
+ou implementação de funcionalidades futuras. Os checkpoints abaixo são históricos.
+
+## Descoberta e macroentregas futuras —31/10/2026
+
+[Feedback](FEEDBACK_STAKEHOLDER_20261028.md): objetivos ponderados, viabilidade
+de gasto, projetos/eventos, experiência sem pressão, acesso rápido mobile e Central
+de Contas/lembretes. São propostas, sem contratos novos aprovados ou código.
+[Plano pós-M1](PLANO_MACROENTREGAS_POS_M1.md) propõe M2 operacional/Central,
+M3 projeção/planejamento e M4 mobile/engajamento; conforto é transversal desde M2.
+D01–D20 ainda exigem validação; avulsas/lembretes precisam de modelos/serviços que
+a M1 não oferece. Projeção/metas não podem duplicar saldo, obrigação ou reserva.
+P4-01/08/09 e políticas detalhadas pertinentes seguem pendentes. O plano preliminar
+e contratos S4-A/S4-B são preservados; nenhuma M2/M3/M4/S4-B foi iniciada.
+
+## S4A-M1 — backend operacional entregue localmente —31/10/2026
+
+PR17/T2 incorporado na main `4b6658263e8c97a15622bd3b7fa9f83380283bf1`.
+Backend integrado em `feat/s4a-m1-motor-operacional`:14 comandos, seis consultas,
+adaptadores somente leitura S0–S3, oito migrations aditivas e44 funções privadas.
+As13 tabelas T2 são reutilizadas; não há ledger S4, DML cliente ou writer antigo
+alterado. Código6454f55 validado em29/10:180/180 domínio,333/333 SQL/API (63 T2
+e100 resultados M1 incluídos),63/63 componentes,120/120 Auth; SQL S0,
+check/tipagens/build/bundle/lint/advisors aprovados.98 achados advisor não bloqueantes.
+[Relatório M1](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md) e
+[matriz A01–A87](S4A_M1_MATRIZ_COBERTURA.md) registram provas, correções,
+limitações e gates: A/D aprovados; B/C/E aprovados com ressalvas.
+AT-01/AT-06 foram exercitados com operações reais, sem alegar comprovação universal.
+Escala P3, meia-noite real, interface S4 e homologação permanecem pendentes/limitadas.
+Fechamento documental31/10 não redata os testes29/10. Na retomada o Docker Engine
+estava indisponível: sem nova execução PostgreSQL, reset ou db:stop alegado;
+nenhum volume removido. As64 capturas históricas permanecem preservadas.
+Os checkpoints T1/T2 abaixo permanecem históricos, inclusive suas proibições
+de iniciar as etapas seguintes naquela autorização. Os87 aceites integrais
+continuam NE. Próximo checkpoint: revisão independente e eventual autorização
+para Draft PR; não iniciado frontend S4 ou S4-B. Nenhuma publicação, merge,
+deploy ou banco remoto.
+
 ## S4A-T2 — reconstrução pós-PR16 —29/10/2026
 
 PR16 incorporado na main35ce91e. Nova branch `feat/s4a-t2-integridade-pr`,

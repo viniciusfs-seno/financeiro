@@ -1,6 +1,98 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-**Checkpoint vigente — reconstrução pós-PR16,29/10/2026:** branch nova
+**Checkpoint vigente — correção P2 C13/PR18,02/11/2026:** autorização específica
+permite migration aditiva, regressões locais, commit/push só da M1 existente,
+atualização do PR18 e pedido de nova revisão Codex; sem merge/auto-merge/deploy,
+banco remoto, writers antigos ou M2/M3. Ler `docs/S4A_M1_CORRECAO_C13_PR18.md`.
+Código1d581c6 compara o conjunto histórico completo de alocações comprovadas
+ao atual por EXCEPT nos dois sentidos; nenhuma das35 migrations anteriores
+foi editada. Instalação limpa36 migrations em PG17.11 e12 regressões novas;
+M2b89ba0c/15 commits preservada. Run antiga41242608484 attempt2 passou em c69b744,
+sem alteração de billing pelo agente; isso não valida o novo SHA. Conferir CI e
+revisão da correção publicada antes de deliberar merge.87 aceites integrais NE.
+Validação local da correção:367 SQL/API (355+12),180 domínio,63 componentes e120
+Auth aprovados; check/tipagens/build/bundle/SQL lint aprovados, advisors97 sem
+bloqueantes. Não confundir essas provas com CI do novo SHA. M2 permanece intocada.
+
+**Histórico — publicação/revisão M1,31/10/2026:** proprietário autorizou
+push exclusivo da M1, Draft PR, CI e correções comprovadas dentro da M1. PR18
+aberto em `feat/s4a-m1-motor-operacional` contra main4b665826, SHA inicial
+a1227ee; Draft e auto-merge desabilitado confirmados. Resultados remotos e gates
+estão no novo checkpoint do relatório M1; resultados locais anteriores não são CI.
+#116/#117 de a1227ee passaram, mas #118/#119 de97c99ca foram recusados antes
+das etapas por cobrança/limite da conta GitHub. CI do HEAD e merge BLOQUEADOS
+até intervenção do proprietário em Billing & plans e nova execução dos quatro
+jobs no SHA vigente. Não alterar cobrança/limites ou repetir reruns sem liberação.
+Sem merge/auto-merge/deploy, banco hospedado, writers/contratos S0–S3 alterados
+ou M2/M3/M4/S4-B. Feedback e20 decisões futuras permanecem propostas.
+
+**Histórico local — recuperação Docker e C04,31/10/2026:** Desktop estava
+fechado; uma inicialização oficial normal recuperou o Engine, sem restart,
+remoção de volumes ou alteração de rede. Harness local15420–15423 preservado.
+35 migrations instaladas em PostgreSQL17.11, incluindo nona M1 de ef09da8.
+IA-M1-01 foi reproduzido antes (1/3, duas recusas23514 no COMMIT) e corrigido
+empiricamente depois:22/22 cancelamento, inclusive UUIDs fixos inversos,
+protegidas, replay, concorrência nas duas ordens e rollback das13 estruturas.
+Código/testes04c6941:355/355 SQL/API (63 T2 e22 C04 incluídos),38 corridas
+operacionais,180 domínio,63 componentes, check/tipagens/build/bundle/lint aprovados;
+advisors97 sem bloqueantes. Auth integral Chromium/WebKit120/120, sem falhas
+ou skips, encerrada17:22−03 após a correção. Stack parada pelo harness, volume
+e64 capturas preservados. Gates Docker/C04/regressões aprovados; segurança e
+integridade aprovadas com ressalvas AT/escala; Draft recomendável mediante
+autorização específica, não executada nesta rodada.
+Ler o fechamento no relatório/auditoria M1 antes de usar contagens históricas.
+IA-M1-02/P3 e limites AT-01/AT-06 permanecem;87 aceites integrais NE.
+Esta autorização é local: sem push/PR/merge/deploy, banco remoto, writers antigos,
+migrations incorporadas ou funcionalidades futuras. Feedbacks/20 decisões abertas
+preservados, sem M2/M3/M4/S4-B. Preparar Draft não autoriza publicá-lo.
+
+**Histórico — revisão independente M1 e descoberta,31/10/2026:**
+auditar o delta local, corrigir defeitos comprovados restritos à M1, acrescentar
+regressões e formalizar feedback/roadmap propostos. Sem implementar novas
+funcionalidades, M2/M3/M4/S4-B, push/PR/merge/deploy ou banco remoto.
+Ler `docs/S4A_M1_AUDITORIA_INDEPENDENTE.md`: IA-M1-01/P2 no cancelamento de
+vários segmentos foi demonstrado por fluxo estático. Correção ef09da8 em nona
+migration aditiva e três testes SQL, ainda não instalados/executados: Docker
+Engine indisponível. Não editar as26 migrations incorporadas ou oito M1
+anteriores, nem writers/contratos S0–S3. Publicação não recomendável até prova PG.
+Novas execuções31/10:check/domínio180 e componentes63/tipagem web aprovados;
+SQL/API333 e Auth120 de29/10 continuam históricos, não validam a correção nova.
+Os87 aceites integrais permanecem NE; AT-01/AT-06 não recebem garantia universal.
+
+**Descoberta pós-M1,31/10/2026:** seis necessidades em
+`docs/FEEDBACK_STAKEHOLDER_20261028.md` e organização proposta em
+`docs/PLANO_MACROENTREGAS_POS_M1.md`: M2 interface/Central/avulsas/lembretes,
+M3 projeção/metas/compra/projetos/orçamentos, M4 PWA/mobile/engajamento opcional.
+Experiência confortável é transversal desde M2. D01–D20 permanecem abertas;
+feedback não aprova contratos nem implementação. Não usar série artificial para
+avulsa, PWA como overlay, reserva como despesa ou proposta de aporte como dinheiro.
+Preservar nomenclaturas históricas e não ampliar S4-B por inferência.
+
+**Histórico da autorização — S4A-M1,29/10/2026:** após PR17/main
+`4b6658263e8c97a15622bd3b7fa9f83380283bf1`, proprietário autorizou uma
+macroentrega local integrada em `feat/s4a-m1-motor-operacional`: C01–C14,
+Q01–Q06, adaptadores financeiros somente leitura, migrations aditivas, provas
+SQL/HTTP/concorrência/COMMIT, regressões, documentação e commits locais.
+Continuar autonomamente entre checkpoints internos. Os limites históricos de
+T2 abaixo não proíbem esse escopo novo. Não modificar escritores/contratos
+S0–S3 nem migrations incorporadas T2; sem frontend S4, S4-B, banco remoto,
+push/PR/merge/rebase/deploy. Ler o estado efetivo no
+`docs/S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md`; não confundir autorização com
+conclusão ou com os87 aceites integrais, que continuam NE.
+
+**Encerramento local M1 —31/10/2026:** backend C01–C14/Q01–Q06 implementado
+em oito migrations aditivas; código final validado em6454f55. Execuções reais
+de29/10:180 domínio,333 SQL/API (63 físicos T2 e100 resultados M1 incluídos),
+63 componentes e120 Auth; check/tipagens/build/bundle/lint/advisors aprovados.
+Ler relatório M1 e matriz individual A01–A87. AT-01/AT-06 têm provas operacionais
+nos cenários documentados, não prova universal; escala P3/meia-noite e UI S4
+permanecem limitadas/pendentes. Gates A/D aprovados; B/C/E com ressalvas.
+Docker Engine indisponível na retomada31/10: sem nova execução de banco ou
+db:stop alegado, sem remoção de volumes. Capturas históricas preservadas.
+Próximo checkpoint é revisão independente e autorização para Draft PR; sem
+publicação automática, interface S4, S4-B ou nova fatia iniciada.
+
+**Checkpoint histórico — reconstrução pós-PR16,29/10/2026:** branch nova
 `feat/s4a-t2-integridade-pr`, baseada na main35ce91e. Original T2 preservada
 em6163fae. Transportado somente o delta líquido de nove arquivos por comparação
 direta das árvores; código e testes em c4baf9a idênticos à original, sem reaplicar
@@ -27,7 +119,7 @@ ressalvas históricas e PR recomendável mediante nova autorização.
 Preparar revisão de PR não autoriza publicar ou iniciar T3; continuam proibidos
 push/PR/merge/deploy, banco remoto e alterações em escritores S0–S3.
 
-**Autorização vigente — retomada S4A-T2,29/10/2026:** proprietário aceitou
+**Histórico da autorização — retomada S4A-T2,29/10/2026:** proprietário aceitou
 expressamente as ressalvas da manutenção de portas e autorizou seu transporte
 local por cherry-pick -x e validação/correções físicas T2. Portas15420–15423;
 connect continua restrito a127.0.0.1:15422, projeto/container/label exatos.
@@ -82,7 +174,7 @@ Esses resultados não são nova execução desta tarefa documental. Cinco migrat
 S3 incorporadas; detalhes e riscos em `docs/RELATORIO_S3.md`.
 Homologação humana continua pendente em `docs/CHECKLIST_VALIDACAO_MANUAL.md`.
 
-**Checkpoint S4:** ler `docs/S4_REGISTRO_DECISOES.md` para o alcance exato das
+**Checkpoint histórico S4 — planejamento:** ler `docs/S4_REGISTRO_DECISOES.md` para o alcance exato das
 aprovações preliminares P4-02/03/04/05/06/07/10/11/12; P4-01/08/09 continuam
 pendentes. P4-05 inclui múltiplos pagamentos parciais por ocorrência, sem criação
 financeira S4. O pedido atual designa A = recorrências/ocorrências/vínculos e
@@ -143,8 +235,8 @@ Este repositório contém um app financeiro pessoal web responsivo, com contas, 
 
 ## Prioridade operacional atual
 
-- **Prioridade 1:** concluir a entrega local de infraestrutura T2 e registrar seus gates, preservando S0–S3 e o domínio T1. S3 já incorporada; resultados antigos não substituem esta execução.
-- **Autorização atual:** retomada S4A-T2 local conforme cabeçalho e relatório próprio; infraestrutura instalada, resultados físicos/regressões no complemento vigente. Checklist humano e87 aceites integrais permanecem NE. S4-A não concluída; sem API/frontend S4, T3, projeto hospedado, serviços pagos, deploy ou push/merge automático.
+- **Prioridade 1:** proprietário resolver impedimento Billing & plans do GitHub; depois executar os quatro checks do HEAD do Draft PR18 antes de deliberar merge. IA-M1-01 já foi validado em PostgreSQL; o bloqueio atual é externo e anterior à execução dos jobs, não SQL. Consultar o relatório M1 e checks atuais.
+- **Autorização atual:** publicação e revisão M1, com correções comprovadas restritas ao escopo; nenhuma autorização de merge/auto-merge ou produto futuro. API M1 existe; frontend S4/projeção/metas/avulsas/lembretes/PWA continuam futuros. Os87 aceites integrais permanecem NE; sem projeto hospedado, serviços pagos ou deploy.
 - **Limite histórico da S1-A / demonstração atual:** dados fictícios identificados, sem persistência financeira ou API em `/demo/*`. Seu novo lançamento é uma simulação e não altera a amostra. A aplicação local conectada S1 em `/app/*` é uma jornada distinta.
 - **Preservar S0:** manter sua regressão integral, assinaturas e decisões financeiras. Consultar `docs/RELATORIO_S0.md` e `docs/AMBIENTE_LOCAL_S0.md`. Onboarding usa vínculo explícito e contas técnicas protegidas; saldo é derivado do diário e transportado como texto. Não adotar legado automaticamente. Compensação segue exclusivamente o contrato S1-D aprovado: original imutável, inversão na data original e substituto opcional atômico.
 - **Separação:** `/demo/*` não chama API nem grava; `/app/*` não usa fixtures como fallback. Somente Auth usa sessionStorage por aba; nenhum dado financeiro/rascunho persistido no navegador. Nunca anexar traces/vídeos/storageState de Auth ou credenciais de fixtures.
