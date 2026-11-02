@@ -1,5 +1,84 @@
 # S4A-M2 — auditoria final e preparação de integração M1/M2
 
+## Fechamento da validação integrada —02/11/2026
+
+Código integral validado: **f83a6d1dd1a27b6b8b94237da0f798a13bc2d2ca**,
+base main **3cd5a4f9686fab524399b63a52c02abf82cbbebb**. Commit posterior de
+encerramento altera somente documentação; resultados não são atribuídos ao CI.
+
+| Verificação local, nova execução | Resultado |
+|---|---|
+| Check: lint, tipagem e domínio | Aprovado;180/180 domínio |
+| Web typecheck/componentes | Aprovado;118/118 |
+| Instalação limpa protegida | PostgreSQL17.11;36/36 migrations |
+| SQL S0 | Aprovado, rollback das fixtures |
+| SQL/API integral |371/371, zero falhas/cancelamentos/skips |
+| C04/T2/C13 e concorrência | Incluídos na integral, não somados novamente |
+| SQL lint | Aprovado |
+| Advisors |97 achados, nenhum bloqueante |
+| Demo Chromium/WebKit |17 aprovados;1 skip preexistente só da captura canônica WebKit |
+| Build autenticado e bundle | Aprovados;chave administrativa ausente |
+| Auth Chromium/WebKit |152/152, zero falhas/skips |
+
+Não foi introduzido skip: a captura canônica demo roda apenas no Chromium,
+conforme configuração já incorporada; jornadas funcionais rodaram nos dois.
+Auth inclui a nova jornada C13/C11 parcial/perda de resposta/replay, nos dois
+navegadores, com histórico preservado e atualização automática de Q03/Q04.
+Escala executada:500 séries, primeira página Q03 de90dias309ms e12meses1002ms;
+medição local pequena, sem alegar escala universal ou remover risco P3.
+
+IM2-01/P2 de contraste corrigido em1d5215f; IM2-02/P3 de fixture em f83a6d1.
+Nenhum novo defeito financeiro/backend reproduzido. Todas as36 migrations,
+writers S0–S3, T1, ACL/RLS, dependências e workflows permanecem idênticos à main.
+Originais M14238c5d/M2b89ba0c preservadas. Os15 picks -x e conflitos documentais
+estão mapeados no plano. Capturas históricas restauradas; volume preservado.
+
+Gates locais: transporte **APROVADO**; contratos/segurança **APROVADO COM
+RESSALVAS**; regressão local **APROVADO**. Publicação de um Draft autorizada,
+condicionada à higiene final; CI/revisão remotos só recebem conclusão após
+evidência do SHA publicado. Merge não executado nem automaticamente autorizado.
+Limites: replay apenas em memória, teto1000 explícito, sem avulsas/notificações
+persistentes, homologação física pendente,87 aceites integrais NE,20 decisões
+abertas e limites AT-01/AT-06 preservados. Nenhuma M3/M4 iniciada.
+
+
+## Auditoria do transporte pós-PR18 —02/11/2026
+
+Base integrada **3cd5a4f9686fab524399b63a52c02abf82cbbebb**, PR18 merged com
+4238c5d/C13. Nova branch `feat/s4a-m2-interface-recorrencias-integrada`, sem
+reescrever originais M14238c5d/M2b89ba0c.15 picks -x conferidos pelos footers;
+nenhum commit/migration M1 reaplicado. Conflitos documentais no pick8 (AGENTS,
+estado, índice) e pick15 (índice); preservadas ambas as evidências e relatórios M1.
+
+Comparação após transporte: código funcional M2 idêntico ao original; diferenças
+M1 herdadas incluem o SQL/teste/relatório C13, além de registros documentais.
+Contra origin/main, zero delta de36 migrations, writers, domínio, scripts,
+dependências, workflows, contratos financeiros e documentos da stakeholder.
+
+**IM2-01 — P2 de acessibilidade reproduzido:** nova jornada C13/C11 parcial passou
+por todas as asserções financeiras, mas falhou Axe color-contrast nos dois browsers.
+Cores computadas sanitizadas97/115/116 sobre232/242/239,12px, razão4,36:1.
+Corrigido somente o seletor M2 de callout para o token --action já existente,
+razão calculada6,53:1 clara. Dirigidos depois2/2 em claro/escuro, sem relaxar teste.
+Não foi defeito financeiro, nova regra C13 ou redesenho visual por preferência.
+
+Código/teste em1d5215f; nenhum outro desvio funcional. Nova prova usa C13/C11 reais,
+perda de resposta após COMMIT e replay de mesmo pedido, Q03/Q04/UI sem estado
+válido obsoleto depois da confirmação, Q05/Q06 históricos e ausência de writers
+financeiros no navegador. PostgreSQL continua a autoridade; sem fórmula de quitação
+no frontend. Correções AM2-01/02/03/04 e foco WebKit originais foram preservadas.
+
+**IM2-02 — P3 de fixture reproduzido:** rodada integral inicial117/118 parou na
+espera implícita da primeira resposta do teste de paginação. f83a6d1 controla a
+Promise da fixture e usa act para as respostas, conservando todos os asserts.
+Nenhum hook, timeout, worker ou invariante alterado; dirigidos2/2 e componentes
+118/118 passaram. Regressão integral reiniciada nesse SHA.
+
+Regressão integral em execução; gates finais e novas contagens serão registrados
+após os resultados, sem reaproveitar os números pré-C13. Permanecem memória após
+reload, limite1000, homologação de acessibilidade/dispositivos e P3 de escala;
+87 aceites integrais NE e limites AT-01/AT-06 mantidos. Seções abaixo históricas.
+
 ## Revisão e limites — 02/11/2026
 
 Branch `feat/s4a-m2-interface-recorrencias`, recebida limpa em

@@ -1,5 +1,30 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+**Fechamento M2 integrada —02/11/2026:** código f83a6d1 validado sobre main3cd5a4f:
+180 domínio,118 componentes,371 SQL/API e152 Auth Chromium/WebKit aprovados;
+check/tipagens/build/bundle/SQL lint aprovados, advisors97 sem bloqueantes.
+Demo17 aprovados e1 skip preexistente de captura canônica, sem skip novo.
+36 migrations inalteradas; originais preservadas.15 picks -x e dois ajustes
+de integração (contraste/fixture) documentados no relatório M2. Gates locais
+aprovados com ressalvas de memória/1000/homologação/AT; CI e revisão do Draft
+dependem de evidência remota nova. Sem merge/deploy/M3/M4;87 aceites NE.
+Os checkpoints de execução em andamento abaixo são históricos desta rodada.
+
+
+**Checkpoint vigente — M2 integrada pós-PR18,02/11/2026:** nova autorização permite
+transportar os15 commits M2 para `feat/s4a-m2-interface-recorrencias-integrada`,
+validar e publicar um único Draft nessa branch. Base origin/main **3cd5a4f**, merge
+M1 confirmado incluindo4238c5d e C13/36 migrations. Originais M1 **4238c5d** e
+M2 **b89ba0c** preservadas. Transporte por15 cherry-picks -x, conflitos somente
+em AGENTS/estado/índice, conciliados sem perder registros M1 ou o relatório C13.
+Código1d5215f acrescenta E2E C13→C11 parcial/replay e corrige contraste do aviso
+M2 com token existente; sem novo backend/SQL/domínio/writer/dependência. Dirigidos
+Chromium/WebKit2/2 passaram; regressão integral ainda em execução. Ler checkpoint
+atual de `docs/S4A_M2_RELATORIO_INTERFACE.md` e plano de integração. Sem merge,
+auto-merge, deploy, banco remoto, M3/M4, avulsas ou notificações externas novas.
+Seções abaixo preservam autorizações/resultados históricos; não são validação
+desta integração nem proibição contra o novo escopo expressamente autorizado.
+
 **Preparação de integração —02/11/2026:** ler
 `docs/S4A_M1_M2_PLANO_INTEGRACAO.md`. M1 c69b744/PR18 continua Draft e main4b665826;
 nenhum run novo, quatro jobs sem etapas com annotation de cobrança/limite. Não

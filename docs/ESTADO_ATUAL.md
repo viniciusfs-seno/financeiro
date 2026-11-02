@@ -1,5 +1,36 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+**Fechamento M2 integrada —02/11/2026:** código f83a6d1 validado sobre main3cd5a4f:
+180 domínio,118 componentes,371 SQL/API e152 Auth Chromium/WebKit aprovados;
+check/tipagens/build/bundle/SQL lint aprovados, advisors97 sem bloqueantes.
+Demo17 aprovados e1 skip preexistente de captura canônica, sem skip novo.
+36 migrations inalteradas; originais preservadas.15 picks -x e dois ajustes
+de integração (contraste/fixture) documentados no relatório M2. Gates locais
+aprovados com ressalvas de memória/1000/homologação/AT; CI e revisão do Draft
+dependem de evidência remota nova. Sem merge/deploy/M3/M4;87 aceites NE.
+Os checkpoints de execução em andamento abaixo são históricos desta rodada.
+
+
+## M2 integrada após merge M1 —02/11/2026
+
+PR18 incorporado: base remota **3cd5a4f9686fab524399b63a52c02abf82cbbebb**, contém
+M1 definitiva4238c5d e correções C04/C13. Nova branch
+`feat/s4a-m2-interface-recorrencias-integrada` criada diretamente de origin/main;
+originais M2b89ba0c/15 commits e M14238c5d preservadas. Transportados apenas os15
+commits M2 com -x, sem reaplicar migrations ou commits M1. Conflitos documentais
+em AGENTS/estado/índice conciliados; relatório C13 e SQL36 idênticos à main.
+
+Código1d5215f: E2E real C13 com duas compras/refunds, C11 parcial com resposta
+perdida/replay e invalidação automática Q03/Q04/UI; história/recibo preservados,
+sem chamadas financeiras pela UI. A jornada revelou contraste4,36:1 no aviso,
+corrigido localmente pelo token --action (6,53:1 claro);2/2 dirigidos passaram.
+Não houve alteração de regra financeira, backend, T1, timeout ou ACL/RLS.
+
+Regressão integral em execução; resultados antigos180/118/359/150 abaixo são
+históricos. Cobertura e gates atuais ficam no relatório/auditoria M2. Permanece
+necessária homologação humana;87 aceites integrais NE e20 decisões abertas.
+Publicação Draft autorizada somente após validação; nenhum merge/deploy/M3/M4.
+
 ## Preparação de integração M1/M2 —02/11/2026
 
 [Plano consolidado](S4A_M1_M2_PLANO_INTEGRACAO.md) criado sem transportar branches.

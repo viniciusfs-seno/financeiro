@@ -1,4 +1,114 @@
-# S4A-M1/M2 — plano consolidado de integração
+### Transporte executado após merge PR18 —02/11/2026
+
+## Fechamento da validação integrada —02/11/2026
+
+Código integral validado: **f83a6d1dd1a27b6b8b94237da0f798a13bc2d2ca**,
+base main **3cd5a4f9686fab524399b63a52c02abf82cbbebb**. Commit posterior de
+encerramento altera somente documentação; resultados não são atribuídos ao CI.
+
+| Verificação local, nova execução | Resultado |
+|---|---|
+| Check: lint, tipagem e domínio | Aprovado;180/180 domínio |
+| Web typecheck/componentes | Aprovado;118/118 |
+| Instalação limpa protegida | PostgreSQL17.11;36/36 migrations |
+| SQL S0 | Aprovado, rollback das fixtures |
+| SQL/API integral |371/371, zero falhas/cancelamentos/skips |
+| C04/T2/C13 e concorrência | Incluídos na integral, não somados novamente |
+| SQL lint | Aprovado |
+| Advisors |97 achados, nenhum bloqueante |
+| Demo Chromium/WebKit |17 aprovados;1 skip preexistente só da captura canônica WebKit |
+| Build autenticado e bundle | Aprovados;chave administrativa ausente |
+| Auth Chromium/WebKit |152/152, zero falhas/skips |
+
+Não foi introduzido skip: a captura canônica demo roda apenas no Chromium,
+conforme configuração já incorporada; jornadas funcionais rodaram nos dois.
+Auth inclui a nova jornada C13/C11 parcial/perda de resposta/replay, nos dois
+navegadores, com histórico preservado e atualização automática de Q03/Q04.
+Escala executada:500 séries, primeira página Q03 de90dias309ms e12meses1002ms;
+medição local pequena, sem alegar escala universal ou remover risco P3.
+
+IM2-01/P2 de contraste corrigido em1d5215f; IM2-02/P3 de fixture em f83a6d1.
+Nenhum novo defeito financeiro/backend reproduzido. Todas as36 migrations,
+writers S0–S3, T1, ACL/RLS, dependências e workflows permanecem idênticos à main.
+Originais M14238c5d/M2b89ba0c preservadas. Os15 picks -x e conflitos documentais
+estão mapeados no plano. Capturas históricas restauradas; volume preservado.
+
+Gates locais: transporte **APROVADO**; contratos/segurança **APROVADO COM
+RESSALVAS**; regressão local **APROVADO**. Publicação de um Draft autorizada,
+condicionada à higiene final; CI/revisão remotos só recebem conclusão após
+evidência do SHA publicado. Merge não executado nem automaticamente autorizado.
+Limites: replay apenas em memória, teto1000 explícito, sem avulsas/notificações
+persistentes, homologação física pendente,87 aceites integrais NE,20 decisões
+abertas e limites AT-01/AT-06 preservados. Nenhuma M3/M4 iniciada.
+
+
+M1 incorporada, base **3cd5a4f9686fab524399b63a52c02abf82cbbebb** confirmada
+por fetch/ancestralidade e PR18 merged, incluindo4238c5d e a migration C13
+20261102091247. São36 migrations herdadas, sem reaplicação ou alteração SQL.
+Nova branch **feat/s4a-m2-interface-recorrencias-integrada**, diretamente da
+origin/main. Originais M14238c5d e M2b89ba0c/15 commits permanecem preservadas.
+
+### Mapeamento dos15 commits transportados (-x)
+
+| Ordem | Original M2 | Commit integrado |
+| --- | --- | --- |
+|1 |`03ffc325df358ecd9fbfcee74d9375c215d0a51e` |`538ebc40146f754556dc9b83ba226e46f604c944` |
+|2 |`1e6305cb787d1fabacf9133724b7f2f4f184a6ea` |`fcb5e5ffdab8263ed46d7d49750dbc07a73c1c7d` |
+|3 |`5881d63ce0cd8a0e57aa2f22c74ed747c465fb0e` |`d039ec847e284465dbad7296a54493b4b0007ffb` |
+|4 |`2ae79704b3d30ddb88b4dd7607ee8b1ce29094fe` |`91570b8ab1d9069384c0e7b21f65380522fece92` |
+|5 |`32517e0db3c18a893090b006470f9c0c0bcf0e31` |`82834c2614f25e79b3d95f41c9e7d4bbbda49e57` |
+|6 |`5a9c3fce5ca42d2b8a6443d209049c39d13840ee` |`403ca823de799fd50912dfea40a58671fa9615e2` |
+|7 |`dacd4545676a6e1b18c5b19a4c8169bdd351a923` |`0070cb5f50268110bdd8df39a59603f56887e7e2` |
+|8 |`c2574cadfb29716bd0c7cd251fd1b34e4f1eb5e3` |`6f86d826072e550d5fe0d75c4eb4551a5173c89e` |
+|9 |`4348b6f43165ada0f8f84d72cd00afe44e638c6b` |`58d6ee38c638d2fb4dc3068a8fea66d2153245a1` |
+|10 |`4a6199f4f43abfc7562127cdbda58f720133abca` |`136bcfe2d761bc186ec97be7e3c6f824d3e38435` |
+|11 |`1dce8853f8b1b1e0e98b9813b457b7a051f5ac81` |`60f2f38e32372bf2cd977c0ba9c7db9b40096cf6` |
+|12 |`ce929f1298441c4ace8a71eb64ebb50df167ab55` |`123c4f9605dc69f4d96e31ca92573a6a8f75d46e` |
+|13 |`1fbd660ade6352a21857b94fe2ed29f817834c9d` |`0cd6618ba0e2c6295bc8c26c1aa0a1fa2e90f2d7` |
+|14 |`dc22c6dfb004ae032edd5b04adb984783f345cae` |`ab77fa6d0b60d0d9e4fdaec02670c458775f9b62` |
+|15 |`b89ba0cef711713684c83f564ea836956146866d` |`639f9576ccf5bc393be882af4d7b126c5dddb6ac` |
+
+Os footers de todos os15 foram conferidos contra a lista original e na mesma
+ordem. Não foram selecionados97c99ca/c69b744,1d581c6/4238c5d ou merge M1:
+eles já são ancestrais da main. Não houve rebase, reset destrutivo ou merge local.
+
+### Conciliação e diferenças intencionais
+
+- Pick c2574ca: conflitos em AGENTS.md, ESTADO_ATUAL.md e índice. Preservados
+  os registros recentes M1/publicação/C13 e inseridos os registros históricos M2,
+  sem copiar o documento antigo inteiro por cima da main. Cabeçalho C04 mantido
+  uma única vez. Índice mantém entradas de C13 e M2.
+- Pick b89ba0c: conflito de inserção no índice; preservadas ambas as entradas.
+- Demais picks aplicados sem conflito; nenhum conflito funcional/SQL. Relatórios
+  M1/C13 e36 migrations idênticos à base, inclusive correção por conjuntos LF-02.
+- Comparação funcional com b89ba0c era zero após os15 picks. Desvios novos em
+  **1d5215f43ac9146821dc182948b4e91988fbe7f8**: regressão E2E C13/C11 parcial/
+  replay e uma linha CSS de contraste comprovadamente necessário. Detalhes e
+  antes/depois na auditoria/relatório M2. Nenhuma regra financeira no frontend.
+- Diferenças diretas de árvore em relação à M2 original incluem a correção M1
+  C13 (SQL/teste/relatório) herdada da main. Isso não é SQL novo no diff do PR M2.
+
+### Revalidação e publicação atuais
+
+Destino protegido verificado em127.0.0.1:15422, projeto/container/label esperados;
+antes do reset, zero sessões ativas concorrentes e usuários não fictícios. Reset
+local autorizado instalou todas as36 migrations em PG17.11. Código1d5215f está
+em regressão integral; resultados antigos abaixo permanecem históricos.
+
+Publicar somente esta branch integrada, em um único Draft, depois de árvore
+limpa, diff exclusivo, testes, bundle/segredos/UTF-8/LF e capturas preservadas.
+CI e Codex do novo SHA serão conferidos separadamente dos resultados da M1.
+Não fazer merge, auto-merge, deploy ou banco remoto; não iniciar M3/M4.
+
+Limites: memória não persiste pedido após reload/logout, metadata1000 pode
+bloquear C10/C12 com erro explícito; Central sem CRUD de avulsas, lembretes
+internos sem notificações persistentes/externas, leitor real/aparelhos físicos
+pendentes.87 aceites integrais NE e20 decisões abertas preservados.
+
+As seções seguintes registram a preparação anterior ao merge e suas condições
+à época; não descrever esta execução como se M2 tivesse nascido da main nova.
+
+ S4A-M1/M2 — plano consolidado de integração
 
 ## Checkpoint de preparação — 02/11/2026
 

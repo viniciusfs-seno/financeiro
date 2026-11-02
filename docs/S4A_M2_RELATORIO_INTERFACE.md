@@ -1,5 +1,94 @@
 # S4A-M2 — interface operacional de recorrências
 
+## Fechamento da validação integrada —02/11/2026
+
+Código integral validado: **f83a6d1dd1a27b6b8b94237da0f798a13bc2d2ca**,
+base main **3cd5a4f9686fab524399b63a52c02abf82cbbebb**. Commit posterior de
+encerramento altera somente documentação; resultados não são atribuídos ao CI.
+
+| Verificação local, nova execução | Resultado |
+|---|---|
+| Check: lint, tipagem e domínio | Aprovado;180/180 domínio |
+| Web typecheck/componentes | Aprovado;118/118 |
+| Instalação limpa protegida | PostgreSQL17.11;36/36 migrations |
+| SQL S0 | Aprovado, rollback das fixtures |
+| SQL/API integral |371/371, zero falhas/cancelamentos/skips |
+| C04/T2/C13 e concorrência | Incluídos na integral, não somados novamente |
+| SQL lint | Aprovado |
+| Advisors |97 achados, nenhum bloqueante |
+| Demo Chromium/WebKit |17 aprovados;1 skip preexistente só da captura canônica WebKit |
+| Build autenticado e bundle | Aprovados;chave administrativa ausente |
+| Auth Chromium/WebKit |152/152, zero falhas/skips |
+
+Não foi introduzido skip: a captura canônica demo roda apenas no Chromium,
+conforme configuração já incorporada; jornadas funcionais rodaram nos dois.
+Auth inclui a nova jornada C13/C11 parcial/perda de resposta/replay, nos dois
+navegadores, com histórico preservado e atualização automática de Q03/Q04.
+Escala executada:500 séries, primeira página Q03 de90dias309ms e12meses1002ms;
+medição local pequena, sem alegar escala universal ou remover risco P3.
+
+IM2-01/P2 de contraste corrigido em1d5215f; IM2-02/P3 de fixture em f83a6d1.
+Nenhum novo defeito financeiro/backend reproduzido. Todas as36 migrations,
+writers S0–S3, T1, ACL/RLS, dependências e workflows permanecem idênticos à main.
+Originais M14238c5d/M2b89ba0c preservadas. Os15 picks -x e conflitos documentais
+estão mapeados no plano. Capturas históricas restauradas; volume preservado.
+
+Gates locais: transporte **APROVADO**; contratos/segurança **APROVADO COM
+RESSALVAS**; regressão local **APROVADO**. Publicação de um Draft autorizada,
+condicionada à higiene final; CI/revisão remotos só recebem conclusão após
+evidência do SHA publicado. Merge não executado nem automaticamente autorizado.
+Limites: replay apenas em memória, teto1000 explícito, sem avulsas/notificações
+persistentes, homologação física pendente,87 aceites integrais NE,20 decisões
+abertas e limites AT-01/AT-06 preservados. Nenhuma M3/M4 iniciada.
+
+
+## Integração definitiva com M1 —02/11/2026
+
+PR18 merged, base **3cd5a4f9686fab524399b63a52c02abf82cbbebb**, incluindo C13
+`20261102091247_s4a_m1_refund_closure_allocation_set.sql`. Branch integrada:
+`feat/s4a-m2-interface-recorrencias-integrada`. Originais M2b89ba0c e M14238c5d
+preservadas. Os15 commits exclusivos foram transportados com -x, na ordem do
+[plano atualizado](S4A_M1_M2_PLANO_INTEGRACAO.md), que registra o mapeamento.
+
+Conflitos apenas em AGENTS/estado/índice (commits c2574ca e b89ba0c). Mantidos os
+acréscimos M1 de publicação, billing e correção C13, junto dos checkpoints M2;
+nenhum lado escolhido indiscriminadamente. Os relatórios M1/C13 permaneceram
+idênticos à main. Interface/testes eram idênticos à M2 original após os15 picks.
+
+Únicos desvios funcionais novos, em **1d5215f43ac9146821dc182948b4e91988fbe7f8**:
+
+- E2E autenticado adicional: duas compras/refunds reais, C13 pela UI e C11
+  parcial. A primeira resposta C11 é perdida após COMMIT; replay preserva UUID/
+  payload e não duplica liberação. Detalhe e calendário montado são invalidados
+  automaticamente, sem recarregar manualmente. Q03/Q04 mostram needs_review e
+  CLOSURE_PROOF_INVALID, sem badge de encerramento válido; Q05/Q06 mantêm C13
+  histórico e recibo, zero chamada da UI a writers financeiros e caixa intacto.
+- Correção localizada de acessibilidade: regra de parágrafo sobrescrevia o token
+  de texto de .callout. Em ambos os navegadores, fg#617374/bg#e8f2ef/12px produziam
+  contraste calculado4,36:1. `.recurrences .callout { color:var(--action) }`
+  restaura o token existente (#155e63 claro,6,53:1), sem mudar palette ou módulos
+  legados. Nenhum assert/timeout foi relaxado. Diagnóstico temporário removido.
+
+Dirigidos: antes0/2 por color-contrast (asserções financeiras passaram); depois
+**2/2**,18,7s, incluindo Axe claro/escuro. Nenhum defeito estrutural M1 encontrado.
+São36 migrations herdadas, zero SQL novo/alterado, sem duplicar o motor financeiro.
+**IM2-02 — P3 de fixture:** a primeira rodada integral parou em117/118 componentes
+porque o teste de paginação aguardava implicitamente a primeira Promise sob carga
+de25 ambientes jsdom. Em f83a6d1, somente a fixture passou a resolver explicitamente
+a resposta dentro de act; asserts anteriores preservados, sem timeout/retry/skip.
+Dirigidos2/2 e componentes118/118 passaram. Regressão completa reiniciada no SHA
+**f83a6d1dd1a27b6b8b94237da0f798a13bc2d2ca**, sem outra mudança de produto.
+
+Limites preservados: memória de pedido não sobrevive a reload/logout; metadata
+F08 limitada a1000 pode bloquear C10/C12 com incompletude explícita; Central sem
+CRUD de avulsas; lembretes derivados, sem serviço persistente/push/e-mail/WhatsApp;
+leitor de tela real e aparelhos físicos sem homologação. Experiência anterior
+de teclado/viewport/Radix/temas/toque permanece, sem declaração de WCAG universal.
+Os87 aceites integrais continuam NE; feedback/20 decisões preservados.
+
+Os checkpoints seguintes são históricos: M2 foi desenvolvida de a1227ee, não
+retroativamente da main nova. Resultados antigos não validam esta integração.
+
 ## Checkpoint da auditoria integrada — 02/11/2026
 
 A revisão independente posterior está em
