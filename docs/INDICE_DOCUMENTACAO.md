@@ -73,3 +73,8 @@
 O projeto deve **manter apenas um conjunto canônico de requisitos** em `docs/specs/`. As versões consolidadas em `docs/referencia/` foram incluídas para preservação e consulta; não altere ambas independentemente. Antes de desenvolvimento com agente, leia a fotografia de estado `ESTADO_ATUAL.md`.
 
 Checkpoint M2 integrada: [PR Draft19](https://github.com/viniciusfs-seno/financeiro/pull/19), transporte pós-PR18 e correção CR-M2-01 documentados nos relatórios M2. CI e revisão novos devem ser consultados no SHA publicado.
+
+## Central de Contas pós-PR19 — preparação local
+
+- [Contrato funcional proposto e deliberação D17/D18/D19](CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md): regras, alternativas e aceites NE; não implementado.
+- [Relatório da preparação](CENTRAL_CONTAS_RELATORIO.md): base c8f6b59, ambiente, limites e gates efetivos.

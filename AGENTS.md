@@ -1,5 +1,24 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Pós-merge PR19 e Central de Contas —02/11/2026
+
+PR19 confirmado MERGED em22:31:16Z; merge **c8f6b5963740dc03e910ba8ca270da38dd5f4132**,
+head incorporado f108c74. CI41513149967 daquele head passou em core/database/web/
+first-use;371 SQL/API,120 componentes e152 Auth são provas históricas do head,
+não novas execuções desta preparação nem aprovação dos87 critérios integrais.
+Segunda revisão Codex sem novos achados; ressalvas de memória/1000/homologação
+e limites AT-01/AT-06 mantidos. Registros de Draft/CI pendente abaixo são históricos.
+
+Autorização vigente: continuidade local da Central em **feat/s4a-central-contas**,
+diretamente da main c8f6b59 por fast-forward, originais M1/M2 preservadas. Ler
+docs/CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md e docs/CENTRAL_CONTAS_RELATORIO.md.
+D17/D18/D19/D13 ainda exigem deliberação funcional antes de schema/fluxos dependentes;
+não inferir aprovação de defaults, retenção ou regras novas. Nenhuma avulsa/lembrete
+persistente implementado neste checkpoint. Depois de aprovado o pacote, checkpoints
+internos seguem autonomamente na mesma branch. Sem push/PR/merge/deploy, banco remoto,
+writers/migrations incorporadas alterados, projeção M3 ou PWA/canais externos M4.
+
+
 ## Correção da revisão remota do PR19 —02/11/2026
 
 Draft publicado em https://github.com/viniciusfs-seno/financeiro/pull/19,
