@@ -31,8 +31,8 @@ export function EvidencePicker({rpc,snapshot,occurrence,cards,readOrigins,previo
    const items=candidates.map(x=>({...x,control:controls.find(c=>c.canonical_id===x.id)}));
    if(active)setLoaded(old=>({items:cursor?[...old.items,...items.filter(i=>!old.items.some(p=>p.id===i.id))]:items,next,error:false,ready:true}));
   }
-  void load().catch(()=>{if(active)setLoaded({items:[],next:null,error:true,ready:true});});return()=>{active=false;c.abort();};
- },[rpc,snapshot.space_id,occurrence.conditions.direction,cardMode,filter,cursor,readOrigins,previous,replacement,queryKey]);
+  void load().catch(()=>{if(active){setSelection({});change([]);setLoaded({items:[],next:null,error:true,ready:true});}});return()=>{active=false;c.abort();};
+ },[rpc,snapshot.space_id,occurrence.conditions.direction,cardMode,filter,cursor,readOrigins,previous,replacement,queryKey,change]);
  function update(next:Record<string,string>){setSelection(next);try{const values=Object.entries(next).map(([id,value])=>{const c=loaded.items.find(x=>x.id===id);if(!c)throw Error('Atualize a evidência selecionada.');return{origin:c.origin,amount_minor:amount(value),expected_origin_revision:c.control?.revision??'0',replaces_allocation_id:replacement?previous?.allocation_id??null:c.control?.current_allocation_id??null};});change(values);setError('');}catch(e){change([]);setError(e instanceof Error?e.message:'Revise os valores de associação.');}}
  function search(){try{date(from);date(to);if(from>to)throw Error('O início deve preceder o fim.');setSelection({});change([]);setLoaded({items:[],next:null,error:false,ready:false});setCursor(null);setFilter({from,to,card});setAttempt(x=>x+1);setError('');}catch(e){setError(e instanceof Error?e.message:'Revise as datas.');}}
  return <fieldset className="rec-fields"><legend>{replacement?'Escolha explicitamente o substituto legítimo':'Escolha evidências financeiras existentes'}</legend>
@@ -48,7 +48,7 @@ export function EvidencePicker({rpc,snapshot,occurrence,cards,readOrigins,previo
      {c.id in selection&&<AmountInput label={`Valor a associar de ${c.description||'registro'} (R$)`} value={selection[c.id]} onChange={v=>update({...selection,[c.id]:v})}/>}</article>;
    })}
    {loaded.next&&<button type="button" className="button secondary" onClick={()=>setCursor(loaded.next)}>Carregar mais evidências</button>}
-   <p>São candidatos para conferência. A prévia do banco valida efetividade, capacidade e ocupação N→1. Capacidade restante não se distribui automaticamente entre ocorrências.</p>
+   <p>São candidatos para conferência. A prévia do Financeiro valida efetividade, capacidade e ocupação N→1. Capacidade restante não se distribui automaticamente entre ocorrências.</p>
   </>}{error&&<p className="form-error" role="alert">{error}</p>}
  </fieldset>;
 }

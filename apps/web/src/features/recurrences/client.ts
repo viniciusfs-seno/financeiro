@@ -36,7 +36,7 @@ export function failure(error:unknown):{kind:FailureKind;message:string}{
  const e=typeof error==='object'&&error?record(error):{};
  if(e.message==='S4_REVIEW_CONFLICT'||e.message==='S4_CURSOR_CONFLICT')return{kind:'review',message:'As informações mudaram. Atualize a prévia e confirme novamente; a confirmação anterior não será reutilizada.'};
  if(e.message==='S4_IDEMPOTENCY_CONFLICT')return{kind:'rejected',message:'Este identificador já pertence a outro pedido. Confira o histórico; não vamos enviar outro pedido automaticamente.'};
- if(['22023','42501','23514','23505','55000','0A000'].includes(String(e.code)))return{kind:'rejected',message:'O banco recusou a operação. Nenhuma confirmação será presumida. Atualize os dados e revise valor, estado, datas e vínculos.'};
+ if(['22023','42501','23514','23505','55000','0A000'].includes(String(e.code)))return{kind:'rejected',message:'O Financeiro recusou a operação. Nenhuma confirmação será presumida. Atualize os dados e revise valor, estado, datas e vínculos.'};
  // Transport errors, invalid success envelopes and 40P01/40001/57014 keep the
  // original request. Recovery is an explicit full replay, never receipt lookup.
  return{kind:'uncertain',message:'Resultado ainda não confirmado. Preserve este pedido e use Recuperar pedido original. Não iniciaremos outra operação automaticamente.'};

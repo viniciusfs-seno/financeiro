@@ -15,7 +15,7 @@ export function originReader(client:SupabaseClient,space:string):OriginReader {
   if(r.error)throw r.error;
   const rows=array(r.data),found=rows.flatMap(v=>{const row=record(v);if(id(row.space_id)!==space)return[];if(row.kind!==kind)throw invalid();const canonical=id(row[column]);if(!ids.includes(canonical))return[];
    return[{canonical_id:canonical,revision:natural(row.revision),current_allocation_id:row.current_allocation_id===null?null:id(row.current_allocation_id)}];});
-  if(!ids.every(i=>found.some(f=>f.canonical_id===i))&&(r.count===null||r.count>rows.length))throw Error('Consulta de origens incompleta. Não é seguro presumir revisão zero.');
+  if(!ids.every(i=>found.some(f=>f.canonical_id===i))&&r.count!==rows.length)throw Error('Consulta de origens incompleta. Não é seguro presumir revisão zero.');
   return found;
  };
 }

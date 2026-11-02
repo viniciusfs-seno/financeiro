@@ -34,7 +34,7 @@ it('revisão obsoleta invalida a confirmação e exige nova prévia e novo ato d
  const writes=rpc.mock.calls.filter(c=>c[0]==='create_personal_recurrence');expect(writes[0][1].p_request_id).not.toBe(writes[1][1].p_request_id);
 });
 it('falha de integridade não exibe recibo nem sucesso',async()=>{
- const rpc=vi.fn(stubRpc(async()=>{throw{code:'23514',message:'S4_INTEGRITY_ERROR'};})),user=setup(rpc);await review(user);await user.click(screen.getByRole('button',{name:'Confirmar decisão'}));await screen.findByText(/O banco recusou a operação/);expect(screen.queryByRole('heading',{name:'Decisão confirmada.'})).not.toBeInTheDocument();expect(rpc.mock.calls.filter(c=>c[0]==='create_personal_recurrence')).toHaveLength(1);
+ const rpc=vi.fn(stubRpc(async()=>{throw{code:'23514',message:'S4_INTEGRITY_ERROR'};})),user=setup(rpc);await review(user);await user.click(screen.getByRole('button',{name:'Confirmar decisão'}));await screen.findByText(/O Financeiro recusou a operação/);expect(screen.queryByRole('heading',{name:'Decisão confirmada.'})).not.toBeInTheDocument();expect(rpc.mock.calls.filter(c=>c[0]==='create_personal_recurrence')).toHaveLength(1);
 });
 it('não salva pedido/rascunho em storage e resposta tardia da sessão anterior é descartada',async()=>{
  const storage=vi.spyOn(Storage.prototype,'setItem');let finish:((v:unknown)=>void)|undefined,last:Params={};const rpc=vi.fn(stubRpc(async(p)=>{last=p;return new Promise(resolve=>{finish=resolve;});}));
