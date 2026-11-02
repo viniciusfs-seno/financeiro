@@ -22,7 +22,9 @@ export function EvidencePicker({rpc,snapshot,occurrence,cards,readOrigins,previo
    if(!readOrigins)throw Error('Consulta protegida de origens indisponível.');
    let candidates:Omit<Candidate,'control'>[],next:Params|string|null;
    if(cardMode){const v=readCards(await rpc('get_personal_cards',{p_card_id:filter.card,p_from:filter.from,p_as_of:filter.to,p_before:cursor,p_limit:30},c.signal),snapshot.space_id);const selected=v.cards.find(x=>x.id===filter.card);if(!selected)throw Error('Cartão indisponível');
-    candidates=selected.transactions.filter(t=>t.kind==='purchase').map(t=>({id:t.id,description:t.description,on:t.effective_on,amount:t.amount_minor,origin:{kind:'card_purchase',transaction_id:t.id},corrected:t.corrected,resource:selected.settings.name}));next=selected.next_cursor;
+    // S2 p_from scopes summaries, not transactions. Filter each page locally;
+    // retain its cursor even when no purchase in this page matches the period.
+    candidates=selected.transactions.filter(t=>t.kind==='purchase'&&t.effective_on>=filter.from&&t.effective_on<=filter.to).map(t=>({id:t.id,description:t.description,on:t.effective_on,amount:t.amount_minor,origin:{kind:'card_purchase',transaction_id:t.id},corrected:t.corrected,resource:selected.settings.name}));next=selected.next_cursor;
    }else{const v=readMovements(await rpc('list_personal_movements',{p_from:filter.from,p_to:filter.to,p_kind:occurrence.conditions.direction,p_account_id:null,p_category_id:null,p_unclassified:false,p_search:null,p_cursor:cursor,p_limit:30},c.signal),snapshot.space_id);
     candidates=v.items.flatMap(t=>{if(t.kind!==occurrence.conditions.direction)return[];const asset=t.lines.find(l=>l.account_kind==='asset');return asset?[{id:asset.id,description:t.description,on:t.effective_on,amount:t.amount_minor,origin:{kind:'bank',entry_id:t.id,account_id:asset.account_id},corrected:t.corrections.some(x=>x.original_entry_id===t.id),resource:asset.account_name}]:[];});next=v.next_cursor;
    }
