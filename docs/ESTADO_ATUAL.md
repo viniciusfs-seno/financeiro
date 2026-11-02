@@ -1,5 +1,152 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Correção da revisão remota do PR19 —02/11/2026
+
+Draft publicado em https://github.com/viniciusfs-seno/financeiro/pull/19,
+base3cd5a4f, primeiro SHA b997bda. Revisão Codex solicitada; comentário
+https://github.com/viniciusfs-seno/financeiro/pull/19#discussion_r4446880507
+identificou **CR-M2-01/P2**: get_personal_cards usa p_from apenas nos resumos,
+não na lista de transações; a UI apresentava compras anteriores a Registros desde.
+
+Reproduzido com dois testes negativos de C10/C12: antes1/3 passou e2/3 falharam,
+com compra anterior indevidamente visível. Correção **50aa70a7c71ce206e1b539c90f504894706eaf2d**:
+EvidencePicker filtra purchases por datas inclusivas from/to em cada página e
+preserva next_cursor, inclusive se todos os candidatos da página forem excluídos.
+Não interrompe a paginação por supor ordenação cronológica de revisões. Nenhum
+SQL, contrato S2, capacidade ou autoridade financeira alterado.
+
+Depois:3/3 dirigidos;120/120 componentes;check/domínio180;tipagem/build/bundle
+aprovados.32/32 E2E de recorrências Chromium/WebKit aprovados, incluindo compras
+reais com data anterior e data inicial inclusiva, C13, correção de refund e replay.
+A rodada integral152 Auth e371 SQL/API acima ocorreu antes deste ajuste de UI,
+no código f83a6d1; não foi reatribuída a50aa70a. Regressões afetadas repetidas;
+CI do novo SHA executará novamente a integral. Primeira tentativa de build
+pós-review recusada corretamente pelo harness com stack parada; após db:start
+protegido, build/bundle/E2E passaram. Sem reset adicional ou mudança do harness.
+
+Aguardam conclusão nova do CI e nova revisão Codex no SHA publicado corrigido;
+os resultados remotos finais ficam no PR19. Comentário não resolvido
+automaticamente. Sem merge/auto-merge/deploy/M3/M4. Originais e36 migrations
+intactas;87 critérios NE e demais ressalvas preservados.
+
+
+**Fechamento M2 integrada —02/11/2026:** código f83a6d1 validado sobre main3cd5a4f:
+180 domínio,118 componentes,371 SQL/API e152 Auth Chromium/WebKit aprovados;
+check/tipagens/build/bundle/SQL lint aprovados, advisors97 sem bloqueantes.
+Demo17 aprovados e1 skip preexistente de captura canônica, sem skip novo.
+36 migrations inalteradas; originais preservadas.15 picks -x e dois ajustes
+de integração (contraste/fixture) documentados no relatório M2. Gates locais
+aprovados com ressalvas de memória/1000/homologação/AT; CI e revisão do Draft
+dependem de evidência remota nova. Sem merge/deploy/M3/M4;87 aceites NE.
+Os checkpoints de execução em andamento abaixo são históricos desta rodada.
+
+
+## M2 integrada após merge M1 —02/11/2026
+
+PR18 incorporado: base remota **3cd5a4f9686fab524399b63a52c02abf82cbbebb**, contém
+M1 definitiva4238c5d e correções C04/C13. Nova branch
+`feat/s4a-m2-interface-recorrencias-integrada` criada diretamente de origin/main;
+originais M2b89ba0c/15 commits e M14238c5d preservadas. Transportados apenas os15
+commits M2 com -x, sem reaplicar migrations ou commits M1. Conflitos documentais
+em AGENTS/estado/índice conciliados; relatório C13 e SQL36 idênticos à main.
+
+Código1d5215f: E2E real C13 com duas compras/refunds, C11 parcial com resposta
+perdida/replay e invalidação automática Q03/Q04/UI; história/recibo preservados,
+sem chamadas financeiras pela UI. A jornada revelou contraste4,36:1 no aviso,
+corrigido localmente pelo token --action (6,53:1 claro);2/2 dirigidos passaram.
+Não houve alteração de regra financeira, backend, T1, timeout ou ACL/RLS.
+
+Regressão integral em execução; resultados antigos180/118/359/150 abaixo são
+históricos. Cobertura e gates atuais ficam no relatório/auditoria M2. Permanece
+necessária homologação humana;87 aceites integrais NE e20 decisões abertas.
+Publicação Draft autorizada somente após validação; nenhum merge/deploy/M3/M4.
+
+## Preparação de integração M1/M2 —02/11/2026
+
+[Plano consolidado](S4A_M1_M2_PLANO_INTEGRACAO.md) criado sem transportar branches.
+PR18 permanece Draft/não incorporado em c69b744, main4b665826; consulta atual não
+encontrou run novo. Os quatro jobs da41242608484 continuam failure sem runner ou
+etapas; annotations de cobrança/limite. Regularização atual não comprovada, sem
+rerun: requer comprovação e nova autorização do usuário. Nenhum erro de testes
+foi inferido desses jobs.
+
+M2 recebida limpa em dc22c6d,14 commits exclusivos desde a1227ee; dois commits
+M1 posteriores são apenas documentais. Código1fbd660 preservado,24/24 testes
+dirigidos reexecutados nesta rodada; integral180/118/359/150 continua evidência
+anterior, sem nova execução SQL/E2E. Este fechamento acrescenta um commit documental
+aos14. Lista, conflitos AGENTS/estado, preservação do relatório M1 e procedimento
+de reconstrução futura estão no plano. Sem novas regras ou funcionalidades.
+
+Gates: M1 para merge bloqueada; M2 aprovada com ressalvas; estratégia aprovada;
+publicação M2 recomendável após M1, reconstrução/revalidação e nova autorização.
+Reload/metadata1000/homologação humana e avulsas continuam limites explícitos.
+Feedback/20 decisões abertas,87 aceites integrais NE e limites AT-01/AT-06 preservados.
+
+## Auditoria integrada M1/M2 — 02/11/2026
+
+[PR18 M1](https://github.com/viniciusfs-seno/financeiro/pull/18) continua
+Draft/não incorporado, head c69b744. A execução41242608484 falhou nos quatro
+jobs sem runner/etapas; annotations de cobrança/limite, não erros de testes.
+Liberação atual não comprovada: não houve rerun, gasto autorizado por inferência,
+alteração da M1 ou tentativa de corrigir YAML por hipótese. Merge M1 não
+recomendado antes de regularização, CI efetivo e revisão/autorização próprias.
+
+M2 permaneceu na mesma branch/base a1227ee. Auditoria reproduziu e corrigiu
+incerteza perdida após erro de outra tentativa, seleção invisível após falha de
+página, corrida na consulta de recibo e count inválido como prova de ausência.
+Código final em1fbd660 inclui retorno de foco ao acionador no WebKit, após
+reprodução nos quatro tamanhos; ce929f1 sincroniza a fixture de histórico.
+O pedido anterior permanece incerto até prova contratual suficiente; nenhum
+novo UUID automático. Reload não recupera payload/UUID; histórico não é replay.
+Metadata F08 limitada a1000 continua com erro explícito de incompletude e pode
+impedir seleção C10/C12. Não houve nova função financeira para contornar limites.
+
+Revisão visual e jornadas adicionais verificam Central sem soma dupla com fatura,
+D desconhecido, temas/teclado/Radix e320/390/768/1440px. Homologação humana,
+leitor de tela real, zoom nativo e dispositivos físicos permanecem pendentes.
+Resultados finais, gates e lista exata para transporte futuro estão na
+[auditoria M2](S4A_M2_AUDITORIA_FINAL.md). Preservar os resultados datados abaixo:
+não são CI remoto nem execução no novo código. Os87 aceites integrais e20
+decisões abertas continuam preservados. Sem publicação/transporte ou merge.
+
+Novas provas: domínio180/180, componentes118/118, SQL/API359/359, Auth150/150
+(75 Chromium+75 WebKit), check/tipagens/build/bundle/SQL S0/lint aprovados;
+advisors97 sem bloqueantes. Código/testes1fbd660, fechamento documental posterior.
+SQL/harness permanecem idênticos aos executados nessa rodada. Primeira integral
+144/148 expôs retorno de foco WebKit: corrigido e revalidado, sem aumentar timeout.
+Gates: CI M1 bloqueado; contratos M2/UX com ressalvas; regressões aprovadas;
+integração não recomendada agora, até CI/revisão e merge M1 autorizado.
+Stack encerrada pelo harness, volume e64 capturas preservados;49 regravações
+desta rodada restauradas. Nenhum reset, SQL novo ou transporte executado.
+
+## S4A-M2 — interface local,31/10/2026
+
+Branch `feat/s4a-m2-interface-recorrencias`, base M1 explícita a1227ee; original
+M1 preservada em c69b744, sem operação remota para atualizar/publicar referências.
+Interface conectada para C01–C14/Q01–Q06, listagem, condições prospectivas,
+calendário, obrigação/evidências, histórico/recibos, Central, lembretes internos
+e ação rápida mobile. Avulsas/alertas externos/PWA/projeção não implementados.
+
+Código local final **dacd4545676a6e1b18c5b19a4c8169bdd351a923**. Check e domínio
+180/180, componentes109/109 (63 anteriores), SQL S0 e SQL/API359/359 (355
+anteriores+4 leituras HTTP M2), lint SQL e advisors97 sem bloqueantes aprovados.
+Build autenticado/bundle aprovados. Auth integral Chromium/WebKit **136/136**
+em dacd454 (68 por navegador;120 anteriores+16 execuções M2),12,1min, sem
+falhas/skips. Nenhum reset ou SQL novo. Stack encerrada pelo harness, volume
+preservado e64 capturas históricas intactas;52 regravações E2E restauradas aos
+bytes recebidos. Apta para revisão local com ressalvas de escala/metadata;
+publicação/transporte remoto continuam não autorizados nesta rodada.
+
+Prévia, confirmação explícita e replay integral conservam UUID/payload em memória
+entre rotas; logout/reload não persistem pedido. Posição financeira pertence ao
+backend. Leitura F08 usa owner_read existente, count exato e revisão textual;
+se ausência não puder ser comprovada, falha explicitamente. Limite conservador
+de1000 registros dessa metadata e demais riscos no
+[relatório M2](S4A_M2_RELATORIO_INTERFACE.md). Os87 aceites integrais continuam NE;
+AT-01/AT-06 não se tornam garantias universais pela existência da interface.
+Sem push/PR/merge/deploy, modificação M1/ledger/35 migrations, banco remoto
+ou início M3/M4. Feedback e20 decisões abertas preservados.
+
 ## Correção P2 C13 do PR18 —02/11/2026
 
 [Relatório da correção](S4A_M1_CORRECAO_C13_PR18.md): comentário Codex4440263901

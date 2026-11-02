@@ -1,0 +1,8 @@
+import {render,screen} from '@testing-library/react';
+import {expect,test} from 'vitest';
+import {PreferencesProvider} from '../../components/preferences';
+import {FinancialPosition,Reminders,Status} from './Recurrences';
+import {item} from './test-fixtures';
+test('unknown V/D are not rendered as zero or settlement; exact large E remains text',()=>{const o=item();o.attendance.gross_effective_minor='9007199254740993';render(<PreferencesProvider><FinancialPosition item={o}/></PreferencesProvider>);expect(screen.getAllByText('Desconhecido').length).toBeGreaterThan(0);expect(screen.getByText('Aguardando confirmação')).toBeInTheDocument();expect(screen.getByText(/90\.071\.992\.547\.409,93/)).toBeInTheDocument();expect(screen.queryByText('Integralmente atendida')).not.toBeInTheDocument();});
+test('reminders stay neutral and handle the last civil date without overflow',()=>{const o=item();o.adjusted_on='9999-12-31';render(<Reminders item={o} today="9999-12-30"/>);expect(screen.getByText(/Vencimento próximo/)).toBeInTheDocument();expect(screen.getByText(/não é zero/)).toBeInTheDocument();});
+test('invalidated refund proof remains review, never inferred closed from zero net',()=>{const o=item();o.conditions.payment.medium='card';o.attendance.state='needs_review';o.attendance.needs_review=true;o.attendance.net_card_consumption_minor='0';render(<PreferencesProvider><Status item={o}/><FinancialPosition item={o}/></PreferencesProvider>);expect(screen.getByText('Necessita revisão')).toBeInTheDocument();expect(screen.queryByText('Encerrada por estorno integral')).not.toBeInTheDocument();expect(screen.getByText(/não pagamento bancário/)).toBeInTheDocument();});

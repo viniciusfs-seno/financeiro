@@ -541,5 +541,51 @@ input::placeholder { color: var(--muted); opacity: 1; }
 .imports input[type=checkbox] { width:18px; height:18px; min-height:18px; flex-shrink:0; }
 .import-lines { list-style:none; padding:0; }
 .import-lines>li { border-block-start:1px solid var(--border); padding-block:1rem; overflow-wrap:anywhere; }
+
+/* S4A-M2: connected-only surfaces; existing demo/financial flows remain scoped. */
+.recurrences { display:grid; gap:20px; min-width:0; }
+.recurrences .personal-panel { margin:0; }
+.recurrences .callout { color:var(--action); }
+.rec-tabs { display:flex; flex-wrap:wrap; gap:8px; }
+.rec-tabs a { color:var(--action); padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); text-decoration:none; }
+.rec-filters { display:flex; flex-wrap:wrap; gap:16px; align-items:end; }
+.rec-filters label { display:grid; gap:8px; flex:1 1 180px; font-size:.85rem; }
+.rec-filters input,.rec-filters select,.rec-history input { width:100%; min-width:0; min-height:44px; padding:10px; border:1px solid var(--border); border-radius:10px; background:var(--surface); color:var(--text); font:inherit; }
+.rec-series-grid,.rec-agenda { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); gap:18px; }
+.rec-series,.rec-agenda>article { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.rec-series>.button,.rec-agenda .button { margin-top:auto; }
+.rec-values { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0; }
+.rec-values dt { font-size:.8rem; color:var(--muted); line-height:1.5; }
+.rec-values dd { margin:5px 0 0; font-size:1rem; font-weight:650; overflow-wrap:anywhere; }
+.rec-status { display:inline-block; align-self:start; padding:5px 9px; margin:3px 5px 3px 0; border:1px solid var(--border); border-radius:8px; font-size:.78rem; }
+.rec-status-needs_review,.rec-status-excess { border-color:var(--action); }
+.rec-caption,.rec-reminders { font-size:.84rem; line-height:1.7; color:var(--muted); }
+.rec-reminders { margin:12px 0; padding-left:20px; }
+.rec-section-heading { display:flex; gap:12px; align-items:center; }
+.rec-form,.rec-review { display:grid; gap:16px; }
+.rec-fields { display:grid; gap:14px; padding:16px; margin:12px 0; border:1px solid var(--border); border-radius:12px; min-width:0; }
+.rec-form fieldset { min-width:0; }
+.rec-form legend { font-weight:650; font-size:.9rem; padding:0 6px; }
+.rec-form small { line-height:1.6; font-size:.8rem; color:var(--muted); }
+.rec-form .ledger-check { display:flex; align-items:start; gap:10px; font-size:.85rem; line-height:1.65; }
+.rec-candidate { padding:14px 0; border-bottom:1px solid var(--border); }
+.rec-candidate>p { font-size:.8rem; margin-block:10px; }
+.rec-recovery { position:fixed; bottom:20px; right:20px; z-index:42; max-width:min(400px,calc(100% - 40px)); padding:20px; box-shadow:var(--shadow); }
+.rec-history { padding-left:20px; }
+.rec-history li { padding:16px 0; border-bottom:1px solid var(--border); overflow-wrap:anywhere; }
+.rec-history p { margin-block:8px; }
+.rec-quick { display:none; }
+body:has([role="dialog"]) .rec-quick { display:none; }
+@media(max-width:900px) {
+ .connected-shell .bottom-navigation nav { display:flex; overflow-x:auto; gap:4px; }
+ .connected-shell .bottom-navigation .nav-item { min-width:76px; flex-shrink:0; min-height:56px; }
+ .connected-shell .main-content { padding-bottom:120px; }
+ .rec-quick { display:block; position:fixed; bottom:calc(100px + env(safe-area-inset-bottom)); right:8px; z-index:40; }
+ .rec-quick-toggle { width:48px; min-height:48px; padding:12px; box-shadow:var(--shadow); }
+ .rec-quick-toggle span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+ .rec-quick-menu { display:grid; gap:10px; position:absolute; bottom:64px; right:0; padding:16px; width:min(280px,calc(100vw - 32px)); box-shadow:var(--shadow); }
+ .rec-quick-menu .button { min-height:44px; }
+ .rec-recovery { bottom:calc(164px + env(safe-area-inset-bottom)); }
+}
 .imports button { margin:.25rem; min-height:44px; }
 .imports summary { cursor:pointer; padding-block:.75rem; overflow-wrap:anywhere; }

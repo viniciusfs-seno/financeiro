@@ -1,5 +1,114 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Correção da revisão remota do PR19 —02/11/2026
+
+Draft publicado em https://github.com/viniciusfs-seno/financeiro/pull/19,
+base3cd5a4f, primeiro SHA b997bda. Revisão Codex solicitada; comentário
+https://github.com/viniciusfs-seno/financeiro/pull/19#discussion_r4446880507
+identificou **CR-M2-01/P2**: get_personal_cards usa p_from apenas nos resumos,
+não na lista de transações; a UI apresentava compras anteriores a Registros desde.
+
+Reproduzido com dois testes negativos de C10/C12: antes1/3 passou e2/3 falharam,
+com compra anterior indevidamente visível. Correção **50aa70a7c71ce206e1b539c90f504894706eaf2d**:
+EvidencePicker filtra purchases por datas inclusivas from/to em cada página e
+preserva next_cursor, inclusive se todos os candidatos da página forem excluídos.
+Não interrompe a paginação por supor ordenação cronológica de revisões. Nenhum
+SQL, contrato S2, capacidade ou autoridade financeira alterado.
+
+Depois:3/3 dirigidos;120/120 componentes;check/domínio180;tipagem/build/bundle
+aprovados.32/32 E2E de recorrências Chromium/WebKit aprovados, incluindo compras
+reais com data anterior e data inicial inclusiva, C13, correção de refund e replay.
+A rodada integral152 Auth e371 SQL/API acima ocorreu antes deste ajuste de UI,
+no código f83a6d1; não foi reatribuída a50aa70a. Regressões afetadas repetidas;
+CI do novo SHA executará novamente a integral. Primeira tentativa de build
+pós-review recusada corretamente pelo harness com stack parada; após db:start
+protegido, build/bundle/E2E passaram. Sem reset adicional ou mudança do harness.
+
+Aguardam conclusão nova do CI e nova revisão Codex no SHA publicado corrigido;
+os resultados remotos finais ficam no PR19. Comentário não resolvido
+automaticamente. Sem merge/auto-merge/deploy/M3/M4. Originais e36 migrations
+intactas;87 critérios NE e demais ressalvas preservados.
+
+
+**Fechamento M2 integrada —02/11/2026:** código f83a6d1 validado sobre main3cd5a4f:
+180 domínio,118 componentes,371 SQL/API e152 Auth Chromium/WebKit aprovados;
+check/tipagens/build/bundle/SQL lint aprovados, advisors97 sem bloqueantes.
+Demo17 aprovados e1 skip preexistente de captura canônica, sem skip novo.
+36 migrations inalteradas; originais preservadas.15 picks -x e dois ajustes
+de integração (contraste/fixture) documentados no relatório M2. Gates locais
+aprovados com ressalvas de memória/1000/homologação/AT; CI e revisão do Draft
+dependem de evidência remota nova. Sem merge/deploy/M3/M4;87 aceites NE.
+Os checkpoints de execução em andamento abaixo são históricos desta rodada.
+
+
+**Checkpoint vigente — M2 integrada pós-PR18,02/11/2026:** nova autorização permite
+transportar os15 commits M2 para `feat/s4a-m2-interface-recorrencias-integrada`,
+validar e publicar um único Draft nessa branch. Base origin/main **3cd5a4f**, merge
+M1 confirmado incluindo4238c5d e C13/36 migrations. Originais M1 **4238c5d** e
+M2 **b89ba0c** preservadas. Transporte por15 cherry-picks -x, conflitos somente
+em AGENTS/estado/índice, conciliados sem perder registros M1 ou o relatório C13.
+Código1d5215f acrescenta E2E C13→C11 parcial/replay e corrige contraste do aviso
+M2 com token existente; sem novo backend/SQL/domínio/writer/dependência. Dirigidos
+Chromium/WebKit2/2 passaram; regressão integral ainda em execução. Ler checkpoint
+atual de `docs/S4A_M2_RELATORIO_INTERFACE.md` e plano de integração. Sem merge,
+auto-merge, deploy, banco remoto, M3/M4, avulsas ou notificações externas novas.
+Seções abaixo preservam autorizações/resultados históricos; não são validação
+desta integração nem proibição contra o novo escopo expressamente autorizado.
+
+**Preparação de integração —02/11/2026:** ler
+`docs/S4A_M1_M2_PLANO_INTEGRACAO.md`. M1 c69b744/PR18 continua Draft e main4b665826;
+nenhum run novo, quatro jobs sem etapas com annotation de cobrança/limite. Não
+executar rerun sem regularização comprovada **e nova autorização**. M2 recebida
+em dc22c6d (14 commits exclusivos), código1fbd660 preservado;24 testes dirigidos
+aprovados nesta preparação. O novo commit é somente documental, adicional aos14.
+Transporte futuro condicionado a merge M1 autorizado, conciliação documental e
+revalidação; não executado. Sem push/PR/merge/rebase, billing, SQL ou M3/M4 nesta rodada.
+
+**Checkpoint vigente — auditoria integrada M1/M2,02/11/2026:** trabalho local
+na branch `feat/s4a-m2-interface-recorrencias`, base a1227ee; M1 original c69b744
+preservada. Ler `docs/S4A_M2_AUDITORIA_FINAL.md` para achados, novas provas e
+gates, distinguindo-os dos resultados históricos abaixo. PR18 continua Draft;
+core/database/web/first-use falharam antes do runner por mensagem de cobrança
+ou limite de gastos. Sem comprovação de liberação, rerun não executado. Não
+alterar orçamento, workflow ou produto para contornar essa falha de infraestrutura.
+Correções M2 reproduzidas preservam incerteza após nova recusa antes do replay,
+limpam seleção invisível de evidências, descartam respostas antigas de recibos
+e restauram foco explícito ao acionador, inclusive no WebKit (1fbd660);
+metadata incompleta falha explicitamente. Nenhum backend/35 migrations, writer,
+dependência ou contrato financeiro alterado. Reload/logout continuam perdendo
+UUID/payload em memória; o limite1000 de F08 pode impedir seleção C10/C12.
+Transporte futuro somente após merge M1 autorizado: commits exclusivos M2,
+preservando os dois commits documentais M1 ausentes desta ancestralidade.
+Sem merge/rebase/push/PR/deploy/transporte executado nesta rodada, banco remoto,
+M3/M4, avulsas/alertas externos ou aprovação dos87 aceites integrais NE.
+As prioridades antigas abaixo são históricas; C04 já foi validado no fechamento
+M1. O bloqueio remoto atual é CI/billing, sem nova falha financeira atribuída.
+Código1fbd660: novas provas180 domínio,118 componentes,359 SQL/API,150 Auth
+(75/navegador), check/tipagens/build/bundle/SQL S0/lint aprovados; advisors97 sem
+bloqueantes. SQL/harness intactos. Primeira integral144/148 revelou foco WebKit,
+corrigido e revalidado por5 dirigidos e integral150; históricos não apagados.
+Contratos/UX com ressalvas, regressões aprovadas; não integrar/publicar antes de
+CI/revisão e merge M1 autorizado.87 aceites integrais NE; testes não são homologação.
+Stack parada pelo harness, volume e64 capturas preservados (49 regravações
+restauradas nesta auditoria). Sem reset ou nova migration; fechamento final documental.
+
+**Checkpoint anterior — S4A-M2 local,31/10/2026:** autorização posterior permite
+frontend integrado aos C01–C14/Q01–Q06 existentes, testes locais, documentação
+e commits na única branch `feat/s4a-m2-interface-recorrencias`. Base explícita
+a1227ee; M1 original permanece em c69b744, sem rebase/alteração. Ler
+`docs/S4A_M2_RELATORIO_INTERFACE.md` para estado e limites efetivos; proibições
+históricas de frontend S4 abaixo não restringem essa autorização nova.
+Sem operações remotas, push/PR/merge/deploy, banco hospedado, migrations novas,
+writers antigos, M3/M4 ou avulsas improvisadas. Pedidos/replay apenas em memória
+da sessão; nenhuma persistência financeira no navegador. Backend/35 migrations,
+stakeholder/20 decisões e87 aceites integrais NE preservados. Código dacd454:
+180 domínio,109 componentes,359 SQL/API (355 anteriores+4 HTTP M2),136 Auth
+Chromium/WebKit aprovados; check/tipagens/build/bundle/lint aprovados, advisors97
+sem bloqueantes. Nenhum reset/migration nova. Stack parada pelo harness, volume
+e64 capturas preservados (52 regravadas pelo E2E restauradas). Entrega local apta
+para revisão com ressalva de metadata F08 limitada/completude explícita; não
+autoriza publicação. Transporte futuro somente do delta M2 após merge da M1.
+
 **Checkpoint vigente — correção P2 C13/PR18,02/11/2026:** autorização específica
 permite migration aditiva, regressões locais, commit/push só da M1 existente,
 atualização do PR18 e pedido de nova revisão Codex; sem merge/auto-merge/deploy,
