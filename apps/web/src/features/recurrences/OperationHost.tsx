@@ -6,7 +6,7 @@ import { Money } from '../../components/ui';
 import { civilLabel } from '../../lib/money';
 import { recurrenceNominalOn,type Schedule } from '@financeiro/domain';
 import { array, commandLabels, readTerms, type Receipt } from './contracts';
-import { bindRequest, execute, failure, prepare, type Intent, type Prepared, type Request } from './client';
+import { bindRequest, execute, failure, prepare, provesNoOriginalReceipt, type Intent, type Prepared, type Request } from './client';
 
 interface Draft { title:string;form:(submit:(intent:Intent)=>void)=>ReactNode }
 function DraftFields({draft,submit,busy}:{draft:Draft;submit:(intent:Intent)=>void;busy:boolean}){return <fieldset disabled={busy}>{draft.form(submit)}</fieldset>;}
@@ -48,11 +48,12 @@ export function RecurrenceOperationHost({rpc,space,signOut,children}:{rpc:Rpc;sp
  const [receipt,setReceipt]=useState<Receipt|null>(null),[busy,setBusy]=useState(false),[problem,setProblem]=useState<ReturnType<typeof failure>|null>(null);
  const [visible,setVisible]=useState(false),[revision,setRevision]=useState(0),[dismiss,setDismiss]=useState(false);
  const pending=useRef(false),controller=useRef<AbortController|null>(null),heading=useRef<HTMLHeadingElement>(null),opener=useRef<HTMLElement|null>(null),lastIntent=useRef<Intent|null>(null);
+ const unresolved=useRef(false);
  useEffect(()=>{const c=new AbortController();controller.current=c;return()=>{c.abort();controller.current=null;};},[]);
  useEffect(()=>{if(!receipt)return;const t=setTimeout(()=>setDismiss(true),500);return()=>clearTimeout(t);},[receipt]);
  useLayoutEffect(()=>{if(visible)heading.current?.focus();},[visible,prepared,receipt]);
  const uncertain=!!request&&!receipt&&problem?.kind==='uncertain';
- function close(){if(busy||(receipt&&!dismiss))return;if(uncertain){setVisible(false);return;}setVisible(false);setDraft(null);setPrepared(null);setRequest(null);setReceipt(null);setDismiss(false);setProblem(null);lastIntent.current=null;}
+ function close(){if(busy||(receipt&&!dismiss))return;if(uncertain){setVisible(false);return;}unresolved.current=false;setVisible(false);setDraft(null);setPrepared(null);setRequest(null);setReceipt(null);setDismiss(false);setProblem(null);lastIntent.current=null;}
  async function review(intent:Intent){const signal=controller.current?.signal;if(!signal||pending.current)return;lastIntent.current=intent;pending.current=true;setBusy(true);setProblem(null);setPrepared(null);
   try{const p=await prepare(rpc,space,intent,signal);if(!signal.aborted){setPrepared(p);setRequest(null);}}
   catch(e){if(!signal.aborted){const f=failure(e);setProblem({kind:'review',message:f.kind==='uncertain'?'Não foi possível consultar a prévia. Esta consulta não enviou uma nova escrita. Confira a conexão e consulte novamente.':f.message});}}
@@ -60,8 +61,9 @@ export function RecurrenceOperationHost({rpc,space,signOut,children}:{rpc:Rpc;sp
  }
  async function confirm(){const signal=controller.current?.signal;if(!signal||pending.current||!prepared)return;
   const original=request??bindRequest(prepared);setRequest(original);pending.current=true;setBusy(true);setProblem(null);
-  try{const r=await execute(rpc,space,original,signal);if(!signal.aborted){setReceipt(r);setRevision(v=>v+1);}}
-  catch(e){if(!signal.aborted)setProblem(failure(e));}
+  try{const r=await execute(rpc,space,original,signal);if(!signal.aborted){unresolved.current=false;setReceipt(r);setRevision(v=>v+1);}}
+  catch(e){if(!signal.aborted){const f=failure(e);if(provesNoOriginalReceipt(e))unresolved.current=false;else if(f.kind==='uncertain')unresolved.current=true;
+   setProblem(unresolved.current&&f.kind!=='uncertain'?{kind:'uncertain',message:'Esta tentativa não confirmou o resultado do pedido anterior. Ele continua desconhecido. Preserve o pedido original e use a recuperação; não criaremos outro identificador.'}:f);}}
   finally{pending.current=false;if(!signal.aborted)setBusy(false);}
  }
  function open(next:Draft){if(draft){setVisible(true);return;}opener.current=document.activeElement instanceof HTMLElement?document.activeElement:null;setDraft(next);setVisible(true);}

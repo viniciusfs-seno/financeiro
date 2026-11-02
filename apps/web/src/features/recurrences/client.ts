@@ -32,6 +32,12 @@ export async function execute(rpc:Rpc,space:string,request:Request,signal:AbortS
  return receipt;
 }
 export type FailureKind='review'|'rejected'|'uncertain';
+/** M1 raises this command error only AFTER the request lock and receipt lookup.
+ * Auth/input/integrity errors can precede replay, or describe only this attempt. */
+export function provesNoOriginalReceipt(error:unknown):boolean {
+ const e=typeof error==='object'&&error?record(error):{};
+ return e.code==='55000'&&e.message==='S4_REVIEW_CONFLICT';
+}
 export function failure(error:unknown):{kind:FailureKind;message:string}{
  const e=typeof error==='object'&&error?record(error):{};
  if(e.message==='S4_REVIEW_CONFLICT'||e.message==='S4_CURSOR_CONFLICT')return{kind:'review',message:'As informações mudaram. Atualize a prévia e confirme novamente; a confirmação anterior não será reutilizada.'};

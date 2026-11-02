@@ -1,5 +1,5 @@
 import {expect,it,vi} from 'vitest';
-import {bindRequest,execute,failure,prepare} from './client';
+import {bindRequest,execute,failure,prepare,provesNoOriginalReceipt} from './client';
 import {ids,terms,schedule,stubRpc,receiptFor} from './test-fixtures';
 const intent={command:'C01' as const,title:'Criar',args:{p_terms:terms,p_schedule:schedule}};
 it('prévia não chama escritor nem cria UUID e execução envia exatamente a revisão contratada',async()=>{
@@ -22,3 +22,4 @@ it('distingue revisão obsoleta de resposta incerta e não promete COMMIT após 
  for(const code of ['57014','40001','40P01'])expect(failure({code}).kind).toBe('uncertain');
  expect(failure({code:'23514'}).kind).toBe('rejected');expect(failure(TypeError('offline')).kind).toBe('uncertain');
 });
+it('só conflito contratual após lookup do recibo resolve incerteza anterior sem sucesso',()=>{expect(provesNoOriginalReceipt({code:'55000',message:'S4_REVIEW_CONFLICT'})).toBe(true);for(const code of ['42501','22023','23514','23505','40P01','40001','57014'])expect(provesNoOriginalReceipt({code,message:'S4_REVIEW_CONFLICT'})).toBe(false);expect(provesNoOriginalReceipt({code:'55000',message:'S4_CURSOR_CONFLICT'})).toBe(false);});
