@@ -545,6 +545,7 @@ input::placeholder { color: var(--muted); opacity: 1; }
 /* S4A-M2: connected-only surfaces; existing demo/financial flows remain scoped. */
 .recurrences { display:grid; gap:20px; min-width:0; }
 .recurrences .personal-panel { margin:0; }
+.recurrences .callout { color:var(--action); }
 .rec-tabs { display:flex; flex-wrap:wrap; gap:8px; }
 .rec-tabs a { color:var(--action); padding:12px; border:1px solid var(--border); border-radius:10px; background:var(--surface); text-decoration:none; }
 .rec-filters { display:flex; flex-wrap:wrap; gap:16px; align-items:end; }
