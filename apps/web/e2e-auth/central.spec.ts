@@ -41,6 +41,8 @@ test('Central: equal descriptions, dates and values retain typed obligation iden
  await f.rpc('create_personal_recurrence',{p_request_id:randomUUID(),p_terms,p_schedule,p_expected:expected,p_review:review});
  await login(page,f.user);await page.goto('/app/vencimentos');
  const central=page.getByRole('region',{name:'Recorrências e vencimentos',exact:true}),payables=central.getByRole('region',{name:'Contas avulsas',exact:true});
+ const end=new Date(f.day+'T00:00:00Z');end.setUTCDate(end.getUTCDate()+1);
+ await central.getByLabel('Início do intervalo',{exact:true}).fill(f.day);await central.getByLabel('Fim exclusivo do intervalo',{exact:true}).fill(end.toISOString().slice(0,10));await central.getByRole('button',{name:'Consultar período',exact:true}).click();
  await expect(central.getByRole('heading',{name,exact:true})).toHaveCount(3);await expect(payables.getByRole('heading',{name,exact:true})).toHaveCount(2);
  const results=await f.rpc('get_personal_payables',{});expect(new Set(results.items.map((i:{obligation:{id:string}})=>i.obligation.id)).size).toBe(2);expect(results).not.toHaveProperty('total_minor');
  expect((await f.rpc('get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');await accessible(page);

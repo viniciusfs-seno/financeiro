@@ -31,7 +31,7 @@ test('Central installation over occupied/released M1 origins serializes an in-fl
   assert.equal(waited,true,'Migration must encounter the actual in-flight M1 table lock');
   await writer.query('commit');
   const installed=await finished;assert.equal(installed.code,0,installed.output);
-  assert.equal((await db.query('select count(*)::int n from supabase_migrations.schema_migrations')).rows[0].n,41);
+  assert.equal((await db.query('select count(*)::int n from supabase_migrations.schema_migrations')).rows[0].n,42);
   const actual=(await db.query("select allocation_id from private.central_origin_claims where space_id=$1 and source_kind='recurrence' order by allocation_id",[f.space])).rows.map(r=>r.allocation_id);
   assert.deepEqual(actual,[one.changes.allocation_ids[0],pending.changes.allocation_ids[0]].sort(),'Committed preexisting and in-flight M1 evidence must both be occupied; released history must not be occupied');
   const payable=await centralCreate(db,f);
