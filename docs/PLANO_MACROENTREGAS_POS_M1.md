@@ -1,5 +1,22 @@
 # Plano de macroentregas pós-M1
 
+## Central de Contas — aprovação funcional e implementação local
+
+Resposta expressa do proprietário: **“Aprovar o pacote recomendado descrito no contrato”**.
+D17-A/D18-A e D19/D13-A (alertas internos somente) aprovadas conforme
+[contrato](CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md). Alternativas e
+demais decisões não foram aprovadas; o registro original permanece histórico.
+Branch única feat/s4a-central-contas, base c8f6b59 pós-PR19. Implementação em
+curso: avulsas independentes, V/D/E separados, ocupação exclusiva compartilhada
+com M1, lembretes persistentes e interface sobre o mesmo host de confirmação.
+39 migrations locais (36 antigas intactas +3 novas); PostgreSQL real protegido
+127.0.0.1:15422, volume preservado. Domínio195, componentes127 e provas dirigidas
+SQL/HTTP/concorrência aprovados; regressão integral final ainda pendente neste
+checkpoint. Ler CENTRAL_CONTAS_RELATORIO para provas e gates efetivos.
+Sem push/PR/merge/deploy, banco remoto, writers S0–S3, M3/M4 ou canais externos.
+87 aceites integrais NE; homologação humana/aparelhos/leitores físicos pendentes.
+
+
 ## Pós-merge PR19 e Central de Contas —02/11/2026
 
 PR19 confirmado MERGED em22:31:16Z; merge **c8f6b5963740dc03e910ba8ca270da38dd5f4132**,

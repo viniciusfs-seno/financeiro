@@ -1,6 +1,13 @@
-# Central de Contas — contrato funcional proposto
+# Central de Contas — contrato funcional aprovado, proposta original preservada
 
-02/11/2026. **PROPOSTA PARA DELIBERAÇÃO, NÃO IMPLEMENTADA NEM APROVADA.**
+02/11/2026. **PACOTE FUNCIONAL APROVADO PELO PROPRIETÁRIO. IMPLEMENTAÇÃO EM CURSO.**
+
+Deliberação posterior à preparação: resposta expressa **“Aprovar o pacote
+recomendado descrito no contrato”** à pergunta consolidada D17-A/D18-A/D19/D13-A.
+Aplicam-se as recomendações A das seções2–4. As alternativas B/C/D não foram
+aprovadas. Os usos de “proposta” abaixo preservam a redação submetida; o gate
+funcional desse pacote foi satisfeito. D13 foi aprovada apenas para alertas
+internos aqui definidos; gamificação e os demais pacotes continuam pendentes.
 Base: main pós-PR19 `c8f6b5963740dc03e910ba8ca270da38dd5f4132`.
 Branch local única: `feat/s4a-central-contas`. Continuidade da Central M2;
 não renomeia S4-A/S4-B nem inicia projeções M3 ou mobile/PWA M4.
@@ -9,9 +16,9 @@ Referências: [feedback FB-F06](FEEDBACK_STAKEHOLDER_20261028.md),
 [roadmap](PLANO_MACROENTREGAS_POS_M1.md),
 [M2 implementada](S4A_M2_RELATORIO_INTERFACE.md),
 [contrato S4-A](S4_A_CONTRATO_RECORRENCIAS.md).
-As decisões D01–D20 continuam abertas no registro original. Este documento
-propõe resolver somente D17/D18/D19 e o recorte de alertas internos de D13;
-D20/canais externos não integra a entrega. Aprovação deve ser explícita.
+O registro original preserva as vinte decisões da descoberta. A deliberação
+acima resolve somente D17/D18/D19 e o recorte de alertas internos de D13;
+D20/canais externos não integra a entrega. As demais decisões seguem abertas.
 
 ## 1. O que já está autorizado e pode avançar
 

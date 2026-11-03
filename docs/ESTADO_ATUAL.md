@@ -1,5 +1,47 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+## Fechamento local da Central —03/11/2026
+
+Pacote D17-A/D18-A/D19/D13-A aprovado expressamente e implementado em
+`feat/s4a-central-contas`, base PR19 `c8f6b59`. Código final validado
+`c13fdc116a232d42cffe8ab9b14f923d944d1bba`; commits documentais posteriores não alteram esse código.
+39 migrations instaladas (36 incorporadas intactas +3 novas), PostgreSQL17.11.
+Domínio195/195, SQL/API400/400 (371 anteriores+29 Central), componentes128/128,
+Auth Chromium/WebKit166/166, check/tipagem/build/bundle/lint aprovados. Demo17
+aprovados e1 skip histórico da captura WebKit duplicada; nenhum skip novo.
+Advisors132, nenhum bloqueante. Falhas anteriores e correções de contraste/
+semântica e conjunto exato de liberações estão documentadas no relatório.
+Stack Financeiro parada pelo harness; volume e64 capturas preservados por hashes.
+Branches M1/M2 históricas intactas. Sem push/PR/merge/deploy, banco remoto,
+writers S0–S3, novas dependências, configuração global Windows ou M3/M4.
+
+Gate local: apta para revisão técnica, com ressalvas de escala/AT e homologação.
+Leitura de avulsas tem orçamento explícito de500 candidatos; não trunca resultados.
+Pedidos incertos ficam somente em memória; reload/logout podem perder recuperação.
+Lembretes são internos/persistentes no servidor, sem job/canal externo/pagamento.
+87 aceites integrais NE. Contrato, interfaces, matriz CC01–CC09 e evidências em
+[CENTRAL_CONTAS_RELATORIO.md](CENTRAL_CONTAS_RELATORIO.md).
+
+Os checkpoints em curso/pendentes abaixo são históricos e preservam seus SHAs.
+
+
+## Central de Contas — aprovação funcional e implementação local
+
+Resposta expressa do proprietário: **“Aprovar o pacote recomendado descrito no contrato”**.
+D17-A/D18-A e D19/D13-A (alertas internos somente) aprovadas conforme
+[contrato](CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md). Alternativas e
+demais decisões não foram aprovadas; o registro original permanece histórico.
+Branch única feat/s4a-central-contas, base c8f6b59 pós-PR19. Implementação em
+curso: avulsas independentes, V/D/E separados, ocupação exclusiva compartilhada
+com M1, lembretes persistentes e interface sobre o mesmo host de confirmação.
+39 migrations locais (36 antigas intactas +3 novas); PostgreSQL real protegido
+127.0.0.1:15422, volume preservado. Domínio195, componentes127 e provas dirigidas
+SQL/HTTP/concorrência aprovados; regressão integral final ainda pendente neste
+checkpoint. Ler CENTRAL_CONTAS_RELATORIO para provas e gates efetivos.
+Sem push/PR/merge/deploy, banco remoto, writers S0–S3, M3/M4 ou canais externos.
+87 aceites integrais NE; homologação humana/aparelhos/leitores físicos pendentes.
+
+
 ## Pós-merge PR19 e Central de Contas —02/11/2026
 
 PR19 confirmado MERGED em22:31:16Z; merge **c8f6b5963740dc03e910ba8ca270da38dd5f4132**,

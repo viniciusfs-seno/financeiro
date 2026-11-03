@@ -1,5 +1,17 @@
 # Feedback da stakeholder — descoberta de produto
 
+## Deliberação posterior — Central de Contas
+
+O proprietário aprovou expressamente o pacote recomendado de
+[CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md](CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md):
+D17-A avulsa expense independente; D18-A identidades por fonte e ausência de total
+heterogêneo; D19/D13-A lembretes internos ativos/3dias, visto/adiamento por situação,
+silêncio por tipo e sem expurgo automático. Somente esse recorte está aprovado.
+As seis propostas, vinte decisões originais e alternativas abaixo são preservadas
+como registro da descoberta; D13 permanece parcial, D20 e demais decisões abertas.
+Nenhuma funcionalidade M3/M4 ou canal externo decorre dessa deliberação.
+
+
 Referência do feedback:28/10/2026; formalização:31/10/2026.
 **PROPOSTAS DE DESCOBERTA — SEM APROVAÇÃO FUNCIONAL OU AUTORIZAÇÃO DE IMPLEMENTAÇÃO.**
 
