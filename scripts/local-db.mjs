@@ -34,6 +34,23 @@ const recurrenceRpcSignatures = new Map([
   ['get_personal_recurrence_history','p_series_id uuid, p_key jsonb, p_cursor jsonb, p_page_size integer'],
   ['get_personal_recurrence_receipt','p_request_id uuid'],
 ]));
+// Central: exact reviewed signatures. Authorization/ACL, HTTP types, immutable
+// manifests, COMMIT and shared-origin races have local regression coverage.
+// This classifies only the expected authenticated-definer advisor notice.
+const centralRpcSignatures = new Map([
+  ['preview_personal_central_command','p_action text, p_obligation_id jsonb, p_data jsonb, p_expected jsonb'],
+  ['mutate_personal_payable','p_request_id jsonb, p_action text, p_obligation_id jsonb, p_data jsonb, p_expected jsonb, p_review jsonb'],
+  ['set_personal_reminder_preferences','p_request_id jsonb, p_data jsonb, p_expected jsonb, p_review jsonb'],
+  ['set_personal_reminder_state','p_request_id jsonb, p_data jsonb, p_expected jsonb, p_review jsonb'],
+  ['get_personal_central_context',''],
+  ['get_personal_payable','p_obligation_id jsonb, p_cutoff jsonb'],
+  ['get_personal_central_reminder','p_target jsonb'],
+  ['get_personal_central_receipt','p_request_id jsonb'],
+  ['get_personal_payables','p_from jsonb, p_to jsonb, p_cursor jsonb, p_limit integer'],
+  ['get_personal_central_history','p_obligation_id jsonb, p_cursor jsonb, p_limit integer'],
+  ['get_personal_central_reminders','p_targets jsonb'],
+  ['get_personal_central_origins','p_kind text, p_ids jsonb'],
+]);
 export function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', ...options });
   if (result.error || result.status !== 0) {
@@ -149,7 +166,8 @@ async function main() {
              (r.metadata?.name === 'get_personal_import' && r.metadata?.arguments === 'p_batch_id uuid, p_before uuid') ||
              (r.metadata?.name === 'undo_personal_import' && r.metadata?.arguments === 'p_request_id uuid, p_batch_id uuid, p_reason text, p_preview boolean') ||
              (r.metadata?.name === 'personal_import_rules' && r.metadata?.arguments === 'p_request_id uuid, p_rule_id uuid, p_data jsonb') ||
-             (recurrenceRpcSignatures.has(r.metadata?.name) && recurrenceRpcSignatures.get(r.metadata.name) === r.metadata?.arguments)))));
+             (recurrenceRpcSignatures.has(r.metadata?.name) && recurrenceRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
+             (centralRpcSignatures.has(r.metadata?.name) && centralRpcSignatures.get(r.metadata.name) === r.metadata?.arguments)))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }

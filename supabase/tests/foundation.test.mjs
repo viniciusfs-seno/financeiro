@@ -224,6 +224,10 @@ scenario('Segurança de catálogo: RLS, search_path, funções e grants mínimos
     'recurrence_space_heads','recurrence_series','recurrence_versions','recurrence_segments',
     'recurrence_version_ranges','recurrence_occurrences','recurrence_events','recurrence_origins',
     'recurrence_allocations','recurrence_allocation_releases','recurrence_refund_proofs','recurrence_operation_receipts',
+    // Central additive catalog. Keep exact enumeration and all RLS/private ACL
+    // checks below; financial writers and their contracts remain unchanged.
+    'payable_obligations','payable_allocations','payable_allocation_releases','payable_refund_proofs',
+    'central_events','central_operation_receipts','central_reminder_preferences','central_reminder_states','central_space_heads',
   ].sort());
   assert.ok(tables.rows.every(r => r.relrowsecurity));
   const funcs = await db.query(`select n.nspname,p.proname,p.prosecdef,p.proconfig,
