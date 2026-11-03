@@ -584,7 +584,12 @@ begin
  end loop;
  select coalesce(jsonb_agg(value->'after'->'id' order by value->'after'->>'id'),'[]') into alloc_ids from jsonb_array_elements(m.plan) where value->>'table'='payable_allocations';
  select coalesce(jsonb_agg(value->'after'->'allocation_id' order by value->'after'->>'allocation_id'),'[]') into release_ids from jsonb_array_elements(m.plan) where value->>'table'='payable_allocation_releases';
- if not ((r.result->'allocation_ids') @> alloc_ids and alloc_ids @> (r.result->'allocation_ids')) or r.result->'release_ids' is distinct from release_ids then raise exception 'CENTRAL_RECEIPT_EFFECTS_MISMATCH' using errcode='23514';end if;
+ -- Effect identities form a set. Builder order (by origin) is not UUID order;
+ -- equal cardinality plus mutual containment also rejects duplicate/extra IDs.
+ if not ((r.result->'allocation_ids') @> alloc_ids and alloc_ids @> (r.result->'allocation_ids'))
+  or jsonb_array_length(r.result->'release_ids')<>jsonb_array_length(release_ids)
+  or not ((r.result->'release_ids') @> release_ids and release_ids @> (r.result->'release_ids'))
+ then raise exception 'CENTRAL_RECEIPT_EFFECTS_MISMATCH' using errcode='23514';end if;
  if m.target_table='payable_obligations' then
   select * into strict o from public.payable_obligations where space_id=m.space_id and id=(m.target_key->>'id')::uuid;
   if m.command='close_refund' and not (private.central_attendance(m.space_id,o,(ctx->>'financial_day')::date)->>'closure_valid')::boolean then raise exception 'CENTRAL_REFUND_PROOF_INVALID_AT_COMMIT' using errcode='23514';end if;
