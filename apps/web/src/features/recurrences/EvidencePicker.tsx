@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AccountSnapshot } from '../../auth/contracts';
 import { Money } from '../../components/ui';
 import { civilLabel } from '../../lib/money';
-import { array, type Evidence, type Occurrence } from './contracts';
+import { array, type Evidence, type Terms } from './contracts';
 import { readMovements, record, type Params, type Rpc } from '../ledger/contracts';
 import { readCards, type Card } from '../cards/contracts';
 import { AmountInput, amount, brl, date } from './fields';
@@ -10,7 +10,8 @@ import type { OriginControl, OriginReader } from './origins';
 
 export interface Selection extends Params { origin:Params;amount_minor:string;expected_origin_revision:string;replaces_allocation_id:string|null }
 interface Candidate { id:string;description:string;on:string;amount:string;origin:Params;control:OriginControl|undefined;corrected:boolean;resource:string }
-export function EvidencePicker({rpc,snapshot,occurrence,cards,readOrigins,previous,replacement,change}:{rpc:Rpc;snapshot:AccountSnapshot;occurrence:Occurrence;cards:Card[];readOrigins?:OriginReader;previous?:Evidence;replacement:boolean;change:(v:Selection[])=>void}){
+export interface EvidenceSubject {conditions:Pick<Terms,'direction'|'payment'>;evidence:readonly Pick<Evidence,'allocation_id'>[];}
+export function EvidencePicker({rpc,snapshot,occurrence,cards,readOrigins,previous,replacement,change}:{rpc:Rpc;snapshot:AccountSnapshot;occurrence:EvidenceSubject;cards:Card[];readOrigins?:OriginReader;previous?:Pick<Evidence,'allocation_id'|'source'>;replacement:boolean;change:(v:Selection[])=>void}){
  const cardMode=occurrence.conditions.payment.medium==='card';
  const [from,setFrom]=useState(snapshot.as_of.slice(0,7)+'-01'),[to,setTo]=useState(snapshot.as_of),[card,setCard]=useState(occurrence.conditions.payment.card_id??'');
  const [filter,setFilter]=useState({from,to,card}),[cursor,setCursor]=useState<Params|string|null>(null),[attempt,setAttempt]=useState(0);
@@ -46,7 +47,7 @@ export function EvidencePicker({rpc,snapshot,occurrence,cards,readOrigins,previo
    {loaded.error&&<p role="alert">Não foi possível consultar evidências e revisões. Não presumiremos disponibilidade ou revisão zero. Atualize a busca.</p>}
    {loaded.ready&&!loaded.error&&!loaded.items.length&&<p>Nenhum candidato nesta página/período. Isso não comprova ausência de registros em outro período.</p>}
    {loaded.items.map(c=>{const owned=c.control?.current_allocation_id,own=occurrence.evidence.some(e=>e.allocation_id===owned);const blocked=c.corrected||c.on>snapshot.as_of||!!owned&&!own;
-    return <article className="rec-candidate" key={c.id}><label className="ledger-check"><input type="checkbox" disabled={blocked} checked={c.id in selection} onChange={e=>{const next=replacement?{}:{...selection};if(e.target.checked)next[c.id]=brl(c.amount);else delete next[c.id];update(next);}}/>{c.description||'Registro sem descrição'} · {civilLabel(c.on)} · {c.resource}</label><p>Valor do fato: <Money minor={c.amount}/>{c.corrected?' · Original corrigido':owned&&!own?' · Origem ocupada em outra ocorrência':own?' · Revisará a magnitude da associação existente':''}</p>
+    return <article className="rec-candidate" key={c.id}><label className="ledger-check"><input type="checkbox" disabled={blocked} checked={c.id in selection} onChange={e=>{const next=replacement?{}:{...selection};if(e.target.checked)next[c.id]=brl(c.amount);else delete next[c.id];update(next);}}/>{c.description||'Registro sem descrição'} · {civilLabel(c.on)} · {c.resource}</label><p>Valor do fato: <Money minor={c.amount}/>{c.corrected?' · Original corrigido':owned&&!own?' · Origem ocupada em outro compromisso':own?' · Revisará a magnitude da associação existente':''}</p>
      {c.id in selection&&<AmountInput label={`Valor a associar de ${c.description||'registro'} (R$)`} value={selection[c.id]} onChange={v=>update({...selection,[c.id]:v})}/>}</article>;
    })}
    {loaded.next&&<button type="button" className="button secondary" onClick={()=>setCursor(loaded.next)}>Carregar mais evidências</button>}
