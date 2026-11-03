@@ -34,6 +34,7 @@ jobs:
           cache-dependency-path: package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run db:start
+      - run: npm run test:db:upgrade
       - run: npm run db:reset
       - run: npm run test:sql
       - run: npm run test:db
