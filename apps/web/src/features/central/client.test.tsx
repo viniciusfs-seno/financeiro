@@ -12,6 +12,7 @@ import {centralOriginReader,executeCentral,prepareCentral,readPayable,readPayabl
 import {useCentralOperations} from './operations';
 import {PayableForm,PreferenceForm} from './forms';
 import {PayablePosition} from './Payables';
+import {ReminderCard} from './Reminders';
 const terms={name:'Conta única fictícia',payment:{medium:'bank',account_id:ids.account,card_id:null},category_id:null,forecast:{mode:'unknown',amount_minor:null}};
 const intent:CentralIntent={action:'create',id:null,title:'Conta única',data:{terms,due_on:ctx.financial_day,due:{mode:'unknown',amount_minor:null},reason:'Decisão explícita'}};
 function wire(){return{version:'1',space_id:ids.space,obligation:{id:ids.entry,space_id:ids.space,revision:'1',terms:{...terms,direction:'expense'},due_on:ctx.financial_day,due_minor:null,intent:'active',closure_event_id:null as string|null},attendance:{...item().attendance,closure_valid:false,evidence:[]},configuration:{pending:false,reason:null}};}
@@ -31,6 +32,26 @@ it('Central reads distinguish unknown D from zero and reject incomplete coverage
  const p=readPayable(wire(),ids.space);expect(p.obligation.due_minor).toBeNull();expect(p.attendance.state).toBe('pending');expect(()=>readPayable({...wire(),obligation:{...wire().obligation,due_minor:'0'}},ids.space)).toThrow();
  expect(()=>readPayablePage({version:'1',space_id:ids.space,items:[wire()],space_revision:'1',context:ctx,range:{from:ctx.financial_day,to:ctx.financial_day,end_inclusive:true},next_cursor:null,coverage:{interval_evaluation:'incomplete',page:{complete:true,has_more:false,returned_count:1},overdue_outside:{exists:false}}},ids.space)).toThrow();
 });
+it.each(['allocate','release','close_refund'] as const)('Central preview accepts the exact %s identity sets in either user selection order, never a different set',async action=>{
+ const low='10000000-0000-4000-8000-000000000001',high='f0000000-0000-4000-8000-000000000002';
+ const data:Params=action==='allocate'?{allocations:[high,low].map(transaction_id=>({origin:{kind:'card_purchase',transaction_id},amount_minor:'100',expected_origin_revision:'0',replaces_allocation_id:null})),accept_excess:false,reason:'Seleção explícita'}
+  :action==='release'?{allocation_ids:[high,low],reason:'Seleção explícita'}
+  :{proofs:[high,low].map(allocation_id=>({allocation_id,refund_transaction_ids:[high,low]})),obligation_closed_confirmed:true,reason:'Seleção explícita'};
+ const original=structuredClone(data),normalized=structuredClone(data);
+ if(action==='allocate')normalized.allocations=[...(normalized.allocations as Params[])].reverse();
+ else if(action==='release')normalized.allocation_ids=[low,high];
+ else normalized.proofs=[low,high].map(allocation_id=>({allocation_id,refund_transaction_ids:[low,high]}));
+ function transport(alter=false):Rpc{return async(method,p)=>{
+  if(method==='get_personal_central_context')return{version:'1',space_id:ids.space,space_revision:'0',preferences:[]};
+  if(method==='get_personal_payable')return wire();
+  if(method==='preview_personal_central_command'){const returned=structuredClone(normalized);if(alter){if(action==='allocate')record((returned.allocations as Params[])[0].origin).transaction_id=ids.other;else if(action==='release')(returned.allocation_ids as string[])[0]=ids.other;else (returned.proofs as Params[])[0].refund_transaction_ids=[ids.other,high];}
+   return{version:'1',command:action,arguments:{obligation_id:ids.entry,data:returned},expected:p.p_expected,context:ctx,dependencies:{},proposal:{}};}
+  throw Error('RPC inesperada');
+ };}
+ const prepared=await prepareCentral(transport(),ids.space,{action,id:ids.entry,data,title:'Seleção'},new AbortController().signal);
+ expect(prepared.intent.data).toEqual(original);expect(prepared.review.arguments).toEqual({obligation_id:ids.entry,data:normalized});expect(data).toEqual(original);
+ await expect(prepareCentral(transport(true),ids.space,{action,id:ids.entry,data,title:'Seleção'},new AbortController().signal)).rejects.toThrow();
+});
 it('Central exact metadata fails closed on missing, duplicate or foreign IDs',async()=>{
  const make=(items:Params[]):Rpc=>async()=>({version:'1',space_id:ids.space,kind:'bank',complete:true,items});
  for(const rows of [[],[{canonical_id:ids.other,revision:'0',current_allocation_id:null}],[{canonical_id:ids.line,revision:'0',current_allocation_id:null},{canonical_id:ids.line,revision:'0',current_allocation_id:null}]])await expect(centralOriginReader(make(rows),ids.space)('bank',[ids.line],new AbortController().signal)).rejects.toThrow();
@@ -48,6 +69,12 @@ it('Central position displays invalidated closure from server without presenting
 it('Central reminder validates booleans, typed target and exact material token; seen is never payment',()=>{
  const raw={version:'1',space_id:ids.space,context:ctx,source:{target:{kind:'payable',id:ids.entry},due_on:ctx.financial_day,situation_token:'a'.repeat(32),material:{},terminal:false,needs_review:false},preference:{source_kind:'payable',enabled:true,lead_days:3,overdue:true,revision:'0'},decision:null,evaluation:{eligible:true,visible:true,reason:'upcoming',seen:false,snoozed:false,stale_decision:false}};
  expect(readCentralReminder(raw,ids.space).evaluation.visible).toBe(true);expect(()=>readCentralReminder({...raw,evaluation:{...raw.evaluation,seen:true}},ids.space)).toThrow();expect(()=>readCentralReminder({...raw,source:{...raw.source,situation_token:'wrong'}},ids.space)).toThrow();
+});
+it('Central paused reminder uses the server suppression and explains the pause without claiming payment or closure',async()=>{
+ const target={kind:'recurrence',key:{series_id:ids.series,segment_id:ids.segment,ordinal:'0'}};
+ const rpc:Rpc=async()=>({version:'1',space_id:ids.space,context:ctx,source:{target,due_on:ctx.financial_day,situation_token:'a'.repeat(32),material:{intent:'paused'},terminal:false,needs_review:false},preference:{source_kind:'recurrence',enabled:true,lead_days:3,overdue:true,revision:'0'},decision:null,evaluation:{eligible:false,visible:false,reason:null,seen:false,snoozed:false,stale_decision:false}});
+ render(<MemoryRouter><PreferencesProvider><RecurrenceOperationHost rpc={rpc} space={ids.space} signOut={vi.fn()}><ReminderCard rpc={rpc} space={ids.space} target={target}/></RecurrenceOperationHost></PreferencesProvider></MemoryRouter>);
+ expect(await screen.findByText('Ocorrência pausada; sem alerta de cobrança nesta situação.')).toBeInTheDocument();expect(screen.queryByRole('button',{name:'Ver ou adiar lembrete'})).not.toBeInTheDocument();
 });
 it('Central preferences load actual server values; changing source restores that source configuration rather than unsaved fields',async()=>{
  const rpc:Rpc=async()=>({version:'1',space_id:ids.space,preferences:[{source_kind:'payable',revision:'2',enabled:false,overdue:false,lead_days:7}]}),user=userEvent.setup();render(<PreferenceForm rpc={rpc} space={ids.space} submit={vi.fn()}/>);await waitFor(()=>expect(screen.getByLabelText('Tipo de compromisso')).toBeEnabled());expect(screen.getByRole('checkbox',{name:'Alertas internos ativos'})).not.toBeChecked();expect(screen.getByLabelText('Antecedência em dias civis')).toHaveValue('7');await user.selectOptions(screen.getByLabelText('Tipo de compromisso'),'invoice');expect(screen.getByRole('checkbox',{name:'Alertas internos ativos'})).toBeChecked();expect(screen.getByLabelText('Antecedência em dias civis')).toHaveValue('3');await user.selectOptions(screen.getByLabelText('Tipo de compromisso'),'payable');expect(screen.getByLabelText('Antecedência em dias civis')).toHaveValue('7');expect(screen.getByRole('checkbox',{name:'Alertas de atraso ativos'})).not.toBeChecked();
