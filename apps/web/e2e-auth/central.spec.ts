@@ -30,6 +30,21 @@ test('Central: persistent seen survives reload, material due change reopens revi
  await page.goto('/app/avulsas');await page.getByRole('button',{name:'Configurar lembretes internos',exact:true}).click();await page.getByRole('checkbox',{name:'Alertas internos ativos',exact:true}).uncheck();await page.getByLabel('Motivo da decisão').fill('Preferência interna explícita');await confirm(page);await page.getByRole('button',{name:'Conferir Conserto avulso fictício',exact:true}).click();await expect(page.getByText('Alertas deste tipo silenciados.',{exact:true})).toBeVisible();await expect(page.getByText('Pendente de confirmação',{exact:true}).filter({visible:true})).toBeVisible();
  const forbidden=await page.evaluate(()=>[...Object.keys(localStorage),...Object.keys(sessionStorage)].filter(k=>/payable|central|draft|payload|request/i.test(k)));expect(forbidden).toEqual([]);await accessible(page);
 });
+test('Central: equal descriptions, dates and values retain typed obligation identities without a heterogeneous total',async({page})=>{
+ const f=await ready(),name='Mesmo compromisso fictício',terms={name,payment:{medium:'bank',account_id:f.f.first_asset_account_id,card_id:null},category_id:null,forecast:{mode:'fixed',amount_minor:'1000'}};
+ for(let i=0;i<2;i++){
+  const context=await f.rpc('get_personal_central_context',{}),data={terms,due_on:f.day,due:{mode:'confirmed',amount_minor:'1000'},reason:'Cadastro independente explícito'},expected={space_revision:context.space_revision,entity_revision:'0'},review=await f.rpc('preview_personal_central_command',{p_action:'create',p_obligation_id:null,p_data:data,p_expected:expected});
+  await f.rpc('mutate_personal_payable',{p_request_id:randomUUID(),p_action:'create',p_obligation_id:null,p_data:data,p_expected:expected,p_review:review});
+ }
+ const p_terms={...terms,direction:'expense',nature:'subscription'},p_schedule={frequency:'weekly',anchor_on:f.day,starts_on:f.day,ends_before:null},expected={space_revision:'0',series_revision:null,occurrence_revision:null};
+ const review=await f.rpc('preview_personal_recurrence_command',{p_command:'C01',p_arguments:{p_terms,p_schedule},p_expected:expected});
+ await f.rpc('create_personal_recurrence',{p_request_id:randomUUID(),p_terms,p_schedule,p_expected:expected,p_review:review});
+ await login(page,f.user);await page.goto('/app/vencimentos');
+ const central=page.getByRole('region',{name:'Recorrências e vencimentos',exact:true}),payables=central.getByRole('region',{name:'Contas avulsas',exact:true});
+ await expect(central.getByRole('heading',{name,exact:true})).toHaveCount(3);await expect(payables.getByRole('heading',{name,exact:true})).toHaveCount(2);
+ const results=await f.rpc('get_personal_payables',{});expect(new Set(results.items.map((i:{obligation:{id:string}})=>i.obligation.id)).size).toBe(2);expect(results).not.toHaveProperty('total_minor');
+ expect((await f.rpc('get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');await accessible(page);
+});
 test('Central LF02: historical refund closure becomes needs_review after one released allocation, no stale badge or financial posting',async({page})=>{
  const f=await ready();let revision=0,card:string|null=null;
  async function cc(action:string,data:unknown){const r=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card,p_expected_revision:String(revision++),p_action:action,p_data:data});if(action==='create')card=r.card_id;return r;}
