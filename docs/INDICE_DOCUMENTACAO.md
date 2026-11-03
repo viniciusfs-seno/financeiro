@@ -74,9 +74,10 @@ O projeto deve **manter apenas um conjunto canônico de requisitos** em `docs/sp
 
 Checkpoint M2 integrada: [PR Draft19](https://github.com/viniciusfs-seno/financeiro/pull/19), transporte pós-PR18 e correção CR-M2-01 documentados nos relatórios M2. CI e revisão novos devem ser consultados no SHA publicado.
 
-## Central de Contas pós-PR19 — preparação local
+## Central de Contas pós-PR19 — implementação e auditoria
 
 - [Contrato funcional aprovado da Central](CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md): deliberação expressa D17-A/D18-A/D19/D13-A, alternativas históricas e limites.
 - [Relatório da Central](CENTRAL_CONTAS_RELATORIO.md): base c8f6b59, implementação, ambiente, provas e gates efetivos; preparação histórica preservada.
 - [Matriz de provas técnicas CC01–CC09](CENTRAL_CONTAS_MATRIZ_TESTES.md): domínio, SQL, HTTP, concorrência e UI, com limites de generalização e homologação.
 - [Interfaces da Central](CENTRAL_CONTAS_INTERFACES.md): catálogo fechado de ações,12 RPCs, prévia/replay, consultas, cobertura e fronteiras de segurança.
+- [Auditoria independente da Central](CENTRAL_CONTAS_AUDITORIA_INDEPENDENTE.md): instalação concorrente populada, pausas, D da prévia, correções aditivas, advisors, regressões e revisão/publicação Draft.

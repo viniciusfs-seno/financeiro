@@ -1,5 +1,13 @@
 # Central de Contas — interfaces implementadas
 
+Auditoria de03/11/2026: três migrations corretivas aditivas se somam às três
+iniciais;42 no inventário completo. Reconciliação de ocupação na instalação,
+supressão de cobrança para slot M1 livre pausado e D da prévia alinhado à imagem
+planejada, sem novas assinaturas públicas. Ver
+[auditoria](CENTRAL_CONTAS_AUDITORIA_INDEPENDENTE.md). A prova de instalação
+populada/concorrente pode ser repetida com `npm run test:db:upgrade`, somente
+no banco descartável protegido; esse comando reinstala a base36 e elimina fixtures.
+
 Complementa o [contrato aprovado](CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md),
 sem substituir decisões financeiras S0–S3/M1. Cliente React em
 `apps/web/src/features/central`, domínio em `packages/domain/src/central.ts`

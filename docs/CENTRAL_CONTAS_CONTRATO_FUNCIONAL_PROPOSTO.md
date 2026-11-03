@@ -1,6 +1,11 @@
 # Central de Contas — contrato funcional aprovado, proposta original preservada
 
-02/11/2026. **PACOTE FUNCIONAL APROVADO PELO PROPRIETÁRIO. IMPLEMENTAÇÃO EM CURSO.**
+02/11/2026. **PACOTE FUNCIONAL APROVADO PELO PROPRIETÁRIO. IMPLEMENTADO LOCALMENTE.**
+
+Auditoria e preparação de publicação Draft em03/11/2026 registradas no
+[relatório](CENTRAL_CONTAS_RELATORIO.md) e na
+[auditoria independente](CENTRAL_CONTAS_AUDITORIA_INDEPENDENTE.md).
+Nenhuma regra funcional foi alterada por essa atualização de estado.
 
 Deliberação posterior à preparação: resposta expressa **“Aprovar o pacote
 recomendado descrito no contrato”** à pergunta consolidada D17-A/D18-A/D19/D13-A.

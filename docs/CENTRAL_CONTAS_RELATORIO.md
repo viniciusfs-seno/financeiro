@@ -1,5 +1,36 @@
 # Central de Contas — relatório da macroentrega local
 
+<!-- central-independent-local:start -->
+## Auditoria independente e preparação Draft —03/11/2026
+
+Autorização desta rodada inclui push exclusivo da Central, um PR Draft e revisão/CI;
+sem merge/auto-merge, deploy, banco remoto, writers S0–S3 ou M3/M4.
+Base PR19/main c8f6b59; branch feat/s4a-central-contas. Três P2 novos reproduzidos
+e corrigidos aditivamente: AC-01 backfill durante C10 concorrente; AC-02 cobrança
+de slot livre pausado; AC-03 D da prévia diferente da imagem confirmada.
+Código SQL/produção validado **05ef8d203d0570b59f2bc5c10040b965d6d870c7**; jornadas Auth ampliadas no
+**1988e2164cfaa4f36a79da7742605e553081d243**, que só acrescenta testes E2E ao mesmo código de produção.
+Os commits documentais posteriores não são reatribuídos como novas execuções.
+
+Instalação limpa42 migrations,36 incorporadas intactas+6 Central (3 iniciais+3
+corretivas), PostgreSQL17.11. Upgrade populado/concorrente1/1 separado, SQL/API
+**407/407** (371 anteriores+36 Central), domínio195/195, componentes132/132,
+Auth Chromium/WebKit174/174; check/tipagens/build/bundle/SQL S0/lint aprovados.
+Demo17 aprovados+1 skip histórico de captura canônica WebKit, sem skip novo.
+38 provas operacionais M1+7 Central contidas na integral, sem soma adicional.
+Advisors133, nenhum bloqueante: delta/classificação individual na auditoria.
+
+Preparação local aprovada para Draft; gates financeiros/segurança/UX com ressalvas.
+CI e revisão remotos ainda não executados neste checkpoint; não são substituídos
+pelas provas locais. Ler [auditoria](CENTRAL_CONTAS_AUDITORIA_INDEPENDENTE.md)
+e o checkpoint de publicação posterior para os resultados remotos reais.
+Limites: orçamento500 inclusive histórico ativo pertinente; manifesto200 imagens;
+recuperação de pedidos só em memória; homologação física/humana pendente;
+AT-01/AT-06 limitados aos cenários executados;87 aceites históricos S4-A NE.
+Decisões futuras da stakeholder preservadas. Nenhum pagamento automático.
+
+<!-- central-independent-local:end -->
+
 ## Gate final —03/11/2026
 
 Código efetivamente validado: **c13fdc116a232d42cffe8ab9b14f923d944d1bba**. Frontend idêntico ao

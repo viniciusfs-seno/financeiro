@@ -1,5 +1,24 @@
 # Estado atual — S0, S1, S2 e S3 incorporadas à main
 
+<!-- central-independent-local:start -->
+## Auditoria/publicação autorizada da Central —03/11/2026
+
+Branch feat/s4a-central-contas, base c8f6b59. Código05ef8d2 e testes Auth1988e21:
+42 migrations (36 incorporadas intactas+6 Central); upgrade concorrente populado1/1,
+SQL/API407/407, domínio195/195, componentes132/132, Auth174/174; check/tipagens/
+build/bundle/SQL S0/lint aprovados. Demo17+1 skip histórico, nenhum novo;
+advisors133 sem bloqueantes, delta classificado. AC-01/02/03 P2 corrigidos com
+provas antes/depois. Ler docs/CENTRAL_CONTAS_AUDITORIA_INDEPENDENTE.md e relatório
+para SHAs, gates, limites e estado remoto efetivo. Publicação Draft autorizada
+nesta rodada; CI/revisão precisam de evidências próprias antes de recomendar merge.
+Sem merge/auto-merge/deploy, banco remoto, writers/migrations incorporados alterados,
+M3/M4 ou notificações externas. Memória de pedidos sem garantia após reload/logout;
+500 candidatos/200 imagens e escala P3, homologação física/humana pendente;
+87 aceites históricos S4-A NE, AT-01/AT-06 sem generalização universal.
+Checkpoints abaixo preservam sua cronologia e não restringem a autorização nova.
+
+<!-- central-independent-local:end -->
+
 ## Fechamento local da Central —03/11/2026
 
 Pacote D17-A/D18-A/D19/D13-A aprovado expressamente e implementado em
