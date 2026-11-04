@@ -1,5 +1,25 @@
 # Estado atual — S0–S3, S4-A e Central incorporadas à main
 
+## Auditoria/publicação M3 —04/11/2026
+
+Checkpoint da regressão após53migrations:467/467 SQL/API,770,79s, sem falhas/skips;
+60M3 incluídos. Lint aprovado; advisors152, nenhum bloqueante. Upgrades
+36→53 e50→53 populados aprovados;42migrations incorporadas intactas.
+Auth final **BLOQUEADO**: primeira192/194, segunda interrompida após novo
+timeout WebKit legado. Dirigidos8/8 e diagnóstico6/6 não comprovam correção
+causal. Código377226b; nenhum push/PR por gate de regressão não satisfeito.
+Demo17+1skip histórico,149componentes,215domínio e builds/bundle aprovados.
+Gates e próximo diagnóstico limitado na auditoria; sem merge/M4/banco remoto.
+
+
+Autorização posterior permite um Draft integrado após auditoria e regressão,
+sem merge/deploy/M4 ou banco hospedado. Base main permanece `ac82ffc`.
+Revisão inicial `d290f84`; AM3-01–06/P2 reproduzidos e corrigidos em migrations
+aditivas9–11 e confirmação visual. Backend `4c9ba81`, UI `9b9e555`,
+teste legado sincronizado `bf20912`. Total53migrations;42incorporadas preservadas.
+Ver [auditoria](S4_M3_AUDITORIA_INDEPENDENTE.md) para reproduções, upgrades,
+validações finais e gates, separados das provas históricas abaixo.
+
 ## Estado vigente — M3 integrada validada localmente,04/11/2026
 
 D01-A–D11-A e os cinco esclarecimentos foram aprovados funcionalmente pelo

@@ -4,7 +4,8 @@
 [pacote funcional](S4_M3_PACOTE_APROVACAO.md). Não altera S0–Central. S4-B
 continua sendo projeção; M3 reúne o produto de planejamento. Implementação
 local em `feat/s4-m3-planejamento-integrado`, base main `ac82ffc` e pacote
-documental `35fb6f8`. Publicação não autorizada.
+documental `35fb6f8`. Autorização posterior permite publicação de um único Draft
+após auditoria/regressão satisfatórias; não permite merge ou deploy.
 
 ## Transporte e dados próprios
 
@@ -151,3 +152,33 @@ em necessidade indeterminada, não zero. Orçamento mensal por categoria/rollove
 seguem futuros. Categoria detalhada dos itens e agregação visual por categoria
 ainda não são uma capacidade desta interface; itens individuais permanecem
 identificados. Nenhum investimento, pagamento, compra ou transferência automática.
+
+No contrato JSON, `funding_complete` qualifica a completude da avaliação de
+financiamento; não significa que a necessidade é zero nem que houve pagamento.
+O consumidor deve apresentar `known_funding_gap_minor` separadamente (inclusive
+positivo). A interface atual faz essa separação; nomenclatura desse booleano
+merece atenção em integrações futuras para não criar um selo indevido de quitação.
+
+## Correção da auditoria independente —04/11/2026
+
+Migration9 `20261104153622_s4b_m3_audit_coverage_and_realization.sql`,
+migration10 `20261104160938_s4b_m3_required_active_references.sql` e
+migration11 `20261104165456_s4b_m3_evidence_horizon.sql`, total53.
+Saldo agregado positivo não reconcilia reserva descoberta em outra conta-fonte:
+a disponibilidade permanece indeterminada até cobertura real ou decisão explícita
+de liberação. Prova de consumo invalidada numa reserva ainda remanescente também
+exige revisão, sem reconstituir valores. Liberar todo o remanescente permite nova
+avaliação; a prova histórica continua inválida e visível, não é apagada.
+
+Uma realização vinculada a item de projeto exige manter o custo computável ativo
+no mesmo projeto/raiz. Sua liberação invalida a representação atual e a afirmação
+de financiamento completo, preservando recibos/ledger. Reatribuição válida é
+explícita. Ver reproduções em [auditoria](S4_M3_AUDITORIA_INDEPENDENTE.md).
+Destinos obrigatórios não aceitam null: reserva exige meta e referência ativa
+de prova/custo/tag exige meta/projeto autorizado. Referência antiga inválida
+pode ser explicitamente liberada (active=false), preservando trilha e permitindo
+nova associação legítima; a migration não altera dados existentes.
+Evidência bancária posterior ao corte só substitui obrigação no horizonte se
+seu fluxo financeiro estiver dentro de (B,H]. Se posterior a H, não pode apagar
+a pressão de uma obrigação devida até H. Ao estender H, ledger e resíduo continuam
+representados uma vez. Não altera o atendimento M1/Central nem o próprio fato.

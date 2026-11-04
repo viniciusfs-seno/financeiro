@@ -178,9 +178,37 @@ prova técnica parcial, não aprovação das jornadas nem homologação humana.
 | M3-17 | Correção S1, refund S2, undo S3 nas duas ordens; custos/provas reavaliados | Sem adoção silenciosa de substituto; generalização limitada aos casos |
 | M3-18 | SQL custo bruto/refund/líquido e fatura distintos de orçamento/financiamento; UI projeto | Não inclui orçamento mensal por categoria/rollover; HH pendente |
 | M3-19 | Viewports320/390/768/1440, axe, foco/Radix, temas e teclado | Leitor de tela real, aparelho físico e homologação humana pendentes |
-| M3-20 | Regressão S0–Central, instalação limpa/upgrade e diff das42migrations incorporadas | CI remoto não executado nem autorizado nesta tarefa |
+| M3-20 | Regressão S0–Central, instalação limpa/upgrade e diff das42migrations incorporadas | CI remoto autorizado nesta auditoria; resultado próprio no Draft |
 
 As14esperas reais do arquivo de concorrência, a corrida adicional da última
 vaga, os demais testes SQL e os E2E têm sobreposição; não somar
 rótulos como casos independentes. AT-01/AT-06 permanecem qualificados por cenário.
 Os87aceites históricos S4-A continuam NE, separados desta matriz M3.
+
+## 6. Recorte da auditoria independente —04/11/2026
+
+Sem alterar os20NE integrais. `planning-audit.test.mjs` acrescenta cobertura
+financeira de conta-fonte versus agregado, realização após liberação de custo,
+correção de consumo/remanescente e duas ordens reais de disputa de custo entre
+projetos. `installation/planning-upgrade.test.mjs` prova upgrade50→53 populado.
+AM3-06 cobre evidências posteriores ao horizonte em recorrências e avulsas. Componentes confrontam resposta antiga após mudança de filtro e lacuna de cobertura;
+jornada Auth exige orçamento indeterminado após gasto real que descobre reserva.
+
+| Decisão | Estado da prova técnica neste recorte | Limites |
+| --- | --- | --- |
+| D01 | Comprovado nos cenários executados: mínimo, margem, vencidos, identidade e conta-fonte reconciliada | Completude parcial/fatos futuros e escala declarados |
+| D02 | Comprovado nos cenários executados: pesos, tetos, maiores restos e conservação | Oráculo/casos finitos, não prova matemática universal da implementação |
+| D03 | Comprovado nos cenários executados: mínimos inviáveis/residual/lote | Lote até99reservas |
+| D04 | Parcialmente demonstrado: mesma conta, prova auxiliar, consumo/revisão/liberação | Custódia/alterações financeiras futuras não garantidas; histórico preservado |
+| D05 | Parcialmente demonstrado: corte,90dias/12meses, todo percurso pertinente | Sem visão bitemporal e recusa por custo |
+| D06 | Comprovado nos cenários executados: conservador/estimado e desconhecido | Receitas previstas não garantidas |
+| D07 | Parcialmente demonstrado: custo integral/agenda/parcelas e S2 | Fatos futuros não representáveis recusados |
+| D08 | Comprovado nos cenários executados: conversão estável/replay | Realização parcial exige revisão explícita |
+| D09 | Comprovado nos cenários executados: custo exclusivo/tag e disputa real | Rateio computável não implementado |
+| D10 | Parcialmente demonstrado: orçamento, bruto/líquido/financiamento distintos | Categorias detalhadas/homologação pendentes; mensal/rollover futuros |
+| D11 | Parcialmente demonstrado: meta de um projeto, destinação correta e realização revisável | Todas as combinações de interleavings não provadas |
+
+Homologação humana/aparelho/leitor físico: **não executada**. O fechamento da
+auditoria passou467SQL/API, mas o Auth integral final ficou bloqueado por
+timeouts WebKit legados. Sem publicação, CI novo ou revisão remota nesta rodada;
+repetições dirigidas não aprovam o gate integral. Ver a auditoria independente.

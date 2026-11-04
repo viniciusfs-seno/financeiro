@@ -1,5 +1,23 @@
 # M3 — planejamento financeiro integrado, entrega local
 
+## Checkpoint posterior — auditoria adversarial e Draft autorizado
+
+04/11/2026. Autorização posterior permite publicar esta única branch como Draft
+após regressão satisfatória, sem merge/deploy/M4. O fechamento abaixo permanece
+histórico em `d290f84`; não atribuir aquelas contagens ao código corrigido.
+Reproduções AM3-01–06/P2 e correções `f062c24`/`9778469`/`9b9e555`/`4c9ba81` estão na
+[auditoria independente](S4_M3_AUDITORIA_INDEPENDENTE.md).
+São agora11migrations M3/53totais, mantendo as42incorporadas intactas e13RPCs.
+Instalação final limpa53/53 e upgrades36→53 e50→53 passaram. Integral SQL/API
+467/467 (60M3 incluídos),215domínio,149componentes,lint/tipagens/build/bundle
+aprovados; advisors152 sem bloqueantes; demo17+1skip histórico. Código377226b,
+SQL idêntico ao bf20912 validado. Auth final **BLOQUEADO**:192/194 na primeira
+rodada e segunda interrompida após nova falha do botão legado no WebKit.
+Repetições8/8 e diagnóstico sanitizado6/6 não são prova de correção causal.
+Instrumentação removida, sem alterar OperationDialog/writers ou timeout.
+Publicação/CI/revisão Codex pendentes, nenhum push/PR. Gates finais A–I e
+evidências completas na auditoria; não reatribuir194intermediários à migration11.
+
 04/11/2026. Branch `feat/s4-m3-planejamento-integrado`, base incorporada
 `ac82ffc7424518571d348832ed0d54248520924e` (PR20), pacote documental
 `35fb6f845fec9ca08da91daa91638112f020d068`. D01-A–D11-A aprovadas expressamente

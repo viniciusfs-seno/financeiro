@@ -1,5 +1,28 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Auditoria e publicação Draft M3 autorizadas —04/11/2026
+
+Checkpoint da regressão após53migrations:467/467 SQL/API,770,79s, sem falhas/skips;
+60M3 incluídos. Lint aprovado; advisors152, nenhum bloqueante. Upgrades
+36→53 e50→53 populados aprovados;42migrations incorporadas intactas.
+Auth final **BLOQUEADO**: primeira192/194, segunda interrompida após novo
+timeout WebKit legado. Dirigidos8/8 e diagnóstico6/6 não comprovam correção
+causal. Código377226b; nenhum push/PR por gate de regressão não satisfeito.
+Ler auditoria para limites, próximos diagnósticos e gates; sem novas tentativas
+indefinidas, relaxamento de proteções ou alteração financeira para obter verde.
+
+
+Autorização posterior permite auditar/corrigir a M3 na branch única
+`feat/s4-m3-planejamento-integrado`, validar, publicar somente essa branch e
+um PR Draft, acompanhar CI e solicitar revisão Codex. Não permite merge,
+auto-merge, deploy, banco hospedado, serviços pagos, writers antigos ou M4.
+Ler `docs/S4_M3_AUDITORIA_INDEPENDENTE.md`: AM3-01–06/P2 reproduzidos, correções
+em `f062c24`/`9778469`/`9b9e555`/`4c9ba81`, total53migrations/42incorporadas intactas.
+`bf20912` corrige somente a sincronização comprovada de um teste legado C03.
+Provas novas finais e estado remoto devem ser consultados no relatório; as
+contagens do checkpoint anterior abaixo são históricas. Critérios M3/S4-A e
+homologação humana não são aprovados automaticamente; AT/escala limitados.
+
 ## Checkpoint M3 integrada local —04/11/2026
 
 Branch `feat/s4-m3-planejamento-integrado`, base main `ac82ffc` e pacote

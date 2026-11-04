@@ -1,0 +1,306 @@
+# M3 — auditoria adversarial e preparação do Draft
+
+04/11/2026. Branch `feat/s4-m3-planejamento-integrado`, base incorporada
+`ac82ffc7424518571d348832ed0d54248520924e`, revisão inicial `d290f84`.
+Autorização posterior permite correções locais M3, push exclusivo da branch,
+um PR Draft, acompanhamento de CI e solicitação de revisão Codex. Não permite
+merge/auto-merge, deploy, banco hospedado, serviços pagos, writers antigos ou M4.
+
+## Método e fronteiras
+
+Revisão separada da implementação: contratos D01–D11/cinco esclarecimentos,
+diff direto contra main, oito migrations iniciais, domínio, treze wrappers,
+funções privadas/guardas, transportes e componentes. Hipóteses financeiras
+foram reproduzidas com APIs reais e dados sintéticos no harness protegido.
+Não é homologação humana nem prova de ausência universal de defeitos.
+
+Main remota conferida por fetch: `ac82ffc`; árvore inicial limpa e ancestralidade
+correta. PostgreSQL17.11, Node24.22.1, CLI fixado2.121.0. Docker respondeu,
+sem outros containers em execução. O harness iniciou somente Financeiro.
+Antes dos resets: nenhum cliente ativo e nenhum usuário com dados fora das
+fixtures reconhecidas. Volume e64 capturas inventariados, sem remoção de volumes.
+
+## Achados reproduzidos e correções
+
+Correção `f062c24`, migration aditiva criada pelo CLI:
+`20261104153622_s4b_m3_audit_coverage_and_realization.sql`.
+Redefine somente três funções privadas de leitura; não altera writers, DML,
+ACL, domínio ou as42migrations incorporadas, nem as oito M3 anteriores.
+Correção adicional `9778469`, migration10
+`20261104160938_s4b_m3_required_active_references.sql`, redefine apenas m3_body.
+Correção visual `9b9e555` não muda SQL: expõe efeitos na confirmação.
+Correção de horizonte `4c9ba81`, migration11
+`20261104165456_s4b_m3_evidence_horizon.sql`: limita às datas (B,H] a evidência
+que substitui saída dentro do horizonte; mantém AM3-01/03. Total53migrations.
+
+| Achado | Reprodução anterior | Correção e regressão |
+| --- | --- | --- |
+| AM3-01/P2 — cobertura agregada indevida | Conta A100000, B100000, reserva80000 em A; despesa legítima50000 em A. Meta exigia revisão, mas curva completa oferecia70000 distribuíveis | Conferir reserva remanescente contra conta-fonte no mesmo corte. Mantém mínimo numérico70000 como subtotal, porém complete=false/budget=null e sugestão recusada55000. Nova renda real30000 em A restaura cobertura sem transferência virtual implícita |
+| AM3-02/P2 — realização sem custo do projeto | Item realizado referenciava despesa10000 e custo ativo do projeto. Após release_cost, projeto continuava sem revisão e hipótese permanecia suprimida | Realização precisa conservar atribuição computável ativa no mesmo projeto/raiz; liberação gera revisão, lacuna null e projeção incompleta. Reatribuição explícita válida restaura leitura; eventos/diário não mudam |
+| AM3-03/P2 — consumo inválido em reserva remanescente | Reserva20000, consumo10000 comprovado; correção S1 neutraliza a despesa. A leitura da reserva já acusava prova inválida, mas a projeção permanecia completa | Enquanto existe reserva remanescente, prova invalidada impede disponibilidade executável. Não restaura reserva automaticamente. Liberação explícita do remanescente resolve essa pressão; prova histórica continua inválida/visível. Reserva zerada não bloqueia todo planejamento para sempre |
+| AM3-04/P2 — referências exclusivas sem destino | Comandos públicos gravaram custo ativo com project_id=null e prova ativa com goal_id=null, ocupando raízes sem projeto/meta | Validação UUID obrigatória para destinação de referência ativa;22023 antes da gravação. Liberação inativa de referência histórica continua disponível; upgrade prova liberação e nova atribuição legítima, sem alterar eventos anteriores |
+| AM3-05/P2 — confirmação visual incompleta | Duas regressões de componente falharam: prévia omitia destinações/prova nova de consumo e pausa da meta | Prévia mostra referências, valores destinados, variação/valor anterior da reserva, consumo novo, pausa, meio, conversão e datas pertinentes. Referência liberada não recebe rótulo de cenário desligado.149componentes passaram; banco continua autoridade |
+| AM3-06/P2 — evidência posterior ao horizonte | Recorte B02/01/2020,H10/01; obrigação10000 em03/01, pagamento efetivo01/02. Recorrência/avulsa ofereciam100000 em vez de90000; alocação2500 de saída4000 oferecia92500 | Substituição por fluxo financeiro só quando a data está dentro do horizonte. Quatro regressões públicas falharam0/4 antes e passaram depois, com horizonte curto e extensão até02/02. Recorte histórico já era não executável, mas sua leitura financeira estava incorreta |
+
+Antes: AM3-01/02 falharam0/2 nos asserts financeiros; AM3-03 falhou0/1 ao
+repor temporariamente a definição original no banco local. Depois:5/5 dirigidos,
+incluindo as duas ordens da disputa real de custo entre projetos. Contagem de
+linhas de diário do teste reforçado foi corrigida de3 para2: abertura zero da
+fixture não gera fato; era erro do teste, não falha financeira ou assert removido.
+
+O assert anterior que esperava budget=0 após reserva descoberta foi fortalecido:
+mantém mínimo negativo e exige indeterminação explícita, conforme o contrato.
+Novo teste de componente ignora cancelamento intencionalmente e entrega resposta
+antiga após refresh, verificando que não substitui o estado atual. Outra regressão
+confere a explicação de cobertura perdida. Um erro TS2769 no novo teste (opção
+exact não pertence ao Testing Library ByRoleOptions) foi corrigido antes do build.
+AM3-04: duas regressões falharam0/2 por ausência da recusa esperada; depois7/7
+dirigidos passaram. Foi acrescentada após a integral intermediária461/461, que
+não é atribuída à migration10 nem aos dois testes novos. O teste de resposta
+antiga foi fortalecido para mudar efetivamente filtro de horizonte e aguardar
+a resolução da promessa cancelada;147componentes passaram.
+AM3-05:15/17 casos do módulo passaram antes, com2falhas nos novos asserts;
+depois149/149 na suíte integral de componentes. A expansão da prévia usa
+somente o corpo revisado/antes retornado pelo servidor e BigInt para exibir
+variação; não decide capacidade, pagamento, efetividade ou quitação no cliente.
+AM3-06 foi identificado depois da integral463 e Auth194: essas rodadas são
+intermediárias, não provas da migration11. Depois da correção:11/11 dirigidos.
+Não altera D/E, alocações, recibos ou fatos financeiros, somente a representação
+da saída em (B,H]. A extensão de H continua contando o ledger e o resíduo uma vez.
+
+AM3-07/P3 de testes: repetição de componentes produziu148/149; C03 encontrou
+a data no option do seletor avançado de segmento, antes de o seletor nominal
+carregar. A execução isolada anterior à correção passou11/11, o que não resolve
+a sincronização. `bf20912` usa within no controle nominal; mantém todos os
+asserts financeiros, sem sleep, retry, timeout maior ou alteração do formulário.
+
+## Revisão financeira e de segurança
+
+- Curva considera mínimo intermediário/base/pressão vencida e saídas antes de
+  renda hipotética; conservador não antecipa receita. Estimado é exploratório,
+  aceitação recalcula conservador. Desconhecido não vira zero.
+- Cobertura explicitamente destinada libera reserva só no cenário e até o
+  valor representado. O caso de reserva de outro compromisso financiando projeto
+  permanece coberto pela regressão original de M3-IA02; não foi reaberto por
+  mudança de regra. Orçamento, bruto/refund/líquido, previsto e financiamento
+  continuam campos separados, sem total heterogêneo na Central.
+- Distribuição usa numeric inteiro/bigint, mínimos/tetos, maiores restos e UUID
+  estável; conservação confrontada com oráculo independente. Reserva na mesma
+  conta não exige transferência. Prova auxiliar não é reserva nem novo progresso.
+- Compra à vista/parcelada usa agenda explícita e total único. Realização S2
+  usa faturas; liquidação de fatura não é custo computável adicional. Conversão
+  mantém identidade exclusiva e replay; simulações não escrevem dinheiro.
+- Treze wrappers autorizam por personal_operation_space; helpers privados sem
+  EXECUTE público, search_path vazio, DML direto fechado e RLS complementada por
+  autorização/ACL sob owner BYPASSRLS. Plano vem do servidor, não do cliente.
+- Lock pedido/replay precede estado mutável; C0/C1 após espera, mutexes S2,
+  contas FOR UPDATE, S4 e M3. Escritores antigos preservados; gasto posterior
+  legítimo pode descobrir reserva. AT-01/AT-06 continuam provas por cenário.
+- Guardas imediatas/diferidas conferem imagens e conjunto exato, evento e recibo;
+  corrupção privilegiada local testa rollback, não autorização pública.
+- Limite1000 inclui inativos/histórico. Última vaga concorrente, recusa de lote
+  e rollback depois de linha intermediária permanecem testes obrigatórios.
+- UI mantém sequenciamento/cancelamento, remount por identidade/revisão, UUID e
+  payload em memória e validação do recibo. Sem storage/URL financeiro, traces,
+  vídeo ou captura Auth. Recuperação após reload/logout continua limitada.
+
+## Instalação e regressão
+
+Instalações limpas51/51,52/52 e53/53 passaram em seus checkpoints.
+Upgrade36→53 com M1 populada/em andamento passou1/1.
+Upgrade50→53 com reservas M3 já descobertas passou1/1: recursos, eventos, recibos,
+heads, entradas e linhas preservados byte a byte como JSON ordenado; muda somente
+a qualificação da leitura. O teste específico é
+`supabase/tests/installation/planning-upgrade.test.mjs`, executado localmente após
+reset protegido a50; inclui referências nulas antigas liberadas e reassociadas
+explicitamente após o upgrade. Não integra automaticamente o workflow de upgrade
+Central. O inventário instalado é confrontado com os arquivos Git, sem duplicações.
+O upgrade também preserva obrigações/evidências/eventos/recibos Central e prova
+a correção do horizonte histórico. Comparação usa SHA256 do JSON ordenado para
+não imprimir corpos financeiros em falhas de assert.
+
+Um diagnóstico de catálogo foi iniciado durante o reset e recebeu42P01 porque
+o schema de migrations ainda não existia naquele instante. Não era falha de SQL
+da migration; inspeção repetida somente após término da instalação.
+
+Código financeiro da rodada52 `97784694bee949de007f8a2bb3756717de0168ed`:
+SQL S0 e **463/463 SQL/API** aprovados, sem falha/skip,935,85s.56casos M3
+incluídos (49 anteriores+7 auditoria),407regressões anteriores. Concorrência
+não é contagem independente:14esperas do arquivo operacional,1última vaga e
+2disputas de custo da auditoria; há ainda1recusa sequencial, além das corridas
+M1/Central/S0–S3. Guardo as935,85s como tempo da suíte, não timeout de uma query.
+
+Frontend `9b9e555122438e7a3c5cc8b0ff1e9cb4c519b297` contém somente confirmação
+visual adicional ao backend acima. Check/lint/domínio215, tipagem,149componentes,
+build autenticado e bundle passaram. Feature62,30KB, ConnectedApp472,43KB,
+index347,62KB; nenhuma chave administrativa no bundle. SQL não foi reatribuído
+como nova execução após mudança puramente visual: arquivos SQL/testes financeiros
+permanecem idênticos aos executados. Auth integral nesse frontend passou194/194,
+sem falhas/skips,22,8min, incluindo20M3 nos dois browsers. Ocorreu antes de
+AM3-06: fechamento após53migrations será registrado separadamente abaixo.
+Demo ainda pendente nesta rodada; não atribuir o resultado histórico17+1 a ela.
+
+SQL lint aprovado após52migrations. Advisors153:78FKs,14índices sem uso e61avisos
+de wrappers autenticados. Delta estrutural M3:6FKs técnicas e13wrappers
+intencionais, classificação por assinatura exata após ACL/HTTP;1aviso de índice
+M3 sem uso no momento. Variação151→153 não significa2defeitos novos: estatísticas
+de uso mudam. Não se adicionou isenção ampla nem grant; escala de FKs/histórico
+permanece P3. Catálogo efetivo confirmou5tabelas RLS,30helpers sem EXECUTE cliente,
+owner postgres com BYPASSRLS e sem superuser, DML cliente/anon fechados.
+
+Medições da integral intermediária463, sem reutilizar medidas intermediárias:
+1série118/118ms (90dias/12meses),100séries332/2530ms,500séries90dias3267ms,
+500/12meses recusado54000em140ms; COMMIT pequeno415ms, acesso4buffers/0,028ms.
+As medidas da intermediária461 (78/83,196/1416,1750ms,54ms de recusa e268ms de
+COMMIT) pertencem à rodada anterior. Não são benchmark de escala universal.
+
+## Escala, aceite e gates
+
+P3 permanece: fingerprint financeiro histórico e arrays/manifestos podem crescer
+superlinearmente. Teto e recusa54000 não são garantia de desempenho universal.
+Fatos futuros S2 não representáveis, cobertura parcial ambígua e orçamento de
+simulação excedido falham explicitamente. Não se ampliaram limites nem timeout8s.
+Orçamento mensal por categoria/rollover continuam futuros, não descartados.
+Sem homologação de aparelhos/leitores físicos, aceites M3 integrais ou87S4-A.
+
+Gates finais abaixo. Publicação depende da regressão satisfatória;
+solicitação Codex não equivale a aprovação.
+
+## Fechamento local sobre53 migrations
+
+Código financeiro validado: 4c9ba81; frontend 9b9e555; sincronização de
+teste legado f20912758d203c6ae9db98055adbd4b9fc9d276. A última alteração
+não modifica produto nem SQL. Rodada integral final: **467/467 SQL/API**,
+770,79s, sem falhas, cancelamentos ou skips;60casos M3 incluídos
+(49anteriores+11auditoria) e407regressões anteriores. C04/C13/T2/concorrência
+estão contidos nessa contagem. SQL S0 e lint SQL passaram após instalação53.
+Advisors finais:152achados,78FKs sem índice,13índices sem uso e61notices
+de funções autenticadas SECURITY DEFINER; nenhum bloqueante conforme
+classificação por assinatura exata e revisão de ACL/HTTP. O total varia com
+estatísticas de utilização; não equivale a152falhas de segurança.
+
+Medições finais da M3:1série88/91ms (90dias/12meses);100séries200/1463ms;
+500séries90dias1765ms;500/12meses recusado54000em55ms. COMMIT de meta
+pequena278ms; acesso paginado4buffers/0,017ms. Sem ampliação de timeout.
+Check/domínio215,149componentes,tipagem/build/bundle passaram nos checkpoints
+de código acima. Auth integral sobre53migrations iniciou depois da integral467;
+seu resultado e a demo serão registrados após o término, sem reciclar194
+intermediários nem o resultado demo histórico.
+
+### Ocorrência na primeira Auth final
+
+A primeira Auth sobre53migrations encontrou falha Chromium no teste legado
+S3 CSV→OFX→OFX sobreposto: getByLabel Decisão da linha1 não apareceu em5s.
+O contexto sanitizado conservava o recibo e dois lotes confirmados, sem nova
+interpretação. Em Imports.confirm, receipt/clear precedem afterWrite/history;
+parse retorna quando pending.current ainda está ativo. O helper confirm do
+teste aguardava somente o título do recibo. Hipótese localizada de sincronização
+AM3-08/P3: aguardar a inclusão desse recibo no histórico antes de interpretar
+outro arquivo. Sem mudança financeira ou timeout; será validada separadamente
+e a falha desta rodada não será omitida.
+
+A rodada Auth anterior terminou192/194,18,7min: além de AM3-08, o WebKit
+reapresentou Conferir registros desabilitado no primeiro category_create da
+jornada S1. Esse diálogo não tem callback after nesse uso; o artefato não
+instrumentado não permite distinguir busy de dismiss. Não se atribuiu a falha
+a PostgreSQL, React ou M3. Os10casos M3 em cada navegador passaram nessa rodada.
+A correção377226b é somente de teste: o cenário S3 aguarda o lote do recibo
+no histórico. Duas repetições dos dois cenários em cada navegador passaram8/8
+em1,0min; não prova correção causal do sintoma WebKit. Sem mudança em
+OperationDialog, writers, timeout, retries ou asserts financeiros.
+Check/lint/domínio215 e tipagem passaram novamente em377226b. Uma segunda
+Auth integral foi iniciada nesse HEAD; resultado ainda pendente naquele ponto.
+
+## Encerramento efetivo e bloqueio da publicação
+
+Código consolidado `377226bccf197cdfc0daa963264c739f121fbcf0`. Comparação
+`bf20912..377226b` contém somente o teste de importação: o SQL da integral467,
+o domínio e o frontend de produção são idênticos. O commit documental posterior
+não é apresentado como nova execução das suítes. As contagens anteriores a
+AM3-06, inclusive194Auth verdes, continuam intermediárias.
+
+Na segunda Auth final, o Chromium passou97/97. No WebKit, a jornada S2 de
+cartão390px excedeu90s no mesmo botão Conferir registros desabilitado após o
+recibo. A execução foi interrompida para diagnóstico após111aprovações e1falha;
+82casos ficaram sem conclusão. Não é um integral aprovado ou82skips, e a falha
+não foi escondida por retry automático. A jornada1440px e a seguinte passaram
+antes da interrupção. Nenhuma evidência demonstrou regressão financeira M3.
+
+Diagnóstico limitado, temporário e não versionado: estados busy/dismiss/receipt,
+presença de after, tempos relativos, nome da RPC e conclusão/cancelamento.
+Sem headers, parâmetros, corpos, IDs financeiros, tokens, credenciais, HAR,
+trace ou vídeo. Seis casos WebKit passaram6/6 em1,3min, cobrindo cartão390/1440
+e categorias, duas vezes. Nas transições observadas, read terminou, busy=false
+e dismiss disparou aproximadamente500ms depois; get_personal_cards e
+get_personal_account_snapshot concluíram em dezenas de milissegundos nos
+exemplos registrados. Isso não demonstra os estados da execução que falhou.
+Não foram reproduzidos bloqueio SQL, promessa presa, defeito de React ou falha
+do timer sob instrumentação. A causa permanece **inconclusiva**, sem correção
+de produto ou atribuição causal a browser/PostgreSQL/frontend.
+
+Não houve terceira tentativa integral para buscar um verde por repetição.
+OperationDialog, cards.spec e s1.spec foram restaurados byte a byte a partir
+das cópias anteriores à instrumentação; git diff confirmou ausência de mudanças.
+Build autenticado/tipagem/bundle passaram novamente sem instrumentação; feature
+62,30KB, ConnectedApp472,43KB, index347,62KB. Build de demo passou depois.
+Demo:17aprovados e1skip histórico,51,3s; nenhum skip novo. As54capturas
+regravadas foram restauradas; os64hashes históricos conferem.
+
+### Evidências locais finais
+
+| Verificação | Resultado efetivamente observado |
+| --- | --- |
+| Instalação limpa |53/53, PostgreSQL17.11 |
+| Upgrade36→53 /50→53 populados |1/1 cada; histórico/ledger preservados |
+| SQL S0 / lint SQL | Aprovados |
+| SQL/API integral |467/467,770,79s,0falhas/skips;60M3 incluídos |
+| Check/lint/domínio |215/215 em377226b |
+| Componentes |149/149 embf20912; nenhum componente mudou depois |
+| Tipagens/build autenticado/bundle | Aprovados novamente após remover instrumentação |
+| Demo Chromium/WebKit |17aprovados,1skip histórico |
+| Auth integral final | **BLOQUEADO**: primeira192/194; segunda interrompida após1falha |
+| Jornadas M3 em Auth |20/20 na primeira final; não equivalem ao integral194 |
+| Repetições dirigidas |8/8 sem instrumentação;6/6 WebKit instrumentadas |
+| Advisors |152avisos classificados; nenhum bloqueante |
+
+### Gates A–I
+
+| Gate | Parecer | Evidência/limite |
+| --- | --- | --- |
+| A — Git/migrations | APROVADO |42incorporadas e8M3 originais intactas; três correções aditivas; UTF-8/LF e artefatos conferidos |
+| B — Cálculos/cobertura/dupla contagem | APROVADO COM RESSALVAS | Seis P2 reproduzidos e corrigidos; completude e escala limitadas aos cenários |
+| C — Concorrência/COMMIT/idempotência | APROVADO COM RESSALVAS | Esperas reais/duas ordens, manifestos e rollback na integral467; AT não universal |
+| D — Contratos/RLS/ACL | APROVADO |13wrappers, A/B/anônimo, cinco tabelas RLS,30helpers privados, sem DML financeiro |
+| E — UX/acessibilidade | APROVADO COM RESSALVAS |20jornadas M3 e testes componentes; bloqueio WebKit legado permanece; sem HH física |
+| F — Regressões locais | BLOQUEADO | Auth integral final sem conclusão verde; não inferir aprovação das repetições |
+| G — CI remoto | PENDENTE | Não publicado por condição de regressão não satisfeita |
+| H — Revisão Codex | PENDENTE | Não solicitada sem Draft publicado; nenhum parecer remoto presumido |
+| I — Decisão humana de merge | BLOQUEADO | Publicação/merge não recomendáveis enquanto F estiver bloqueado |
+
+Nenhum push, PR, merge, auto-merge, deploy ou banco remoto nesta rodada.
+Título do Draft preparado: `feat(finance): planejamento, projeções, metas e
+projetos M3`. A descrição deverá preservar os seis achados/correções,53migrations,
+resultados acima, limites AT/escala e a ocorrência WebKit ainda inconclusiva.
+CI cobrirá core, database, web e first-use; upgrade M3 específico50→53 é local
+e não está automaticamente no workflow. Não alterar YAML para contornar falha.
+
+Próximo checkpoint técnico: reproduzir o botão legado no contexto integral
+WebKit com métricas sanitizadas suficientes no instante da falha, distinguir
+busy/dismiss/sinal e somente então corrigir a causa demonstrada. Não mudar
+timeout, proteção de confirmação, escrituração ou contratos para obter verde.
+Após correção comprovada, concluir Auth integral no código sem instrumentação;
+só então usar a autorização de publicar esta mesma macroentrega num único Draft,
+verificar CI e solicitar revisão Codex. Sem nova funcionalidade ou M4.
+
+20aceites M3 integrais e87históricos S4-A continuam NE. Aparelhos físicos,
+leitores de tela e homologação humana não executados. Orçamento mensal geral
+e rollover permanecem no roadmap. Riscos P3 de fingerprint, histórico e arrays
+continuam abertos; recuperação de pedidos permanece apenas em memória.
+
+Encerramento operacional: db:stop aprovado pelo harness; docker ps sem
+containers ativos e volume supabase_db_financeiro-s0-test preservado.
+Conferência final:50migrations pré-auditoria intactas (42incorporadas+8M3),
+50arquivos textuais do diff sem padrões reconhecíveis de segredo; SQL UTF-8/LF.
+Nenhum arquivo temporário rastreado. Capturas64/64 preservadas por SHA256.
+Limpeza final removeu somente18helpers/cópias temporários desta auditoria;
+nenhum diagnóstico foi versionado. Nenhum container permaneceu ativo.
