@@ -1,5 +1,30 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Checkpoint M3 integrada local —04/11/2026
+
+Branch `feat/s4-m3-planejamento-integrado`, base main `ac82ffc` e pacote
+`35fb6f8`. Aprovação D01-A–D11-A/esclarecimentos em `a0b8c68`; domínio `f6fe82f`,
+backend `276b1c8`, UI `3afc8d0`, correções `cd2434b`/`bbd31d8`. Ler `docs/S4_M3_RELATORIO_IMPLEMENTACAO.md` e
+`docs/S4_M3_CONTRATO_TECNICO.md` antes de retomar; resultados finais/gates e
+limites estão no relatório, não deduzir aprovação a partir deste cabeçalho.
+50migrations locais/42incorporadas intactas,13RPCs,5tabelas novas fechadas para
+DML cliente. Usar somente harness127.0.0.1:15422/projeto financeiro-s0-test.
+M3 não escreve dinheiro, não altera writers antigos, não usa fatura como custo
+duplicado nem sugere reserva executável apoiada em renda futura. Reservas podem
+coexistir na mesma conta; prova auxiliar não aumenta reserva/progresso. Curva
+libera cobertura hipoteticamente sem alterar persistência. Incompletude/custo
+falham explicitamente, inclusive certas referências futuras S2 e500séries/12meses.
+Payload/UUID pendentes só em memória; não inventar persistência após reload.
+20aceites M3 e87históricos S4-A continuam sem homologação integral. Sem push,
+PR, merge, deploy, banco hospedado, serviço pago ou M4. Regras históricas de
+“somente preparação M3” abaixo são sucedidas pela aprovação funcional posterior.
+Fechamento local: runtime `6fb9ddf`, teste `15df7fa`;215domínio,456SQL/API,
+145componentes, Auth integral192/192 no backend `bbd31d8` +20M3 finais após
+ajuste de rótulo (2novos/18repetidos), demo17+1skip histórico. Não afirmar
+uma integral194/194 no último ajuste visual. Build/check/lint/advisors passaram.
+Stack parada pelo harness; volume e64capturas restauradas por hash. Gates aptos
+à revisão local com ressalvas de cobertura/escala/AT/homologação, sem publicação.
+
 ## Autorização vigente — M3 integrada local,04/11/2026
 
 D01-A–D11-A aprovadas com os cinco esclarecimentos em

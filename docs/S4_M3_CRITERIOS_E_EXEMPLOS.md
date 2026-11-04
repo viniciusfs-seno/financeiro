@@ -1,5 +1,11 @@
 # M3 — exemplos determinísticos e critérios de aceite propostos
 
+Checkpoint de implementação local04/11/2026: aprovação funcional registrada;
+provas técnicas abaixo não substituem homologação integral. A seção4 preserva
+o resultado da preparação documental anterior, sem atribuí-lo à implementação.
+Ver [relatório](S4_M3_RELATORIO_IMPLEMENTACAO.md) e
+[contrato técnico](S4_M3_CONTRATO_TECNICO.md).
+
 03/11/2026, elaboração original. Contrato D01–D11 aprovado em04/11/2026;
 implementação local autorizada, mas aceites abaixo permanecem NE até execução.
 
@@ -141,3 +147,40 @@ não encontrou correspondências. Helper temporário removido, sem integração 
 Os critérios M3 continuam NE. Nenhuma nova suíte de produto, reset ou migration foi executada.
 Os resultados locais/remotos da Central mantêm seus SHAs e datas nos relatórios
 originais, sem atribuí-los ao HEAD desta branch documental.
+
+## 5. Rastreabilidade da implementação local —04/11/2026
+
+Provas do domínio em `packages/domain/tests/planning.test.ts`. SQL/HTTP em
+`supabase/tests/planning*.test.mjs`, concorrência com duas conexões observadas
+em `planning-concurrency.test.mjs` e limite/última vaga em `planning-capacity.test.mjs`; UI em `planning.test.tsx` e
+`apps/web/e2e-auth/planning.spec.ts`. Contagens finais e SHA no relatório.
+Todas as linhas continuam **NE como aceite integral**; “exercitado” identifica
+prova técnica parcial, não aprovação das jornadas nem homologação humana.
+
+| Critério | Prova técnica implementada/exercitada | Limite de comprovação |
+| --- | --- | --- |
+| M3-01 | Curva domínio; SQL corte histórico/transferência no conjunto e para fora; HTTP projeção; UI separa saldo/curva | Recorte recomposto, sem promessa bitemporal |
+| M3-02 | Domínio null; SQL item desconhecido e intenção card sem D; UI indeterminado | HH pendente; algumas dependências futuras recusam completude |
+| M3-03 | SQL target avulsa/recorrência, compra real/fatura/pagamento; projeto exclusivo/tags | Combinações parciais com evidência futura são recusadas explicitamente |
+| M3-04 | Política de contas/margem explícitas, transferências por escopo, validação UI | Hipóteses externas de financiamento não são inferidas |
+| M3-05 | Oráculo domínio de mínimo intermediário; SQL conservador/estimado | HH pendente |
+| M3-06 | SQL compra/fatura parcial/refund, consumo de reserva por liquidação; regressão C13 existente | Fatos S2 posteriores ao corte marcam incompletude |
+| M3-07 | SQL cobertura da mesma saída uma vez; gasto real posterior descobre reserva; meta/projeto exigem revisão; corrida S1×reserva e jornada UI | Não garante cobertura após qualquer fato financeiro futuro |
+| M3-08 | Casos exaustivos pequenos bigint;30comparações SQL com oráculo; mínimos/lote |99reservas por aceitação atômica |
+| M3-09 | Sugestão estimada condicionada; aceitação conservadora; revisões e cursor | Sem acumulação automática de rodadas mensais |
+| M3-10 | SQL transferência auxiliar exclusiva, não aditiva, correção posterior; corrida de duas metas | Não prova custódia nem toda cadeia possível de undo |
+| M3-11 | Parcelas exatas e agenda explícita; simulação mantém cobertura; UI datas/custos | Limite de trabalho20000 e parcelas fora de H; HH pendente |
+| M3-12 | SQL conversão de purchase/item única/imutável; E2E item→meta | Não cria compra real; atribuição financeira posterior é explícita |
+| M3-13 | UUID concorrente, reserva concorrente, prova disputada, COMMIT recusado, teto1000/última vaga e rollback após linha intermediária | Não forçados todos os interleavings/deadlocks M3 |
+| M3-14 | SQL custos exclusivos e tags; destinação divergente invalida financiamento completo | Rateio entre projetos não implementado; categorias detalhadas pendentes |
+| M3-15 | Tipos JSON originais/A-B-anon/JWT inválido, ACL/RLS; replay SQL/HTTP e perda real de resposta E2E | Payload só em memória; reload/logout podem perder recuperação |
+| M3-16 | Cursores tipados vinculados a identidade/revisão/fingerprint; contexto após espera; limite54000 | Meia-noite real e todas as combinações de paginação não forçadas |
+| M3-17 | Correção S1, refund S2, undo S3 nas duas ordens; custos/provas reavaliados | Sem adoção silenciosa de substituto; generalização limitada aos casos |
+| M3-18 | SQL custo bruto/refund/líquido e fatura distintos de orçamento/financiamento; UI projeto | Não inclui orçamento mensal por categoria/rollover; HH pendente |
+| M3-19 | Viewports320/390/768/1440, axe, foco/Radix, temas e teclado | Leitor de tela real, aparelho físico e homologação humana pendentes |
+| M3-20 | Regressão S0–Central, instalação limpa/upgrade e diff das42migrations incorporadas | CI remoto não executado nem autorizado nesta tarefa |
+
+As14esperas reais do arquivo de concorrência, a corrida adicional da última
+vaga, os demais testes SQL e os E2E têm sobreposição; não somar
+rótulos como casos independentes. AT-01/AT-06 permanecem qualificados por cenário.
+Os87aceites históricos S4-A continuam NE, separados desta matriz M3.

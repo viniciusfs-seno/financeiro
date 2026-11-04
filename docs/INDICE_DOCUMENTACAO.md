@@ -1,5 +1,14 @@
 # Índice da documentação
 
+M3 integrada local —04/11/2026:
+
+-[Contrato técnico implementado](S4_M3_CONTRATO_TECNICO.md):13RPCs, modelo,
+  segurança, protocolo transacional e limites publicados.
+-[Relatório de implementação](S4_M3_RELATORIO_IMPLEMENTACAO.md): aprovação,
+  commits, correções, testes reais, medições e gates locais.
+-[Matriz de aceites/provas](S4_M3_CRITERIOS_E_EXEMPLOS.md):20critérios M3
+  separados dos87históricos, sem aprovação automática por testes técnicos.
+
 | Arquivo | Função |
 | --- | --- |
 | `S4_M3_PACOTE_APROVACAO.md` | Proposta funcional integrada pós-PR20: S4-B/projeção, disponibilidade, metas, compras e projetos; aprovação conjunta ainda pendente, sem implementação |

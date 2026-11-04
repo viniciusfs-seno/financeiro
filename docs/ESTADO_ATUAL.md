@@ -1,5 +1,34 @@
 # Estado atual — S0–S3, S4-A e Central incorporadas à main
 
+## Estado vigente — M3 integrada validada localmente,04/11/2026
+
+D01-A–D11-A e os cinco esclarecimentos foram aprovados funcionalmente pelo
+proprietário; implementação local autorizada numa branch única
+`feat/s4-m3-planejamento-integrado`. Base main `ac82ffc` e pacote documental
+`35fb6f8`. Projeções S4-B, metas/reservas, simulações e projetos com UI existem
+localmente. Ler [relatório](S4_M3_RELATORIO_IMPLEMENTACAO.md) para contagens,
+SHAs e gates efetivos, sem transportar números históricos da Central/M1/M2.
+
+50migrations locais (42incorporadas intactas +8M3),5tabelas novas,13RPCs,
+30funções privadas, ACL/RLS/manifesto/guardas e replay. Sem escrita de dinheiro.
+Correções `cd2434b`/`bbd31d8` impedem exceder recursos e propagam perda de cobertura
+às metas/projetos; ler evidências e gates finais no relatório.
+Código final `6fb9ddf`, teste final `15df7fa`:215domínio,456SQL/API,145componentes,
+Auth integral192/192 em `bbd31d8` e20E2E M3 finais (2novos/18repetidos),
+demo17+1skip histórico. Check/tipagens/build/bundle/lint aprovados; advisors151
+sem bloqueantes. Ajuste final de rótulo foi validado proporcionalmente, sem
+alegar nova integral194/194. Stack parada, volume e64capturas preservados.
+Reserva na mesma conta é permitida; sugestão estimada não é reserva executável;
+prova auxiliar não soma ao progresso. Consumo integral não é deduzido além das
+parcelas no caixa. Liberação hipotética não altera reserva persistida.
+
+Limites explícitos de completude/custo permanecem, inclusive fatos card futuros
+em relação ao corte e500séries/12meses. Homologação física/humana e risco P3 de
+escala continuam abertos.20aceites M3 e87históricos S4-A não são aprovados
+automaticamente. Orçamento mensal geral/rollover seguem no roadmap, fora desta
+M3. Nenhum push/PR/merge/deploy/banco remoto/serviço pago/M4 autorizado ou feito.
+Os checkpoints abaixo permanecem históricos e não revogam esta autorização.
+
 ## Estado vigente — Central incorporada e M3 em especificação,03/11/2026
 
 PR20 MERGED: main `ac82ffc7424518571d348832ed0d54248520924e`, head incorporado
