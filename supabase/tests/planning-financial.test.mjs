@@ -136,3 +136,13 @@ test('M3 exclusive project cost and informational tag stay separate across relea
   const result=await detail(db,f,projects[1].resource_id);assert.equal(result.derived.net_cost_minor,'0');assert.equal(result.derived.needs_review,true);assert.equal(result.derived.known_funding_gap_minor,null);
  }finally{await db.end();}
 });
+test('M3 historical cash cut, selected-pool transfers and future income reconcile without double counting',async()=>{
+ const db=await connect();try{const f=await ready(db);const other=await tx(db,f.user,async()=>(await db.query("select public.create_personal_asset_account($1,'Conta de recorte','0','2020-01-01') r",[randomUUID()])).rows[0].r);
+  await tx(db,f.user,async()=>db.query("select public.post_personal_movement($1,'transfer',$2,$3,'20000','2020-01-03','Transferência própria do recorte',null)",[randomUUID(),f.account,other.account_id]));
+  for(const [kind,amount,on] of [['expense','10000','2020-01-04'],['income','70000','2020-01-05']])await tx(db,f.user,async()=>db.query('select public.post_personal_movement($1,$2,$3,null,$4,$5,$6,null)',[randomUUID(),kind,f.account,amount,on,'Fluxo fictício do recorte']));
+  await planningPolicy(db,f,{accounts:[f.account,other.account_id],margin_minor:'0'});const query={base_on:'2020-01-02',horizon_on:'2020-01-06'},p=await planningProjection(db,f,query);
+  assert.equal(p.base_minor,'100000');assert.equal(p.historical,true);assert.equal(p.execution_allowed,false);assert.equal(p.flows.length,2);assert.equal(p.conservative.budget_minor,'90000');assert.equal(p.estimated.points.at(-1).cash_minor,'160000');
+  await planningPolicy(db,f,{accounts:[f.account],margin_minor:'0'});const outside=await planningProjection(db,f,query);assert.equal(outside.base_minor,'100000');assert.equal(outside.conservative.budget_minor,'70000');assert.equal(outside.flows.length,3);
+  assert.equal(outside.flows.filter(x=>x.source.movement_kind==='transfer').length,1);
+ }finally{await db.end();}
+});
