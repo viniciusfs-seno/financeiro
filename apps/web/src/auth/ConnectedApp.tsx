@@ -8,7 +8,7 @@ import { Onboarding } from './Onboarding';
 import { PersonalSpace } from './PersonalSpace';
 import { submitAccount } from '../features/accounts/submit-account';
 import type { Params, Rpc } from '../features/ledger/contracts';
-import { originReader } from '../features/recurrences/origins';
+import { centralOriginReader } from '../features/central/client';
 
 function AccessFrame({ children }: { children: React.ReactNode }) {
   return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">DESENVOLVIMENTO LOCAL</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
@@ -101,7 +101,7 @@ function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: ()
     return snapshot;
   }
   return <PersonalSpace rpc={rpc} snapshot={load.snapshot} signOut={signOut}
-    readOrigins={originReader(client,space)}
+    readOrigins={centralOriginReader(rpc,space)}
     submitAccount={(request, signal) => submitAccount(client, request, space, signal)} refreshAccounts={refreshAccounts}
     refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} />;
 }

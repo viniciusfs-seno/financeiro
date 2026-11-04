@@ -1,5 +1,20 @@
 # S4A-M2 — auditoria final e preparação de integração M1/M2
 
+## Pós-merge PR19 e Central de Contas —02/11/2026
+
+PR19 confirmado MERGED em22:31:16Z; merge **c8f6b5963740dc03e910ba8ca270da38dd5f4132**,
+head incorporado f108c74. CI41513149967 daquele head passou em core/database/web/
+first-use;371 SQL/API,120 componentes e152 Auth são provas históricas do head,
+não novas execuções desta preparação nem aprovação dos87 critérios integrais.
+Segunda revisão Codex sem novos achados; ressalvas de memória/1000/homologação
+e limites AT-01/AT-06 mantidos. Registros de Draft/CI pendente abaixo são históricos.
+
+M2 está incorporada; transporte histórico encerrado. Continuidade de avulsas e
+lembretes persistentes é outra entrega local na branch feat/s4a-central-contas,
+com [contrato ainda proposto](CENTRAL_CONTAS_CONTRATO_FUNCIONAL_PROPOSTO.md).
+Nenhuma alteração retroativa à M2 ou aprovação funcional nova decorre deste merge.
+
+
 ## Correção da revisão remota do PR19 —02/11/2026
 
 Draft publicado em https://github.com/viniciusfs-seno/financeiro/pull/19,

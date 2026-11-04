@@ -16,6 +16,7 @@
     "db:reset": "node scripts/local-db.mjs reset",
     "test:sql": "node scripts/local-db.mjs sql",
     "test:db": "node --test --test-concurrency=1 supabase/tests/*.test.mjs",
+    "test:db:upgrade": "node scripts/test-central-upgrade.mjs",
     "db:advisors": "node scripts/local-db.mjs advisors",
     "db:lint": "node scripts/local-db.mjs lint",
     "db:stop": "node scripts/local-db.mjs stop",
