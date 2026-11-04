@@ -228,6 +228,8 @@ scenario('Segurança de catálogo: RLS, search_path, funções e grants mínimos
     // checks below; financial writers and their contracts remain unchanged.
     'payable_obligations','payable_allocations','payable_allocation_releases','payable_refund_proofs',
     'central_events','central_operation_receipts','central_reminder_preferences','central_reminder_states','central_space_heads',
+    // M3 planning metadata. Exact catalog, no direct client writes or ledger changes.
+    'planning_resources','planning_heads','planning_events','planning_receipts',
   ].sort());
   assert.ok(tables.rows.every(r => r.relrowsecurity));
   const funcs = await db.query(`select n.nspname,p.proname,p.prosecdef,p.proconfig,
