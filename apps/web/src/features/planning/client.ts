@@ -53,6 +53,12 @@ export function readDistributionReceipt(value:unknown,space:string,suggestion:Pa
  if(new Set(changes.map(c=>record(c.body).goal_id)).size!==expected.length||id(r.resource_id)!==changes[0].id)throw invalid();
  return {...r,replayed:bool(r.replayed)};
 }
+export function readGoalSuggestion(value:unknown,space:string,scenario:string):Params{
+ const r=planningEnvelope(value,space),budget=BigInt(money(r.budget_minor)),residual=BigInt(money(r.residual_minor)),names=record(r.goal_names),seen=new Set<string>();
+ if(r.scenario!==scenario||budget<0n||residual<0n||r.requires_conservative_revalidation!==true)throw invalid();bool(r.conditional);record(r.projection);
+ let sum=0n;for(const value of array(r.allocations)){const a=record(value),goal=id(a.goal_id),amount=BigInt(money(a.amount_minor));if(amount<0n||seen.has(goal))throw invalid();text(names[goal]);seen.add(goal);sum+=amount;}
+ if(sum+residual!==budget)throw invalid();return r;
+}
 export function planningFailure(e:unknown):{kind:'review'|'rejected'|'uncertain';message:string}{
  const error=e&&typeof e==='object'?record(e):{},code=String(error.code),message=String(error.message);
  if(code==='55000'&&['M3_REVISION_CONFLICT','M3_REVIEW_CONFLICT','M3_CURSOR_CONFLICT'].includes(message))return{kind:'review',message:'Os dados mudaram. Consulte uma nova prévia e confirme novamente.'};

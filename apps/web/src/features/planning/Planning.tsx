@@ -5,7 +5,7 @@ import {civilLabel} from '../../lib/money';
 import {record,text,money,civil,type Params,type Rpc} from '../ledger/contracts';
 import {array,bool} from '../recurrences/contracts';
 import {usePage} from '../ledger/usePage';
-import {planningEnvelope,planningFailure,provesNoPlanningReceipt,readPlanningContext,readDistributionReceipt,readProjection,readResource,readResourcePage,planningSourceLabels,type PlanningContext,type PlanningKind,type PlanningResource,type Projection} from './client';
+import {planningEnvelope,planningFailure,provesNoPlanningReceipt,readPlanningContext,readDistributionReceipt,readGoalSuggestion,readProjection,readResource,readResourcePage,planningSourceLabels,type PlanningContext,type PlanningKind,type PlanningResource,type Projection} from './client';
 import {usePlanningOperations,PlanningBody} from './operations';
 import {GoalForm,PolicyForm,ProjectForm,PurchaseForm,ReferenceForm,ReserveForm} from './forms';
 import './planning.css';
@@ -107,7 +107,7 @@ function Distribution({rpc,space,context}:{rpc:Rpc;space:string;context:Planning
  const ops=usePlanningOperations(rpc,space),[scenario,setScenario]=useState('conservative'),[account,setAccount]=useState(''),[data,setData]=useState<Params|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),sequence=useRef(0),controller=useRef<AbortController|null>(null);
  useEffect(()=>()=>{sequence.current++;controller.current?.abort();},[]);
  async function suggest(){const ticket=++sequence.current;controller.current?.abort();const c=new AbortController();controller.current=c;setData(null);setError('');setBusy(true);
-  try{const s=planningEnvelope(await rpc('suggest_personal_goal_distribution',{p_scenario:scenario},c.signal),space);money(s.budget_minor);bool(s.conditional);array(s.allocations).forEach(a=>{const v=record(a);text(v.goal_id);money(v.amount_minor);});money(s.residual_minor);if(ticket===sequence.current)setData(s);}
+  try{const s=readGoalSuggestion(await rpc('suggest_personal_goal_distribution',{p_scenario:scenario},c.signal),space,scenario);money(s.budget_minor);bool(s.conditional);array(s.allocations).forEach(a=>{const v=record(a);text(v.goal_id);money(v.amount_minor);});money(s.residual_minor);if(ticket===sequence.current)setData(s);}
   catch{if(ticket===sequence.current)setError('Não foi possível produzir um plano completo. Confira cobertura, mínimos obrigatórios e tetos.');}finally{if(ticket===sequence.current)setBusy(false);}
  }
  function accept(){if(!data||!account)return;const suggestion=structuredClone(data),selectedAccount=account;
