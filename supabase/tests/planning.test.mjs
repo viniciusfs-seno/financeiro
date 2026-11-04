@@ -68,7 +68,7 @@ test('M3 immutable history and missing manifest do not permit a bypass',async()=
 test('M3 later real expense changes coverage without being blocked by a virtual reserve',async()=>{
  const db=await connect();try{const f=await setup(db);await planningPolicy(db,f);const g=await planningCommand(db,f,'save_goal','goal',goalBody());
   await planningCommand(db,f,'reserve','reserve',{goal_id:g.resource_id,account_id:f.account,amount_minor:'80000',coverage:[]});
-  await bank(db,f,'50000');const p=await planningProjection(db,f);assert.equal(p.base_minor,'50000');assert.equal(p.conservative.minimum_minor,'-40000');assert.equal(p.conservative.budget_minor,'0');
+  await bank(db,f,'50000');const p=await planningProjection(db,f);assert.equal(p.base_minor,'50000');assert.equal(p.conservative.minimum_minor,'-40000');assert.equal(p.conservative.budget_minor,null);assert.equal(p.conservative.complete,false);assert(p.conservative.reasons.includes('RESERVE_COVERAGE_REQUIRES_REVIEW'));
  }finally{await db.end();}
 });
 
