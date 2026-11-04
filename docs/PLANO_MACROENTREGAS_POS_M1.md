@@ -1,5 +1,13 @@
 # Plano de macroentregas pós-M1
 
+## Aprovação M3 e fronteiras —04/11/2026
+
+D01-A–D11-A aprovadas com cinco esclarecimentos no pacote. Implementação local
+integrada autorizada em `feat/s4-m3-planejamento-integrado`; sem publicação ou M4.
+Orçamento próprio de projetos entra na M3. **Orçamento mensal geral por categoria
+e rollover automático continuam no roadmap futuro do Financeiro**, sujeitos a
+contrato e autorização próprios; não foram descartados do produto.
+
 ## Organização vigente pós-PR20 —03/11/2026
 
 M1, M2 e Central incorporadas; base atual ac82ffc7424518571d348832ed0d54248520924e,

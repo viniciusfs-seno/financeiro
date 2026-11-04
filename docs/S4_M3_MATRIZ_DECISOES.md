@@ -1,6 +1,15 @@
 # M3 — matriz conjunta D01–D11
 
-03/11/2026. **Todas as alternativas abaixo estão PENDENTES.**
+03/11/2026, elaboração original. **D01-A–D11-A APROVADAS em04/11/2026**,
+com os cinco esclarecimentos vinculantes do
+[contrato](S4_M3_PACOTE_APROVACAO.md#aprovação-expressa-04112026).
+Alternativas B/C permanecem fora do escopo aprovado. Referências originais a
+deliberação pendente abaixo documentam a proposta, não o estado vigente.
+Em D01/D06, leitura exploratória pode produzir sugestões condicionadas com renda
+qualificada; somente cobertura conservadora autoriza reserva real. D04 admite
+várias reservas na mesma conta, sem transferência. D07/D10 não duplicam consumo
+integral e parcelas no caixa. Orçamento mensal/rollover seguem futuros, sem
+descarte do produto. D01/D04/D11 não baixam reserva persistida por cenário.
 Complementa o [pacote funcional](S4_M3_PACOTE_APROVACAO.md).
 IDs preservam o [feedback original](FEEDBACK_STAKEHOLDER_20261028.md).
 A recomendação conjunta é **A para D01–D11**. Regras comuns, exemplos e limites

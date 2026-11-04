@@ -1,5 +1,11 @@
 # S4 — Registro de decisões do proprietário
 
+**04/11/2026 — aprovação expressa M3:** proprietário aprovou funcionalmente
+D01-A–D11-A do feedback, com cinco esclarecimentos registrados no
+[pacote](S4_M3_PACOTE_APROVACAO.md). Implementação integrada local autorizada,
+sem publicação, M4 ou mudanças em writers/contratos históricos. Não confundir
+esses IDs com A-DC01–10. Aceites técnicos/humanos não são aprovados por autorização.
+
 **Checkpoint documental pós-PR20 —03/11/2026:** main ac82ffc incorpora a Central;
 42 migrations preservadas. [Pacote M3](S4_M3_PACOTE_APROVACAO.md) propõe detalhar
 S4-B/projeção e integrar metas/compras/projetos em uma macroentrega futura.

@@ -1,6 +1,10 @@
 # M3 — arquitetura conceitual, interfaces e desenvolvimento
 
-03/11/2026. **Proposta dependente de aprovação D01–D11. Sem DDL ou código M3.**
+03/11/2026, proposta original. D01–D11 aprovadas em04/11/2026 com os cinco
+esclarecimentos do pacote; implementação local integrada autorizada. O modelo
+abaixo é referência conceitual, não prova de objetos já instalados.
+Sugestões exploratórias estimadas têm condição/cobertura explícitas e não são
+capacidade de reserva. Comandos de reserva sempre recalculam o conservador.
 Referência funcional: [pacote](S4_M3_PACOTE_APROVACAO.md).
 
 ## 1. Reuso e fronteiras

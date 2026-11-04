@@ -1,6 +1,38 @@
 # M3 — pacote funcional para aprovação
 
-03/11/2026, Fortaleza. **PROPOSTA: nenhuma decisão nova aprovada.**
+03/11/2026, Fortaleza. Proposta original; **aprovada funcionalmente em04/11/2026**
+com os cinco esclarecimentos abaixo. Implementação local integrada autorizada
+pelo proprietário, sem push/PR/merge/deploy, banco remoto, serviços pagos ou M4.
+
+## Aprovação expressa —04/11/2026
+
+“Aprovo funcionalmente o pacote recomendado D01-A–D11-A para a M3”.
+Os esclarecimentos vinculantes complementam as cláusulas originais:
+
+1. D01/D06: distribuível executável é conservador; planejamento exploratório
+   pode sugerir com receitas futuras qualificadas, identificando condição e
+   ausência de cobertura conservadora. Sugestão condicionada não cria reserva
+   executável automaticamente. O servidor revalida cobertura conservadora na
+   operação apropriada, mesmo que uma sugestão estimada tenha sido consultada.
+2. D04: reservas virtuais podem coexistir na mesma conta, sem transferência.
+   Transferência própria efetiva é prova auxiliar, não aumenta automaticamente
+   reserva, saldo ou progresso. Sugerido/reservado/comprovado são distintos.
+3. D07/D10: consumo econômico integral e caixa parcelado permanecem separados;
+   nunca deduzir compra integral e suas parcelas na mesma projeção de caixa.
+   Agenda S2 é autoritativa para compras/faturas reais.
+4. D10: orçamento de projeto nesta M3; orçamento mensal geral por categoria e
+   rollover automático permanecem no roadmap futuro, fora desta implementação,
+   sem serem descartados do produto.
+5. D01/D04/D11: reserva/obrigação correspondente oneram disponibilidade uma vez;
+   liberação hipotética de cenário não altera reserva persistida. Liberação ou
+   consumo real exigem operação apropriada e evidência válida.
+
+Esclarecimento1 amplia explicitamente a leitura exploratória da proposta inicial,
+que vedava sugestão executável sem cobertura, mas não contratava sugestão estimada.
+Não há conflito com a segurança de reservas: exploração condicionada e execução
+conservadora são caminhos distintos. Os demais esclarecimentos ratificam A.
+O texto original abaixo preserva a elaboração e as recomendações, sucedido por
+esta aprovação; referências a decisão pendente são históricas, não reabrem D01–D11.
 Branch documental `docs/s4-m3-pacote-aprovacao`. Base incorporada:
 `ac82ffc7424518571d348832ed0d54248520924e` (merge PR20).
 O PR20 incorporou `1cb9e81a5adc48c09e8f8f3bb0e0494d7cb0cd68`, em

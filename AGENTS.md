@@ -1,5 +1,18 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Autorização vigente — M3 integrada local,04/11/2026
+
+D01-A–D11-A aprovadas com os cinco esclarecimentos em
+docs/S4_M3_PACOTE_APROVACAO.md. Implementar localmente projeção S4-B, metas/reservas,
+compras simuladas e projetos em uma única branch feat/s4-m3-planejamento-integrado,
+com migrations aditivas, testes determinísticos/PG/HTTP/concorrência/E2E e commits.
+Planejamento estimado pode sugerir condicionalmente, mas reserva executável exige
+cobertura conservadora revalidada. Reserva na mesma conta não exige transferência;
+aporte é prova auxiliar; custo integral/parcelas não duplicam caixa; reserva não
+é baixada por cenário. Orçamento mensal/rollover permanecem futuros. Sem alterar
+writers/migrations incorporadas, push/PR/merge/deploy, banco remoto, pagos ou M4.
+Checkpoints documentais anteriores são históricos e não impedem este escopo novo.
+
 ## Checkpoint vigente — pós-PR20 e proposta M3,03/11/2026
 
 PR20 incorporado na main ac82ffc7424518571d348832ed0d54248520924e,

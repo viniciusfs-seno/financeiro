@@ -1,6 +1,19 @@
 # M3 — exemplos determinísticos e critérios de aceite propostos
 
-03/11/2026. **Proposta para aprovação, sem implementação de produto.**
+03/11/2026, elaboração original. Contrato D01–D11 aprovado em04/11/2026;
+implementação local autorizada, mas aceites abaixo permanecem NE até execução.
+
+Esclarecimentos aprovados acrescentam estas provas obrigatórias:
+
+- M3-07/10: várias reservas na mesma conta sem transferência; aporte auxiliar
+  não aumenta saldo/progresso/reserva; cenário não baixa a reserva persistida.
+- M3-06/11/18: custo integral da compra nunca é deduzido além das parcelas no
+  caixa; compras reais seguem agenda S2, sem total mensal de categoria nesta M3.
+- M3-09: explorar sugestão estimada com receita qualificada informa condição
+  e cobertura conservadora insuficiente; nenhuma aceitação cria reserva sem
+  revalidar cobertura conservadora. Sugestão condicionada nunca posta dinheiro.
+- M3-07/13: liberação/consumo real por operação própria validada e auditável;
+  dedução única da reserva destinada, sem alteração persistida pela simulação.
 Complementa [contrato](S4_M3_PACOTE_APROVACAO.md),
 [decisões](S4_M3_MATRIZ_DECISOES.md) e
 [arquitetura](S4_M3_ARQUITETURA_PROPOSTA.md).
