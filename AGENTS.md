@@ -1,5 +1,20 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Retomada Auth/WebKit —04/11/2026
+
+Base786a40f, mainac82ffc. Causa ainda inconclusiva; não publicar por verde
+isolado. Nova reprodução: WebKit13aprovados/1falho/83não executados, botão
+Conferir registros desabilitado após recibo na correção de compra S2. Coletor
+temporário corrigido por arquivo depois de falha de registro via módulo em cache;
+não capturou busy/dismiss no erro real. Dirigidos4/4,30/30,14/14,16/16 e13
+componentes passaram, sem provar correção causal. Ler a seção Retomada da
+auditoria M3. Limite de repetições atingido; nenhum novo integral194 executado.
+Sem alteração de produto/SQL/writers/migrations/timeouts; seis P2 preservados.
+Testes restaurados,64capturas por hash preservadas, stack parada e volume mantido.
+Somente documentação commitada; Draft/CI/Codex continuam pendentes e gate
+Auth bloqueado. Próxima prova: estado sanitizado na própria falha, sem especular
+ou antecipar habilitação. Sem push/merge/deploy/banco remoto/M4.
+
 ## Auditoria e publicação Draft M3 autorizadas —04/11/2026
 
 Checkpoint da regressão após53migrations:467/467 SQL/API,770,79s, sem falhas/skips;

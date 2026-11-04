@@ -1,5 +1,17 @@
 # Estado atual — S0–S3, S4-A e Central incorporadas à main
 
+## Retomada dirigida Auth/WebKit —04/11/2026
+
+Base786a40f/mainac82ffc. Falha do botão após recibo novamente reproduzida na
+correção de compra S2 WebKit:13aprovados,1falho,83não executados. Causa não
+demonstrada; observador não capturou estados nesse erro e foi corrigido por
+arquivo. Lotes seguintes14/14 e16/16 passaram; não é correção causal. Componentes
+dirigidos de recibo/replay13/13, build/tipagem/bundle aprovados. Nenhum produto,
+SQL ou contrato alterado;467SQL/API e215/149 anteriores continuam históricos.
+Gate Auth/publicação bloqueado; não houve push/PR/CI/revisão Codex. Testes e64
+capturas restaurados, stack parada com volume preservado. Detalhes e próximo
+passo mínimo na seção Retomada de S4_M3_AUDITORIA_INDEPENDENTE.md.
+
 ## Auditoria/publicação M3 —04/11/2026
 
 Checkpoint da regressão após53migrations:467/467 SQL/API,770,79s, sem falhas/skips;

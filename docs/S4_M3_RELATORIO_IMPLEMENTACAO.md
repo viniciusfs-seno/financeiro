@@ -1,5 +1,13 @@
 # M3 — planejamento financeiro integrado, entrega local
 
+Retomada Auth/WebKit04/11/2026, base786a40f: bloqueio novamente reproduzido
+em correção de compra S2. Não há causa demonstrada nem correção de produto;
+lotes dirigidos verdes não liberam publicação. Coletor temporário corrigido
+por arquivo, testes restaurados,13componentes recibo/replay aprovados. Nenhuma
+alteração financeira/SQL; provas anteriores mantêm seus SHAs. A seção Retomada
+da auditoria registra os resultados e o limite de novas repetições. Sem Draft,
+push, CI remoto ou revisão Codex nesta rodada; Auth/publicação bloqueados.
+
 ## Checkpoint posterior — auditoria adversarial e Draft autorizado
 
 04/11/2026. Autorização posterior permite publicar esta única branch como Draft

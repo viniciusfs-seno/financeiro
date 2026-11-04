@@ -169,7 +169,7 @@ solicitação Codex não equivale a aprovação.
 ## Fechamento local sobre53 migrations
 
 Código financeiro validado: 4c9ba81; frontend 9b9e555; sincronização de
-teste legado f20912758d203c6ae9db98055adbd4b9fc9d276. A última alteração
+teste legado bf20912758d203c6ae9db98055adbd4b9fc9d276. A última alteração
 não modifica produto nem SQL. Rodada integral final: **467/467 SQL/API**,
 770,79s, sem falhas, cancelamentos ou skips;60casos M3 incluídos
 (49anteriores+11auditoria) e407regressões anteriores. C04/C13/T2/concorrência
@@ -304,3 +304,100 @@ Conferência final:50migrations pré-auditoria intactas (42incorporadas+8M3),
 Nenhum arquivo temporário rastreado. Capturas64/64 preservadas por SHA256.
 Limpeza final removeu somente18helpers/cópias temporários desta auditoria;
 nenhum diagnóstico foi versionado. Nenhum container permaneceu ativo.
+
+## Retomada dirigida Auth/WebKit —04/11/2026
+
+Base recebida `786a40f42e5c56883241e4e91396347a8ce1c44e`, main remota
+conferida por fetch: `ac82ffc7424518571d348832ed0d54248520924e`. Árvore inicial
+limpa. Esta rodada não reiniciou a auditoria financeira nem alterou produto,
+contratos, writers, migrations ou timeouts. As seis correções AM3-01–06
+permanecem byte a byte iguais;467SQL/API,215domínio e149componentes anteriores
+são evidências históricas, não reexecuções desta retomada.
+
+### Condição real de prontidão e localização
+
+`Imports.tsx` não contém o botão Conferir registros; sua confirmação tem outro
+fluxo. O ajuste377226b de aguardar o histórico continua preservado.
+O botão é renderizado por `ledger/OperationDialog.tsx`:
+`disabled={busy || !dismiss}`. Recibo validado não significa saída imediatamente
+liberada: `read/after` precisa terminar e o timer de proteção de500ms precisa
+liberar dismiss. A trava do diálogo também considera uncertain; pending.current
+impede envio concorrente e o AbortSignal protege componentes descartados.
+Não foi encontrada autorização contratual para retirar essas proteções.
+
+### Execuções novas, separadas por finalidade
+
+Node24.22.1; harness local confirmou PostgreSQL17.11/53migrations, projeto e
+container esperados em127.0.0.1:15422. Sem reset ou reinstalação. Nenhum outro
+cliente ativo foi observado na conferência de banco.
+
+| Execução | Resultado | Limite |
+| --- | --- | --- |
+| Falhos históricos, WebKit sem instrumentação |4/4,45,5s | Cartão390/1440, CSV→OFX e categoria; não prova causalidade |
+| Recorte ordenado contas/cartões/importação/categoria, duas repetições WebKit |30/30,3,3min | Observação passiva, sem alteração de produto |
+| Contexto WebKit com parada na primeira falha |13aprovados,1falho,83não executados,2,8min | Reproduziu o botão bloqueado, não é um integral aprovado |
+| Contas/cartões após corrigir o registro do coletor |14/14,1,5min | Recorte dirigido; não reproduziu a falha |
+| Cartão/categoria Chromium e WebKit, duas repetições |16/16,3,0min | Último lote dirigido; nenhum retry automático |
+| OperationDialog e operações incertas/replay, componentes |13/13,2,68s | Não comprova ausência do problema em browser |
+| Build autenticado/tipagem/bundle | Aprovados | Mesmo código de produção de786a40f |
+
+As execuções se sobrepõem; não somar rótulos como cobertura financeira nova.
+Não houve nova Auth integral194 nesta retomada, nem reexecução pesada SQL/API,
+demo, concorrência ou advisors: nenhum código financeiro foi alterado.
+
+### Reprodução observada e coleta
+
+O contexto WebKit falhou em `cards.spec.ts`, cenário corrigir compra paga gera
+crédito/cancelar pagamento/corrigir estorno. Primeira correção da compra,
+chamada reviewAndConfirm: título Registro confirmado visível, botão Conferir
+registros encontrado com disabled, timeout90s em locator.click. O reporter
+mostrou duas esperas por enabled/stable e novas tentativas internas da ação;
+nenhum timeout foi ampliado. Não é evidência de falha de COMMIT.
+
+A primeira versão do observador compartilhado não registrou hooks nos arquivos
+seguintes devido ao cache de módulo do Playwright; não capturou busy/dismiss
+nesse erro. Foi corrigida para instalação explícita por arquivo. Isso é falha
+do coletor temporário, não diagnóstico do produto. Os lotes seguintes passaram,
+logo **os estados no instante da falha real continuam não demonstrados**.
+
+O coletor lê somente booleanos do diálogo e do AbortSignal, estado disabled,
+visibilidade, estágio do efeito e nomes/durações/status de RPC. Leitura de
+internos React é diagnóstico temporário e dependente desta versão; não é API
+do produto. Nenhum timer, estado ou resposta da aplicação foi modificado.
+Trace/HAR bruto Auth permaneceu desativado; captura é restrita ao botão, apenas
+após falha. Não há headers, corpos, sessões, tokens ou dados financeiros no
+registro. A captura real não foi obtida; nenhuma imagem de calibração foi
+apresentada como evidência do defeito.
+
+O registro corrigido foi validado por uma autoverificação sintética que falhou
+intencionalmente, sem Auth ou banco, e gerou JSON/PNG sanitizados. Esse teste
+temporário e seus artefatos foram removidos; ele não integra as contagens de
+produto acima e não comprova a causa da falha real.
+
+### Resultado e próximo passo mínimo
+
+Classificação: **causa inconclusiva**, produto versus teste versus infraestrutura
+ainda não discriminados. A ocorrência não foi descartada como inofensiva.
+Não se introduziu correção especulativa de React, sincronização adicional,
+liberação precoce de saída, grant, timeout maior ou nova RPC/migration.
+
+Limite dirigido atingido: não repetir integrais ou perseguir um verde. A próxima
+prova necessária é capturar busy/dismiss/pending/aborted e término das leituras
+na mesma ocorrência bloqueada. O coletor passivo corrigido fica somente local,
+ignorado, em `.supabase/auth-checkpoint-diagnostics.ts`; instalador/runner
+também ignorados. Não integra o futuro PR. Com a stack protegida iniciada,
+instalar por `node .supabase/auth-checkpoint-hooks.mjs`, executar um contexto
+WebKit com `--max-failures=1` e restaurar os testes por
+`node .supabase/auth-checkpoint-hooks.mjs restore`. A coleta ocorre após falha,
+sem mudar o comportamento da aplicação. Revisar a captura antes de qualquer
+nova correção; depois, testes dirigidos e Auth integral limpa sem o coletor.
+
+Gate de causa/correção: **BLOQUEADO**. Gate Auth integral: **BLOQUEADO**.
+CI/Codex: **PENDENTES, não solicitados**. Draft/merge: **NÃO RECOMENDÁVEIS**.
+Demais gates financeiros da seção anterior permanecem com seus limites e SHAs,
+sem promoção das seis correções ou aceites a homologação integral.
+
+Encerramento: arquivos de teste restaurados e diff de src/e2e/SQL/domínio contra
+786a40f vazio. Quinze capturas regravadas foram restauradas;64hashes históricos
+preservados. Stack parada pelo harness, volume preservado. Nenhum push, PR,
+merge, deploy, banco hospedado ou M4. O commit desta rodada é documental.
