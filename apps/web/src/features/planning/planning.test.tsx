@@ -8,7 +8,7 @@ import {RecurrenceOperationHost} from '../recurrences/OperationHost';
 import {ids,ctx,snapshot} from '../recurrences/test-fixtures';
 import {record,type Params,type Rpc} from '../ledger/contracts';
 import {Planning} from './Planning';
-import {GoalForm,PolicyForm,PurchaseForm,ReserveForm} from './forms';
+import {GoalForm,PolicyForm,PurchaseForm,ReserveForm,planningFlowLabel} from './forms';
 import {readPlanningContext,readProjection,readResource,readPlanningReceipt,readGoalSuggestion,planningFailure,preparePlanning,type PlanningIntent} from './client';
 import {usePlanningOperations} from './operations';
 const contextWire=()=>({version:'1',space_id:ids.space,context:ctx,space_revision:'0',policy:{accounts:[ids.account],margin_minor:'10000',horizon_days:90},accounts:[{id:ids.account,name:'Conta fictícia',archived:false}],cards:[]});
@@ -48,6 +48,10 @@ it('M3 suggestion parser rejects unbalanced residual, missing names and duplicat
 });
 it('M3 capacity refusal explains preservation of existing records and never claims unknown success',()=>{
  const failure=planningFailure({code:'54000',message:'M3_RESOURCE_CAPACITY_EXCEEDED'});expect(failure.kind).toBe('rejected');expect(failure.message).toContain('1.000 registros');expect(failure.message).toContain('Nenhum novo registro foi confirmado');expect(failure.message).toContain('consultados e revisados');
+});
+it('M3 distinct obligations with the same date/value remain identifiable in reserve destination choices',()=>{
+ const f={due_on:ctx.financial_day,amount_minor:'10000',source:{kind:'payable',terms:{name:'Conta identificada'}}};
+ const one=planningFlowLabel({...f,identity:'payable:'+ids.entry}),two=planningFlowLabel({...f,identity:'payable:'+ids.line});expect(one).not.toBe(two);expect(one).toContain('Conta avulsa · Conta identificada');expect(one).toContain('R$ 100,00');expect(one).toContain(ids.entry);expect(planningFlowLabel({...f,amount_minor:null,identity:'payable:'+ids.entry})).toContain('valor desconhecido');
 });
 it('M3 projection distinguishes real cash, conservative budget and conditional exploration',async()=>{
  const rpc=rpcStub();render(wrap(<Planning rpc={rpc} snapshot={snapshot}/>,rpc));
