@@ -1,5 +1,5 @@
 import {StrictMode} from 'react';
-import {render,screen,waitFor} from '@testing-library/react';
+import {act,fireEvent,render,screen,waitFor} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {MemoryRouter} from 'react-router-dom';
 import {it,expect,vi} from 'vitest';
@@ -77,13 +77,13 @@ it('M3 hypothetical installment form preserves monthly anchor and requires cost 
  const user=userEvent.setup(),submit=vi.fn();render(wrap(<PurchaseForm rpc={rpcStub()} snapshot={snapshot} context={readPlanningContext(contextWire(),ids.space)} submit={submit}/>));await user.type(screen.getByLabelText('Nome da intenção ou item'),'Compra planejada');await user.type(screen.getByLabelText('Custo total, incluindo juros e custos'),'100,00');await user.clear(screen.getByLabelText('Número de parcelas mensais'));await user.type(screen.getByLabelText('Número de parcelas mensais'),'3');await user.type(screen.getByLabelText('Motivo da decisão'),'Hipótese explícita');await user.click(screen.getByRole('button',{name:'Consultar prévia'}));expect(submit).not.toHaveBeenCalled();await user.click(screen.getByLabelText('Confirmei o custo total e as premissas; não há taxa omitida conhecida'));await user.click(screen.getByRole('button',{name:'Consultar prévia'}));expect(submit.mock.calls[0][0].body.due_dates).toEqual(['2028-01-31','2028-02-29','2028-03-31']);expect(submit.mock.calls[0][0].body.active).toBe(false);
 });
 function Launch({rpc}:{rpc:Rpc}){const ops=usePlanningOperations(rpc,ids.space);return <button onClick={e=>ops.open({title:'Meta de teste',returnFocus:e.currentTarget,form:submit=><button onClick={()=>submit(intent)}>Consultar prévia</button>})}>Abrir decisão M3</button>;}
-it('M3 an old projection response cannot overwrite a newer refresh even when cancellation is ignored',async()=>{
+it('M3 an old projection response cannot overwrite changed filters even when cancellation is ignored',async()=>{
  let calls=0,release!:(v:unknown)=>void;const user=userEvent.setup();
- const rpc:Rpc=async(m,p,s)=>{if(m==='get_personal_financial_projection'&&++calls===1)return new Promise(resolve=>{release=resolve;});return rpcStub()(m,p,s);};
+ const rpc:Rpc=async(m,p,s)=>{if(m==='get_personal_financial_projection'&&record(p.p_query).base_on){if(++calls===1)return new Promise(resolve=>{release=resolve;});return{...projectionWire(),horizon_on:record(p.p_query).horizon_on};}return rpcStub()(m,p,s);};
  render(wrap(<Planning rpc={rpc} snapshot={snapshot}/>,rpc));await screen.findByRole('heading',{name:'Caixa ao longo do período'});
- await user.click(screen.getByRole('button',{name:'Atualizar planejamento'}));await screen.findByRole('heading',{name:'Caixa ao longo do período'});
- release({...projectionWire(),conservative:{...curve(),complete:false,reasons:['UNKNOWN_AMOUNT'],budget_minor:null}});
- await waitFor(()=>expect(screen.queryByText('A avaliação está incompleta')).not.toBeInTheDocument());expect(screen.getByText('Conservador — sem renda ainda não recebida')).toBeInTheDocument();
+ await user.click(screen.getByRole('button',{name:'Consultar corte e horizonte'}));fireEvent.change(screen.getByLabelText('Fim do horizonte'),{target:{value:'2028-05-01'}});await user.click(screen.getByRole('button',{name:'Consultar corte e horizonte'}));await screen.findByRole('heading',{name:'Caixa ao longo do período'});
+ await act(async()=>{release({...projectionWire(),conservative:{...curve(),complete:false,reasons:['UNKNOWN_AMOUNT'],budget_minor:null}});});
+ expect(calls).toBe(2);expect(screen.queryByText('A avaliação está incompleta')).not.toBeInTheDocument();expect(screen.getByText('Conservador — sem renda ainda não recebida')).toBeInTheDocument();
 });
 it('M3 uncovered source-account reserves are explained without presenting the remaining pool as executable',async()=>{
  const rpc:Rpc=async(m,p,s)=>m==='get_personal_financial_projection'?{...projectionWire(),conservative:{...curve(),complete:false,reasons:['RESERVE_COVERAGE_REQUIRES_REVIEW'],budget_minor:null}}:rpcStub()(m,p,s);

@@ -48,3 +48,14 @@ test('M3 audit: correction of a consumed expense preserves history and makes new
   await planningCommand(db,f,'release','reserve',{...consumed.body,amount_minor:'0'},reserve.resource_id);assert.equal((await planningProjection(db,f)).conservative.complete,true);assert.equal((await detail(db,f,reserve.resource_id)).derived.invalid_consumption_proofs,1);
  }finally{await db.end();}
 });
+test('M3 audit: computable cost requires a non-null authorized project before it can occupy an origin',async()=>{
+ const db=await connect();try{const f=await ready(db),expense=await bank(db,f);await assert.rejects(planningCommand(db,f,'assign_cost','cost',{project_id:null,origin:{kind:'bank',entry_id:expense.entry_id},active:true}),{code:'22023'});
+  assert.equal((await db.query("select count(*) from public.planning_resources where space_id=$1 and kind='cost'",[f.space])).rows[0].count,'0');
+ }finally{await db.end();}
+});
+test('M3 audit: auxiliary proof requires a non-null authorized goal before it can occupy a transfer',async()=>{
+ const db=await connect();try{const f=await ready(db),other=await tx(db,f.user,async()=>(await db.query("select public.create_personal_asset_account($1,'Destino sintético','0','2020-01-01') r",[randomUUID()])).rows[0].r);
+  const transfer=await tx(db,f.user,async()=>(await db.query("select public.post_personal_movement($1,'transfer',$2,$3,'10000','2020-01-02','Transferência sintética',null) r",[randomUUID(),f.account,other.account_id])).rows[0].r);
+  await assert.rejects(planningCommand(db,f,'proof','proof',{goal_id:null,entry_id:transfer.entry_id,active:true}),{code:'22023'});assert.equal((await db.query("select count(*) from public.planning_resources where space_id=$1 and kind='proof'",[f.space])).rows[0].count,'0');
+ }finally{await db.end();}
+});
