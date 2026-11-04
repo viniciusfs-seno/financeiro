@@ -1,0 +1,19 @@
+import type {ReactNode} from 'react';
+import {Money} from '../../components/ui';
+import {civilLabel} from '../../lib/money';
+import {record,type Rpc} from '../ledger/contracts';
+import {useSessionDecisions,type DecisionJob} from '../operations/SessionDecisionHost';
+import {readPlanningReceipt,planningFailure,preparePlanning,provesNoPlanningReceipt,type PlanningIntent} from './client';
+const labels:Record<string,string>={target_minor:'Alvo',amount_minor:'Reserva após decisão',budget_minor:'Teto do projeto',total_minor:'Custo total planejado',minimum_minor:'Mínimo da rodada',maximum_minor:'Máximo da rodada',entry_minor:'Entrada',margin_minor:'Margem mínima'};
+export function PlanningBody({body}:{body:Record<string,unknown>}){return <dl>{typeof body.name==='string'&&<><dt>Descrição</dt><dd>{body.name}</dd></>}{Object.entries(labels).filter(([key])=>body[key]!==undefined).map(([key,label])=><div key={key}><dt>{label}</dt><dd>{body[key]===null?'Desconhecido ou não fixado':<Money minor={String(body[key])}/>}</dd></div>)}{typeof body.active==='boolean'&&<><dt>Participação no planejamento</dt><dd>{body.active?'Ativa por decisão explícita':'Cenário desligado da projeção principal'}</dd></>}</dl>;}
+export function usePlanningOperations(rpc:Rpc,space:string){
+ const session=useSessionDecisions();
+ function open(draft:{title:string;form:(submit:(i:PlanningIntent)=>void)=>ReactNode;returnFocus?:HTMLElement}){session.open({...draft,closeLabel:'Fechar decisão de planejamento',receiptButton:'Conferir planejamento',form:submit=>draft.form(intent=>submit({classify:planningFailure,provesNoReceipt:provesNoPlanningReceipt,
+  prepare:async signal=>{const p=await preparePlanning(rpc,space,intent,signal),body=record(p.review.body),names=p.review.names?record(p.review.names):{};return{preview:<section aria-label="Prévia de planejamento"><h3>Confira a destinação e os efeitos</h3><PlanningBody body={body}/>{Object.entries(names).filter(([,v])=>v!==null).map(([k,v])=><p key={k}>{({account:'Conta-fonte',goal:'Meta',project:'Projeto',accounts:'Contas líquidas'} as Record<string,string>)[k]??'Referência'}: {Array.isArray(v)?v.join(', '):String(v)}</p>)}{body.weight!==undefined&&<p>Peso relativo: {String(body.weight)}. Prazo não altera o peso automaticamente.</p>}{body.deadline!==undefined&&<p>Prazo: {body.deadline===null?'sem prazo fixado':civilLabel(String(body.deadline))}.</p>}{body.horizon_days!==undefined&&<p>Horizonte: {String(body.horizon_days)} dias, limitado a12meses civis.</p>}{Array.isArray(body.due_dates)&&<><p>Agenda hipotética de caixa, sem deduzir o custo integral outra vez:</p><ol>{body.due_dates.map((d,i)=><li key={i}>{civilLabel(String(d))}</li>)}</ol></>}<p>Motivo: {p.intent.reason}</p>{p.intent.kind==='reserve'&&<p>A cobertura conservadora será novamente conferida. Reserva virtual não executa transferência.</p>}<p>Nenhum lançamento, compra ou pagamento será criado. Simulação não baixa a reserva persistida.</p></section>,bind:uuid=>({uuid,run:async signal=>{
+   const r=readPlanningReceipt(await rpc('mutate_personal_planning',{p_request_id:uuid,p_action:p.intent.action,p_resource_id:p.intent.id,p_kind:p.intent.kind,p_body:p.intent.body,p_expected:p.expected,p_reason:p.intent.reason,p_review:p.review},signal),space,p,uuid);
+   return{replayed:r.replayed,details:<><p>Decisão de planejamento confirmada, sem movimentação automática.</p><p className="receipt-id">Pedido: {uuid}</p><p>Data: {String(r.at)}</p></>};
+  }})};},
+ }))});}
+ function openJob(title:string,job:DecisionJob){session.open({title,closeLabel:'Fechar distribuição',receiptButton:'Conferir metas',form:submit=><><p>Destinar a sugestão inteira como reservas virtuais na conta escolhida, sem transferência.</p><button className="button primary" onClick={()=>submit(job)}>Consultar prévia da distribuição</button></>});}
+ return{open,openJob,revision:session.revision,pending:session.pending};
+}
