@@ -146,3 +146,14 @@ test('M3 historical cash cut, selected-pool transfers and future income reconcil
   assert.equal(outside.flows.filter(x=>x.source.movement_kind==='transfer').length,1);
  }finally{await db.end();}
 });
+test('M3 goal and project expose lost reserve coverage and excluded liquidity without inventing progress',async()=>{
+ const db=await connect();try{const f=await ready(db),day=await today(db,f),project=await planningCommand(db,f,'save_project','project',{name:'Cobertura revisável',starts_on:day,ends_on:day,budget_minor:'100000',active:false});
+  await planningCommand(db,f,'save_item','item',plan(day,{project_id:project.resource_id,total_minor:'80000',active:false}));const goal=await planningCommand(db,f,'save_goal','goal',goalBody({project_id:project.resource_id}));
+  await planningCommand(db,f,'reserve','reserve',{goal_id:goal.resource_id,account_id:f.account,amount_minor:'80000',coverage:[]});
+  await tx(db,f.user,()=>db.query("select public.post_personal_movement($1,'expense',$2,null,'50000','2020-01-03','Saída real posterior à reserva',null)",[randomUUID(),f.account]));
+  const uncovered=await detail(db,f,goal.resource_id);assert.equal(uncovered.derived.reserved_minor,'80000');
+  await tx(db,f.user,()=>db.query("select public.post_personal_movement($1,'income',$2,null,'100000','2020-01-04','Cobertura restabelecida por fato real',null)",[randomUUID(),f.account]));
+  const other=await tx(db,f.user,async()=>(await db.query("select public.create_personal_asset_account($1,'Conta fora da reserva','0','2020-01-01') r",[randomUUID()])).rows[0].r);await planningPolicy(db,f,{accounts:[other.account_id],margin_minor:'0'});
+  const excluded=await detail(db,f,project.resource_id);assert.deepEqual([uncovered.derived.needs_review??false,excluded.derived.funding_complete],[true,false]);assert.equal(excluded.derived.known_funding_gap_minor,null);
+ }finally{await db.end();}
+});
