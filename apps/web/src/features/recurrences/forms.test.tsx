@@ -1,4 +1,4 @@
-import {render,screen,waitFor} from '@testing-library/react';
+import {render,screen,waitFor,within} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import {expect,it,vi} from 'vitest';
 import {PreferencesProvider} from '../../components/preferences';
@@ -13,7 +13,7 @@ it('C01: criação com V desconhecido preserva null e zero fixo é explícito',a
 });
 for(const command of ['C02','C03','C04'] as const)it(`${command}: segmento/ordinal da data escolhida; direção fixa e prévia antes de escrita`,async()=>{
  const submit=vi.fn(),user=userEvent.setup(),rpc=vi.fn(stubRpc());render(<PreferencesProvider><SeriesForm command={command} rpc={rpc} snapshot={snapshot} submit={submit} series={readSeriesPage(seriesWire(),ids.space).items[0]}/></PreferencesProvider>);
- await screen.findByRole('option',{name:/31\/01\/2028/});await user.selectOptions(screen.getByLabelText('Escolher uma data nominal'),`${ids.segment}:0`);
+ const nominal=screen.getByLabelText('Escolher uma data nominal');await within(nominal).findByRole('option',{name:/31\/01\/2028/});await user.selectOptions(nominal,`${ids.segment}:0`);
  if(command!=='C04')expect(screen.getByLabelText('Direção')).toBeDisabled();
  if(command==='C02')await user.selectOptions(screen.getByLabelText('Natureza'),'subscription');
  if(command==='C04')await user.selectOptions(screen.getByLabelText('Ação na série'),'cancel');
