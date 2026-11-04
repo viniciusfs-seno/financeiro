@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {connect} from '../../scripts/local-db.mjs';
-import {fixture,tx,bank,auth} from './helpers/recurrence.mjs';
+import {fixture,tx,bank,auth,command,terms,addition,allocateArgs} from './helpers/recurrence.mjs';
+import {centralCreate,centralCommand,createData} from './helpers/central.mjs';
 import {goalBody,planningCommand,planningPolicy,planningProjection,planningPrepare,planningInvocation} from './helpers/planning.mjs';
 async function ready(db){const f=await fixture(db);await tx(db,f.user,()=>db.query("select public.post_personal_movement($1,'income',$2,null,'100000','2020-01-01','Receita sintética',null)",[randomUUID(),f.account]));await planningPolicy(db,f,{margin_minor:'0'});return f;}
 const detail=(db,f,id)=>tx(db,f.user,async()=>(await db.query('select public.get_personal_planning_resource($1) r',[JSON.stringify(id)])).rows[0].r);
@@ -57,5 +58,17 @@ test('M3 audit: auxiliary proof requires a non-null authorized goal before it ca
  const db=await connect();try{const f=await ready(db),other=await tx(db,f.user,async()=>(await db.query("select public.create_personal_asset_account($1,'Destino sintético','0','2020-01-01') r",[randomUUID()])).rows[0].r);
   const transfer=await tx(db,f.user,async()=>(await db.query("select public.post_personal_movement($1,'transfer',$2,$3,'10000','2020-01-02','Transferência sintética',null) r",[randomUUID(),f.account,other.account_id])).rows[0].r);
   await assert.rejects(planningCommand(db,f,'proof','proof',{goal_id:null,entry_id:transfer.entry_id,active:true}),{code:'22023'});assert.equal((await db.query("select count(*) from public.planning_resources where space_id=$1 and kind='proof'",[f.space])).rows[0].count,'0');
+ }finally{await db.end();}
+});
+for(const engine of ['recurrence','payable'])for(const allocated of ['10000','2500'])test(`M3 audit: ${engine} evidence ${allocated} after the historical horizon cannot erase an obligation inside it`,async()=>{
+ const db=await connect();try{const f=await ready(db),factAmount=allocated==='10000'?'10000':'4000';
+  const fact=await tx(db,f.user,async()=>(await db.query("select public.post_personal_movement($1,'expense',$2,null,$3,'2020-02-01','Saída posterior ao horizonte sintética',null) r",[randomUUID(),f.account,factAmount])).rows[0].r);
+  if(engine==='recurrence'){
+   const series=await command(db,f,'C01',{p_terms:terms(f),p_schedule:{frequency:'weekly',anchor_on:'2020-01-03',starts_on:'2020-01-03',ends_before:'2020-01-04'}}),key={series_id:series.changes.series_id,segment_id:series.result.segment_id,ordinal:'0'};
+   await command(db,f,'C10',allocateArgs(key,[addition(f,fact.entry_id,allocated)],{mode:'confirmed',amount_minor:'10000'}));
+  }else{const payable=await centralCreate(db,f,createData(f,{due_on:'2020-01-03',due:{mode:'confirmed',amount_minor:'10000'}}));await centralCommand(db,f,'allocate',payable.obligation_id,{allocations:[addition(f,fact.entry_id,allocated)],accept_excess:false,reason:'Associação legítima da fixture'});}
+  const p=await planningProjection(db,f,{base_on:'2020-01-02',horizon_on:'2020-01-10'});assert.equal(p.historical,true);assert.equal(p.execution_allowed,false);assert.equal(p.conservative.complete,true);assert.equal(p.conservative.budget_minor,'90000');
+  const extended=await planningProjection(db,f,{base_on:'2020-01-02',horizon_on:'2020-02-02'});assert.equal(extended.conservative.budget_minor,allocated==='10000'?'90000':'88500');
+  assert.equal((await db.query('select count(*) from public.journal_entries where space_id=$1',[f.space])).rows[0].count,'2');
  }finally{await db.end();}
 });
