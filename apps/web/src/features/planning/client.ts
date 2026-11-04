@@ -61,6 +61,7 @@ export function readGoalSuggestion(value:unknown,space:string,scenario:string):P
 }
 export function planningFailure(e:unknown):{kind:'review'|'rejected'|'uncertain';message:string}{
  const error=e&&typeof e==='object'?record(e):{},code=String(error.code),message=String(error.message);
+ if(code==='54000'&&message==='M3_RESOURCE_CAPACITY_EXCEEDED')return{kind:'rejected',message:'Esta decisão excede o limite técnico de 1.000 registros de planejamento. Nenhum novo registro foi confirmado; os existentes podem ser consultados e revisados.'};
  if(code==='55000'&&['M3_REVISION_CONFLICT','M3_REVIEW_CONFLICT','M3_CURSOR_CONFLICT'].includes(message))return{kind:'review',message:'Os dados mudaram. Consulte uma nova prévia e confirme novamente.'};
  if(['22023','22003','42501','23514','23505','55000','54000','0A000'].includes(code))return{kind:'rejected',message:message.includes('COVERAGE')||message.includes('CAPACITY')?'A cobertura conservadora ou a capacidade não permite esta reserva. Revise contas, obrigações e valores.':'O Financeiro recusou a decisão. Revise valores, referências, limites e condições; nenhum sucesso foi presumido.'};
  return{kind:'uncertain',message:'O resultado do pedido não foi confirmado. Preserve este pedido e recupere com o mesmo identificador.'};

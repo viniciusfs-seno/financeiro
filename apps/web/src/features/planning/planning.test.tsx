@@ -9,7 +9,7 @@ import {ids,ctx,snapshot} from '../recurrences/test-fixtures';
 import {record,type Params,type Rpc} from '../ledger/contracts';
 import {Planning} from './Planning';
 import {GoalForm,PolicyForm,PurchaseForm,ReserveForm} from './forms';
-import {readPlanningContext,readProjection,readResource,readPlanningReceipt,readGoalSuggestion,preparePlanning,type PlanningIntent} from './client';
+import {readPlanningContext,readProjection,readResource,readPlanningReceipt,readGoalSuggestion,planningFailure,preparePlanning,type PlanningIntent} from './client';
 import {usePlanningOperations} from './operations';
 const contextWire=()=>({version:'1',space_id:ids.space,context:ctx,space_revision:'0',policy:{accounts:[ids.account],margin_minor:'10000',horizon_days:90},accounts:[{id:ids.account,name:'Conta fictícia',archived:false}],cards:[]});
 const curve=()=>({complete:true,reasons:[],budget_minor:'90000',minimum_minor:'90000',points:[{on:ctx.financial_day,phase:'base',cash_minor:'100000',reserve_minor:'0',available_minor:'90000'}]});
@@ -45,6 +45,9 @@ it('M3 incompatible confirmed receipt remains untrusted rather than falsely succ
 it('M3 suggestion parser rejects unbalanced residual, missing names and duplicate goal allocations',()=>{
  const s={version:'1',space_id:ids.space,scenario:'conservative',budget_minor:'10001',residual_minor:'1',allocations:[{goal_id:ids.entry,amount_minor:'10000'}],goal_names:{[ids.entry]:'Meta'},projection:{},conditional:false,requires_conservative_revalidation:true};
  expect(readGoalSuggestion(s,ids.space,'conservative').budget_minor).toBe('10001');for(const change of [{residual_minor:'2'},{goal_names:{}},{allocations:[...s.allocations,...s.allocations]},{budget_minor:10001}])expect(()=>readGoalSuggestion({...s,...change},ids.space,'conservative')).toThrow();
+});
+it('M3 capacity refusal explains preservation of existing records and never claims unknown success',()=>{
+ const failure=planningFailure({code:'54000',message:'M3_RESOURCE_CAPACITY_EXCEEDED'});expect(failure.kind).toBe('rejected');expect(failure.message).toContain('1.000 registros');expect(failure.message).toContain('Nenhum novo registro foi confirmado');expect(failure.message).toContain('consultados e revisados');
 });
 it('M3 projection distinguishes real cash, conservative budget and conditional exploration',async()=>{
  const rpc=rpcStub();render(wrap(<Planning rpc={rpc} snapshot={snapshot}/>,rpc));
