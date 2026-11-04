@@ -1,5 +1,20 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Checkpoint vigente — pós-PR20 e proposta M3,03/11/2026
+
+PR20 incorporado na main ac82ffc7424518571d348832ed0d54248520924e,
+head Central1cb9e81 preservado. Main local atualizada por fast-forward;
+branch exclusivamente documental `docs/s4-m3-pacote-aprovacao`, com42 migrations
+incorporadas intactas. Ler `docs/S4_M3_PACOTE_APROVACAO.md` e documentos vinculados.
+D01–D11 da stakeholder têm recomendações conjuntas A, ainda PENDENTES.
+S4-A=recorrências/S4-B=projeção; M3 é macroentrega de produto, sem renomear contratos.
+Autorização desta rodada: especificação e exemplos documentais; sem implementação
+M3, migrations novas, frontend/RPC/schema, M4, push/PR/merge/deploy ou banco remoto.
+Nenhum reset/teste de produto novo nesta preparação; Docker sem containers e
+volume Financeiro preservado. Não reatribuir os testes históricos da Central ao
+HEAD documental. Feedback/decisões históricas preservados;87 aceites S4-A NE.
+Os checkpoints abaixo são históricos; não reabrem etapas já incorporadas.
+
 <!-- central-independent-local:start -->
 ## Auditoria/publicação autorizada da Central —03/11/2026
 

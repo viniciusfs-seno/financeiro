@@ -2,11 +2,15 @@
 
 | Arquivo | Função |
 | --- | --- |
+| `S4_M3_PACOTE_APROVACAO.md` | Proposta funcional integrada pós-PR20: S4-B/projeção, disponibilidade, metas, compras e projetos; aprovação conjunta ainda pendente, sem implementação |
+| `S4_M3_MATRIZ_DECISOES.md` | D01–D11: alternativas A/B/C, recomendações, impactos UX/banco/API, riscos, casos-limite e provas necessárias |
+| `S4_M3_ARQUITETURA_PROPOSTA.md` | Reuso S0–Central, modelo conceitual, leitura/cobertura, segurança/COMMIT, fluxos e checkpoints de uma futura macroentrega |
+| `S4_M3_CRITERIOS_E_EXEMPLOS.md` |17 exemplos em centavos,20 critérios M3 NE e estratégia futura de domínio/SQL/HTTP/concorrência/UX/escala |
 | `specs/01_PRD_v1.0.md` | Fonte de verdade: produto, visão, jornadas, requisitos |
 | `specs/02_ARQUITETURA_E_REGRAS_v1.0.md` | Fonte de verdade: domínio e arquitetura, importação, segurança |
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
-| `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
+| `ESTADO_ATUAL.md` | S0–S3, S4-A e Central na main, proposta documental M3 pendente, histórico de evidências e homologação humana |
 | `S4A_M1_CORRECAO_C13_PR18.md` | P2 Codex do PR18: prova histórica completa LF-02 versus alocações atuais, migration36 aditiva, reprodução antes/depois, oráculo T1, segurança/COMMIT/MVCC e regressões |
 | `S4A_M1_M2_PLANO_INTEGRACAO.md` | Histórico de preparação e execução pós-merge PR18:15 commits M2 com rastreabilidade, conflitos documentais,36 migrations herdadas, revalidação e condições futuras sem iniciar M3 |
 | `S4A_M2_RELATORIO_INTERFACE.md` | Interface local C01–C14/Q01–Q06, Central, recuperação em memória, mobile, provas de componente/HTTP/E2E, limites e transporte futuro exclusivo da M2 |

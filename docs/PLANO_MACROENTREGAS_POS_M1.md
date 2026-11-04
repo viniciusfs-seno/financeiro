@@ -1,5 +1,20 @@
 # Plano de macroentregas pós-M1
 
+## Organização vigente pós-PR20 —03/11/2026
+
+M1, M2 e Central incorporadas; base atual ac82ffc7424518571d348832ed0d54248520924e,
+42 migrations. As descrições de implementação em curso abaixo são checkpoints
+históricos, não o estado atual. A Central mantém contrato D17-A/D18-A/D19/D13-A.
+
+Próxima macroentrega **M3 de produto** proposta em um
+[pacote único de aprovação](S4_M3_PACOTE_APROVACAO.md): projeção **S4-B**, metas,
+compra simulada e projetos/orçamento próprio. Sem renomear S4-A ou os marcos
+homônimos v1.0, sem incluir orçamento geral/gamificação por inferência.
+[D01–D11](S4_M3_MATRIZ_DECISOES.md) ainda pendentes; arquitetura, modelo conceitual,
+fluxos, critérios e checkpoints internos vinculados no pacote. Esta rodada só
+documenta; código/migrations M3 dependem de aprovação e autorização futura.
+M4/mobile/PWA/push permanecem fora; conforto/acessibilidade são transversais.
+
 ## Central de Contas — aprovação funcional e implementação local
 
 Resposta expressa do proprietário: **“Aprovar o pacote recomendado descrito no contrato”**.

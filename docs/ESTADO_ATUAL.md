@@ -1,4 +1,23 @@
-# Estado atual — S0, S1, S2 e S3 incorporadas à main
+# Estado atual — S0–S3, S4-A e Central incorporadas à main
+
+## Estado vigente — Central incorporada e M3 em especificação,03/11/2026
+
+PR20 MERGED: main `ac82ffc7424518571d348832ed0d54248520924e`, head incorporado
+`1cb9e81a5adc48c09e8f8f3bb0e0494d7cb0cd68`. Merge em04/11 01:11:53UTC
+(03/11 22:11:53−03). Main local avançada só por fast-forward; branch Central
+preservada. Inventário Git42 migrations, sem alteração/execução nesta preparação.
+Docker operacional sem containers; volume `supabase_db_financeiro-s0-test` preservado.
+
+Preparação local em `docs/s4-m3-pacote-aprovacao`: [pacote M3](S4_M3_PACOTE_APROVACAO.md),
+[decisões D01–D11](S4_M3_MATRIZ_DECISOES.md),
+[arquitetura/fluxos](S4_M3_ARQUITETURA_PROPOSTA.md) e
+[exemplos/aceites](S4_M3_CRITERIOS_E_EXEMPLOS.md). Recomendações A para deliberação
+única, nenhuma decisão nova aprovada. Projeção permanece S4-B; recorrências S4-A.
+Sem código M3, schema, RPCs ou migrations novas, publicação, deploy ou M4.
+Os testes históricos da Central mantêm SHAs/datas próprios; não houve nova suíte
+de produto nem reset por causa de documentação. Os87 aceites S4-A permanecem NE;
+nova matriz M3 também NE. Próximo passo é aprovação funcional do pacote, não
+implementação presumida. Registros abaixo preservam os checkpoints históricos.
 
 <!-- central-independent-local:start -->
 ## Auditoria/publicação autorizada da Central —03/11/2026
