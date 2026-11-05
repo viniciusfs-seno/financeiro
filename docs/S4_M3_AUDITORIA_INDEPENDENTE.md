@@ -484,3 +484,49 @@ CI/Codex: **PENDENTES, não iniciados**. Nenhum PR/push, deploy, banco remoto ou
 Fontes instrumentadas restauradas byte a byte; entradas temporárias removidas.
 Build original recompilado; diff de apps/domínio/SQL/scripts/dependências contra
 66783ad vazio.64capturas preservadas por hash, stack parada e volume preservado.
+## Encerramento controlado e autorização de Draft —05/11/2026
+
+Este checkpoint posterior preserva os resultados e bloqueios históricos abaixo.
+O proprietário autorizou expressamente publicar um único Draft se uma única
+Auth integral passar, mesmo sem causa conclusiva para a instabilidade WebKit.
+Essa exceção substitui somente o bloqueio de publicação anterior; não autoriza
+merge e não declara o defeito corrigido.
+
+Execução única: **194/194 Auth aprovados,18,2min**,97 Chromium e97 WebKit,
+Node24.22.1,um worker,timeout90s,sem retries ou novos skips. Código funcional
+`820dbe61a95aa872c17f6114f45b845af3ab710d`, com sonda temporária sanitizada
+disponível antes das operações. Não foi uma execução sem instrumentação: a
+sonda observou estados sem alterar regras financeiras, esperas ou transições.
+Seu possível efeito de timing continua sendo um limite da evidência.
+
+Coletor:20contextos reais observados,20aprovados,nenhuma observação bloqueada
+após3s e nenhum trace iniciado. Não existe captura de uma falha real nesta
+execução; busy/dismiss/pending na falha histórica continuam desconhecidos.
+**Causa inconclusiva, nenhuma correção causal, instabilidade sob acompanhamento.**
+Não houve outra integral nem novos recortes para acumular resultados verdes.
+
+Artefatos sanitizados e origem/hash do patch ficam somente no diretório local
+ignorado `test-results/m3-auth-final-20261105`: execution-origin.json,
+collector-summary.json,trace-safety.json,collector-source e manifest-sha256.json.
+Sem payloads, credenciais, corpos HTTP ou gravação de Auth. Instrumentação
+removida; seis fontes restauradas e helper removido. Diff de apps/SQL/domínio/
+scripts/dependências contra820dbe6 vazio.64capturas preservadas por hash;
+51regravadas pelo E2E foram restauradas.
+
+SQL/API467/467,domínio215/215,componentes149/149,lint/advisors e upgrades
+36→53/50→53 permanecem evidências anteriores, com seus SHAs originais. O diff
+de supabase/packages/domain/apps/web/src/scripts entrebf20912 e820dbe6 é vazio;
+não se reexecutou a auditoria financeira nem se reatribuiu essas provas ao SHA
+documental.53migrations,42incorporadas intactas,seis P2 preservados. Nenhuma
+mudança de produto,teste financeiro,writer ou timeout foi feita nesta rodada.
+
+Após restauração: tipagem,build autenticado e segurança do bundle aprovados.
+Stack Financeiro encerrada pelo harness com volume preservado ao concluir os
+testes. Artefatos locais não integram o PR.
+
+Gates locais: Auth **APROVADO**; causa histórica **INCONCLUSIVA**; publicação
+Draft **APROVADA COM RESSALVAS** pela exceção explícita. CI e revisão Codex
+dependem do SHA publicado e serão registrados no PR, separados dos resultados
+locais. Merge permanece sujeito a CI,revisão e deliberação humana posterior.
+AT-01/AT-06 limitados aos cenários exercitados,P3 de escala,recuperação somente
+em memória,homologação física/humana e20aceites M3/87históricos NE preservados.

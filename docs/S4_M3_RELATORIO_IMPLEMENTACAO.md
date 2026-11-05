@@ -1,5 +1,23 @@
 # M3 — planejamento financeiro integrado, entrega local
 
+## Checkpoint posterior —05/11/2026
+
+Única Auth integral autorizada sobre código funcional820dbe6:194/194,18,2min,
+97Chromium/97WebKit,Node24.22.1,sem retries,novos skips ou timeout ampliado.
+Coletor temporário sanitizado ativo:20contextos observados aprovados,nenhum
+bloqueio capturado. Causa WebKit histórica inconclusiva;nenhuma correção causal.
+Possível interferência de timing da sonda não foi excluída. Instrumentação
+removida; fontes idênticas ao820dbe6 e64capturas preservadas por hash.
+Tipagem/build autenticado/bundle aprovados após restauração; volume preservado.
+
+Autorização explícita permite um único Draft após essa integral verde,mesmo
+sem causa conclusiva,com ressalvas no PR. Não autoriza merge. CI/revisão Codex
+serão evidências adicionais do SHA publicado.467SQL/API,215domínio,149componentes
+e demais provas financeiras permanecem históricas/aplicáveis por igualdade de
+fontes,não novas execuções.53migrations e seis P2 intactos. Ver encerramento na
+[auditoria independente](S4_M3_AUDITORIA_INDEPENDENTE.md). Os checkpoints abaixo
+mantêm seus resultados e restrições históricos;20aceites M3/87S4-A seguem NE.
+
 Coleta dirigida04–05/11/2026 sobre66783ad: fixture por página, transições e
 captura antes do teardown validadas em controles. Caso1/1, contexto14/14 e única
 repetição14/14 não reproduziram o bloqueio. Sem causa demonstrada ou correção

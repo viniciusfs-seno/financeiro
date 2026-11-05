@@ -1,5 +1,16 @@
 # Estado atual — S0–S3, S4-A e Central incorporadas à main
 
+## Encerramento controlado Auth M3 —05/11/2026
+
+Única integral:194/194 Chromium/WebKit,18,2min,código funcional820dbe6 com
+coletor temporário sanitizado.20contextos observados passaram,nenhum bloqueio
+capturado. Causa histórica inconclusiva,sem correção causal. Instrumentação
+removida,fontes restauradas;tipagem/build/bundle aprovados,64capturas e volume
+preservados.53migrations/seis P2 intactos;467SQL/API e215/149 anteriores mantêm
+suas datas/SHAs. Exceção explícita do proprietário permite um único Draft com
+ressalvas após esta integral. CI/Codex precisam do SHA publicado;merge depende
+de deliberação posterior. Detalhes na auditoria M3.20aceites M3/87S4-A seguem NE.
+
 ## Coleta dirigida Auth/WebKit —04–05/11/2026
 
 Código66783ad preservado. Fixture por página, transições e captura antes do

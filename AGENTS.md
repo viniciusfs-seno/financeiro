@@ -578,3 +578,15 @@ DATABASE_URL arbitrária ou fallback remoto/antigo. Ler
 `docs/RELATORIO_PORTAS_LOCAIS.md`. Validar manutenção sobre S0–S3/T1 antes do
 cherry-pick local autorizado para T2. Sem push/PR/merge/deploy ou início de T3.
 Resultados de implantação e segurança T2 não decorrem da aprovação de portas.
+**Checkpoint posterior — M3,05/11/2026:** única Auth integral194/194 em18,2min,
+código funcional820dbe6,Node24.22.1,coletor temporário sanitizado disponível.
+20contextos observados passaram;nenhum bloqueio capturado. Causa WebKit histórica
+inconclusiva,sem correção causal. Instrumentação removida,fontes restauradas,
+64capturas e volume preservados. Tipagem/build/bundle após restauração aprovados.
+53migrations,seis P2 financeiros e writers preservados;467SQL/API,215domínio e
+149componentes são evidências anteriores aplicáveis por igualdade de fontes.
+Exceção expressa permite publicar somente esta branch M3 como único Draft após
+integral verde,com ressalvas e CI/Codex adicionais;sem merge/auto-merge/deploy,
+banco hospedado,serviços pagos ou M4. Ler encerramento da auditoria M3;20aceites
+M3/87históricos NE e limites AT/escala/homologação permanecem. Registros abaixo
+são históricos e não revogam esta autorização posterior.
