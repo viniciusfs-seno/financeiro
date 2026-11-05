@@ -1,5 +1,12 @@
 # M3 — planejamento financeiro integrado, entrega local
 
+Coleta dirigida04–05/11/2026 sobre66783ad: fixture por página, transições e
+captura antes do teardown validadas em controles. Caso1/1, contexto14/14 e única
+repetição14/14 não reproduziram o bloqueio. Sem causa demonstrada ou correção
+de produto; Auth/publicação bloqueados. Artefatos para análise externa estão
+somente locais/ignorados, com calibrações separadas. Fontes restauradas e build/
+tipagem/bundle aprovados; SQL/seis P2 inalterados. Ver auditoria independente.
+
 Retomada Auth/WebKit04/11/2026, base786a40f: bloqueio novamente reproduzido
 em correção de compra S2. Não há causa demonstrada nem correção de produto;
 lotes dirigidos verdes não liberam publicação. Coletor temporário corrigido

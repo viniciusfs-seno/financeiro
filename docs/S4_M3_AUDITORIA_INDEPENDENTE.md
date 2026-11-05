@@ -401,3 +401,86 @@ Encerramento: arquivos de teste restaurados e diff de src/e2e/SQL/domínio contr
 786a40f vazio. Quinze capturas regravadas foram restauradas;64hashes históricos
 preservados. Stack parada pelo harness, volume preservado. Nenhum push, PR,
 merge, deploy, banco hospedado ou M4. O commit desta rodada é documental.
+
+## Coleta instrumentada dirigida —04–05/11/2026, após66783ad
+
+Código recebido `66783ad1a335eadbd14ce9655106ae039ab46941`; base conhecida
+ac82ffc. OperationDialog, CorrectMovement e MovementDetail foram confrontados
+com origin/main: conteúdo normalizado em LF idêntico. Mantêm
+`disabled={busy || !dismiss}`, proteção500ms e leitura posterior. O fluxo S2
+observado usa Cards.after/get_personal_cards/refreshAccounts; não atribuir suas
+leituras a reloadAfter S1, instrumentado mas não exercitado aqui.
+
+### Coletor validado antes da reprodução
+
+Fixture Playwright automática associada à página real substituiu registro de
+hooks por efeito colateral de módulo. A coleta começa antes do teste. Sonda
+temporária registra em memória render/mount/unmount, confirm, recibo presente,
+read, afterWrite, refreshAccounts, agendamento/disparo/limpeza da proteção e
+sinal abortado. Sem novos hooks React ou escritas financeiras; identidade
+diagnóstica é contador por instância, nunca ID financeiro.
+
+Os atributos do próprio botão refletem busy/dismiss da renderização commitada.
+A versão final compara a instância DOM com o ref React e lê somente booleanos
+atuais pending/aborted, sem inspecionar payloads dos hooks. Esse mapeamento
+privado depende desta versão/layout; foi validado em fixture controlada, não
+numa falha real nesta rodada. A captura não depende somente de afterEach.
+
+Observador Node paralelo após3s pode salvar o estado enquanto o click original
+espera, antes do timeout/teardown. Sem sleep ou timeout maior no fluxo real.
+JSON é escrito antes de screenshot/trace; captura e outcome são separados para
+não classificar leitura lenta como falha definitiva. Namespace por execução/
+worker e reset por espera evitam misturar instâncias ou sobrescrever evidências.
+RPCs são registradas só por nome/status/duração; console por nível/classe e rota
+por área lógica. Sem corpo, header, token, sessão ou identificador financeiro.
+
+Trace restrito inicia apenas na captura, depois da observação, com DOM/rede/
+screenshots/sources desativados; PNG separado contém só o botão. Inicialmente o
+trace iniciava antes do click; a repetição removeu essa chamada do caminho normal
+para reduzir interferência. Nenhum trace bruto de login/Auth foi habilitado.
+
+### Execuções novas e limites
+
+| Execução | Resultado | Natureza |
+| --- | --- | --- |
+| Calibração inicial de quatro combinações busy/dismiss |4/4,7,9s | Fixture controlada, não prova de produto |
+| Cenário WebKit corrigir compra paga/estorno |1/1,16,9s | Teste real dirigido, sem falha |
+| Contexto contas11 + cartões3, parada na primeira falha |14/14,1,8min | Recorte real, nenhuma falha |
+| Única repetição prevista desse contexto |14/14,1,9min | Sem início de trace no caminho normal |
+| Calibração após ajuste do trace |4/4,6,0s | Quatro estados controlados |
+| Captura paralela antes da conclusão da ação/teardown |1/1,8,0s | Fixture bloqueada até gravar, depois liberada |
+| Validação final de vínculo de instância/refs |4/4,6,1s | Fixture controlada, sem Auth/banco |
+| OperationDialog e operações incertas/replay |13/13,21,27s | Componentes durante instrumentação |
+| Tipagem/build autenticado/bundle após restauração | Aprovados | Produto original, sem instrumentação |
+
+Calibrações se sobrepõem e não são somadas à cobertura financeira. O clique de
+calibração tem limite100ms exclusivamente na fixture; nenhum timeout real mudou.
+Nenhuma falha real reapareceu nesta janela delimitada. Não se executou Auth194
+ou nova integral SQL/API para tentar obter verde.467SQL/API,215domínio e149
+componentes anteriores mantêm seus SHAs históricos; seis P2 e53migrations intactos.
+
+Três controles reais preservaram read72–76ms e proteção505–513ms. Último render:
+busy=false/dismiss=true/receipt=true/pending=false/aborted=false; unmount ocorreu
+depois da liberação. Isso demonstra a sequência dos controles, não a causa dos
+timeouts históricos. Não se demonstrou dependência de ordem/carga/navegação nem
+se excluiu interferência de timing da instrumentação.
+
+### Artefatos para análise, sem publicação automática
+
+Diretório local ignorado: `test-results/webkit-diagnostic/README.md`.
+Contém controles reais, calibrações separadas, código do coletor/patch temporário,
+manifesto SHA256 com78itens inventariados. Treze traces de calibração inspecionados: arquivos
+de rede vazios e nenhum padrão reconhecível de credencial. Screenshots/traces
+controlados NÃO são capturas da falha real. Não há estado real bloqueado para
+classificar como A/B/C/D/E; os estados históricos permanecem desconhecidos.
+
+Limite de reprodução atingido: **causa ainda inconclusiva**, sem correção de
+produto ou de teste. Próxima prova necessária: ocorrência real capturada antes
+do teardown. Pacote é referência para análise externa, não autorização para novos
+loops, mudanças especulativas ou upload automático de artefatos.
+
+Gate causa/correção e Auth: **BLOQUEADOS**. Draft/merge: **NÃO RECOMENDÁVEIS**.
+CI/Codex: **PENDENTES, não iniciados**. Nenhum PR/push, deploy, banco remoto ou M4.
+Fontes instrumentadas restauradas byte a byte; entradas temporárias removidas.
+Build original recompilado; diff de apps/domínio/SQL/scripts/dependências contra
+66783ad vazio.64capturas preservadas por hash, stack parada e volume preservado.

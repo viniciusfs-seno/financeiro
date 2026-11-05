@@ -1,5 +1,16 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Coleta Auth/WebKit —04–05/11/2026
+
+Base66783ad; coletor por fixture/página e transições validado em quatro estados
+controlados e captura antes do teardown. Caso real1/1, contexto14/14 e única
+repetição14/14 não falharam; isso não resolve o histórico causalmente.13testes
+dirigidos de componentes passaram. Produto restaurado,53migrations/seis P2 e64
+capturas preservados; stack parada. Artefatos ignorados em
+test-results/webkit-diagnostic; ler seção Coleta instrumentada da auditoria.
+Causa/Auth/publicação seguem bloqueados. Sem nova integral para buscar verde,
+correção especulativa, push/merge/deploy/banco remoto ou M4.
+
 ## Retomada Auth/WebKit —04/11/2026
 
 Base786a40f, mainac82ffc. Causa ainda inconclusiva; não publicar por verde

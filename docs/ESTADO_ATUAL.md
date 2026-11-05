@@ -1,5 +1,16 @@
 # Estado atual — S0–S3, S4-A e Central incorporadas à main
 
+## Coleta dirigida Auth/WebKit —04–05/11/2026
+
+Código66783ad preservado. Fixture por página, transições e captura antes do
+teardown validadas. Caso1/1 e contexto14/14 com única repetição14/14 passaram;
+nenhuma ocorrência real bloqueada capturada. Controles: read72–76ms, proteção
+505–513ms e saída após busy=false/dismiss=true. Causa segue inconclusiva;
+sem correção especulativa, nova integral Auth ou publicação. Pacote local
+ignorado test-results/webkit-diagnostic separa calibrações de controles reais.
+Produto restaurado; build/tipagem/bundle aprovados,53migrations/seis P2 intactos,
+64capturas e volume preservados, stack parada. Ver auditoria independente M3.
+
 ## Retomada dirigida Auth/WebKit —04/11/2026
 
 Base786a40f/mainac82ffc. Falha do botão após recibo novamente reproduzida na
