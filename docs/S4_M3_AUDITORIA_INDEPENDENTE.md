@@ -580,3 +580,32 @@ Não se repetiu Auth local por precaução:frontend e teste Auth não mudaram;a
 integral remota no SHA corretivo validará a aplicação sem a sonda temporária.
 Instalação limpa e SQL/API integral do SHA novo serão provas do CI,sem atribuir
 a elas o467/467 anterior. Até conclusão,CI e nova revisão permanecem pendentes.
+## Estabilização pontual do CI do PR21 —05/11/2026
+
+Base5722c90,árvore limpa. Run136/pull_request41965536262 passou nos quatro jobs:
+215domínio,472SQL/API,149componentes e194Auth em19,8min. Run135/push41965529447
+passou core/database/web;first-use esgotou o orçamento global25min após187Auth
+aprovados,sem falha de teste registrada e7sem conclusão. Não foi classificado
+como nova reprodução causal do botão. Codex concluiu5722c90 sem novos achados.
+
+Autorização específica posterior restringe o ajuste ao workflow:push somente
+main,pull_request preservado,gatilho workflow_dispatch e orçamento de first-use
+35min,incluindo setup. A execução verde levou23min53s de job; o cancelado chegou
+a25min24s com7testes restantes. A margem adicional não altera timeout individual
+90s,worker único,retries,asserts,comandos,permissões ou política de artefatos.
+Gatilho manual ficará disponível pela interface quando a definição integrar
+a branch padrão; não se executou dispatch nem rerun nesta rodada.
+
+Um único workflow ativo e nenhuma dependência workflow_run/script de push em
+branch de desenvolvimento encontrada. Consulta de proteção main retornou403
+por recurso indisponível no plano; não se inferiu configuração nem se alterou
+cobrança/regras.54migrations e todos os fontes de produto/writers preservados.
+Os dois P2 anteriores são atendidos pela migration12/c5fe03b e5regressões já
+incluídas no472/472; respostas e resolução das discussões registradas no PR.
+O novo SHA exige CI e revisão próprios; resultados finais ficam no PR21,sem
+atribuir as provas de5722c90 antecipadamente ao commit de workflow.
+
+Instabilidade WebKit histórica permanece sem causa conclusiva/sem correção
+causal;20aceites M3/87históricos,limites AT-01/AT-06,escala e homologação humana
+mantêm suas ressalvas. Sem mudança financeira,reset/banco local ou hospedado,
+deploy,merge,auto-merge ou M4.
