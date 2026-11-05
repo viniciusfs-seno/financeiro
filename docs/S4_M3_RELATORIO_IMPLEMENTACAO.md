@@ -1,5 +1,18 @@
 # M3 — planejamento financeiro integrado, entrega local
 
+## Revisão remota posterior — PR21,05/11/2026
+
+Publicado como [Draft21](https://github.com/viniciusfs-seno/financeiro/pull/21)
+em6aedcbc. Codex identificou AM3-07/08: realização fora do horizonte apagava
+pressão planejada e detalhe de projeto não revalidava capacidade/identidade de
+destinações após revisão do item. Ambos reproduzidos:0/4 antes,4/4 depois.
+Migration aditiva `20261105035846_s4b_m3_remote_review_read_models.sql`,12M3 e
+54totais;53anteriores intactas. Corrige somente dois modelos privados de leitura;
+sem alteração financeira automática,writer,frontend ou permissões. Quinta
+regressão inclui ordinal removido. Ver auditoria para causa e validação atual.
+194Auth anteriores continuam prova do SHA funcional820dbe6 com sonda temporária;
+não são execução sobre a migration12. CI/revisão do novo SHA precisam concluir.
+
 ## Checkpoint posterior —05/11/2026
 
 Única Auth integral autorizada sobre código funcional820dbe6:194/194,18,2min,
@@ -295,3 +308,8 @@ byte a byte inalterada e os20aceites integrais M3 continuam NE.
 Nenhum push/PR/merge/deploy, banco hospedado, serviço pago ou M4 foi executado.
 Próxima ação recomendada: revisão técnica independente e homologação das
 ressalvas, seguida de deliberação específica sobre um único Draft integrado.
+Validação posterior da migration12:65/65 M3 em142,45s,215/215 domínio,check e
+lint SQL aprovados;advisors152 sem bloqueantes. Inclui5regressões remotas,
+concorrência/HTTP/COMMIT e escala limitada500/90dias2068ms;500/12meses recusa54000.
+CI integral e nova revisão Codex precisam corresponder ao SHA corretivo,sem
+reutilizar resultados remotos de6aedcbc. Os53SQL anteriores não foram alterados.

@@ -1,5 +1,14 @@
 # Estado atual — S0–S3, S4-A e Central incorporadas à main
 
+## Revisão remota M3 — PR21,05/11/2026
+
+Draft21 publicado inicialmente em6aedcbc. Dois P2 Codex reproduzidos e corrigidos
+por migration aditiva12M3,total54: realização posterior a H e capacidade/identidade
+de destinações no projeto.0/4 antes,4/4 depois;quinta regressão de ordinal removido.
+Regressões ampliadas/CI/revisão do SHA corretivo em andamento;sem alegar merge apto
+antes desses resultados. Nenhum writer/SQL incorporado/ACL/frontend alterado.
+Instabilidade histórica WebKit segue inconclusiva,sem correção causal.
+
 ## Encerramento controlado Auth M3 —05/11/2026
 
 Única integral:194/194 Chromium/WebKit,18,2min,código funcional820dbe6 com
@@ -992,3 +1001,6 @@ PostgreSQL15422 e Studio15423, mantendo identificação e destino estritos.
 A reserva global do Windows não foi alterada. Evidências e limites em
 [RELATORIO_PORTAS_LOCAIS.md](RELATORIO_PORTAS_LOCAIS.md).
 A manutenção não implementa S4 nem conclui as provas PostgreSQL da T2.
+Validação dirigida da correção remota12:65/65 M3,215/215 domínio,check/lint SQL
+aprovados,advisors152 sem bloqueantes.54migrations locais após upgrade53→54.
+CI integral e revisão Codex do SHA corretivo pendentes;merge não autorizado.

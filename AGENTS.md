@@ -590,3 +590,12 @@ integral verde,com ressalvas e CI/Codex adicionais;sem merge/auto-merge/deploy,
 banco hospedado,serviços pagos ou M4. Ler encerramento da auditoria M3;20aceites
 M3/87históricos NE e limites AT/escala/homologação permanecem. Registros abaixo
 são históricos e não revogam esta autorização posterior.
+**Posterior à publicação Draft21 —05/11/2026:** Codex encontrou dois P2 reais,
+AM3-07/08,realização fora do horizonte e capacidade/identidade de destinações.
+Reproduzidos0/4 antes,corrigidos por migration aditiva12M3,total54;53anteriores
+intactas.65/65 M3 dirigidos,215domínio,check/lint SQL aprovados;advisors152 sem
+bloqueantes. Frontend/Auth e writers intactos. CI integral e nova revisão do
+SHA corretivo precisam concluir;resultados de6aedcbc não valem como CI novo.
+Ver auditoria M3. Causa WebKit histórica permanece inconclusiva;sem merge,
+auto-merge,deploy,banco hospedado ou M4. Autorização permite correção/push na
+mesma branch e Draft21,não outros PRs.

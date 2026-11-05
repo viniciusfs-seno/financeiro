@@ -530,3 +530,53 @@ dependem do SHA publicado e serão registrados no PR, separados dos resultados
 locais. Merge permanece sujeito a CI,revisão e deliberação humana posterior.
 AT-01/AT-06 limitados aos cenários exercitados,P3 de escala,recuperação somente
 em memória,homologação física/humana e20aceites M3/87históricos NE preservados.
+## Revisão remota PR21 —05/11/2026, posterior ao encerramento controlado
+
+Draft publicado: https://github.com/viniciusfs-seno/financeiro/pull/21,
+primeiro SHA6aedcbc90c9f05a86c63fcbdc706f24c881b23e5,baseac82ffc.
+A revisão Codex efetiva desse SHA identificou dois novos P2, não falhas WebKit:
+
+- **AM3-07/P2:** compra/item com agenda em03/01 e realização bancária em01/02
+  desaparecia da projeção histórica02/01–10/01, embora o fato realizado estivesse
+  fora do horizonte. O ramo de realização não verificava effective_on contra H.
+- **AM3-08/P2:** item80000 com destinação80000 reduzido para40000 mantinha o
+  detalhe do projeto completo, enquanto a curva acusava destinação excedida.
+  A leitura aceitava somente o prefixo do item, sem capacidade agregada atual.
+
+Reprodução real anterior: **0/4**,7,39s,quatro asserts financeiros falhos nas
+funções de53migrations (compra/item históricos e uma/duas reservas). Não houve
+falha de instalação ou ajuste de expectativa para obter verde.
+
+Migration corretiva aditiva12M3:
+`20261105035846_s4b_m3_remote_review_read_models.sql`,total54. Redefine somente
+m3_planned_flows/m3_resource_view e mantém revogação de EXECUTE cliente.
+Realização posterior a H torna a avaliação explicitamente incompleta,com motivo
+REALIZATION_REQUIRES_REVIEW e orçamento null; ao incluir o fato em H a leitura
+volta a reconciliar90000. Não inventa agenda realizada nem reserva executável.
+O detalhe de projeto reutiliza a agenda planejada autoritativa até o limite
+civil de12meses,confere identidade exata/pertinência e soma as destinações de
+todas as reservas para verificar capacidade atual. Destinação não demonstrável
+exige revisão,sem liberação automática ou mudança no dinheiro reservado.
+
+Upgrade local protegido53→54 aplicado sobre fixtures populadas,PostgreSQL17.11,
+sem reset ou operação concorrente. Quatro regressões originais:4/4 depois,7,94s.
+Quinto caso adicional cobre remoção de ordinal sem aceitar o prefixo como prova;
+os controles incluem capacidade agregada válida,restauração do valor e fato
+exatamente no último dia do horizonte. Arquivo planning-remote-review.test.mjs.
+Validações ampliadas e CI do SHA corretivo serão registrados a seguir/no PR;
+não atribuir467SQL/API ou194Auth anteriores à migration12. Nenhum frontend,
+writer,contrato financeiro,migration existente,manifesto ou ACL foi alterado.
+O risco P3 de custo de leituras agregadas permanece; não se promete escala universal.
+
+### Validação local da correção remota12 —05/11/2026
+
+Regressão M3 completa dirigida: **65/65**,142,45s,sem falhas/skips (60anteriores
+e5novos),incluindo HTTP/A-B-anônimo,concorrência real,replay,COMMIT/rollback,
+capacidade e escala. Check/lint JavaScript/tipagem de domínio aprovados,
+domínio215/215 em3,27s. SQL lint aprovado;advisors152 sem bloqueantes,mesmo
+inventário anterior.500séries/90dias:2068ms;12meses:recusa54000/55ms;COMMIT de
+meta266ms. São ensaios limitados,não benchmark universal de projetos/destinações.
+Não se repetiu Auth local por precaução:frontend e teste Auth não mudaram;a
+integral remota no SHA corretivo validará a aplicação sem a sonda temporária.
+Instalação limpa e SQL/API integral do SHA novo serão provas do CI,sem atribuir
+a elas o467/467 anterior. Até conclusão,CI e nova revisão permanecem pendentes.
