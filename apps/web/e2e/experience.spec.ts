@@ -44,6 +44,8 @@ test('fluxo completo por teclado, foco, privacidade e memória volátil', async 
   // React's first render can follow the load event on a cold/slow browser.
   await expect(page.getByRole('heading',{name:'Panorama',exact:true})).toBeVisible();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('button',{name:/^(Como instalar o Financeiro|Instalar Financeiro)$/})).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(page.getByRole('link',{name:'Pular para o conteúdo'})).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('main')).toBeFocused();

@@ -1,5 +1,8 @@
 .pwa-status{background:var(--surface,#fff);color:var(--text,#172e30);border-bottom:1px solid var(--border,#d8e4df);padding:.3rem max(1rem,env(safe-area-inset-left));font-size:.85rem;line-height:1.5}
 .pwa-status p{max-width:70rem;margin:.4rem auto}.pwa-status>.text-button{display:block;margin-left:auto;min-height:44px}
+body:has(.app-shell) .pwa-status{margin-left:228px}
+@media(max-width:1180px){body:has(.app-shell) .pwa-status{margin-left:200px}}
+@media(max-width:767px){body:has(.app-shell) .pwa-status{margin-left:0}}
 .experience-settings fieldset{min-width:0;display:grid;gap:1rem;border:1px solid var(--border);border-radius:12px;padding:1rem}
 .experience-settings label{display:grid;gap:.4rem}.experience-settings label:has(input[type=checkbox]){display:flex;align-items:center;gap:.6rem}
 .experience-settings input[type=checkbox]{width:20px;height:20px;flex-shrink:0}.experience-settings select{min-height:44px;width:100%;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:.6rem}
