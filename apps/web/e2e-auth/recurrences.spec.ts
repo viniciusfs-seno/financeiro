@@ -2,8 +2,10 @@ import {test,expect,type Page} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import {randomUUID} from 'node:crypto';
 import {readLocalAuth,createLocalTestUser,type LocalTestUser} from '../../../scripts/local-auth.mjs';
+import {observeC05,finishC05} from './c05-diagnostic';
 let auth:Awaited<ReturnType<typeof readLocalAuth>>;
 test.beforeAll(async()=>{auth=await readLocalAuth();});
+test.afterEach(async({page},info)=>{await finishC05(page,info.status!==info.expectedStatus);});
 async function ready(){const user=await createLocalTestUser(auth);const r=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});if(!r.ok)throw Error('Fixture Auth indisponível; corpo omitido');const token=(await r.json()).access_token;
  async function rpc(method:string,body:unknown){const v=await fetch(auth.url+'/rest/v1/rpc/'+method,{method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});if(!v.ok){const error=await v.json();throw Error(`Fixture ${method}: ${v.status}, code ${error.code}; corpo omitido`);}return v.json();}
  const b=await rpc('complete_personal_onboarding',{p_request_id:randomUUID(),p_space_name:'M2 fictício',p_timezone:'UTC',p_account_name:'Conta fictícia M2',p_opening_amount_minor:'100000',p_opening_on:'2020-01-01'});const snapshot=await rpc('get_personal_account_snapshot',{});
@@ -65,9 +67,49 @@ test('M2: compra, refund real e encerramento LF-02 com prova selecionada',async(
  await page.getByRole('button',{name:'Atualizar ocorrência'}).click();await page.getByRole('button',{name:'Encerrar por estorno integral',exact:true}).click();await page.getByRole('checkbox',{name:/Estorno de/}).check();await page.getByRole('checkbox',{name:/Confirmei que os estornos/}).check();await page.getByLabel('Motivo da decisão').fill('Fornecedor encerrou obrigação fictícia');await confirmed(page);await expect(page.getByText('Encerrada por estorno integral',{exact:true}).filter({visible:true})).toBeVisible();expect((await f.rpc('get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
  await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'4',p_action:'correct',p_data:{transaction_id:refund.transaction_id,reason:'Estorno era um erro fictício',replacement:null}});await page.getByRole('button',{name:'Atualizar ocorrência'}).click();await expect(page.getByText('Necessita revisão',{exact:true}).filter({visible:true})).toBeVisible();await expect(page.getByText('Encerrada por estorno integral',{exact:true}).filter({visible:true})).toHaveCount(0);
 });
-test('M2: calendário bissexto, reagendamento sem duplicação e condições individuais preservam natureza',async({page})=>{
- const f=await ready();await operate(f,'C01','create_personal_recurrence',{p_terms:{name:'Calendário civil M2',direction:'expense',nature:'subscription',forecast:{mode:'fixed',amount_minor:'0'},payment:{medium:'bank',account_id:null,card_id:null},category_id:null},p_schedule:{frequency:'monthly',anchor_on:'2028-01-31',starts_on:'2028-01-31',ends_before:'2028-04-01'}});
- await login(page,f.user);await page.goto('/app/recorrencias/calendario');await page.getByLabel('Início do intervalo').fill('2028-01-01');await page.getByLabel('Fim exclusivo do intervalo').fill('2028-04-01');await page.getByRole('button',{name:'Consultar período',exact:true}).click();await expect(page.getByRole('button',{name:/^Abrir ocorrência de/})).toHaveCount(3);await page.getByRole('button',{name:'Abrir ocorrência de 29/02/2028',exact:true}).click();await page.getByRole('button',{name:'Reagendar',exact:true}).click();await page.getByLabel('Nova data ajustada').fill('2028-03-02');await page.getByLabel('Motivo da decisão').fill('Reagendamento explícito fictício');await confirmed(page);await page.getByRole('button',{name:'Revisar condições individuais',exact:true}).click();await expect(page.getByRole('combobox',{name:'Direção',exact:true})).toBeDisabled();await expect(page.getByRole('combobox',{name:'Natureza',exact:true})).toBeDisabled();await page.getByLabel('Nome',{exact:true}).fill('Fevereiro ajustado M2');await page.getByLabel('Motivo da decisão').fill('Condições individuais fictícias');await confirmed(page);await page.getByRole('button',{name:'Voltar à área',exact:true}).click();await expect(page.getByRole('button',{name:/^Abrir ocorrência de/})).toHaveCount(3);await expect(page.getByRole('button',{name:'Abrir ocorrência de 02/03/2028',exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Abrir ocorrência de 31/03/2028',exact:true})).toBeVisible();await accessible(page);
+test('M2: calendário bissexto, reagendamento sem duplicação e condições individuais preservam natureza',async({page},testInfo)=>{
+ await observeC05(page,testInfo);
+ const f=await ready();
+ await test.step('Preparar a série mensal com âncora em 31 de janeiro',async()=>{
+  await operate(f,'C01','create_personal_recurrence',{p_terms:{name:'Calendário civil M2',direction:'expense',nature:'subscription',forecast:{mode:'fixed',amount_minor:'0'},payment:{medium:'bank',account_id:null,card_id:null},category_id:null},p_schedule:{frequency:'monthly',anchor_on:'2028-01-31',starts_on:'2028-01-31',ends_before:'2028-04-01'}});
+  await login(page,f.user);
+ });
+ await test.step('Consultar três ocorrências e abrir a nominal de 29 de fevereiro',async()=>{
+  await page.goto('/app/recorrencias/calendario');
+  await page.getByLabel('Início do intervalo').fill('2028-01-01');
+  await page.getByLabel('Fim exclusivo do intervalo').fill('2028-04-01');
+  await page.getByRole('button',{name:'Consultar período',exact:true}).click();
+  await expect(page.getByRole('button',{name:/^Abrir ocorrência de/})).toHaveCount(3);
+  await page.getByRole('button',{name:'Abrir ocorrência de 29/02/2028',exact:true}).click();
+  await expect(page.getByText('Nominal 29/02/2028 · ajustada 29/02/2028 · UTC',{exact:true})).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+ });
+ await test.step('Abrir C05 sem trocar a ocorrência selecionada',async()=>{
+  await page.getByRole('button',{name:'Reagendar',exact:true}).click();
+  await expect(page.getByText('Nominal 29/02/2028 · ajustada 29/02/2028 · UTC',{exact:true})).toBeVisible();
+  const dialog=page.getByRole('dialog',{name:'Reagendar',exact:true});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading',{name:'Reagendar',exact:true})).toBeVisible();
+  await expect(dialog.getByLabel('Nova data ajustada',{exact:true})).toBeVisible();
+  await dialog.getByLabel('Nova data ajustada',{exact:true}).fill('2028-03-02');
+  await dialog.getByLabel('Motivo da decisão').fill('Reagendamento explícito fictício');
+  await confirmed(page);
+ });
+ await test.step('Revisar condições individuais preservando direção e natureza',async()=>{
+  await page.getByRole('button',{name:'Revisar condições individuais',exact:true}).click();
+  await expect(page.getByRole('combobox',{name:'Direção',exact:true})).toBeDisabled();
+  await expect(page.getByRole('combobox',{name:'Natureza',exact:true})).toBeDisabled();
+  await page.getByLabel('Nome',{exact:true}).fill('Fevereiro ajustado M2');
+  await page.getByLabel('Motivo da decisão').fill('Condições individuais fictícias');
+  await confirmed(page);
+ });
+ await test.step('Conferir as três identidades no calendário e a acessibilidade',async()=>{
+  await page.getByRole('button',{name:'Voltar à área',exact:true}).click();
+  await expect(page.getByRole('button',{name:/^Abrir ocorrência de/})).toHaveCount(3);
+  await expect(page.getByRole('button',{name:'Abrir ocorrência de 02/03/2028',exact:true})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Abrir ocorrência de 31/03/2028',exact:true})).toBeVisible();
+  await accessible(page);
+ });
 });
 
 test('M2: revisão prospectiva, pausa/retomada, substituição e cancelamento preservam protegida',async({page})=>{

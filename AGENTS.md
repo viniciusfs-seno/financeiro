@@ -1,5 +1,18 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Diagnóstico C05 do PR21 —05/11/2026
+
+Base09852ae;PR21 Draft,CI first-use193/194 aguarda diagnóstico do campo C05
+ausente após Reagendar. Ler a nova seção da auditoria M3. Sem correção causal:
+produto/migrations/writers intactos. Jornada legível e coletor sanitizado por
+página/afterEach;calibração local validou captura antes do teardown. C05 WebKit
+1/1 sem coletor,dois controles1/1 com coleta,arquivo16/16 e Chromium1/1 passaram;
+host/forms22/22,tipagem/lint/build/bundle aprovados. Não repetir para acumular
+verdes. Ramo draft anterior não ocorreu nos controles;é proteção necessária
+de pedido incerto,com regressão de replay.54migrations e64capturas preservadas.
+Sem nova Auth integral nesta rodada;merge segue bloqueado. Diagnóstico depende
+de ocorrência real/coleta,sem habilitação antecipada,timeout/retry maior ou M4.
+
 ## Coleta Auth/WebKit —04–05/11/2026
 
 Base66783ad; coletor por fixture/página e transições validado em quatro estados

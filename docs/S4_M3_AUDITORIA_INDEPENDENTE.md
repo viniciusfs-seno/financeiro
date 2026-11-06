@@ -636,3 +636,82 @@ Validação local da fixture:8/8 escala/concorrência em72,32s,sem falhas/skips;
 500obrigações,5páginas,500IDs únicos e recusa501 preservados. A prova de contexto
 obsoleto também passou isoladamente após o ajuste sintático exigido pelo lint.
 Lint final aprovado. Nenhum retry/sleep ou alteração de timeout foi introduzido.
+
+### Diagnóstico dirigido de abertura C05 no WebKit —05/11/2026
+
+Base revisada `09852aeeeef0036d289a7c3af6ae2b492154e0c8`, main `ac82ffc`.
+PR21 confirmado aberto/Draft no mesmo SHA. Run42135479682 teve core215,
+database474 eweb149 aprovados;first-use193/194,com timeout individual90s
+aguardando `Nova data ajustada` após `Reagendar`. Não atingiu o limite35min.
+Não havia estado DOM/React preservado dessa falha; sua causa continua inconclusiva.
+
+Foram lidos integralmente o teste,Recurrences/forms/OperationHost,
+SessionDecisionHost,seus testes e esta auditoria. C05 só renderiza o campo em
+OccurrenceForm;as leituras de opções não condicionam sua montagem. A jornada
+investigada cria C01 pela fixture HTTP do Node,entra no calendário e abre C05
+como primeira operação da interface. Portanto não há evidência de um pedido
+anterior preservado nesse teste. O ramo `if(draft)` do host é necessário para
+não substituir um UUID/payload incerto;não foi alterado por hipótese.
+
+A jornada foi separada em cinco test.step,sem remover dados ou asserts:
+preparação,seleção nominal29/02/2028,abertura C05,revisão C14 e calendário final.
+Após o clique confere a mesma ocorrência,o diálogo/título Reagendar e o campo
+visível dentro desse diálogo. Esses asserts são observabilidade/sincronização
+explícita,não uma correção causal demonstrada do timeout anterior.
+
+Coletor restrito a essa página/teste começa antes da operação e captura em
+afterEach antes do teardown. Registra somente estados booleanos,instância local,
+comando C05,enum do título,DOM allowlisted,nomes/status/durações de RPCs e
+classes seguras de erros. Não serializa props,DOM bruto,URLs,IDs,payloads,
+mensagens de console,headers,tokens ou corpos. Trace/video/screenshot Auth
+continuam desabilitados;artefatos Auth continuam excluídos dos uploads do CI.
+Somente o JSON sanitizado é impresso quando o teste falha.
+
+A leitura de hooks React é auxiliar,best-effort,validada pelo layout conhecido
+e pela árvore atual;marca supported=false se incompatível. Não é assert do
+produto e depende de internals do React/build. MutationObserver e listeners
+são passivos,sem sleeps,escritas de estado ou novas consultas;possível efeito
+de timing da observação não foi excluído. Esta sonda deve ser removida após
+capturar/encerrar o diagnóstico,não adotada como API do aplicativo.
+
+Provas desta rodada,no código de produto inalterado de09852ae:
+
+- Jornada C05 com etapas legíveis,antes do coletor:WebKit1/1.
+- Dois controles C05 com coletor:WebKit1/1 cada.
+- Uma execução de todo o arquivo de recorrências:WebKit16/16,2,2min.
+- Controle C05 Chromium:1/1,sem falha capturada.
+- Host/formulários:22/22,última execução8,91s,incluindo dois testes novos.
+- Tipagem web,lint,build autenticado e segurança do bundle aprovados.
+
+Nos controles observados,o mesmo host passou de draft=false/visible=false
+antes do clique para draft=true/visible=true/formCommands=[C05];a ocorrência
+nominal permaneceu29/02 e o campo estava presente,visível,habilitado e associado
+ao label. Não se alcançou o ramo de draft anterior na jornada real observada.
+O novo teste de componente comprova abertura com opções ainda pendentes;outro
+comprova que um pedido C01 incerto é preservado se houver tentativa de C05 e
+que o replay reutiliza exatamente o UUID/payload original,sem executar C05.
+
+Uma fixture temporária provocou falha controlada de assert em label inexistente
+depois da abertura C05 normal. O afterEach preservou o diagnóstico antes do
+teardown,com host/DOM corretos. Essa falha é calibração,foi arquivada separada
+e não é reprodução do defeito do produto. A fixture foi removida. Houve quatro
+pageerrors não classificados em uma calibração e em um controle anterior;
+outros controles não tiveram pageerror. Mensagens não foram registradas;nenhum
+vínculo causal com o timeout foi demonstrado. RPCs de fundo ainda pendentes ao
+encerrar um teste aprovado não foram classificadas como deadlock ou falha C05.
+
+Artefatos locais ignorados em `test-results/c05-diagnostic-20261105`:
+webkit-target-pass-1/2,webkit-context-16,chromium-target-1 e
+calibration-failure-before-teardown.json. Não integram commits. Nenhuma nova
+Auth194 integral ou repetição SQL foi executada para acumular verdes;os474SQL
+e215domínio remotos acima permanecem provas do SHA09852ae,não novas execuções.
+54migrations,writers,produto,contratos,timeout90s,worker e política de retries
+permanecem intactos. As64capturas rastreadas não foram alteradas.
+
+**Conclusão:nenhuma correção de produto foi aplicada.** Falha histórica C05
+não reproduzida localmente;hipótese de draft anterior não demonstrada. Teste
+mais legível e coleta validada permitem distinguir clique/diálogo/formulário
+e pedido anterior na próxima ocorrência real. Não iniciar ciclos locais
+indefinidos nem promover esses verdes a comprovação causal. PR permanece Draft;
+merge continua bloqueado pela falha Auth remota sem diagnóstico conclusivo.
+Ressalvas WebKit anterior,AT-01/AT-06,escala e critérios não homologados mantidas.
