@@ -715,3 +715,64 @@ e pedido anterior na próxima ocorrência real. Não iniciar ciclos locais
 indefinidos nem promover esses verdes a comprovação causal. PR permanece Draft;
 merge continua bloqueado pela falha Auth remota sem diagnóstico conclusivo.
 Ressalvas WebKit anterior,AT-01/AT-06,escala e critérios não homologados mantidas.
+
+### CI web com imagem oficial Playwright —06/11/2026
+
+Base `ee1d93de2f1b55c82555ddd6e828d653ae224494`. Run42151940356 teve
+core215/database474/first-use194 aprovados;C05 passou nos dois navegadores.
+Codex concluiu ee1d93d sem novos achados relevantes. Isso não determina a
+causa histórica do C05 nem a do botão Conferir registros. O job web aprovou
+tipagem/build/151componentes,mas foi cancelado no limite20min durante downloads
+apt pelo mirror Ubuntu,antes do E2E demo. Annotation confirma esse limite;
+não houve evidência de falha funcional do demo e nenhum rerun foi executado.
+
+Correção restrita a `.github/workflows/ci.yml`,somente job web:
+
+- Contêiner oficial `mcr.microsoft.com/playwright:v1.64.1-noble`,mesma versão
+  de @playwright/test no lockfile. Digest OCI multi-arquitetura consultado
+  diretamente no registro MCR e confirmado por docker pull:
+  `sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f`.
+  A referência combina versão exata e digest,não usa latest nem digest inventado.
+- Usuário não-root1001,init e1GiB de memória compartilhada isolada;sem modo
+  privilegiado,capabilities adicionais,host IPC ou alteração de sandbox.
+  Essa configuração não é uma afirmação de sandbox Chromium habilitado.
+- setup-node existente continua fixado por SHA e aplica `.nvmrc`24.22.1.
+  A imagem verificada traz Node26.13.0;portanto o Node embutido não é tomado
+  como canônico. O passo novo exige o Node24.22.1 efetivamente selecionado.
+- Removida apenas a instalação redundante `playwright install --with-deps`
+  do job web. Não há apt/browser download nessa preparação;os executáveis
+  vêm em `/ms-playwright`,conforme ENV da imagem. npm ci --ignore-scripts,
+  tipagem,componentes,build,E2E demo integral e artefatos foram preservados.
+- Passo de verificação abre e fecha Chromium/WebKit,confere versão do pacote,
+  Node/UID e existência dos executáveis. Imprime somente metadados técnicos.
+- Vite preview e navegadores executam no mesmo contêiner;127.0.0.1:4173 segue
+  válido,sem porta publicada ou servidor remoto. Screenshots e axe continuam
+  exercitados pela mesma suíte,sem trocar snapshots/asserts por hipótese.
+
+Documentação oficial consultada:
+[Docker Playwright](https://playwright.dev/docs/docker),
+[CI por contêiner](https://playwright.dev/docs/ci#via-containers),
+[GitHub job containers](https://docs.github.com/en/actions/how-tos/write-workflows/choose-where-workflows-run/run-jobs-in-a-container).
+O exemplo oficial usa UID1001 com checkout/setup-node. A prova definitiva de
+permissões de workspace,cache e artifacts é a execução real do runner.
+
+Validação local proporcional:pull da referência imutável aprovado;contêiner
+efêmero não-root,workspace somente leitura,Chromium156.0.8078.80 eWebKit27.2
+iniciaram e encerraram sem instalação adicional. Primeiro smoke recusou o
+Node26 embutido corretamente;a variante local de inspeção dos browsers não
+exigiu Node24,pois setup-node só será aplicado no runner. A guarda Node24 do
+workflow permanece obrigatória. Validação estática confirmou comandos,versão,
+escopo exclusivo web e igualdade integral de core/database/first-use e gatilhos
+com ee1d93d;sintaxe JS do smoke e git diff --check aprovados. Aceitação YAML,
+Node24,permissões e demo completo serão comprovados pelo novo CI,sem atribuir
+antecipadamente os resultados históricos ao SHA novo.
+
+Timeout do job web20min,timeout demo120s/Auth90s,worker único,retries,skips,
+política de privacidade e Actions fixadas por SHA não mudaram. First-use ficou
+byte a byte igual. Nenhum produto,dependência,lockfile,writer ou migration foi
+alterado;54migrations/42incorporadas e64capturas preservadas. Não houve reset,
+nova integral SQL/API local,banco hospedado,deploy,merge,auto-merge ou M4.
+O pull local apenas adicionou a imagem ao cache Docker;não iniciou a stack
+Financeiro nem alterou seu volume. Resultados finais do único CI novo,parecer
+Codex e gate de merge ficam registrados no cabeçalho atualizado do PR21,com
+SHA/run exatos,sem criar commit documental posterior que invalide essa revisão.

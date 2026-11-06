@@ -47,6 +47,11 @@ jobs:
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    container:
+      # Playwright 1.64.1, matching package-lock.json; digest verified in MCR.
+      image: mcr.microsoft.com/playwright:v1.64.1-noble@sha256:2f05f8a734509a7b3f26a912639488ee08f58a7b292d14d62271bcff9038768f
+      # Non-root, isolated shared memory; no privileged mode or host IPC.
+      options: --user 1001 --init --shm-size=1g
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -57,10 +62,26 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - run: npm ci --ignore-scripts
+      - name: Verify bundled Playwright browsers
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync, existsSync} from 'node:fs';
+          import {createRequire} from 'node:module';
+          import {chromium, webkit} from '@playwright/test';
+          const require = createRequire(import.meta.url);
+          if (require('@playwright/test/package.json').version !== '1.64.1') throw Error('Playwright image/package version mismatch');
+          if (process.version !== 'v' + readFileSync('.nvmrc', 'utf8').trim()) throw Error('Unexpected Node version');
+          if (process.getuid() !== 1001) throw Error('Expected non-root CI user');
+          for (const type of [chromium, webkit]) {
+            if (!existsSync(type.executablePath())) throw Error('Bundled browser unavailable: ' + type.name());
+            const browser = await type.launch();
+            try { console.log(JSON.stringify({browser: type.name(), version: browser.version(), executable: type.executablePath(), node: process.version, uid: process.getuid()})); }
+            finally { await browser.close(); }
+          }
+          NODE
       - run: npm run web:typecheck
       - run: npm run web:test
       - run: npm run web:build
-      - run: npx --no-install playwright install --with-deps chromium webkit
       - run: npm run web:e2e
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
