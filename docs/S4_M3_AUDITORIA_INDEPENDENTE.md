@@ -609,3 +609,30 @@ Instabilidade WebKit histórica permanece sem causa conclusiva/sem correção
 causal;20aceites M3/87históricos,limites AT-01/AT-06,escala e homologação humana
 mantêm suas ressalvas. Sem mudança financeira,reset/banco local ou hospedado,
 deploy,merge,auto-merge ou M4.
+### Falha de fixture durante a revalidação do CI —05/11/2026
+
+O SHA063720c gerou somente um run,pull_request42132982988. Codex concluiu sem
+novos achados,mas database teve471/472:central-scale falhou com55000/
+CENTRAL_REVIEW_CONFLICT. Logs demonstram início23:59:08UTC,100criações às
+23:59:21 e recusa às00:00:00.054UTC. A fixtureUTC atravessou o dia financeiro
+entre prévia e confirmação;central_execute compara o contexto novamente e
+recusou corretamente a prévia antiga. Nenhuma migration ou writer é defeituoso
+por recusar esse snapshot. A falha permanece no histórico,não foi rerodada.
+
+Ajuste restrito ao harness de teste:fixture aceita timezone opcional,UTC por
+padrão;somente a prova de escala escolhe UTC ouEtc/GMT+12 pela hora real do banco,
+mantendo o contexto sintético a pelo menos6h da meia-noite. Não congela relógio,
+não modifica função financeira,não altera os500comandos/as5páginas/recusa501.
+Sem retries ou capturas de erro para insistir até passar. Nova prova das24horas
+e caso PostgreSQL de prévia com dia obsoleto preservam a recusa55000 e ausência
+de escrita antes de nova confirmação explícita. Testes de fronteira continuam
+separados da medição de escala;nenhuma garantia do produto foi removida.
+
+Docker Desktop estava fechado;inicialização oficial normal e db:start protegido
+recuperaram o ambiente,sem reset/restart/remoção de volume.54migrations presentes,
+nenhum outro SQL ativo;64capturas intactas. O novo SHA exige CI/revisão próprios;
+os resultados finais serão registrados no PR,sem atribuir o run falho ao ajuste.
+Validação local da fixture:8/8 escala/concorrência em72,32s,sem falhas/skips;
+500obrigações,5páginas,500IDs únicos e recusa501 preservados. A prova de contexto
+obsoleto também passou isoladamente após o ajuste sintático exigido pelo lint.
+Lint final aprovado. Nenhum retry/sleep ou alteração de timeout foi introduzido.
