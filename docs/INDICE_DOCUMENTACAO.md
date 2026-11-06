@@ -1,12 +1,27 @@
 # Índice da documentação
 
+M3 integrada e auditoria pré-Draft —04/11/2026:
+
+-[Contrato técnico implementado](S4_M3_CONTRATO_TECNICO.md):13RPCs, modelo,
+  segurança, protocolo transacional e limites publicados.
+-[Relatório de implementação](S4_M3_RELATORIO_IMPLEMENTACAO.md): aprovação,
+  commits, correções, testes reais, medições e gates locais.
+-[Matriz de aceites/provas](S4_M3_CRITERIOS_E_EXEMPLOS.md):20critérios M3
+  separados dos87históricos, sem aprovação automática por testes técnicos.
+-[Auditoria adversarial](S4_M3_AUDITORIA_INDEPENDENTE.md): reproduções,
+  correção aditiva, upgrade populado e gates locais/remotos qualificados.
+
 | Arquivo | Função |
 | --- | --- |
+| `S4_M3_PACOTE_APROVACAO.md` | Contrato funcional D01-A–D11-A aprovado com cinco esclarecimentos; elaboração histórica e alternativas preservadas |
+| `S4_M3_MATRIZ_DECISOES.md` | D01–D11: alternativas A/B/C, recomendações, impactos UX/banco/API, riscos, casos-limite e provas necessárias |
+| `S4_M3_ARQUITETURA_PROPOSTA.md` | Reuso S0–Central, modelo conceitual, leitura/cobertura, segurança/COMMIT, fluxos e checkpoints de uma futura macroentrega |
+| `S4_M3_CRITERIOS_E_EXEMPLOS.md` |17 exemplos em centavos,20 critérios M3 NE e estratégia futura de domínio/SQL/HTTP/concorrência/UX/escala |
 | `specs/01_PRD_v1.0.md` | Fonte de verdade: produto, visão, jornadas, requisitos |
 | `specs/02_ARQUITETURA_E_REGRAS_v1.0.md` | Fonte de verdade: domínio e arquitetura, importação, segurança |
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
-| `ESTADO_ATUAL.md` | S0–S3 na main, encerramento do PR #13, homologação humana pendente e limites |
+| `ESTADO_ATUAL.md` | S0–S3, S4-A e Central na main; M3 auditada com correções locais, publicação bloqueada pelo Auth/WebKit, evidências históricas e homologação humana |
 | `S4A_M1_CORRECAO_C13_PR18.md` | P2 Codex do PR18: prova histórica completa LF-02 versus alocações atuais, migration36 aditiva, reprodução antes/depois, oráculo T1, segurança/COMMIT/MVCC e regressões |
 | `S4A_M1_M2_PLANO_INTEGRACAO.md` | Histórico de preparação e execução pós-merge PR18:15 commits M2 com rastreabilidade, conflitos documentais,36 migrations herdadas, revalidação e condições futuras sem iniciar M3 |
 | `S4A_M2_RELATORIO_INTERFACE.md` | Interface local C01–C14/Q01–Q06, Central, recuperação em memória, mobile, provas de componente/HTTP/E2E, limites e transporte futuro exclusivo da M2 |

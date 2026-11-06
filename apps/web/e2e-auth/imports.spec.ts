@@ -358,15 +358,24 @@ test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=
 });
 
 test('S3 P2: CSV sem identidade seguido por OFX e OFX sobreposto mantém uma postagem',async({page})=>{
+ // Receipt rendering precedes the post-COMMIT history refresh. Do not start
+ // another parser while the previous confirmation still owns its pending guard.
+ async function confirmWithHistory(){
+  await confirm(page);
+  const receipt=await page.getByRole('status').filter({has:page.getByRole('heading',{name:'Importação confirmada',exact:true})}).textContent();
+  const batch=receipt?.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i)?.[0];
+  expect(batch).toBeTruthy();
+  await expect(page.getByRole('button',{name:`Desfazer lote ${batch!.slice(-8)}`,exact:true})).toBeVisible();
+ }
  const {user}=await setup(page);await upload(page,'Data;Descrição;Valor\n02/01/2020;Pix fictício;-50,00');
- await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');await consult(page);await confirm(page);
+ await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');await consult(page);await confirmWithHistory();
  const original=(await api(user,'get_personal_import',{})).items[0].rows[0].entry_id;
  const ofx='OFXHEADER:100\nVERSION:102\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><CURDEF>BRL<BANKACCTFROM><BANKID>000<ACCTID>CONTA-FICTICIA-P2<ACCTTYPE>CHECKING</BANKACCTFROM><BANKTRANLIST><STMTTRN><TRNTYPE>DEBIT<DTPOSTED>20200102<TRNAMT>-50.00<FITID>000-P2<MEMO>Pix fictício</STMTTRN></BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>';
  for(const [index,contents] of [ofx,ofx+'\n'].entries()){
   await page.getByRole('combobox',{name:'Formato',exact:true}).selectOption('ofx');await upload(page,contents,'sobreposicao-ficticia.ofx');
   const decision=page.getByLabel('Decisão da linha 1');await expect(decision).toBeVisible();await consult(page);
   if(index===1){await expect(page.getByText('Identidade bancária já observada',{exact:true})).toBeVisible();await expect(decision.locator('option[value="expense"]')).toHaveCount(0);}
-  await decision.selectOption('duplicate');await page.getByLabel('Registro existente da linha 1').selectOption(original);await confirm(page);
+  await decision.selectOption('duplicate');await page.getByLabel('Registro existente da linha 1').selectOption(original);await confirmWithHistory();
  }
  const history=(await api(user,'get_personal_import',{})).items;expect(history).toHaveLength(3);
  expect(history.flatMap((b:{rows:{entry_id:string}[]})=>b.rows.map(r=>r.entry_id))).toEqual([original,original,original]);

@@ -51,6 +51,24 @@ const centralRpcSignatures = new Map([
   ['get_personal_central_reminders','p_targets jsonb'],
   ['get_personal_central_origins','p_kind text, p_ids jsonb'],
 ]);
+// M3: exact owner-only wrappers, reviewed with real SQL/HTTP A/B/anonymous,
+// closed original JSON types, replay and deferred COMMIT tests. This classifies
+// the expected Splinter notice only; no wildcard exemptions or privilege grants.
+const planningRpcSignatures = new Map([
+ ['get_personal_planning_context',''],
+ ['preview_personal_planning_command','p_action text, p_resource_id jsonb, p_kind text, p_body jsonb, p_expected jsonb, p_reason jsonb'],
+ ['mutate_personal_planning','p_request_id jsonb, p_action text, p_resource_id jsonb, p_kind text, p_body jsonb, p_expected jsonb, p_reason jsonb, p_review jsonb'],
+ ['get_personal_financial_projection','p_query jsonb'],
+ ['get_personal_planning_resources','p_kind text, p_cursor jsonb, p_limit integer'],
+ ['suggest_personal_goal_distribution','p_scenario text'],
+ ['get_personal_planning_receipt','p_request_id jsonb'],
+ ['get_personal_planning_history','p_resource_id jsonb, p_before jsonb, p_limit integer'],
+ ['preview_personal_goal_distribution','p_account_id jsonb, p_suggestion jsonb, p_expected jsonb, p_reason jsonb'],
+ ['accept_personal_goal_distribution','p_request_id jsonb, p_account_id jsonb, p_suggestion jsonb, p_expected jsonb, p_reason jsonb, p_review jsonb'],
+ ['get_personal_planning_resource','p_resource_id jsonb'],
+ ['simulate_personal_planned_purchase','p_purchase_id jsonb, p_from jsonb, p_to jsonb'],
+ ['get_personal_planning_children','p_parent_id jsonb, p_kind text, p_cursor jsonb, p_limit integer'],
+]);
 export function run(command, args, options = {}) {
   const result = spawnSync(command, args, { encoding: 'utf8', ...options });
   if (result.error || result.status !== 0) {
@@ -167,7 +185,8 @@ async function main() {
              (r.metadata?.name === 'undo_personal_import' && r.metadata?.arguments === 'p_request_id uuid, p_batch_id uuid, p_reason text, p_preview boolean') ||
              (r.metadata?.name === 'personal_import_rules' && r.metadata?.arguments === 'p_request_id uuid, p_rule_id uuid, p_data jsonb') ||
              (recurrenceRpcSignatures.has(r.metadata?.name) && recurrenceRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
-             (centralRpcSignatures.has(r.metadata?.name) && centralRpcSignatures.get(r.metadata.name) === r.metadata?.arguments)))));
+             (centralRpcSignatures.has(r.metadata?.name) && centralRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
+             (planningRpcSignatures.has(r.metadata?.name) && planningRpcSignatures.get(r.metadata.name) === r.metadata?.arguments)))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }

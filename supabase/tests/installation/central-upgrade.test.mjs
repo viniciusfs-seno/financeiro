@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {setTimeout as pause} from 'node:timers/promises';
 import {performance} from 'node:perf_hooks';
+import {readdirSync} from 'node:fs';
 import {connect} from '../../../scripts/local-db.mjs';
 import {fixture,create,bank,addition,allocateArgs,command,preview,invocation,auth} from '../helpers/recurrence.mjs';
 import {centralCreate,centralCommand} from '../helpers/central.mjs';
@@ -31,7 +32,8 @@ test('Central installation over occupied/released M1 origins serializes an in-fl
   assert.equal(waited,true,'Migration must encounter the actual in-flight M1 table lock');
   await writer.query('commit');
   const installed=await finished;assert.equal(installed.code,0,installed.output);
-  assert.equal((await db.query('select count(*)::int n from supabase_migrations.schema_migrations')).rows[0].n,42);
+  const expectedVersions=readdirSync(new URL('../../migrations/',import.meta.url)).filter(n=>/^\d{14}_.+\.sql$/.test(n)).map(n=>n.slice(0,14)).sort();
+  assert.deepEqual((await db.query('select version from supabase_migrations.schema_migrations order by version')).rows.map(r=>r.version),expectedVersions,'The populated upgrade must install every additive migration, including M3, without duplicates');
   const actual=(await db.query("select allocation_id from private.central_origin_claims where space_id=$1 and source_kind='recurrence' order by allocation_id",[f.space])).rows.map(r=>r.allocation_id);
   assert.deepEqual(actual,[one.changes.allocation_ids[0],pending.changes.allocation_ids[0]].sort(),'Committed preexisting and in-flight M1 evidence must both be occupied; released history must not be occupied');
   const payable=await centralCreate(db,f);

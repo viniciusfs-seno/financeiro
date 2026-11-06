@@ -1,4 +1,115 @@
-# Estado atual — S0, S1, S2 e S3 incorporadas à main
+# Estado atual — S0–S3, S4-A e Central incorporadas à main
+
+## Revisão remota M3 — PR21,05/11/2026
+
+Draft21 publicado inicialmente em6aedcbc. Dois P2 Codex reproduzidos e corrigidos
+por migration aditiva12M3,total54: realização posterior a H e capacidade/identidade
+de destinações no projeto.0/4 antes,4/4 depois;quinta regressão de ordinal removido.
+Regressões ampliadas/CI/revisão do SHA corretivo em andamento;sem alegar merge apto
+antes desses resultados. Nenhum writer/SQL incorporado/ACL/frontend alterado.
+Instabilidade histórica WebKit segue inconclusiva,sem correção causal.
+
+## Encerramento controlado Auth M3 —05/11/2026
+
+Única integral:194/194 Chromium/WebKit,18,2min,código funcional820dbe6 com
+coletor temporário sanitizado.20contextos observados passaram,nenhum bloqueio
+capturado. Causa histórica inconclusiva,sem correção causal. Instrumentação
+removida,fontes restauradas;tipagem/build/bundle aprovados,64capturas e volume
+preservados.53migrations/seis P2 intactos;467SQL/API e215/149 anteriores mantêm
+suas datas/SHAs. Exceção explícita do proprietário permite um único Draft com
+ressalvas após esta integral. CI/Codex precisam do SHA publicado;merge depende
+de deliberação posterior. Detalhes na auditoria M3.20aceites M3/87S4-A seguem NE.
+
+## Coleta dirigida Auth/WebKit —04–05/11/2026
+
+Código66783ad preservado. Fixture por página, transições e captura antes do
+teardown validadas. Caso1/1 e contexto14/14 com única repetição14/14 passaram;
+nenhuma ocorrência real bloqueada capturada. Controles: read72–76ms, proteção
+505–513ms e saída após busy=false/dismiss=true. Causa segue inconclusiva;
+sem correção especulativa, nova integral Auth ou publicação. Pacote local
+ignorado test-results/webkit-diagnostic separa calibrações de controles reais.
+Produto restaurado; build/tipagem/bundle aprovados,53migrations/seis P2 intactos,
+64capturas e volume preservados, stack parada. Ver auditoria independente M3.
+
+## Retomada dirigida Auth/WebKit —04/11/2026
+
+Base786a40f/mainac82ffc. Falha do botão após recibo novamente reproduzida na
+correção de compra S2 WebKit:13aprovados,1falho,83não executados. Causa não
+demonstrada; observador não capturou estados nesse erro e foi corrigido por
+arquivo. Lotes seguintes14/14 e16/16 passaram; não é correção causal. Componentes
+dirigidos de recibo/replay13/13, build/tipagem/bundle aprovados. Nenhum produto,
+SQL ou contrato alterado;467SQL/API e215/149 anteriores continuam históricos.
+Gate Auth/publicação bloqueado; não houve push/PR/CI/revisão Codex. Testes e64
+capturas restaurados, stack parada com volume preservado. Detalhes e próximo
+passo mínimo na seção Retomada de S4_M3_AUDITORIA_INDEPENDENTE.md.
+
+## Auditoria/publicação M3 —04/11/2026
+
+Checkpoint da regressão após53migrations:467/467 SQL/API,770,79s, sem falhas/skips;
+60M3 incluídos. Lint aprovado; advisors152, nenhum bloqueante. Upgrades
+36→53 e50→53 populados aprovados;42migrations incorporadas intactas.
+Auth final **BLOQUEADO**: primeira192/194, segunda interrompida após novo
+timeout WebKit legado. Dirigidos8/8 e diagnóstico6/6 não comprovam correção
+causal. Código377226b; nenhum push/PR por gate de regressão não satisfeito.
+Demo17+1skip histórico,149componentes,215domínio e builds/bundle aprovados.
+Gates e próximo diagnóstico limitado na auditoria; sem merge/M4/banco remoto.
+
+
+Autorização posterior permite um Draft integrado após auditoria e regressão,
+sem merge/deploy/M4 ou banco hospedado. Base main permanece `ac82ffc`.
+Revisão inicial `d290f84`; AM3-01–06/P2 reproduzidos e corrigidos em migrations
+aditivas9–11 e confirmação visual. Backend `4c9ba81`, UI `9b9e555`,
+teste legado sincronizado `bf20912`. Total53migrations;42incorporadas preservadas.
+Ver [auditoria](S4_M3_AUDITORIA_INDEPENDENTE.md) para reproduções, upgrades,
+validações finais e gates, separados das provas históricas abaixo.
+
+## Estado vigente — M3 integrada validada localmente,04/11/2026
+
+D01-A–D11-A e os cinco esclarecimentos foram aprovados funcionalmente pelo
+proprietário; implementação local autorizada numa branch única
+`feat/s4-m3-planejamento-integrado`. Base main `ac82ffc` e pacote documental
+`35fb6f8`. Projeções S4-B, metas/reservas, simulações e projetos com UI existem
+localmente. Ler [relatório](S4_M3_RELATORIO_IMPLEMENTACAO.md) para contagens,
+SHAs e gates efetivos, sem transportar números históricos da Central/M1/M2.
+
+50migrations locais (42incorporadas intactas +8M3),5tabelas novas,13RPCs,
+30funções privadas, ACL/RLS/manifesto/guardas e replay. Sem escrita de dinheiro.
+Correções `cd2434b`/`bbd31d8` impedem exceder recursos e propagam perda de cobertura
+às metas/projetos; ler evidências e gates finais no relatório.
+Código final `6fb9ddf`, teste final `15df7fa`:215domínio,456SQL/API,145componentes,
+Auth integral192/192 em `bbd31d8` e20E2E M3 finais (2novos/18repetidos),
+demo17+1skip histórico. Check/tipagens/build/bundle/lint aprovados; advisors151
+sem bloqueantes. Ajuste final de rótulo foi validado proporcionalmente, sem
+alegar nova integral194/194. Stack parada, volume e64capturas preservados.
+Reserva na mesma conta é permitida; sugestão estimada não é reserva executável;
+prova auxiliar não soma ao progresso. Consumo integral não é deduzido além das
+parcelas no caixa. Liberação hipotética não altera reserva persistida.
+
+Limites explícitos de completude/custo permanecem, inclusive fatos card futuros
+em relação ao corte e500séries/12meses. Homologação física/humana e risco P3 de
+escala continuam abertos.20aceites M3 e87históricos S4-A não são aprovados
+automaticamente. Orçamento mensal geral/rollover seguem no roadmap, fora desta
+M3. Nenhum push/PR/merge/deploy/banco remoto/serviço pago/M4 autorizado ou feito.
+Os checkpoints abaixo permanecem históricos e não revogam esta autorização.
+
+## Estado vigente — Central incorporada e M3 em especificação,03/11/2026
+
+PR20 MERGED: main `ac82ffc7424518571d348832ed0d54248520924e`, head incorporado
+`1cb9e81a5adc48c09e8f8f3bb0e0494d7cb0cd68`. Merge em04/11 01:11:53UTC
+(03/11 22:11:53−03). Main local avançada só por fast-forward; branch Central
+preservada. Inventário Git42 migrations, sem alteração/execução nesta preparação.
+Docker operacional sem containers; volume `supabase_db_financeiro-s0-test` preservado.
+
+Preparação local em `docs/s4-m3-pacote-aprovacao`: [pacote M3](S4_M3_PACOTE_APROVACAO.md),
+[decisões D01–D11](S4_M3_MATRIZ_DECISOES.md),
+[arquitetura/fluxos](S4_M3_ARQUITETURA_PROPOSTA.md) e
+[exemplos/aceites](S4_M3_CRITERIOS_E_EXEMPLOS.md). Recomendações A para deliberação
+única, nenhuma decisão nova aprovada. Projeção permanece S4-B; recorrências S4-A.
+Sem código M3, schema, RPCs ou migrations novas, publicação, deploy ou M4.
+Os testes históricos da Central mantêm SHAs/datas próprios; não houve nova suíte
+de produto nem reset por causa de documentação. Os87 aceites S4-A permanecem NE;
+nova matriz M3 também NE. Próximo passo é aprovação funcional do pacote, não
+implementação presumida. Registros abaixo preservam os checkpoints históricos.
 
 <!-- central-independent-local:start -->
 ## Auditoria/publicação autorizada da Central —03/11/2026
@@ -890,3 +1001,6 @@ PostgreSQL15422 e Studio15423, mantendo identificação e destino estritos.
 A reserva global do Windows não foi alterada. Evidências e limites em
 [RELATORIO_PORTAS_LOCAIS.md](RELATORIO_PORTAS_LOCAIS.md).
 A manutenção não implementa S4 nem conclui as provas PostgreSQL da T2.
+Validação dirigida da correção remota12:65/65 M3,215/215 domínio,check/lint SQL
+aprovados,advisors152 sem bloqueantes.54migrations locais após upgrade53→54.
+CI integral e revisão Codex do SHA corretivo pendentes;merge não autorizado.

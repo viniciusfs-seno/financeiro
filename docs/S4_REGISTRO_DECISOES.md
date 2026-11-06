@@ -1,5 +1,21 @@
 # S4 — Registro de decisões do proprietário
 
+**04/11/2026 — aprovação expressa M3:** proprietário aprovou funcionalmente
+D01-A–D11-A do feedback, com cinco esclarecimentos registrados no
+[pacote](S4_M3_PACOTE_APROVACAO.md). Implementação integrada local autorizada,
+sem publicação, M4 ou mudanças em writers/contratos históricos. Não confundir
+esses IDs com A-DC01–10. Aceites técnicos/humanos não são aprovados por autorização.
+
+**Checkpoint documental pós-PR20 —03/11/2026:** main ac82ffc incorpora a Central;
+42 migrations preservadas. [Pacote M3](S4_M3_PACOTE_APROVACAO.md) propõe detalhar
+S4-B/projeção e integrar metas/compras/projetos em uma macroentrega futura.
+D01–D11 do feedback têm alternativas/recomendações em
+[matriz própria](S4_M3_MATRIZ_DECISOES.md), todas PENDENTES, sem implementação.
+Não são as A-DC01–10 deste registro. D17-A/D18-A/D19 e subconjunto D13 da Central
+mantêm as aprovações originais; outras propostas não viram regras por inferência.
+P4-06/P4-07 continuam com seu alcance preliminar; P4-08 não é aprovado por esta
+especificação. S4-A=recorrências, S4-B=projeção; preservar nomenclaturas históricas.
+
 **Autorização operacional posterior — S4A-T1, 28/10/2026:** pedido expresso
 “implementação do domínio puro e testes”, após merge PR #14 em `384dc4b`.
 Somente TypeScript puro, testes locais, documentação e commits na branch

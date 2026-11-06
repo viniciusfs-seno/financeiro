@@ -1,5 +1,120 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Diagnóstico C05 do PR21 —05/11/2026
+
+Base09852ae;PR21 Draft,CI first-use193/194 aguarda diagnóstico do campo C05
+ausente após Reagendar. Ler a nova seção da auditoria M3. Sem correção causal:
+produto/migrations/writers intactos. Jornada legível e coletor sanitizado por
+página/afterEach;calibração local validou captura antes do teardown. C05 WebKit
+1/1 sem coletor,dois controles1/1 com coleta,arquivo16/16 e Chromium1/1 passaram;
+host/forms22/22,tipagem/lint/build/bundle aprovados. Não repetir para acumular
+verdes. Ramo draft anterior não ocorreu nos controles;é proteção necessária
+de pedido incerto,com regressão de replay.54migrations e64capturas preservadas.
+Sem nova Auth integral nesta rodada;merge segue bloqueado. Diagnóstico depende
+de ocorrência real/coleta,sem habilitação antecipada,timeout/retry maior ou M4.
+
+## Coleta Auth/WebKit —04–05/11/2026
+
+Base66783ad; coletor por fixture/página e transições validado em quatro estados
+controlados e captura antes do teardown. Caso real1/1, contexto14/14 e única
+repetição14/14 não falharam; isso não resolve o histórico causalmente.13testes
+dirigidos de componentes passaram. Produto restaurado,53migrations/seis P2 e64
+capturas preservados; stack parada. Artefatos ignorados em
+test-results/webkit-diagnostic; ler seção Coleta instrumentada da auditoria.
+Causa/Auth/publicação seguem bloqueados. Sem nova integral para buscar verde,
+correção especulativa, push/merge/deploy/banco remoto ou M4.
+
+## Retomada Auth/WebKit —04/11/2026
+
+Base786a40f, mainac82ffc. Causa ainda inconclusiva; não publicar por verde
+isolado. Nova reprodução: WebKit13aprovados/1falho/83não executados, botão
+Conferir registros desabilitado após recibo na correção de compra S2. Coletor
+temporário corrigido por arquivo depois de falha de registro via módulo em cache;
+não capturou busy/dismiss no erro real. Dirigidos4/4,30/30,14/14,16/16 e13
+componentes passaram, sem provar correção causal. Ler a seção Retomada da
+auditoria M3. Limite de repetições atingido; nenhum novo integral194 executado.
+Sem alteração de produto/SQL/writers/migrations/timeouts; seis P2 preservados.
+Testes restaurados,64capturas por hash preservadas, stack parada e volume mantido.
+Somente documentação commitada; Draft/CI/Codex continuam pendentes e gate
+Auth bloqueado. Próxima prova: estado sanitizado na própria falha, sem especular
+ou antecipar habilitação. Sem push/merge/deploy/banco remoto/M4.
+
+## Auditoria e publicação Draft M3 autorizadas —04/11/2026
+
+Checkpoint da regressão após53migrations:467/467 SQL/API,770,79s, sem falhas/skips;
+60M3 incluídos. Lint aprovado; advisors152, nenhum bloqueante. Upgrades
+36→53 e50→53 populados aprovados;42migrations incorporadas intactas.
+Auth final **BLOQUEADO**: primeira192/194, segunda interrompida após novo
+timeout WebKit legado. Dirigidos8/8 e diagnóstico6/6 não comprovam correção
+causal. Código377226b; nenhum push/PR por gate de regressão não satisfeito.
+Ler auditoria para limites, próximos diagnósticos e gates; sem novas tentativas
+indefinidas, relaxamento de proteções ou alteração financeira para obter verde.
+
+
+Autorização posterior permite auditar/corrigir a M3 na branch única
+`feat/s4-m3-planejamento-integrado`, validar, publicar somente essa branch e
+um PR Draft, acompanhar CI e solicitar revisão Codex. Não permite merge,
+auto-merge, deploy, banco hospedado, serviços pagos, writers antigos ou M4.
+Ler `docs/S4_M3_AUDITORIA_INDEPENDENTE.md`: AM3-01–06/P2 reproduzidos, correções
+em `f062c24`/`9778469`/`9b9e555`/`4c9ba81`, total53migrations/42incorporadas intactas.
+`bf20912` corrige somente a sincronização comprovada de um teste legado C03.
+Provas novas finais e estado remoto devem ser consultados no relatório; as
+contagens do checkpoint anterior abaixo são históricas. Critérios M3/S4-A e
+homologação humana não são aprovados automaticamente; AT/escala limitados.
+
+## Checkpoint M3 integrada local —04/11/2026
+
+Branch `feat/s4-m3-planejamento-integrado`, base main `ac82ffc` e pacote
+`35fb6f8`. Aprovação D01-A–D11-A/esclarecimentos em `a0b8c68`; domínio `f6fe82f`,
+backend `276b1c8`, UI `3afc8d0`, correções `cd2434b`/`bbd31d8`. Ler `docs/S4_M3_RELATORIO_IMPLEMENTACAO.md` e
+`docs/S4_M3_CONTRATO_TECNICO.md` antes de retomar; resultados finais/gates e
+limites estão no relatório, não deduzir aprovação a partir deste cabeçalho.
+50migrations locais/42incorporadas intactas,13RPCs,5tabelas novas fechadas para
+DML cliente. Usar somente harness127.0.0.1:15422/projeto financeiro-s0-test.
+M3 não escreve dinheiro, não altera writers antigos, não usa fatura como custo
+duplicado nem sugere reserva executável apoiada em renda futura. Reservas podem
+coexistir na mesma conta; prova auxiliar não aumenta reserva/progresso. Curva
+libera cobertura hipoteticamente sem alterar persistência. Incompletude/custo
+falham explicitamente, inclusive certas referências futuras S2 e500séries/12meses.
+Payload/UUID pendentes só em memória; não inventar persistência após reload.
+20aceites M3 e87históricos S4-A continuam sem homologação integral. Sem push,
+PR, merge, deploy, banco hospedado, serviço pago ou M4. Regras históricas de
+“somente preparação M3” abaixo são sucedidas pela aprovação funcional posterior.
+Fechamento local: runtime `6fb9ddf`, teste `15df7fa`;215domínio,456SQL/API,
+145componentes, Auth integral192/192 no backend `bbd31d8` +20M3 finais após
+ajuste de rótulo (2novos/18repetidos), demo17+1skip histórico. Não afirmar
+uma integral194/194 no último ajuste visual. Build/check/lint/advisors passaram.
+Stack parada pelo harness; volume e64capturas restauradas por hash. Gates aptos
+à revisão local com ressalvas de cobertura/escala/AT/homologação, sem publicação.
+
+## Autorização vigente — M3 integrada local,04/11/2026
+
+D01-A–D11-A aprovadas com os cinco esclarecimentos em
+docs/S4_M3_PACOTE_APROVACAO.md. Implementar localmente projeção S4-B, metas/reservas,
+compras simuladas e projetos em uma única branch feat/s4-m3-planejamento-integrado,
+com migrations aditivas, testes determinísticos/PG/HTTP/concorrência/E2E e commits.
+Planejamento estimado pode sugerir condicionalmente, mas reserva executável exige
+cobertura conservadora revalidada. Reserva na mesma conta não exige transferência;
+aporte é prova auxiliar; custo integral/parcelas não duplicam caixa; reserva não
+é baixada por cenário. Orçamento mensal/rollover permanecem futuros. Sem alterar
+writers/migrations incorporadas, push/PR/merge/deploy, banco remoto, pagos ou M4.
+Checkpoints documentais anteriores são históricos e não impedem este escopo novo.
+
+## Checkpoint vigente — pós-PR20 e proposta M3,03/11/2026
+
+PR20 incorporado na main ac82ffc7424518571d348832ed0d54248520924e,
+head Central1cb9e81 preservado. Main local atualizada por fast-forward;
+branch exclusivamente documental `docs/s4-m3-pacote-aprovacao`, com42 migrations
+incorporadas intactas. Ler `docs/S4_M3_PACOTE_APROVACAO.md` e documentos vinculados.
+D01–D11 da stakeholder têm recomendações conjuntas A, ainda PENDENTES.
+S4-A=recorrências/S4-B=projeção; M3 é macroentrega de produto, sem renomear contratos.
+Autorização desta rodada: especificação e exemplos documentais; sem implementação
+M3, migrations novas, frontend/RPC/schema, M4, push/PR/merge/deploy ou banco remoto.
+Nenhum reset/teste de produto novo nesta preparação; Docker sem containers e
+volume Financeiro preservado. Não reatribuir os testes históricos da Central ao
+HEAD documental. Feedback/decisões históricas preservados;87 aceites S4-A NE.
+Os checkpoints abaixo são históricos; não reabrem etapas já incorporadas.
+
 <!-- central-independent-local:start -->
 ## Auditoria/publicação autorizada da Central —03/11/2026
 
@@ -476,3 +591,24 @@ DATABASE_URL arbitrária ou fallback remoto/antigo. Ler
 `docs/RELATORIO_PORTAS_LOCAIS.md`. Validar manutenção sobre S0–S3/T1 antes do
 cherry-pick local autorizado para T2. Sem push/PR/merge/deploy ou início de T3.
 Resultados de implantação e segurança T2 não decorrem da aprovação de portas.
+**Checkpoint posterior — M3,05/11/2026:** única Auth integral194/194 em18,2min,
+código funcional820dbe6,Node24.22.1,coletor temporário sanitizado disponível.
+20contextos observados passaram;nenhum bloqueio capturado. Causa WebKit histórica
+inconclusiva,sem correção causal. Instrumentação removida,fontes restauradas,
+64capturas e volume preservados. Tipagem/build/bundle após restauração aprovados.
+53migrations,seis P2 financeiros e writers preservados;467SQL/API,215domínio e
+149componentes são evidências anteriores aplicáveis por igualdade de fontes.
+Exceção expressa permite publicar somente esta branch M3 como único Draft após
+integral verde,com ressalvas e CI/Codex adicionais;sem merge/auto-merge/deploy,
+banco hospedado,serviços pagos ou M4. Ler encerramento da auditoria M3;20aceites
+M3/87históricos NE e limites AT/escala/homologação permanecem. Registros abaixo
+são históricos e não revogam esta autorização posterior.
+**Posterior à publicação Draft21 —05/11/2026:** Codex encontrou dois P2 reais,
+AM3-07/08,realização fora do horizonte e capacidade/identidade de destinações.
+Reproduzidos0/4 antes,corrigidos por migration aditiva12M3,total54;53anteriores
+intactas.65/65 M3 dirigidos,215domínio,check/lint SQL aprovados;advisors152 sem
+bloqueantes. Frontend/Auth e writers intactos. CI integral e nova revisão do
+SHA corretivo precisam concluir;resultados de6aedcbc não valem como CI novo.
+Ver auditoria M3. Causa WebKit histórica permanece inconclusiva;sem merge,
+auto-merge,deploy,banco hospedado ou M4. Autorização permite correção/push na
+mesma branch e Draft21,não outros PRs.

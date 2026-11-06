@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 async function auth(db,user){await db.query('set local role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,true)",[user]);}
 async function tx(db,user,fn){await db.query('begin');try{await db.query("set local statement_timeout='8s'");await auth(db,user);const r=await fn();await db.query('commit');return r;}catch(e){await db.query('rollback');throw e;}}
-async function fixture(db,existingUser=null){const user=existingUser??randomUUID();if(!existingUser)await db.query('insert into auth.users(id) values($1)',[user]);
- const f=await tx(db,user,async()=>(await db.query("select public.complete_personal_onboarding($1,'Motor fictício','UTC','Conta fictícia','0','2020-01-01') r",[randomUUID()])).rows[0].r);
+async function fixture(db,existingUser=null,timezone='UTC'){const user=existingUser??randomUUID();if(!existingUser)await db.query('insert into auth.users(id) values($1)',[user]);
+ const f=await tx(db,user,async()=>(await db.query("select public.complete_personal_onboarding($1,'Motor fictício',$2,'Conta fictícia','0','2020-01-01') r",[randomUUID(),timezone])).rows[0].r);
  return {user,space:f.space_id,account:f.first_asset_account_id};}
 const terms=f=>({name:'Aluguel fictício',direction:'expense',nature:'recurring_bill',payment:{medium:'bank',account_id:f.account,card_id:null},category_id:null,forecast:{mode:'fixed',amount_minor:'10000'}});
 const schedule={frequency:'monthly',anchor_on:'2030-01-31',starts_on:'2030-02-10',ends_before:null};

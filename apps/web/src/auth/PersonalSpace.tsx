@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { CreditCard, Eye, EyeOff, LayoutDashboard, List, LogOut, Moon, RefreshCw, Settings2, ShieldCheck, Sun, Wallet, Waves, Repeat2, CalendarDays } from 'lucide-react';
 import { usePreferences } from '../components/preferences';
@@ -20,6 +20,7 @@ import { QuickActions } from '../features/recurrences/QuickActions';
 import type { OriginReader } from '../features/recurrences/origins';
 import { Payables } from '../features/central/Payables';
 import { ReminderPreferences } from '../features/central/Reminders';
+const Planning=lazy(()=>import('../features/planning/Planning').then(m=>({default:m.Planning})));
 
 const destinations = [
   { to: '/app', label: 'Panorama', icon: LayoutDashboard },
@@ -29,6 +30,7 @@ const destinations = [
   { to: '/app/recorrencias', label: 'Recorrências', icon: Repeat2 },
   { to: '/app/vencimentos', label: 'Vencimentos', icon: CalendarDays },
   { to: '/app/avulsas', label: 'Contas avulsas', icon: List },
+  { to: '/app/planejamento', label: 'Planejamento', icon: CalendarDays },
   { to: '/app/ajustes', label: 'Ajustes', icon: Settings2 },
 ];
 interface PersonalSpaceProps {
@@ -73,6 +75,7 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
         {pathname === '/app/ajustes' && <div className="personal-grid"><section className="panel personal-panel"><h2>Seu jeito de visualizar</h2><p>Preferências ficam na memória e são reiniciadas ao recarregar.</p><button className="button secondary" onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>Usar tema {theme === 'light' ? 'escuro' : 'claro'}</button><button className="button secondary" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button><Link className="button secondary" to="/app/ajustes/categorias">Gerenciar categorias</Link></section><section className="panel personal-panel"><h2>Sessão e ambiente</h2><p>Somente a sessão Auth fica no sessionStorage desta aba. Nenhum saldo, rascunho ou senha é salvo pelo app no navegador.</p><p>Use somente dados fictícios. Este ambiente não conecta bancos nem projetos hospedados.</p><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></div>}
         {pathname === '/app/ajustes/categorias' && <Categories rpc={rpc} space={snapshot.space_id} signOut={signOut} />}
         {pathname === '/app/avulsas' && <Payables rpc={rpc} snapshot={snapshot} />}
+        {pathname === '/app/planejamento' && <Suspense fallback={<p role="status">Abrindo planejamento…</p>}><Planning rpc={rpc} snapshot={snapshot} /></Suspense>}
         {pathname === '/app/ajustes' && <ReminderPreferences rpc={rpc} space={snapshot.space_id} />}
         {pathname === '/app/cartoes' && <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} />}
         {(screen==='/app/recorrencias'||screen==='/app/vencimentos')&&<Recurrences key={`${snapshot.space_id}:${pathname}`} rpc={rpc} snapshot={snapshot} readOrigins={readOrigins} view={pathname==='/app/vencimentos'?'due':pathname==='/app/recorrencias/calendario'?'calendar':'series'}/>}
