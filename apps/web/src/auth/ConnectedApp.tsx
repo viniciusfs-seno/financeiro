@@ -9,6 +9,7 @@ import { PersonalSpace } from './PersonalSpace';
 import { submitAccount } from '../features/accounts/submit-account';
 import type { Params, Rpc } from '../features/ledger/contracts';
 import { centralOriginReader } from '../features/central/client';
+import {ExperienceBoundary} from '../features/experience/Experience';
 
 function AccessFrame({ children }: { children: React.ReactNode }) {
   return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">DESENVOLVIMENTO LOCAL</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
@@ -31,7 +32,7 @@ function Login({ client }: { client: SupabaseClient }) {
   return <AccessFrame><section className="login-grid panel"><div className="login-story"><span className="eyebrow">UM PASSO DE CADA VEZ</span><h1>Mais clareza.<br />Mais espaço para viver.</h1><p>Comece pelo que você tem hoje. O resto, a gente organiza aos poucos.</p><div className="login-orbit" aria-hidden="true"><Waves size={80} /></div><span>Ambiente descartável · somente dados fictícios</span></div><div className="login-form"><h2>Entre no seu espaço</h2><p>Use o usuário de teste criado no computador. O cadastro público e a recuperação por e-mail ainda não estão disponíveis.</p><form className="access-form" onSubmit={e => void login(e)} noValidate><label>E-mail de teste<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label><label>Senha local<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></form><p className="onboarding-note">A sessão fica nesta aba. Sair limpa os dados exibidos. Use Sair antes de compartilhar o computador.</p></div></section></AccessFrame>;
 }
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
-function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: () => void }) {
+function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signOut: () => void; user: string }) {
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [revision, setRevision] = useState(0);
   const generation = useRef(0);
@@ -100,10 +101,10 @@ function SessionSpace({ client, signOut }: { client: SupabaseClient; signOut: ()
       ? { ...previous, snapshot } : previous);
     return snapshot;
   }
-  return <PersonalSpace rpc={rpc} snapshot={load.snapshot} signOut={signOut}
+  return <ExperienceBoundary key={user} rpc={rpc} user={user} signOut={signOut}><PersonalSpace rpc={rpc} snapshot={load.snapshot} signOut={signOut}
     readOrigins={centralOriginReader(rpc,space)}
     submitAccount={(request, signal) => submitAccount(client, request, space, signal)} refreshAccounts={refreshAccounts}
-    refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} />;
+    refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} /></ExperienceBoundary>;
 }
 function AuthLifecycle({ config, reset }: { config: LocalConfig; reset: () => void }) {
   const [runtime, setRuntime] = useState<ReturnType<typeof createLocalClient> | null>(null);
@@ -135,6 +136,7 @@ function AuthLifecycle({ config, reset }: { config: LocalConfig; reset: () => vo
     // bounded request so disposing the old SDK cannot cancel the logout itself.
     if (session) void fetch(config.url + '/auth/v1/logout?scope=local', {
       method: 'POST', headers: { apikey: config.key, Authorization: `Bearer ${session.access_token}` },
+      cache: 'no-store',
       signal: AbortSignal.timeout(5000),
     }).catch(() => undefined);
     reset();
@@ -142,7 +144,7 @@ function AuthLifecycle({ config, reset }: { config: LocalConfig; reset: () => vo
   if (failed) return <AccessFrame><section className="panel access-state"><h1>Sessão local indisponível</h1><p role="alert">Permita o armazenamento de sessão nesta aba e recarregue.</p></section></AccessFrame>;
   if (!runtime || session === undefined) return <AccessFrame><p role="status">Verificando sessão local…</p></AccessFrame>;
   if (!session) return pathname === '/entrar' ? <Login client={runtime.client} /> : <Navigate to="/entrar" replace />;
-  return <SessionSpace key={session.user.id} client={runtime.client} signOut={signOut} />;
+  return <SessionSpace key={session.user.id} user={session.user.id} client={runtime.client} signOut={signOut} />;
 }
 const config = localConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 export default function ConnectedApp() {

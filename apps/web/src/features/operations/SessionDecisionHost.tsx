@@ -1,6 +1,7 @@
 import {createContext,useContext,useEffect,useLayoutEffect,useRef,useState,type ReactNode} from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import {X} from 'lucide-react';
+import {useOperationProtection} from '../../pwa/protection';
 export interface DecisionFailure {kind:'review'|'rejected'|'uncertain';message:string;}
 export interface ConfirmedDecision {replayed:boolean;details:ReactNode;}
 export interface BoundDecision {uuid:string;run:(signal:AbortSignal)=>Promise<ConfirmedDecision>;}
@@ -28,6 +29,7 @@ export function SessionDecisionHost({signOut,children}:{signOut:()=>void;childre
  useEffect(()=>{if(!receipt)return;const t=setTimeout(()=>setDismiss(true),500);return()=>clearTimeout(t);},[receipt]);
  useLayoutEffect(()=>{if(visible)heading.current?.focus();},[visible,prepared,receipt]);
  const uncertain=!!request&&!receipt&&problem?.kind==='uncertain';
+ useOperationProtection(busy || (!!request && !receipt));
  function close(){if(busy||(receipt&&!dismiss))return;if(uncertain){setVisible(false);return;}unresolved.current=false;setVisible(false);setDraft(null);setPrepared(null);setRequest(null);setReceipt(null);setDismiss(false);setProblem(null);lastJob.current=null;}
  async function review(job:DecisionJob){const signal=controller.current?.signal;if(!signal||pending.current)return;lastJob.current=job;pending.current=true;setBusy(true);setProblem(null);setPrepared(null);
   try{const p=await job.prepare(signal);if(!signal.aborted){setPrepared(p);setRequest(null);}}

@@ -32,7 +32,7 @@ export function createLocalClient(config: LocalConfig) {
   const client = createClient(config.url, config.key, {
     auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false,
       storageKey: channelKey, storage: authStorage(sessionStorage, channelKey, () => active) },
-    global: { fetch: (input, init) => fetch(input, { ...init,
+    global: { fetch: (input, init) => navigator.onLine === false ? Promise.reject(new TypeError('Conexão indisponível')) : fetch(input, { ...init, cache: 'no-store',
       signal: init?.signal ? AbortSignal.any([abort.signal, init.signal]) : abort.signal }) },
   });
   return { client, dispose() { active = false; abort.abort(); void client.auth.dispose(); } };

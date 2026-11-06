@@ -5,6 +5,7 @@ import { Money } from '../../components/ui';
 import { usePreferences } from '../../components/preferences';
 import { civilLabel } from '../../lib/money';
 import type { AccountSnapshot } from '../../auth/contracts';
+import {useOperationProtection} from '../../pwa/protection';
 import { AccountConflictError, AccountFieldError, AccountInputError, prepareAccount, type AccountReceipt, type AccountRequest } from './contracts';
 
 interface Props {
@@ -29,6 +30,7 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreF
   const [canDismiss, setCanDismiss] = useState(false);
   const pending = useRef(false), heading = useRef<HTMLHeadingElement>(null);
   const controller = useRef<AbortController | null>(null);
+  useOperationProtection(busy || uncertain);
   useEffect(() => {
     const abort = new AbortController(); controller.current = abort;
     return () => { abort.abort(); controller.current = null; };
