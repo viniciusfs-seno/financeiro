@@ -1,5 +1,17 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Publicação M4 autorizada —PR22,07/11/2026
+
+Proprietário autorizou push exclusivo da M4,Draft,CI e correções comprovadas no
+mesmo PR22;sem merge/auto-merge/deploy,banco hospedado,pagos,Web Push real/M5.
+Base1235ac5,primeiro HEAD ebe9934. Ler seção Publicação da auditoria M4:Codex
+CR-M4-01/P2 do submenu reproduzido(5colunas em320px) e corrigido com uma coluna;
+CI web revelou bootstrap Auth no cache do build demo sem env,agora excluído por
+proveniência de módulos.193componentes,35demo/PWA+skip histórico,10Auth M4
+dirigidos e3PG adicionais passaram nas fontes corretivas.55migrations intactas.
+Resultados remotos/HEAD final/discussões devem ser consultados no PR22,não
+inferidos dos históricos abaixo. Nenhum aceite físico ou financeiro universal.
+
 ## Auditoria M4 exclusivamente local —07/11/2026
 
 Retomada em e78206e,mesma branch feat/s4-m4-mobile-pwa. Ler

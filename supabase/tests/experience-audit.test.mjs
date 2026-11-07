@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {connect} from '../../scripts/local-db.mjs';
 import {fixture,bank,tx,auth} from './helpers/recurrence.mjs';
@@ -10,6 +10,8 @@ const input=preferences=>({request_id:randomUUID(),expected_revision:'0',prefere
 const invoke=(db,p)=>db.query('select public.set_personal_experience_preferences($1::jsonb) r',[JSON.stringify(p)]);
 test('M4 audit: populated financial base survives additive preference schema upgrade without read writes',async()=>{
  const db=await connect();try{
+  const expected=readdirSync(new URL('../migrations/',import.meta.url)).filter(f=>f.endsWith('.sql')).map(f=>f.split('_')[0]).sort();
+  const installed=(await db.query('select version from supabase_migrations.schema_migrations order by version')).rows.map(r=>r.version);assert.deepEqual(installed,expected);console.log('M4 installed migration inventory:',JSON.stringify({count:installed.length,latest:installed.at(-1)}));
   const f=await fixture(db);await bank(db,f);
   const before=(await tx(db,f.user,()=>db.query('select public.get_personal_account_snapshot() r'))).rows[0].r;
   const entries=(await db.query('select count(*)::int n from public.journal_entries where space_id=$1',[f.space])).rows[0].n;

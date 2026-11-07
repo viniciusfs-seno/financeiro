@@ -22,6 +22,11 @@ export function publicPwa(): Plugin {
       // Even public Auth bootstrap configuration is network-only. Never precache
       // a chunk containing a configured key or a literal JWT-shaped token.
       const cacheable = generated.filter(name => {
+        const entry = bundle[name];
+        // Auth code stays network-only even in the unconfigured demo build.
+        // Module provenance is independent of optional environment values or
+        // minified output names; include any separately split SDK chunk too.
+        if (entry.type === 'chunk' && Object.keys(entry.modules).some(id => /\/(src\/auth|node_modules\/@supabase)\//.test(id.replace(/\\/g,'/')))) return false;
         const source = readFileSync(resolve(output,name),'utf8');
         return !authenticationConfig.some(value => source.includes(value)) && !/eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+/.test(source);
       });

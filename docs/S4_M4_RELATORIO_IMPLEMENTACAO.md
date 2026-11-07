@@ -418,3 +418,20 @@ Runtime/fixtures Auth efe487b;f047a48 só adiciona unitário de conta tardia.
 55migrations e64capturas intactas,stack parada evolume preservado. Prontidão de
 Draft recomendável com ressalvas,não publicada;sem homologação física ou financeira
 integral inferida dessas contagens.
+
+## Publicação Draft e correção da primeira revisão —07/11/2026
+
+Após autorização específica,publicado
+[PR22](https://github.com/viniciusfs-seno/financeiro/pull/22),Draft em
+feat/s4-m4-mobile-pwa,base1235ac5,primeiro SHA ebe9934. O primeiro CI web expôs
+diferença do build demo sem env Auth;Codex identificou P2 no submenu Mais áreas.
+Ambos foram reproduzidos antes da correção e mantêm os asserts existentes.
+Detalhes,antes/depois e validações novas na seção Publicação da
+[auditoria](S4_M4_AUDITORIA_INDEPENDENTE.md).
+
+Correção:uma coluna no submenu e exclusão de módulos Auth/SDK do precache
+independente do ambiente.193 componentes,Demo/PWA35+1skip e10 Auth M4 dirigidos
+aprovados nas fontes corretivas;builds demo/autenticado,tipagem e bundle aprovados.
+Nenhuma das55 migrations ou writer foi alterado. Resultados remotos finais e
+SHA correspondente são mantidos no PR,sem reescrever as execuções locais antigas.
+Sem merge,auto-merge,deploy,banco hospedado,pagos,Web Push real ou M5.

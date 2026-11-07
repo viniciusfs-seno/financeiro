@@ -1,5 +1,16 @@
 # Estado atual — S0–S3, S4-A, Central e M3 incorporadas; M4 local
 
+## M4 em revisão Draft —PR22,07/11/2026
+
+[PR22](https://github.com/viniciusfs-seno/financeiro/pull/22),base1235ac5,primeiro
+SHA ebe9934,publicação posteriormente autorizada. Primeira revisão Codex apontou
+P2 no submenu Mais áreas;primeiro CI web encontrou bootstrap Auth no precache
+do build demo sem env. Reproduções e correções mínimas na auditoria M4.
+193componentes,35Demo/PWA+skip histórico e10Auth M4 dirigidos aprovados após
+correção;55migrations e writers intactos. HEAD,CI e revisão finais ficam no
+PR22. Ainda Draft,sem merge/auto-merge/deploy ou M5. Resultados abaixo são
+históricos locais e não equivalem ao CI do novo SHA.
+
 ## Auditoria adversarial M4 —07/11/2026
 
 Mesmo branch `feat/s4-m4-mobile-pwa`,entrada `e78206e`,correção `efe487b`.

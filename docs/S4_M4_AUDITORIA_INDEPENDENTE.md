@@ -292,3 +292,64 @@ Commits desta auditoria:efe487b(correção PWA/provas) e f047a48(regressão de
 leitura tardia),mais o fechamento documental posterior. Parecer: M4 pronta para
 deliberação sobre um único Draft,com estes limites anexados e revisão remota
 futura própria. Não iniciar M5,Web Push,nativo,XP ou orçamento mensal/rollover.
+
+## Publicação autorizada e primeira revisão remota —07/11/2026
+
+Autorização posterior do proprietário permite push exclusivo da M4,um único
+Draft,CI e correções comprovadas no mesmo PR,sem merge/auto-merge/deploy.
+Preflight confirmou árvore limpa em ebe9934,origin/main1235ac5,12 commits e56
+arquivos;nenhuma branch/PR M4 concorrente. Publicado
+[PR22](https://github.com/viniciusfs-seno/financeiro/pull/22),Draft contra main,
+SHA inicial ebe99342ecc805fc865de7e9d7b6c24844bb01d9;auto-merge ausente.
+Isso sucede a restrição histórica de publicação local acima,sem ampliar produto.
+
+Primeira execução pull_request:
+[42400391860](https://github.com/viniciusfs-seno/financeiro/actions/runs/42400391860).
+Core success;web executou os dois browsers e falhou em duas verificações de
+precache(33 aprovados,2 falhos,1 skip histórico). Não houve rerun dessa execução.
+Os demais resultados dessa revisão inicial não validam o próximo SHA.
+
+### CR-M4-01 — P2 Codex, submenu Mais áreas
+
+[Discussão](https://github.com/viniciusfs-seno/financeiro/pull/22#discussion_r4503182053)
+na revisão efetiva do SHA ebe9934. A regra global de cinco colunas para nav
+também atingia o submenu. Antes da correção,regressão real Chromium320px:
+esperada uma coluna,observadas cinco de49,8438px,0/1. Isso não era detectado
+pelo simples teste de overflow do documento ou pelo menu fechado no Axe.
+
+Correção mínima em mobile.css:submenu declara grid-template-columns:minmax(0,1fr).
+Regressão ampliada mede seis links,uma coluna,ordem vertical sem sobreposição,
+largura do texto dentro do link e limites horizontais em320/360/390px,com
+Escape/foco preservados. Depois:10/10 jornadas M4 Auth nos dois motores,1,1min,
+incluindo esse caminho. Nenhum texto removido,fonte reduzida ou assert enfraquecido.
+
+### CI-M4-01 — fronteira do bootstrap Auth no build demo
+
+Web falhou no assert noAuthBootstrap nos dois motores. Reproduzido localmente
+com o mesmo comando web:build do runner:0/2. O build autenticado local anterior
+excluía o chunk pela configuração presente;no build demo env vazio,a condição
+não o excluía. Inspeção encontrou o chunk ConnectedApp com URL pública literal
+de validação,não JWT de sessão ou dado financeiro. Não se alega vazamento de
+credencial de usuário;era uma inconsistência comprovada da política network-only.
+
+O filtro agora usa a proveniência dos módulos src/auth e node_modules/@supabase,
+normalizando separadores Windows/Linux,além das verificações de configuração
+e JWT já existentes. Não depende de nome minificado do chunk ou env preenchido.
+Três unitários adicionais comprovam exclusão sem ambiente,nomes arbitrários,
+SDK separado,configuração/JWT e hash dos bytes finais locais. O manifesto não
+é calculado de respostas recebidas na instalação;esse contrato permanece intacto.
+
+Validação pré-commit da correção:193/193 componentes(31 arquivos,11,10s),
+web:build demo eDemo/PWA35+1skip histórico(1,1min),build autenticado/tipagem/bundle
+eAuth M4 dirigido10/10(1,1min). Três provas PG adicionais3/3(0,655s),com inventário
+real55/latest20261106230551 comparado à lista de migrations do Git e upgrade
+populado transacional;essa conferência passa a aparecer no log do database.
+Check final aprovado,domínio215/215 em2,934s. Nenhuma migration,writer,regra
+financeira,timeout,retry,skip ou workflow foi alterado para essa correção.
+
+Essas são novas validações dirigidas,sem reatribuir a integral local204 do
+efe487b à correção nova. O CI do próximo SHA executará a integral novamente.
+CI/revisão finais,HEAD publicado,discussões e parecer de merge ficam registrados
+na descrição e conversa do próprio PR22,sem criar commits documentais que
+reiniciem o CI apenas para transcrever seu resultado. As ressalvas desta
+auditoria continuam obrigatórias;Draft não é autorização de merge ou uso beta.
