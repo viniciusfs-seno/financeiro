@@ -1,5 +1,21 @@
 # Plano de macroentregas pós-M1
 
+## Recorte vigente M4 aprovado —06/11/2026
+
+M3 incorporada pelo PR21/main `1235ac5692158217c80e9c30d6b07b8222f5e27d`.
+O proprietário aprovou M4-01A/02A/03A/04/05B/06/07/08 para implementação
+**somente local** em `feat/s4-m4-mobile-pwa`: PWA, mobile, cache público,
+offline conservador, preferências por usuário e apoio visual opcional.
+Contrato efetivamente adotado, evidências e gates em
+[S4_M4_RELATORIO_IMPLEMENTACAO.md](S4_M4_RELATORIO_IMPLEMENTACAO.md).
+
+Web Push é proposta futura separada, sem permissão solicitada ou entrega externa.
+P4-09/check-ins persistentes, B14/XP, nativo/overlay, serviços pagos e M5 ficam
+fora. Orçamento mensal geral por categoria e rollover continuam futuros,
+sem implementação M4. Homologação física/HTTPS externo depende de autorização.
+As propostas e autorizações históricas abaixo mantêm suas datas e fronteiras;
+não significam proibição contra este recorte posteriormente aprovado.
+
 ## Aprovação M3 e fronteiras —04/11/2026
 
 D01-A–D11-A aprovadas com cinco esclarecimentos no pacote. Implementação local
