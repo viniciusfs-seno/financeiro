@@ -21,6 +21,7 @@ body:has(.app-shell) .pwa-status{margin-left:228px}
  .connected-shell .main-content{padding-inline:16px;padding-bottom:6rem;min-width:0}
  .connected-shell .topbar{flex-wrap:wrap;gap:8px}.connected-shell .space-label{min-width:0}.connected-shell .space-label>span{overflow-wrap:anywhere}
  .connected-shell .personal-heading .ledger-actions{width:100%;display:flex;flex-wrap:wrap}
+ .connected-shell .personal-heading>div{min-width:0;max-width:100%}.connected-shell .personal-heading h1{overflow-wrap:anywhere}
  .connected-shell .button,.connected-shell .icon-button{min-height:44px}.connected-shell .rec-quick{bottom:calc(88px + env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
  .connected-shell .rec-quick-menu{max-height:65dvh;overflow:auto}.connected-shell .rec-quick-menu .button{text-align:left;justify-content:flex-start}
  .connected-shell .planning-table{max-width:100%;overflow:auto}.connected-shell .personal-panel{min-width:0;overflow-wrap:anywhere}
