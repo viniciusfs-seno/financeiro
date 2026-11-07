@@ -1,5 +1,24 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Auditoria M4 exclusivamente local —07/11/2026
+
+Retomada em e78206e,mesma branch feat/s4-m4-mobile-pwa. Ler
+docs/S4_M4_AUDITORIA_INDEPENDENTE.md: AM4-01/P2 reproduzido em Cache Storage
+real e corrigido em efe487b com hashes dos bytes finais,redirect:error,
+recusa/limpeza de instalação incompleta e verificação na leitura do cache.
+AM4-02/P3 informa falha assíncrona sem confundir aposentadoria normal do worker.
+55 migrations intactas,sem writer/domínio/harness financeiro alterado nesta
+auditoria. Novas provas HTTP/SW real,duas abas,cache corrompido,quota e
+conta em conflito preservando outro pedido incerto. Resultados/gates finais
+no relatório:487SQL/API+3PG adicionais separados,215domínio,190componentes,
+Auth204/204 em18,5min,demo35+1skip histórico,checks/build/lint/bundle aprovados,
+advisors154 classificados. Runtime efe487b,unitário adicional f047a48;sem
+reatribuir b0ac7b4 ao novo runtime. Stack parada,volume e64capturas preservados.
+Autorização ainda
+local:nenhum push/PR/merge/deploy,banco hospedado,pagos,Web Push/nativo/M5.
+Memória/AT/escala/retenção e homologação física continuam limitadas;nenhum teste
+aprova automaticamente critérios históricos nem instalação em aparelho real.
+
 ## M4 local aprovada —06/11/2026
 
 M3 incorporada pelo PR21/main `1235ac5692158217c80e9c30d6b07b8222f5e27d`;

@@ -2,6 +2,9 @@
 
 M4 local aprovada em06/11/2026, sobre main pós-PR21 `1235ac5`:
 
+- [Auditoria independente M4](S4_M4_AUDITORIA_INDEPENDENTE.md): revisão local
+  posterior,AM4-01/cache real,correção por hashes,regressões,privacidade,
+  preferências/upgrade populado e gates para decisão futura de publicação.
 - [Relatório e critérios M4](S4_M4_RELATORIO_IMPLEMENTACAO.md): recorte aprovado,
   PWA/cache/offline/atualização, preferências privadas, recuperação, regressões,
   defeitos corrigidos, riscos e plano de homologação Android/iOS. Sem publicação,
@@ -20,6 +23,7 @@ M3 integrada e auditoria pré-Draft —04/11/2026:
 
 | Arquivo | Função |
 | --- | --- |
+| `S4_M4_AUDITORIA_INDEPENDENTE.md` | Auditoria adversarial M4, reprodução/correção do precache, provas reais de redirects/duas abas/pedidos incertos, PostgreSQL e regressões; sem autorização de publicação |
 | `S4_M4_RELATORIO_IMPLEMENTACAO.md` | Implementação local M4, aprovação M4-01–08, duas RPCs de preferências, privacidade PWA, critérios técnicos, riscos, evidências e gates; não é homologação física |
 | `S4_M3_PACOTE_APROVACAO.md` | Contrato funcional D01-A–D11-A aprovado com cinco esclarecimentos; elaboração histórica e alternativas preservadas |
 | `S4_M3_MATRIZ_DECISOES.md` | D01–D11: alternativas A/B/C, recomendações, impactos UX/banco/API, riscos, casos-limite e provas necessárias |

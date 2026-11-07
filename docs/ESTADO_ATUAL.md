@@ -1,5 +1,25 @@
 # Estado atual — S0–S3, S4-A, Central e M3 incorporadas; M4 local
 
+## Auditoria adversarial M4 —07/11/2026
+
+Mesmo branch `feat/s4-m4-mobile-pwa`,entrada `e78206e`,correção `efe487b`.
+AM4-01/P2:corpo inesperado em caminho público era persistido no precache;
+reproduzido no Chromium e corrigido por identidade SHA-256 dos arquivos finais,
+recusa de redirects/erros e validação das entradas lidas. AM4-02/P3:aviso de
+falha assíncrona de instalação,sem confundir worker aposentado com falha.
+55 migrations preservadas,nenhuma migration ou writer alterado nesta rodada.
+Provas novas,limites e gates em
+[S4_M4_AUDITORIA_INDEPENDENTE.md](S4_M4_AUDITORIA_INDEPENDENTE.md).
+Fechamento:SQL/API487/487 mais3 provas PG adicionais separadas,domínio215/215,
+componentes190/190 eAuth204/204(102 por motor,18,5min);Demo/PWA35+1 skip histórico.
+Check/tipagens/build/bundle/lint aprovados,advisors154 sem bloqueantes conforme
+classificação revisada. Runtime/fixturesAuth efe487b;f047a48 acrescenta somente
+regressão unitária de leitura tardia. Stack parada,volume e64capturas preservados.
+Auditoria recomenda deliberação futura de Draft,com ressalvas de memória/quota,
+retenção e homologação física. Não é aprovação universal de AT/aceites históricos.
+Publicação não autorizada;nada remoto executado. Os resultados abaixo continuam
+históricos da implementação e não substituem as validações da auditoria.
+
 ## M4 aprovada e implementada localmente —06/11/2026
 
 Base main `1235ac5692158217c80e9c30d6b07b8222f5e27d`, merge do PR21/M3.

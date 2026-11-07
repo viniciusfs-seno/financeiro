@@ -391,3 +391,30 @@ deliberação de publicação Draft. Não iniciar M5 ou ampliar para notificaç�
 nativo,XP/check-ins,orçamento mensal ou rollover. Critérios históricos S4-A/M3
 continuam sem homologação integral;AT-01/AT-06 e escala retêm seus limites.
 Instabilidade histórica WebKit continua inconclusiva,sem falsa correção causal.
+
+## Auditoria independente posterior —07/11/2026
+
+O fechamento b0ac7b4/e78206e acima é histórico. A auditoria local posterior está
+em [S4_M4_AUDITORIA_INDEPENDENTE.md](S4_M4_AUDITORIA_INDEPENDENTE.md),com entrada
+e78206e e correção `efe487b096f31be7f64a6d3e1d02d2186da4bb9e`.
+
+AM4-01/P2 demonstrou que cache.addAll aceitava corpo inesperado em caminho
+público. Agora somente bytes SHA-256 do build final são persistidos/servidos;
+redirects,erros,conteúdo divergente e cache adulterado são recusados. O worker
+continua sem cache financeiro,skipWaiting,clients.claim,reload ou fila automática.
+AM4-02/P3 acrescenta aviso de instalação assíncrona recusada. Nenhuma das55
+migrations ou writer financeiro foi alterado;não houve nova funcionalidade.
+
+Provas novas de cache real,servidor HTTP local,duas abas,upgrade populado,
+JSON excessivo e conta em conflito com outro pedido incerto preservado estão
+discriminadas no relatório da auditoria. A matriz M402/M403/M404/M405/M407/M408
+ganha essas evidências sem promover homologação física ou critérios históricos.
+As contagens e gates novos constam daquele fechamento,sem reciclar os valores
+de implementação. Publicação continua sujeita à autorização futura do proprietário.
+Resultado efetivo da auditoria:215domínio,190componentes,SQL/API487/487 mais3
+provas PG adicionais em execução separada,Auth204/204 em18,5min eDemo/PWA35+1
+skip histórico. Check/tipagem/build/bundle/SQL lint aprovados;advisors154 revisados.
+Runtime/fixtures Auth efe487b;f047a48 só adiciona unitário de conta tardia.
+55migrations e64capturas intactas,stack parada evolume preservado. Prontidão de
+Draft recomendável com ressalvas,não publicada;sem homologação física ou financeira
+integral inferida dessas contagens.
