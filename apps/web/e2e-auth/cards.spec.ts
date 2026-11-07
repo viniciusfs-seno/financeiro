@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { readLocalAuth,createLocalTestUser,type LocalTestUser } from '../../../scripts/local-auth.mjs';
+import {navigateArea} from './navigation';
 let auth: Awaited<ReturnType<typeof readLocalAuth>>;
 const pageErrors=new WeakMap<Page,string[]>();
 test.beforeAll(async()=>{auth=await readLocalAuth();});
@@ -27,8 +28,7 @@ async function login(page:Page,user:LocalTestUser,expected='R$ 1.000,00') {
  // while its reads are starting, producing WebKit access-control pageerrors.
  // Direct document loading remains covered by the reload later in this suite.
  const documentStart=await page.evaluate(()=>performance.timeOrigin);
- const navigation=(page.viewportSize()?.width??1440)<768?'Navegação no celular':'Navegação principal';
- await page.getByRole('navigation',{name:navigation}).getByRole('link',{name:'Cartões',exact:true}).click();
+ await navigateArea(page,'Cartões');
  await expect(page).toHaveURL(/\/app\/cartoes$/);
  expect(await page.evaluate(()=>performance.timeOrigin)).toBe(documentStart);
  await expect(page.getByRole('button',{name:'Adicionar cartão',exact:true})).toBeVisible();

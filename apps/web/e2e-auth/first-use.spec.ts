@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { readLocalAuth, createLocalTestUser, type LocalAuth, type LocalTestUser } from '../../../scripts/local-auth.mjs';
+import {navigateArea} from './navigation';
 
 let auth: LocalAuth;
 test.beforeAll(async () => { auth = await readLocalAuth(); });
@@ -55,13 +56,12 @@ for (const width of [390, 1440]) test(`primeiro uso acessível e persistência l
   await review(page); await accessible(page); await finish(page);
   await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.234,56');
   await accessible(page); await capture(page, `panorama-${width}`);
-  const nav = page.getByRole('navigation', { name: width < 768 ? 'Navegação no celular' : 'Navegação principal' });
-  await nav.getByRole('link', { name: 'Contas', exact: true }).click();
+  await navigateArea(page,'Contas');
   await expect(page.getByRole('heading', { name: 'Conta fictícia Aurora' })).toBeVisible();
   await accessible(page); await capture(page, `contas-${width}`);
-  await nav.getByRole('link', { name: 'Ajustes', exact: true }).click(); await accessible(page);
-  await page.getByRole('button', { name: 'Usar tema escuro' }).click(); await accessible(page);
-  await nav.getByRole('link', { name: 'Panorama', exact: true }).click();
+  await navigateArea(page,'Ajustes'); await accessible(page);
+  await page.getByRole('combobox', { name: 'Tema',exact:true }).selectOption('dark'); await accessible(page);
+  await navigateArea(page,'Panorama');
   await capture(page, `panorama-escuro-${width}`); await accessible(page);
   await page.getByRole('button', { name: 'Ocultar valores', exact: true }).click();
   await expect(page.getByText('R$ 1.234,56', { exact: true })).toHaveCount(0);
@@ -198,7 +198,7 @@ test('leitura integral e navegação nos viewports restantes, sem overflow', asy
   for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     for (const name of ['Contas', 'Movimentações', 'Ajustes', 'Panorama']) {
-      await page.getByRole('navigation', { name: width < 768 ? 'Navegação no celular' : 'Navegação principal' }).getByRole('link', { name, exact: true }).click();
+      await navigateArea(page,name);
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       await accessible(page);
     }
