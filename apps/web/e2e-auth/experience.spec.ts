@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import {randomUUID} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {readLocalAuth,createLocalTestUser,type LocalTestUser} from '../../../scripts/local-auth.mjs';
+import {navigateArea} from './navigation';
 
 let auth:Awaited<ReturnType<typeof readLocalAuth>>;
 test.use({serviceWorkers:'allow'});
@@ -39,7 +40,7 @@ test('M4: offline não envia comando na reconexão; replay exige decisão explí
  await page.getByRole('button',{name:'Recuperar pedido original',exact:true}).click();await expect(page.getByRole('heading',{name:'Decisão confirmada.',exact:true})).toBeVisible();expect(commands).toBe(1);expect((await f.rpc('get_personal_recurrence_series',{p_series_id:null,p_cursor:null,p_page_size:100})).items.length).toBe(1);expect((await f.rpc('get_personal_account_snapshot')).total_balance_minor).toBe('100000');
 });
 
-test('M4: versão aguardando não descarta COMMIT incerto nem muda UUID/payload do replay',async({page})=>{
+test('M4: versão aguardando não descarta COMMIT incerto nem muda UUID/payload do replay',async({page,context})=>{
  const f=await ready();await login(page,f.user);await controlled(page);await previewCreation(page);
  // WebKit SW-controlled fetches bypass Playwright routing. Drop the first real
  // successful response at the transport boundary instead; never mock the COMMIT.
@@ -51,18 +52,20 @@ test('M4: versão aguardando não descarta COMMIT incerto nem muda UUID/payload 
   }return real(input,init);};
  });
  await page.getByRole('button',{name:'Confirmar decisão',exact:true}).click();await expect(page.getByRole('button',{name:'Recuperar pedido original',exact:true})).toBeVisible();expect((await f.rpc('get_personal_recurrence_series',{p_series_id:null,p_cursor:null,p_page_size:100})).items.length).toBe(1);
+ const second=await context.newPage();await second.goto('/demo');expect(await second.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
  const workerPath='apps/web/dist/service-worker.js',original=readFileSync(workerPath);let navigations=0;page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations++;});
  try{
  writeFileSync(workerPath,original.toString().replace(/financeiro-public-[a-f0-9]+/,'financeiro-public-m4-synthetic-update'));
  await page.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();if(!r)throw Error('Registration missing');await r.update();});
  await expect(page.getByText('Atualização disponível.',{exact:false})).toBeVisible();await expect.poll(()=>page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);expect(navigations).toBe(0);
+ expect(await second.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);await second.close();expect(await page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
  await expect(page.getByRole('button',{name:'Recuperar pedido original',exact:true})).toBeVisible();await page.getByRole('button',{name:'Recuperar pedido original',exact:true}).click();await expect(page.getByText('Pedido recuperado por replay.',{exact:true})).toBeVisible();const hashes=await page.evaluate(()=>Reflect.get(window,'m4TransportHashes') as string[]);expect(hashes.length).toBe(2);expect(hashes[0]===hashes[1]).toBe(true);expect((await f.rpc('get_personal_recurrence_series',{p_series_id:null,p_cursor:null,p_page_size:100})).items.length).toBe(1);expect(navigations).toBe(0);expect((await f.rpc('get_personal_account_snapshot')).total_balance_minor).toBe('100000');
- }finally{writeFileSync(workerPath,original);}
+ }finally{writeFileSync(workerPath,original);if(!second.isClosed())await second.close();}
 });
 
 test('M4: mobile, teclado, movimento reduzido e temas mantêm jornadas financeiras acessíveis',async({page})=>{
  const f=await ready();await page.emulateMedia({reducedMotion:'reduce'});await login(page,f.user);
- for(const width of [320,390,768,1440]){await page.setViewportSize({width,height:900});await page.goto('/app/vencimentos');await expect(page.getByRole('heading',{name:'Central de vencimentos',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))).toEqual([]);}
+ for(const width of [320,360,390,768,1440]){await page.setViewportSize({width,height:900});await page.goto('/app/vencimentos');await expect(page.getByRole('heading',{name:'Central de vencimentos',exact:true})).toBeVisible();expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))).toEqual([]);}
  // Reflow equivalent to a 1280px desktop at 200% browser zoom. CSS `zoom:2`
  // does not update media-query breakpoints and is not that browser behavior.
  // This is synthetic layout evidence, not physical OS/browser homologation.
@@ -70,4 +73,22 @@ test('M4: mobile, teclado, movimento reduzido e temas mantêm jornadas financeir
  await page.setViewportSize({width:390,height:844});const more=page.locator('.mobile-more summary');await more.focus();await page.keyboard.press('Enter');await expect(page.getByRole('navigation',{name:'Outras áreas no celular'})).toBeVisible();await page.keyboard.press('Escape');await expect(more).toBeFocused();await expect(page.getByRole('navigation',{name:'Outras áreas no celular'})).not.toBeVisible();
  await page.getByRole('button',{name:'Ações rápidas',exact:true}).click();const quick=page.getByRole('navigation',{name:'Ações rápidas no celular'});await expect(quick.getByRole('link').first()).toHaveText('Consultar vencimentos');await quick.getByRole('link',{name:'Abrir Planejamento',exact:true}).click();await expect(page.getByRole('heading',{name:'Planejamento',exact:true}).first()).toBeVisible();
  await page.goto('/app/ajustes');await expect(page.locator('html')).toHaveAttribute('data-motion','reduced');await page.getByRole('combobox',{name:'Tema',exact:true}).selectOption('dark');const axe=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa']).analyze();expect(axe.violations.map(v=>({id:v.id,targets:v.nodes.map(n=>n.target)}))).toEqual([]);expect((await f.rpc('get_personal_recurrence_series',{p_series_id:null,p_cursor:null,p_page_size:100})).items.length).toBe(0);expect((await f.rpc('get_personal_account_snapshot')).total_balance_minor).toBe('100000');
+});
+
+test('M4 auditoria: SW ativo, conflito de conta atualiza leitura e preserva outro pedido incerto',async({page})=>{
+ const f=await ready();await login(page,f.user);await controlled(page);await previewCreation(page);
+ await page.evaluate(()=>{
+  const real=window.fetch.bind(window);let lost=false;
+  window.fetch=async(input,init)=>{const response=await real(input,init);if(!lost&&new URL(input instanceof Request?input.url:String(input),location.href).pathname.endsWith('/rpc/create_personal_recurrence')&&response.ok){lost=true;throw TypeError('Synthetic response loss after COMMIT');}return response;};
+ });
+ await page.getByRole('button',{name:'Confirmar decisão',exact:true}).click();await expect(page.getByRole('button',{name:'Recuperar pedido original',exact:true})).toBeVisible();await page.getByRole('button',{name:'Minimizar e consultar registros',exact:true}).click();
+ await navigateArea(page,'Contas');await page.getByRole('link',{name:'Adicionar conta manual',exact:true}).click();
+ const id=randomUUID();await page.evaluate(id=>{Object.defineProperty(crypto,'randomUUID',{value:()=>id});},id);
+ await page.getByLabel('Nome da conta',{exact:true}).fill('Intenção local fictícia M4');await page.getByLabel('Saldo inicial (R$)').fill('0,00');await page.getByLabel('Data de abertura').fill('2020-01-02');await page.getByRole('button',{name:'Revisar conta',exact:true}).click();
+ await f.rpc('create_personal_asset_account',{p_request_id:id,p_name:'Conta vencedora fictícia M4',p_opening_amount_minor:'0',p_opening_on:'2020-01-02'});
+ await page.getByRole('button',{name:'Criar conta manual',exact:true}).click();await expect(page.getByRole('alert')).toContainText('outros dados');expect(await page.getByRole('heading',{name:'Sua conta está criada.',exact:true}).count()).toBe(0);
+ await page.getByRole('button',{name:'Fechar e conferir contas',exact:true}).click();await expect(page.getByRole('heading',{name:'Conta vencedora fictícia M4',exact:true})).toBeVisible();await expect(page.getByRole('heading',{name:'Intenção local fictícia M4',exact:true})).toHaveCount(0);
+ await expect(page.getByText('Há um pedido em andamento ou preservado nesta sessão.',{exact:false})).toBeVisible();await page.getByRole('button',{name:'Retomar pedido original',exact:true}).click();await page.getByRole('button',{name:'Recuperar pedido original',exact:true}).click();await expect(page.getByText('Pedido recuperado por replay.',{exact:true})).toBeVisible();
+ const current=await f.rpc('get_personal_account_snapshot');expect(current.total_balance_minor).toBe('100000');expect(current.accounts).toHaveLength(2);expect((await f.rpc('get_personal_recurrence_series',{p_series_id:null,p_cursor:null,p_page_size:100})).items).toHaveLength(1);
+ await expect(page.getByText('Há um pedido em andamento ou preservado nesta sessão.',{exact:false})).toHaveCount(0);expect(await page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
 });

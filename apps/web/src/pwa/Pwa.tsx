@@ -23,7 +23,8 @@ export function PwaStatus() {
     void navigator.serviceWorker.register('/service-worker.js', {scope: '/', updateViaCache: 'none'}).then(registration => {
       if (!active) return;
       const workers = new Set<ServiceWorker>();
-      const check = () => {if (active) setWaiting(!!registration.waiting);};
+      const installedWorkers = new WeakSet<ServiceWorker>();
+      const check = (event?: Event) => {if (active) {setWaiting(!!registration.waiting);const worker=event?.target as ServiceWorker | undefined;if(worker?.state==='redundant'&&!installedWorkers.has(worker))setFailed(true);else if(worker?.state==='installed'||worker?.state==='activated'){installedWorkers.add(worker);setFailed(false);}}};
       const observe = () => {check(); const worker = registration.installing; if (worker && !workers.has(worker)) {workers.add(worker); worker.addEventListener('statechange', check);}};
       registration.addEventListener('updatefound', observe); observe();
       dispose = () => {registration.removeEventListener('updatefound', observe); for (const worker of workers) worker.removeEventListener('statechange', check);};

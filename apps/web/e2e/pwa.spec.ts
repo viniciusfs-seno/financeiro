@@ -1,10 +1,26 @@
 import {test,expect,type Page} from '@playwright/test';
 import {readFileSync,writeFileSync,unlinkSync} from 'node:fs';
+import {publicBuildServer} from './pwa-server';
 
 const manifestPath='apps/web/dist/manifest.webmanifest';
 const probePath='apps/web/dist/m4-private-probe.json';
 
-async function controlled(page:Page){await page.goto('/demo');expect(await page.evaluate(()=>!!navigator.serviceWorker)).toBe(true);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.reload();await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);}
+async function controlled(page:Page,origin=''){await page.goto(origin+'/demo');expect(await page.evaluate(()=>!!navigator.serviceWorker)).toBe(true);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.reload();await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);}
+test('M4 auditoria: resposta inesperada em URL pública não persiste no precache',async({page})=>{
+ const path='apps/web/dist/offline.html',original=readFileSync(path);
+ try{
+  writeFileSync(path,'<!doctype html><title>synthetic-private-response</title><p>synthetic-private-response</p>');
+  await page.goto('/demo');
+  const state=await page.evaluate(async()=>{
+   const registration=await navigator.serviceWorker.register('/service-worker.js',{scope:'/'});
+   const worker=registration.installing??registration.waiting??registration.active;
+   if(worker&&!['activated','redundant'].includes(worker.state))await new Promise<void>(resolve=>worker.addEventListener('statechange',()=>{if(['activated','redundant'].includes(worker.state))resolve();}));
+   let leaked=false;for(const key of await caches.keys())if(key.startsWith('financeiro-public-')){const response=await(await caches.open(key)).match('/offline.html');if(response&&(await response.text()).includes('synthetic-private-response'))leaked=true;}
+   return {leaked,state:worker?.state};
+  });
+  expect(state.leaked).toBe(false);expect(state.state).toBe('redundant');
+ }finally{writeFileSync(path,original);}
+});
 test('M4 PWA: manifest, ícones e atalhos públicos não executam operações',async({page})=>{
  const writes:string[]=[];page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname.startsWith('/rest/v1/rpc/'))writes.push('RPC');});await controlled(page);
  const manifest=await (await page.request.get('/manifest.webmanifest')).json();expect(manifest.name).toBe('Financeiro');expect(manifest.start_url).toBe('/app');expect(manifest.shortcuts.map((s:{url:string})=>s.url)).toEqual(['/app/vencimentos','/app/novo-lancamento','/app','/app/planejamento']);
@@ -24,6 +40,30 @@ test('M4 PWA: Authorization, RPC e respostas privadas nunca substituem o cache p
  const clean=await page.evaluate(async()=>{for(const key of await caches.keys())if(key.startsWith('financeiro-public-')){const c=await caches.open(key);for(const r of await c.keys()){const path=new URL(r.url).pathname;if(path.includes('private-probe')||path.startsWith('/rest/'))return false;if(path==='/manifest.webmanifest'&&(await (await c.match(r))!.json()).syntheticPrivateMarker)return false;}}return true;});expect(clean).toBe(true);
  }finally{writeFileSync(manifestPath,original);unlinkSync(probePath);}
 });
-test('M4 PWA: abertura offline é genérica e reconexão não envia dinheiro',async({page,context})=>{
- await controlled(page);let writes=0;page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname.startsWith('/rest/v1/rpc/'))writes++;});await context.setOffline(true);await page.goto('/app/planejamento');await expect(page.getByRole('heading',{name:'Não foi possível conectar'})).toBeVisible();await expect(page.getByText('Esta tela não contém seus registros.',{exact:false})).toBeVisible();await expect(page.getByText('Nenhum pedido será enviado automaticamente quando a conexão voltar.')).toBeVisible();await context.setOffline(false);await page.goto('/demo');await expect(page.locator('.app-shell')).toBeVisible();expect(writes).toBe(0);
+test('M4 PWA: abertura offline é genérica e reconexão não envia dinheiro',async({page})=>{
+ const server=await publicBuildServer();try{
+  await controlled(page,server.origin);let writes=0;page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname.startsWith('/rest/v1/rpc/'))writes++;});
+  // Interrupt the actual origin: Chromium can keep SW fetches online while
+  // context.setOffline affects only page targets. Do not mistake that for loss.
+  await server.stop();await page.goto(server.origin+'/app/planejamento');await expect(page.getByRole('heading',{name:'Não foi possível conectar'})).toBeVisible();await expect(page.getByText('Esta tela não contém seus registros.',{exact:false})).toBeVisible();await expect(page.getByText('Nenhum pedido será enviado automaticamente quando a conexão voltar.')).toBeVisible();await server.start();await page.goto(server.origin+'/demo');await expect(page.locator('.app-shell')).toBeVisible();expect(writes).toBe(0);
+ }finally{await server.stop();}
+});
+test('M4 auditoria: cache corrompido e parcial nunca servem conteúdo inesperado offline',async({page})=>{
+ const server=await publicBuildServer();try{
+  await controlled(page,server.origin);
+  await page.evaluate(async()=>{const key=(await caches.keys()).find(k=>k.startsWith('financeiro-public-'))!;await(await caches.open(key)).put('/offline.html',new Response('synthetic-private-response'));});
+  await server.stop();const response=await page.goto(server.origin+'/app');expect(response?.status()).toBe(503);await expect(page.getByText('Conexão indisponível. Nenhum registro está disponível offline.',{exact:true})).toBeVisible();await expect(page.getByText('synthetic-private-response')).toHaveCount(0);
+  expect(await page.evaluate(async()=>{for(const key of await caches.keys())if(key.startsWith('financeiro-public-')&&await(await caches.open(key)).match('/offline.html'))return true;return false;})).toBe(false);
+ }finally{await server.stop();}
+});
+test('M4 auditoria: duas abas retêm versão antiga e ativação normal limpa somente caches próprios',async({page,context})=>{
+ await controlled(page);const old=await page.evaluate(async()=>{await caches.open('other-app-public');return(await caches.keys()).find(k=>k.startsWith('financeiro-public-'))!;});
+ const second=await context.newPage();await second.goto('/demo');const workerPath='apps/web/dist/service-worker.js',original=readFileSync(workerPath);
+ try{
+  writeFileSync(workerPath,original.toString().replace(/financeiro-public-[a-f0-9]+/,'financeiro-public-audit-two-tabs'));
+  await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration())!.update();});await expect.poll(()=>page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
+  await page.close();expect(await second.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);await second.close();
+  const reopened=await context.newPage();await reopened.goto('/demo');await expect.poll(()=>reopened.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return!!r?.active&&!r.waiting;})).toBe(true);
+  const keys=await reopened.evaluate(()=>caches.keys());expect(keys).not.toContain(old);expect(keys).toContain('financeiro-public-audit-two-tabs');expect(keys).toContain('other-app-public');await reopened.close();
+ }finally{writeFileSync(workerPath,original);if(!second.isClosed())await second.close();}
 });

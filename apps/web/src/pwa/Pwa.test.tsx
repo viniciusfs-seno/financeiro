@@ -17,3 +17,10 @@ it('atualização espera o fechamento natural; pedido pendente impede unload nor
  const blocked=new Event('beforeunload',{cancelable:true});fireEvent(window,blocked);expect(blocked.defaultPrevented).toBe(true);expect(waiting.postMessage).not.toHaveBeenCalled();
  view.rerender(<><Pending blocked={false}/><PwaStatus/></>);await waitFor(()=>expect(screen.queryByText(/Há um pedido em andamento/)).not.toBeInTheDocument());const allowed=new Event('beforeunload',{cancelable:true});fireEvent(window,allowed);expect(allowed.defaultPrevented).toBe(false);expect(screen.getByText(/feche todas as abas/)).toBeVisible();expect(waiting.postMessage).not.toHaveBeenCalled();
 });
+it('falha assíncrona de instalação é informada e listeners são retirados ao desmontar',async()=>{
+ vi.stubEnv('PROD',true);const worker=Object.assign(new EventTarget(),{state:'installing'}),registration=Object.assign(new EventTarget(),{waiting:null,installing:worker});const remove=vi.spyOn(worker,'removeEventListener');Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{register:vi.fn(async()=>registration)}});
+ const view=render(<PwaStatus/>);await act(async()=>{});act(()=>{worker.state='redundant';worker.dispatchEvent(new Event('statechange'));});expect(screen.getByText(/A instalação offline está indisponível/)).toBeVisible();view.unmount();expect(remove).toHaveBeenCalledWith('statechange',expect.any(Function));
+});
+it('aposentadoria normal de worker instalado não anuncia falha de instalação',async()=>{
+ vi.stubEnv('PROD',true);const worker=Object.assign(new EventTarget(),{state:'installing'}),registration=Object.assign(new EventTarget(),{waiting:null,installing:worker});Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{register:vi.fn(async()=>registration)}});render(<PwaStatus/>);await act(async()=>{});act(()=>{worker.state='installed';worker.dispatchEvent(new Event('statechange'));worker.state='redundant';worker.dispatchEvent(new Event('statechange'));});expect(screen.queryByText(/A instalação offline está indisponível/)).not.toBeInTheDocument();
+});
