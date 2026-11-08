@@ -12,6 +12,9 @@ test('M5 populated C1 to admission upgrade preserves financial facts and rolls b
    await db.query('drop table private.m5_participants,private.m5_invitations,private.m5_pilot_control');
    await db.query("delete from private.m5_export_catalog where schema_name='private' and table_name in ('m5_participants','m5_invitations','m5_pilot_control')");
    await db.query(readFileSync(new URL('../migrations/20261108132800_m5_local_admission.sql',import.meta.url),'utf8'));
+   // Reconstruct the subsequent control-column upgrade without discarding its history.
+   await db.query('alter table private.m5_pilot_control add column revision bigint not null default 1 check(revision>0)');
+   await db.query("update private.m5_export_catalog set shape_hash=(select md5(string_agg(a.attname||':'||format_type(a.atttypid,a.atttypmod),',' order by a.attnum)) from pg_attribute a where a.attrelid='private.m5_pilot_control'::regclass and a.attnum>0 and not a.attisdropped) where schema_name='private' and table_name='m5_pilot_control'");
    assert.equal(await fingerprints(),before);
    assert.equal((await db.query('select enabled from private.m5_pilot_control')).rows[0].enabled,false);
    assert.equal((await db.query("select has_table_privilege('authenticated','private.m5_participants','SELECT,INSERT,UPDATE,DELETE') allowed")).rows[0].allowed,false);
