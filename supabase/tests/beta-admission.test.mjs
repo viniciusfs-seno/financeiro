@@ -64,3 +64,17 @@ test('M5 real simultaneous acceptance serializes: one participant and one replay
   assert.equal(locked,true);await db.query('commit');const replay=await pending;assert.equal(first.replayed,false);assert.equal(replay.replayed,true);
  }finally{await db.query('rollback');await other.end();await observer.end();}
 }));
+for(const commit of [true,false])test(`M5 last invitation slot: waiting operator revalidates after holder ${commit?'COMMIT':'ROLLBACK'}`,()=>scenario(async(db)=>{
+ for(let i=0;i<4;i++)await issue(db,await actor(db));
+ const a=await actor(db),b=await actor(db),other=await connect(),observer=await connect();
+ try{
+  await db.query('begin');await issue(db,a);
+  const pid=(await other.query('select pg_backend_pid() pid')).rows[0].pid;
+  const pending=issue(other,b).then(value=>({value}),error=>({error}));
+  let locked=false;const deadline=Date.now()+4000;
+  while(Date.now()<deadline){locked=(await observer.query("select wait_event_type='Lock' b from pg_stat_activity where pid=$1",[pid])).rows[0]?.b===true;if(locked)break;await nextTurn();}
+  assert.equal(locked,true);await db.query(commit?'commit':'rollback');const outcome=await pending;
+  if(commit)assert.equal(outcome.error?.code,'54000');else assert(outcome.value?.id);
+  assert.equal((await db.query("select count(*)::int n from private.m5_invitations where state='pending' and expires_at>now()")).rows[0].n,5);
+ }finally{await db.query('rollback');await other.end();await observer.end();}
+}));
