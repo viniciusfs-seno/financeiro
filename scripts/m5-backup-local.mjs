@@ -2,6 +2,7 @@
 import {spawnSync} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync,readdirSync,lstatSync} from 'node:fs';
 import {resolve,relative,isAbsolute} from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {setTimeout as pollDelay} from 'node:timers/promises';
 import {connect,container,validateLocalContainer} from './local-db.mjs';
@@ -13,6 +14,8 @@ const securitySql=`select md5(coalesce(string_agg(row_data,chr(10) order by row_
  union all select jsonb_build_object('kind','policy','schema',schemaname,'table',tablename,'name',policyname,'roles',array(select r from unnest(roles) r order by r),'cmd',cmd,'qual',qual,'check',with_check)::text from pg_policies where schemaname in ('public','private')
  union all select jsonb_build_object('kind','function','name',p.oid::regprocedure::text,'owner',pg_get_userbyid(p.proowner),'acl',array(select a::text from unnest(coalesce(p.proacl,acldefault('f',p.proowner))) a order by a::text),'config',p.proconfig,'definer',p.prosecdef,'definition',md5(pg_get_functiondef(p.oid)))::text
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind in ('f','p')
+ union all select jsonb_build_object('kind','constraint','schema',n.nspname,'table',r.relname,'name',c.conname,'definition',pg_get_constraintdef(c.oid,true),'validated',c.convalidated)::text
+ from pg_constraint c join pg_class r on r.oid=c.conrelid join pg_namespace n on n.oid=r.relnamespace where n.nspname in ('public','private')
  ) security_records`;
 const securityRecordsSql=securitySql.replace(/^select md5[\s\S]*? hash from \(/,'select jsonb_agg(row_data order by row_data) records from (');
 
@@ -43,13 +46,14 @@ async function evidence(db){
   hashes[name]=(await db.query(`select md5(coalesce(string_agg(row_data,chr(10) order by row_data collate "C"),'')) hash from (select to_jsonb(t)::text row_data from "${t.nspname}"."${t.relname}" t) x`)).rows[0].hash;
  }
  return {hashes,security:(await db.query(securitySql)).rows[0].hash,security_records:(await db.query(securityRecordsSql)).rows[0].records,
+  replay:(await db.query("select jsonb_build_object('actor_id',r.created_by,'request_id',r.request_id,'payload',r.request_payload,'result',private.operation_result(r,true)) p from public.personal_operation_receipts r where operation='movement_post' order by created_at,request_id limit 1")).rows[0]?.p??null,
   probe:(await db.query('select id::text space_id,owner_user_id::text user_id from public.financial_spaces order by id limit 1')).rows[0]??null,
   users:(await db.query('select id::text from auth.users order by id')).rows.map(r=>r.id),
   versions:(await db.query('select version from supabase_migrations.schema_migrations order by version')).rows.map(r=>r.version),
   journal:(await db.query('select account_id::text,sum(amount_minor)::text balance from public.journal_lines group by account_id order by account_id')).rows,
   dangling:(await db.query('select count(*)::int n from public.journal_lines l left join public.journal_entries e on (e.space_id,e.id)=(l.space_id,l.entry_id) where e.id is null')).rows[0].n};
 }
-async function capture(){
+export async function capture(){
  const db=await connect();try{
   const real=(await db.query("select count(*)::int n from auth.users where email is not null and email !~ '^[A-Za-z0-9.+_-]+@example[.]invalid$'")).rows[0].n;
   if(real)throw Error('M5_BACKUP_REQUIRES_SYNTHETIC_IDENTITIES');
@@ -79,8 +83,8 @@ async function capture(){
   const keyPath=resolve(dir,id+'.key'),backupPath=resolve(dir,id+'.enc');
   writeFileSync(keyPath,key,{flag:'wx',mode:0o600});
   writeFileSync(backupPath,sealBackup({'database.dump':dump,'roles.sql':roles,'inventory.json':Buffer.from(JSON.stringify(inventory))},key),{flag:'wx',mode:0o600});
-  console.log(JSON.stringify({backup:relative(process.cwd(),backupPath),key:relative(process.cwd(),keyPath),synthetic_only:true,
-   source_volume_untouched:true,warning:'Local key custody only; Windows ACL and external key recovery still require audit'}));
+  return {backup:relative(process.cwd(),backupPath),key:relative(process.cwd(),keyPath),synthetic_only:true,
+   source_volume_untouched:true,warning:'Local key custody only; Windows ACL and external key recovery still require audit'};
  }finally{await db.query('rollback');await db.end();}
 }
 function cleanupRestore(name,label){
@@ -88,9 +92,31 @@ function cleanupRestore(name,label){
  if(details.Name!=='/'+name||details.Config.Labels['financeiro.m5.restore']!==label||details.HostConfig.NetworkMode!=='none')throw Error('M5_RESTORE_CLEANUP_TARGET_MISMATCH');
  docker(['rm','-f',name]); // Only this freshly created, labelled, volume-free sandbox.
 }
-async function rehearse(path,keyPath){
+export async function recoveryOverlay(path,keyPath){
+ const backup=readFileSync(localPath(path)),key=readFileSync(localPath(keyPath));openBackup(backup,key);
+ const db=await connect();try{
+  if((await db.query("select exists(select 1 from private.m5_participants where state='revoked' and revoked_at is null) bad")).rows[0].bad)throw Error('M5_INCOMPLETE_REVOCATION_JOURNAL');
+  const participants=(await db.query("select user_id::text,revision::text,revoked_at from private.m5_participants where state='revoked'")).rows;
+  const exports=(await db.query('select actor_id::text,request_id::text,revoked_at from private.m5_privacy_requests where revoked_at is not null')).rows;
+  const content={version:1,backup_sha256:createHash('sha256').update(backup).digest('hex'),captured_at:new Date().toISOString(),participants,exports,
+   erasure:'destructive erasure disabled; this overlay does not claim physical elimination'};
+  const target=localPath(resolve('.supabase/m5-backups',randomUUID()+'.overlay.enc'));
+  writeFileSync(target,sealBackup({'recovery-overlay.json':Buffer.from(JSON.stringify(content))},key),{flag:'wx',mode:0o600});
+  return {overlay:relative(process.cwd(),target),revoked_participants:participants.length,revoked_exports:exports.length};
+ }finally{await db.end();}
+}
+export async function rehearse(path,keyPath,overlayPath=null){
  // Authenticate/decrypt before starting any restore process.
- const files=openBackup(readFileSync(localPath(path)),readFileSync(localPath(keyPath)));
+ const backup=readFileSync(localPath(path)),key=readFileSync(localPath(keyPath)),files=openBackup(backup,key);
+ let overlay=null;
+ if(overlayPath){
+  const decoded=openBackup(readFileSync(localPath(overlayPath)),key);
+  if(Object.keys(decoded).join(',')!=='recovery-overlay.json')throw Error('M5_OVERLAY_INVALID');
+  overlay=JSON.parse(decoded['recovery-overlay.json']);
+  if(overlay.version!==1||overlay.backup_sha256!==createHash('sha256').update(backup).digest('hex')||!Array.isArray(overlay.participants)||!Array.isArray(overlay.exports))throw Error('M5_OVERLAY_BACKUP_MISMATCH');
+  for(const p of overlay.participants)if(!/^[a-f0-9-]{36}$/.test(p.user_id)||!/^[1-9][0-9]{0,18}$/.test(p.revision)||!Number.isFinite(Date.parse(p.revoked_at)))throw Error('M5_OVERLAY_INVALID');
+  for(const p of overlay.exports)if(![p.actor_id,p.request_id].every(x=>/^[a-f0-9-]{36}$/.test(x))||!Number.isFinite(Date.parse(p.revoked_at)))throw Error('M5_OVERLAY_INVALID');
+ }
  if(Object.keys(files).sort().join(',')!=='database.dump,inventory.json,roles.sql')throw Error('M5_BACKUP_INCOMPLETE');
  const inv=JSON.parse(files['inventory.json']);
  if(inv.version!==2||typeof inv.expected?.security!=='string')throw Error('M5_BACKUP_SECURITY_INVENTORY_REQUIRED');
@@ -134,6 +160,22 @@ async function rehearse(path,keyPath){
   }
   const users=query('select json_agg(id::text order by id) from auth.users;');
   if(JSON.stringify(users)!==JSON.stringify(inv.expected.users))throw Error('M5_RESTORE_IDENTITY_MISMATCH');
+  let replay='not_exercised';
+  if(inv.expected.replay){
+   // Hex encoding makes the encrypted original payload data, never SQL source.
+   const hex=Buffer.from(JSON.stringify(inv.expected.replay),'utf8').toString('hex');
+   const original=`convert_from(decode('${hex}','hex'),'UTF8')::jsonb`;
+   const r=query(`begin;set local role authenticated;do $$begin perform set_config('request.jwt.claim.sub',(${original})->>'actor_id',true);end$$;
+    with original as(select ${original} p) select public.post_personal_movement((p->>'request_id')::uuid,p->'payload'->>'kind',
+     (p->'payload'->>'account_id')::uuid,(p->'payload'->>'destination_account_id')::uuid,p->'payload'->>'amount_minor',
+     (p->'payload'->>'effective_on')::date,p->'payload'->>'description',(p->'payload'->>'category_id')::uuid) from original;commit;`);
+   if(JSON.stringify(r)!==JSON.stringify(inv.expected.replay.result)||r.replayed!==true)throw Error('M5_RESTORE_REPLAY_MISMATCH');
+   for(const table of ['journal_entries','journal_lines','personal_operation_receipts']){
+    const h=query(`select to_json(md5(coalesce(string_agg(row_data,chr(10) order by row_data collate "C"),''))) from (select to_jsonb(t)::text row_data from public.${table} t) x;`);
+    if(h!==inv.expected.hashes['public.'+table])throw Error('M5_RESTORE_REPLAY_DUPLICATED_EFFECT');
+   }
+   replay='same receipt; no duplicate entries, lines or receipts';
+  }
   const journal=query('select json_agg(x order by account_id) from (select account_id::text,sum(amount_minor)::text balance from public.journal_lines group by account_id) x;');
   if(JSON.stringify(journal??[])!==JSON.stringify(inv.expected.journal))throw Error('M5_RESTORE_BALANCE_MISMATCH');
   if(inv.expected.probe){
@@ -143,13 +185,40 @@ async function rehearse(path,keyPath){
     select json_build_object('foreign_accounts',count(*) filter(where space_id<>'${space_id}'),'own_accounts',count(*) filter(where space_id='${space_id}')) from public.accounts;rollback;`);
    if(rls.foreign_accounts!==0)throw Error('M5_RESTORE_RLS_ISOLATION_FAILURE');
   }
-  console.log(JSON.stringify({isolated_restore:'passed',elapsed_ms:Date.now()-start,migrations:versions.length,
-   application_tables:Object.keys(inv.expected.hashes).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',rls_foreign_accounts:0,balances:'identical',
-   limitations:['local synthetic exercise','replay/erasure-reapplication exercise still required','no operational RPO/RTO claim','external objects and keys not provisioned']}));
+  let revocations={provided:false,newly_revoked:0,idempotent:false,gate_denied:false};
+  if(overlay){
+   const hex=Buffer.from(JSON.stringify(overlay),'utf8').toString('hex');
+   const data=`convert_from(decode('${hex}','hex'),'UTF8')::jsonb`;
+   const before=query(`select jsonb_build_object('active',coalesce(jsonb_agg(user_id::text) filter(where state='active'),'[]'::jsonb)) from private.m5_participants;`).active;
+   const apply=`begin;with d as(select jsonb_array_elements((${data})->'participants') r)
+    update private.m5_participants p set state='revoked',revision=greatest(p.revision,(d.r->>'revision')::bigint),revoked_at=(d.r->>'revoked_at')::timestamptz from d where p.user_id=(d.r->>'user_id')::uuid;
+    with d as(select jsonb_array_elements((${data})->'exports') r)
+    update private.m5_privacy_requests p set revoked_at=coalesce(p.revoked_at,(d.r->>'revoked_at')::timestamptz) from d
+    where p.actor_id=(d.r->>'actor_id')::uuid and p.request_id=(d.r->>'request_id')::uuid;commit;
+    select to_json(md5(coalesce(string_agg(to_jsonb(t)::text,chr(10) order by user_id),''))) from private.m5_participants t;`;
+   const first=query(apply),second=query(apply);if(first!==second)throw Error('M5_OVERLAY_NOT_IDEMPOTENT');
+   const changed=overlay.participants.filter(p=>before.includes(p.user_id));
+   let gateDenied=false;
+   if(changed.length){
+    const p=changed[0],sid=randomUUID();
+    gateDenied=query(`begin;insert into auth.sessions(id,user_id,created_at) values('${sid}','${p.user_id}',now());set local role authenticated;
+     do $$begin perform set_config('request.jwt.claim.sub','${p.user_id}',true);perform set_config('request.jwt.claims',jsonb_build_object('sub','${p.user_id}','session_id','${sid}')::text,true);
+      begin perform public.m5_request_gate();raise exception 'M5_RESTORED_ACCESS_REVIVED';exception when insufficient_privilege then
+       if sqlerrm<>'PILOT_ACCESS_REVOKED' then raise;end if;end;end$$;select to_json(true);rollback;`);
+   }
+   revocations={provided:true,newly_revoked:changed.length,idempotent:true,gate_denied:gateDenied};
+  }
+  const result={isolated_restore:'passed',elapsed_ms:Date.now()-start,migrations:versions.length,
+   application_tables:Object.keys(inv.expected.hashes).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',rls_foreign_accounts:0,balances:'identical',replay,
+   revocations,limitations:['local synthetic exercise','physical erasure disabled; separate audit required','no operational RPO/RTO claim','external objects and keys not provisioned']};
+  console.log(JSON.stringify(result));return result;
  }finally{
   if(created)cleanupRestore(name,label);
  }
 }
-const [action,path,keyPath]=process.argv.slice(2);
-try{if(action==='capture')await capture();else if(action==='rehearse'&&path&&keyPath)await rehearse(path,keyPath);else throw Error('Usage: m5-backup-local.mjs capture | rehearse <local.enc> <separate.key>');}
-catch(e){console.error(e.message);process.exitCode=1;}
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+ const [action,path,keyPath,overlayPath]=process.argv.slice(2);
+ try{if(action==='capture')console.log(JSON.stringify(await capture()));else if(action==='overlay'&&path&&keyPath)console.log(JSON.stringify(await recoveryOverlay(path,keyPath)));
+  else if(action==='rehearse'&&path&&keyPath)await rehearse(path,keyPath,overlayPath);else throw Error('Usage: capture | overlay <backup> <key> | rehearse <backup> <key> [overlay]');}
+ catch(e){console.error(e.message);process.exitCode=1;}
+}
