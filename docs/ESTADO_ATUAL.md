@@ -1,4 +1,22 @@
-# Estado atual — S0–S3, S4-A, Central e M3 incorporadas; M4 local
+# Estado atual — S0–S3, S4-A, Central e M1–M4 incorporadas; M5 local
+
+## M5 local controlada —08/11/2026
+
+PR22/M4 incorporado em519f43a84fe167f5b1d477d74854f30ecb069640;
+CI42481570087 success nos quatro jobs. Branch feat/s5-beta-local,
+runtime integrado d89d05d. Ler [relatório M5](S5_RELATORIO_IMPLEMENTACAO.md),
+[contrato](S5_CONTRATO_BETA_LOCAL.md),[critérios](S5_CRITERIOS_E_HOMOLOGACAO.md)
+e [runbook](S5_RUNBOOK_LOCAL.md).58migrations,55anteriores intactas.
+Exportação/simulação,backup/restore sintético,convites locais/revogação e
+controles privados implementados.521SQL/API,224domínio,197componentes e
+build/tipagem/bundle e Auth210/210 aprovados no runtime d89d05d.
+Demo35+1skip histórico;advisors160 classificados;restore isolado58migrations/
+68tabelas e upgrade55→58populado aprovados.64capturas por hash e volume
+preservados;stack parada. fb79f73 acrescenta somente a prova de upgrade.
+Estado final da validação/gates deve ser consultado no relatório.
+Sem publicação ou beta autorizado. Eliminação irreversível,infraestrutura,
+convites reais e homologação física exigem decisões independentes. Históricos
+abaixo preservam a cronologia e não representam o estado atual do mergeM4.
 
 ## M4 em revisão Draft —PR22,07/11/2026
 

@@ -70,3 +70,27 @@ nova ou removida exige classificação explícita; exportação falha fechada at
 Pacotes M5 não exportam recursivamente snapshots anteriores: somente protocolos
 próprios sem o corpo, enquanto a tabela de catálogo não é dado pessoal.
 Exclusão real, expurgo e backups externos continuam bloqueados pelos gates próprios.
+
+## Metadados acrescentados pela M5
+
+|Estrutura privada|Conteúdo e finalidade|Exposição no pacote|
+|---|---|---|
+|m5_export_catalog|Nomes/fingerprints de schema e classificação explícita|Não é dado pessoal; controla completude|
+|m5_privacy_requests|Protocolo,ator,escopo,snapshot,expiração/revogação/hold|Somente protocolos próprios,sem recursão de snapshots|
+|m5_pilot_control|Modo local,suspensão e revisão|Excluído:controle operacional|
+|m5_invitations|E-mail fictício,hash do token,prazo e uso|Projeção própria sem hash/token|
+|m5_participants|Identidade,convite,estado,revisão e revogação|Projeção própria; nenhum participante alheio|
+|m5_retention_settings|Janelas provisórias,hold e revisão jurídica falsa|Excluído:política operacional|
+|m5_control_receipts|UUID,payload técnico fechado e recibo administrativo|Excluído:controle operacional,sem campos financeiros|
+|m5_incidents|Código,classificação,estado,hold e revisão|Excluído:registro restrito de incidente|
+|m5_incident_events|Histórico técnico imutável dos incidentes|Excluído:registro restrito de incidente|
+
+Total final68tabelas public/private. Sete metadados novos são classificados no
+catálogo com exclusão explícita;catálogo e requests têm tratamento próprio.
+57datasets financeiros/de preferências continuam canônicos,9exclusões
+de catálogo são informadas no pacote. auth.users fornece somente projeção
+própria de identidade; schemas Auth e metadados secretos não são exportados
+integralmente ao titular. Não há objetos/arquivos originais de importação
+persistidos nesta implementação. O backup sintético é outro contrato e inclui
+dados de autenticação necessários cifrados,sem senhas de roles e sem sessões
+transitórias restauráveis. Inventário de configurações/segredos é separado.

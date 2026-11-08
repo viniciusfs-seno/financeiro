@@ -32,7 +32,9 @@ Executar com Node canônico do repositório:
 
 ```
 node scripts/m5-backup-local.mjs capture
+node scripts/m5-backup-local.mjs overlay .supabase/m5-backups/ID.enc .supabase/m5-backups/ID.key
 node scripts/m5-backup-local.mjs rehearse .supabase/m5-backups/ID.enc .supabase/m5-backups/ID.key
+node --test scripts/tests/m5-restore-live.test.mjs
 node --test scripts/tests/m5-mail-local.test.mjs
 node scripts/m5-identity-local.mjs
 ```
@@ -54,15 +56,20 @@ Nunca usar prune ou remover o volume Financeiro.
 Verificações atuais: hashes lógicos das tabelas de aplicação,identidades,
 inventário de migrations e ausência de sessões restauradas. auth.sessions,
 refresh_tokens e one_time_tokens não devem reviver. A cobertura de dependências
-de sessões precisa ser revista após MFA/novas funcionalidades Auth. Replay real,
-RLS no destino e reaplicação de eliminações/revogações posteriores ao backup
-exigem provas próprias antes de concluir C3. Não há RPO/RTO operacional comprovado.
+de sessões precisa ser revista após MFA/novas funcionalidades Auth. O teste live
+comprova catálogo/constraints/ACL/RLS,saldos e replay real do mesmo recibo sem
+duplicação. Para reaplicar revogações posteriores,capturar overlay cifrado e
+vinculado ao hash do backup e passar seu caminho como terceiro argumento de
+rehearse. Verificação ocorre antes de abrir acesso; a segunda aplicação é
+idempotente. Não há eliminação financeira executável nem prova de reconstituição
+após eliminação real. Não há RPO/RTO operacional comprovado.
 
 ## Admissão e suspensão
 
 Modo piloto é **desabilitado por padrão** em private.m5_pilot_control. Esse modo
 preserva as fixtures legadas locais; não é configuração permitida para um beta
-externo. Ligar o piloto não é tarefa autorizada nesta rodada.
+externo. Testes ativam o controle temporariamente só para identidades sintéticas
+e o devolvem ao estado inicial. Ativar um piloto para terceiros não é autorizado.
 
 Operador técnico local emite convites somente @example.invalid; cliente não
 tem EXECUTE nos emissores/revogadores privados. Token é aleatório,hash no banco,
@@ -71,7 +78,15 @@ Aceitar exige identidade confirmada,sessão existente,token e e-mail corresponde
 PostgREST executa public.m5_request_gate antes dos recursos: JWT antigo de
 participante revogado é recusado mesmo que a sessão ainda exista. Lock compartilhado
 do acesso e exclusivo da revogação preservam a fronteira transacional; não se
-promete cancelar operações que já concluíram antes da revogação.
+promete cancelar operações que já concluíram antes da revogação. Duas ordens
+reais de espera foram testadas: acesso em curso termina antes de revogar;
+acesso iniciado atrás da revogação relê e é negado após o COMMIT.
+
+Direitos não reativam acesso financeiro. Participante revogado precisa iniciar
+sessão posterior à revogação e apresentar reautenticação recente para somente
+request/get/revoke_personal_privacy_package. Token da sessão anterior continua
+negado. Se a carga financeira for recusada,Ajustes de privacidade permanece
+disponível sem exigir contexto financeiro; pacote pessoal sem espaço é válido.
 
 A proteção cobre a Data API, não é automaticamente uma política para Storage,
 Realtime, outros backends ou conexão administrativa SQL. Esses serviços não estão
@@ -81,8 +96,11 @@ SMTP de captura usa somente loopback,porta efêmera,memória,sem relay ou logs d
 mensagens e recusa destinatário fora de example.invalid. Exercício de recuperação
 usa credencial administrativa apenas no processo Node local e uma identidade
 sintética confirmada; não equivale a e-mail externo entregue ou homologação humana.
-Cadastro externo,rate limits operacionais,recuperação UI e provedores permanecem
-sujeitos ao fechamento C4/C5. Não alterar a proteção localhost para publicar.
+Cadastro público já é desabilitado no harness Auth; os limites locais de Auth
+não são dimensionamento de abuso para a internet. Recuperação é exercitada em
+Node com Auth local real e entrega SMTP de captura; UI de recuperação,provedor
+e política operacional permanecem dependências externas a esse ensaio. Não
+alterar a proteção localhost para publicar.
 
 ## Incidente, retenção e critérios operacionais
 
@@ -91,6 +109,12 @@ Não aceitar mensagens livres,email,documentos,valores,corposRPC ou tokens.
 Registros formais de incidente e preservation hold nunca entram no varredor de
 logs comuns. Janelas técnicas são configuráveis e não autorizam expurgo legal;
 a política preliminar ainda tem legalReviewApproved=false e não executa exclusão.
+Controles privados m5_set_retention,m5_record_incident e m5_set_suspension
+exigem operador técnico SQL local,revisão esperada e UUID próprio. Não possuem
+EXECUTE para anon,authenticated ou service_role; cliente não escolhe autoridade.
+Receipts e eventos são imutáveis. Alterar suspensão não liga o piloto. Rotina
+retention_plan informa candidatos expirados sem apagar snapshots ou incidentes.
+Os parâmetros14dias/24horas são provisórios e configuráveis,sem validade jurídica.
 
 P0: exposição A/B,credenciais,integridade financeira ou perda sem recuperação →
 conter/suspender acesso,preservar evidência mínima,registrar conhecimento,acionar

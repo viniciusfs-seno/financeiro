@@ -1,5 +1,26 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## M5 aprovada exclusivamente local —08/11/2026
+
+PR22 incorporado/main519f43a,CI42481570087 confirmado4/4success. Aprovação
+M5-01–08 permite implementar/testar/commitar somente na branch feat/s5-beta-local.
+Ler docs/S5_CONTRATO_BETA_LOCAL.md e S5_RELATORIO_IMPLEMENTACAO.md: exportação
+privada com reautenticação/snapshot,exclusão apenas simulada,backup cifrado e
+restore isolado,convites/recuperação em SMTP loopback,gate PostgREST contra JWT
+revogado e controles privados de incidente/retenção.58migrations,55incorporadas
+intactas. Runtime d89d05d; resultados finais no relatório,não inferir de históricos.
+SQL/API521/521,domínio224/224,componentes197/197,Auth210/210,Demo35+1skip
+histórico;check/tipagem/build/bundle/lint aprovados,advisors160 classificados.
+Restore58migrations/68tabelas,zero sessões,saldos/catálogo/replay e overlay de
+revogação aprovados;upgrade55→58populado1/1emfb79f73. Stack parada pelo harness,
+volume e64capturas preservados. Não reatribuir estes testes a runtime posterior.
+Canal de direitos pós-revogação exige sessão nova/reautenticada e não reativa
+finanças. Piloto disabled preserva fixtures; nunca é configuração para terceiros.
+Sem push/PR/merge/deploy,remoto,pagos,e-mail real,terceiros,dados reais,beta,
+eliminação irreversível,B13/B14/B15 ou M6. Infra/convites e eliminação exigem
+gates próprios; retenção jurídica/homologação física/AT/escala não aprovados.
+As proibições históricas de M5 abaixo não restringem esta autorização posterior.
+
 ## Publicação M4 autorizada —PR22,07/11/2026
 
 Proprietário autorizou push exclusivo da M4,Draft,CI e correções comprovadas no
