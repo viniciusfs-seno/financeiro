@@ -3,21 +3,29 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {connect} from '../../scripts/local-db.mjs';
 import {fixture,bank} from './helpers/recurrence.mjs';
-test('M5 populated C1 to admission upgrade preserves financial facts and rolls back the test reconstruction',async()=>{
+test('M5 populated 55 to 58 upgrade preserves financial facts and rolls back only its own reconstruction',async()=>{
  const db=await connect();try{
   const f=await fixture(db);await bank(db,f);
   const fingerprints=async()=>(await db.query("select md5(string_agg(to_jsonb(l)::text,chr(10) order by l.id)) hash from public.journal_lines l where space_id=$1",[f.space])).rows[0].hash;
   const before=await fingerprints();await db.query('begin');try{
-   await db.query('drop function public.accept_local_beta_invitation(text),public.m5_request_gate(),private.m5_issue_invitation(text,text),private.m5_revoke_participant(uuid)');
-   await db.query('drop table private.m5_participants,private.m5_invitations,private.m5_pilot_control');
-   await db.query("delete from private.m5_export_catalog where schema_name='private' and table_name in ('m5_participants','m5_invitations','m5_pilot_control')");
-   await db.query(readFileSync(new URL('../migrations/20261108132800_m5_local_admission.sql',import.meta.url),'utf8'));
-   // Reconstruct the subsequent control-column upgrade without discarding its history.
-   await db.query('alter table private.m5_pilot_control add column revision bigint not null default 1 check(revision>0)');
-   await db.query("update private.m5_export_catalog set shape_hash=(select md5(string_agg(a.attname||':'||format_type(a.atttypid,a.atttypmod),',' order by a.attnum)) from pg_attribute a where a.attrelid='private.m5_pilot_control'::regclass and a.attnum>0 and not a.attisdropped) where schema_name='private' and table_name='m5_pilot_control'");
+   assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname='private' and left(tablename,3)='m5_'")).rows[0].n,9,'reconstruct only the reviewed nine-table M5 footprint');
+   // Only this unincorporated macrodelivery is reconstructed, under a rollback.
+   // No historical financial trigger, writer or table is disabled/dropped.
+   await db.query(`do $$declare r record;begin
+    for r in select n.nspname,p.proname,pg_get_function_identity_arguments(p.oid) args from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+     where (n.nspname='private' and left(p.proname,3)='m5_') or (n.nspname='public' and p.proname in ('request_personal_privacy_package','get_personal_privacy_package','revoke_personal_privacy_package','accept_local_beta_invitation','m5_request_gate'))
+    loop execute format('drop function if exists %I.%I(%s) cascade',r.nspname,r.proname,r.args);end loop;
+    for r in select tablename from pg_tables where schemaname='private' and left(tablename,3)='m5_'
+    loop execute format('drop table if exists private.%I cascade',r.tablename);end loop;
+   end$$;`);
+   assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname in ('public','private')")).rows[0].n,59);
+   for(const name of ['20261108130830_m5_privacy_snapshot.sql','20261108132800_m5_local_admission.sql','20261108141943_m5_operational_controls.sql'])
+    await db.query(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
    assert.equal(await fingerprints(),before);
    assert.equal((await db.query('select enabled from private.m5_pilot_control')).rows[0].enabled,false);
    assert.equal((await db.query("select has_table_privilege('authenticated','private.m5_participants','SELECT,INSERT,UPDATE,DELETE') allowed")).rows[0].allowed,false);
+   const snapshot=(await db.query('select private.m5_export_snapshot($1,$2) r',[f.user,f.space])).rows[0].r;
+   assert.equal(snapshot.complete,true);assert(snapshot.datasets['public.journal_lines'].length>0);
   }finally{await db.query('rollback');}
   assert.equal(await fingerprints(),before);
  }finally{await db.end();}
