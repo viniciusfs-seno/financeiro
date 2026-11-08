@@ -20,9 +20,15 @@ test('M5 real HTTP gate: enabled pilot denies uninvited identity and original JW
   assert.equal((await rpc(sa,'get_personal_account_snapshot')).status,403);
   assert.equal((await rpc(sa,'request_personal_privacy_package',{p_request_id:randomUUID(),p_kind:'export',p_space_id:null})).status,403);
   assert.equal((await db.query('select count(*)::int n from auth.sessions where user_id=$1',[sa.user.id])).rows[0].n>0,true,'session remains: denial is admission enforcement, not token expiry');
+  const rightsSession=await signIn(a);
+  assert.equal((await rpc(rightsSession,'get_personal_account_snapshot')).status,403,'fresh login does not reactivate financial access');
+  const rights=await rpc(rightsSession,'request_personal_privacy_package',{p_request_id:randomUUID(),p_kind:'export',p_space_id:null});
+  assert.equal(rights.status,200,'separate newly authenticated rights channel remains available');
+  const receipt=await rights.json();const own=await rpc(rightsSession,'get_personal_privacy_package',{p_request_id:receipt.request_id});
+  assert.equal(own.status,200);assert.equal((await own.json()).package.actor_id,sa.user.id);
  }finally{
   await db.query('update private.m5_pilot_control set enabled=false,suspended=false');
   await db.query("update private.m5_invitations set state='revoked' where email=$1",[a.email]);
-  await db.query("update private.m5_participants set state='revoked' where user_id=$1",[sa.user.id]);await db.end();
+  await db.query('select private.m5_revoke_participant($1)',[sa.user.id]);await db.end();
  }
 });

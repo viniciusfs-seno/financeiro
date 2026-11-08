@@ -34,7 +34,7 @@ export async function buildExportPackage(snapshot:unknown,actor:string,hash:Dige
  const s=object(snapshot);canonicalJson(s);
  if(s.format!=='financeiro-personal-export'||s.version!==1||s.complete!==true||s.actor_id!==actor||s.currency!=='BRL'
   ||s.money_encoding!=='integer-centavo-string'||typeof s.captured_at!=='string'
-  ||!Array.isArray(s.scope_ids)||!s.scope_ids.length||s.scope_ids.some(x=>typeof x!=='string')
+  ||!Array.isArray(s.scope_ids)||(!s.scope_ids.length&&s.scope_kind!=='personal')||s.scope_ids.some(x=>typeof x!=='string')
   ||object(s.identity).id!==actor)throw Error('INVALID_EXPORT_SCOPE');
  const datasets=object(s.datasets),files:Record<string,string>={},descriptors:ExportFile[]=[];
  let rows=0;

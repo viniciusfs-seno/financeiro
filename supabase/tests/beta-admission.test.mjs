@@ -20,7 +20,7 @@ test('M5 catalog: exact wrappers have safe search_path, 8s and no anonymous exec
 });
 async function scenario(fn){const db=await connect();try{await fn(db,await actor(db));}finally{
  await db.query('rollback');await db.query("update private.m5_invitations set state='revoked' where email like 'm5-%@example.invalid'");
- await db.query("update private.m5_participants set state='revoked' where user_id in (select id from auth.users where email like 'm5-%@example.invalid')");await db.end();}}
+ await db.query("update private.m5_participants set state='revoked',revoked_at=clock_timestamp(),revision=revision+1 where state='active' and user_id in (select id from auth.users where email like 'm5-%@example.invalid')");await db.end();}}
 test('M5 invitation possession plus confirmed exact identity, not email alone, authorizes once',()=>scenario(async(db,a)=>{
  const b=await actor(db),i=await issue(db,a);await assert.rejects(accept(db,b,i.token),{code:'42501'});
  assert.equal((await accept(db,a,i.token)).replayed,false);assert.equal((await accept(db,a,i.token)).replayed,true);
@@ -42,6 +42,20 @@ test('M5 revoked participant keeps no protected API access even with the origina
  assert.equal((await db.query('select count(*)::int n from auth.sessions where id=$1',[a.session])).rows[0].n,1);
  await assert.rejects(as(db,a,()=>db.query('select public.m5_request_gate()')),{code:'42501'});
  await assert.rejects(accept(db,a,i.token),{code:'42501'});
+}));
+for(const revokeFirst of [false,true])test(`M5 access/revocation transaction boundary: ${revokeFirst?'revocation':'access'} acquires first`,()=>scenario(async(db,a)=>{
+ const i=await issue(db,a);await accept(db,a,i.token);const other=await connect(),observer=await connect();
+ try{
+  await db.query('begin');
+  if(revokeFirst)await db.query('select private.m5_revoke_participant($1)',[a.user]);
+  else{await auth(db,a);await db.query('select public.m5_request_gate()');}
+  const pid=(await other.query('select pg_backend_pid() pid')).rows[0].pid;
+  const pending=(revokeFirst?as(other,a,()=>other.query('select public.m5_request_gate()')):other.query('select private.m5_revoke_participant($1)',[a.user])).then(()=>({ok:true}),e=>({code:e.code}));
+  let locked=false;const deadline=Date.now()+4000;
+  while(Date.now()<deadline){locked=(await observer.query("select wait_event_type='Lock' b from pg_stat_activity where pid=$1",[pid])).rows[0]?.b===true;if(locked)break;await nextTurn();}
+  assert.equal(locked,true);await db.query('commit');assert.deepEqual(await pending,revokeFirst?{code:'42501'}:{ok:true});
+  await assert.rejects(as(other,a,()=>other.query('select public.m5_request_gate()')),{code:'42501'});
+ }finally{await db.query('rollback');await other.end();await observer.end();}
 }));
 test('M5 enabled pilot and suspension deny unknown users without weakening legacy default',()=>scenario(async(db,a)=>{
  await as(db,a,()=>db.query('select public.m5_request_gate()'));

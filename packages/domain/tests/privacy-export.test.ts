@@ -32,3 +32,8 @@ test('M5 CSV protects formula prefixes, whitespace, quotes and line breaks',()=>
  for(const value of ['=1+1','+1','-1','@SUM(A1)','  =1','\t=1','\r=1','\n=1','\uFEFF=1'])assert(csvCell(value).startsWith('"\''));
  assert.equal(csvCell('a"b'),'"a""b"');assert.equal(csvCell('ordinary'),'"ordinary"');
 });
+test('M5 verified personal identity without financial space can export own empty financial dataset',async()=>{
+ const p=await buildExportPackage({...sample(),scope_ids:[],scope_kind:'personal',rows:0,datasets:{'public.accounts':[]}},'A',digest);
+ assert.deepEqual(p.manifest.scope_ids,[]);await verifyExportPackage(p,digest);
+ await assert.rejects(buildExportPackage({...sample(),scope_ids:[],scope_kind:'space'},'A',digest));
+});

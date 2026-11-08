@@ -67,12 +67,14 @@ insert into private.m5_export_catalog values
 ('public','recurrence_versions','5ed5cff30ad9aec33f4438ba80b2099e','space_id',null),
 ('public','technical_accounts','77925cc1663cecae6276653fec7de875','space_id',null);
 
+create function private.m5_export_lifetime() returns interval language sql stable set search_path='' as $$select interval '24 hours';$$;
+revoke all on function private.m5_export_lifetime() from public,anon,authenticated,service_role;
 create table private.m5_privacy_requests (
  actor_id uuid not null references auth.users(id), request_id uuid not null,
  kind text not null check(kind in ('export','erasure_simulation')),
  scope_id uuid, status text not null check(status in ('ready','simulated')),
  snapshot_body jsonb not null, created_at timestamptz not null default statement_timestamp(),
- expires_at timestamptz not null default statement_timestamp()+interval '24 hours',
+ expires_at timestamptz not null default statement_timestamp()+private.m5_export_lifetime(),
  revoked_at timestamptz,
  primary key(actor_id,request_id)
 );
@@ -116,7 +118,8 @@ declare spec record;columns_sql text;predicate text;items jsonb;datasets jsonb:=
 begin
  select array_agg(id order by id),jsonb_object_agg(id::text,timezone) into spaces,timezones
  from public.financial_spaces where owner_user_id=actor and (scope_id is null or id=scope_id);
- if spaces is null then raise exception 'EXPORT_SCOPE_DENIED' using errcode='42501';end if;
+ if spaces is null and scope_id is not null then raise exception 'EXPORT_SCOPE_DENIED' using errcode='42501';end if;
+ spaces:=coalesce(spaces,'{}'::uuid[]);timezones:=coalesce(timezones,'{}'::jsonb);
  if exists(select 1 from public.memberships where space_id=any(spaces)
   and (user_id<>actor or role<>'owner')) then
   raise exception 'SHARED_EXPORT_REQUIRES_CONTRACT' using errcode='42501';end if;
@@ -153,7 +156,7 @@ begin
  select jsonb_build_object('id',id,'email',email,'email_confirmed_at',email_confirmed_at,'created_at',created_at)
   into identity from auth.users where id=actor;
  return jsonb_build_object('format','financeiro-personal-export','version',1,'complete',true,
-  'actor_id',actor,'scope_ids',spaces,'captured_at',statement_timestamp(),
+  'actor_id',actor,'scope_ids',spaces,'scope_kind',case when scope_id is null then 'personal' else 'space' end,'captured_at',statement_timestamp(),
   'financial_date_basis','effective_on is a civil date; created_at is an instant; balances are derived',
   'timezones',timezones,'currency','BRL','money_encoding','integer-centavo-string',
   'schema_versions',(select jsonb_agg(version order by version) from supabase_migrations.schema_migrations),

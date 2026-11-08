@@ -1,9 +1,10 @@
 import {test,expect,type Page} from '@playwright/test';
-import {randomUUID} from 'node:crypto';
+import {randomUUID,randomBytes} from 'node:crypto';
 import {readLocalAuth,createLocalTestUser,type LocalTestUser} from '../../../scripts/local-auth.mjs';
 import {verifyExportPackage} from '../../../packages/domain/src/privacy-export';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
+import {connect} from '../../../scripts/local-db.mjs';
 test.use({serviceWorkers:'allow'});
 async function setup(){
  const auth=await readLocalAuth(),user=await createLocalTestUser(auth);
@@ -44,4 +45,21 @@ test('M5: simulação informa dependências e não elimina a identidade ou o di�
  await expect(page.getByText('Simulação concluída. Nenhum dado ou identidade foi eliminado.',{exact:true})).toBeVisible();
  await page.getByText('Registros abrangidos pela simulação',{exact:true}).click();await expect(page.locator('pre')).toContainText('public.journal_entries');
  await page.goto('/app');await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.000,00');
+});
+test('M5: saída do piloto exige nova autenticação para direitos sem reabrir acesso financeiro',async({page})=>{
+ const user=await setup();await login(page,user);const db=await connect();
+ try{
+  const token=randomBytes(32).toString('hex');await db.query('select private.m5_issue_invitation($1,$2)',[user.email,token]);
+  const sid=(await db.query('select id from auth.sessions where user_id=$1 order by created_at desc limit 1',[user.id])).rows[0].id;
+  await db.query('begin');try{
+   await db.query('set local role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",[user.id,JSON.stringify({sub:user.id,session_id:sid})]);
+   await db.query('select public.accept_local_beta_invitation($1)',[token]);await db.query('commit');
+  }catch(e){await db.query('rollback');throw e;}
+  await db.query('select private.m5_revoke_participant($1)',[user.id]);await page.reload();
+  await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
+  await page.getByLabel('Senha local para reautenticar').fill(user.password);await page.getByRole('button',{name:'Preparar exportação privada'}).click();
+  await expect(page.getByRole('link',{name:'Baixar pacote verificado'})).toBeVisible();await expect(page.getByText('Protocolo:',{exact:false})).toBeVisible();
+  await page.getByRole('button',{name:'Tentar novamente',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
+ }finally{await db.query('rollback');await db.end();}
 });

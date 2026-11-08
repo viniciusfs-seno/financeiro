@@ -17,7 +17,8 @@ create index m5_invitation_accepted_user on private.m5_invitations(accepted_by);
 create table private.m5_participants (
  user_id uuid primary key references auth.users(id),invitation_id uuid not null unique references private.m5_invitations(id),
  state text not null check(state in ('active','revoked')),revision bigint not null default 1 check(revision>0),
- accepted_at timestamptz not null default statement_timestamp(),revoked_at timestamptz
+ accepted_at timestamptz not null default statement_timestamp(),revoked_at timestamptz,
+ constraint m5_participant_revocation_state check((state='active')=(revoked_at is null))
 );
 do $$declare t text;begin
  foreach t in array array['m5_pilot_control','m5_invitations','m5_participants'] loop
@@ -92,6 +93,15 @@ begin
   perform pg_advisory_xact_lock_shared(hashtextextended('m5:access:'||actor::text,0));
   -- VOLATILE: read again after lock wait, not from a pre-wait stable snapshot.
   select * into p from private.m5_participants where user_id=actor;
+ end if;
+ -- Leaving the pilot does not remove the right to obtain own data. This
+ -- narrow channel still requires fresh proof; a pre-revocation session fails.
+ if current_setting('request.path',true) in ('/rpc/get_personal_privacy_package','/rpc/request_personal_privacy_package','/rpc/revoke_personal_privacy_package') then
+  perform private.m5_recent_actor();
+  if p.state='revoked' and not exists(select 1 from auth.sessions s
+    where s.id=(auth.jwt()->>'session_id')::uuid and s.user_id=actor and s.created_at>p.revoked_at) then
+   raise exception 'NEW_RIGHTS_AUTHENTICATION_REQUIRED' using errcode='42501';end if;
+  return;
  end if;
  if p.state='revoked' then raise exception 'PILOT_ACCESS_REVOKED' using errcode='42501';end if;
  if not control.enabled and p.user_id is null then return;end if;

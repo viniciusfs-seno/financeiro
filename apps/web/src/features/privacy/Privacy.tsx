@@ -5,10 +5,11 @@ import {useOperationProtection,useProtectedOperations} from '../../pwa/protectio
 
 export async function browserDigest(s:string){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 export interface PrivacyAccess {user:string;reauthenticate:(password:string)=>Promise<void>}
-export function Privacy({rpc,access,space,hidden=false}:{rpc:Rpc;access:PrivacyAccess;space:string;hidden?:boolean}){
- const [password,setPassword]=useState(''),[scope,setScope]=useState('space'),[busy,setBusy]=useState(false);
+export function Privacy({rpc,access,space,hidden=false}:{rpc:Rpc;access:PrivacyAccess;space:string|null;hidden?:boolean}){
+ const [password,setPassword]=useState(''),[scope,setScope]=useState(space?'space':'personal'),[busy,setBusy]=useState(false);
  const [uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState('');
  const [download,setDownload]=useState<string|null>(null),[simulation,setSimulation]=useState<unknown>(null);
+ const [protocol,setProtocol]=useState<{id:string;status:string}|null>(null);
  const request=useRef<{id:string;kind:'export'|'erasure_simulation';scope:string|null}|null>(null);
  const pending=useRef(false),alive=useRef(true);useOperationProtection(busy||uncertain);
  const protectedOperation=useProtectedOperations();
@@ -24,7 +25,7 @@ export function Privacy({rpc,access,space,hidden=false}:{rpc:Rpc;access:PrivacyA
    const r=await rpc('request_personal_privacy_package',{p_request_id:original.id,p_kind:original.kind,p_space_id:original.scope},AbortSignal.timeout(15000)) as Record<string,unknown>;
    if(r.request_id!==original.id||r.version!==1||r.destructive_execution_enabled!==false
     ||r.status!==(original.kind==='export'?'ready':'simulated')||typeof r.replayed!=='boolean')throw Error('INCOMPATIBLE_PRIVACY_RECEIPT');
-   committed=true;if(!alive.current)return;
+   committed=true;if(!alive.current)return;setProtocol({id:original.id,status:r.status as string});
    const result=await rpc('get_personal_privacy_package',{p_request_id:original.id},AbortSignal.timeout(15000)) as Record<string,unknown>;
    if(result.request_id!==original.id||result.version!==1)throw Error('INCOMPATIBLE_PRIVACY_PACKAGE');
    if(original.kind==='export'){
@@ -49,12 +50,13 @@ export function Privacy({rpc,access,space,hidden=false}:{rpc:Rpc;access:PrivacyA
  }
  return <section hidden={hidden} className="panel personal-panel" aria-label="Privacidade e dados locais"><h2>Seus dados e solicitações</h2>
   <p>Ambiente local com dados fictícios. Exportação não é backup; simular exclusão não apaga registros. Nenhuma eliminação irreversível está habilitada.</p>
-  <label>Escopo<select value={scope} disabled={busy||uncertain} onChange={e=>{setScope(e.target.value);setDownload(null);setSimulation(null);}}><option value="space">Este espaço pessoal</option><option value="personal">Pacote pessoal integral autorizado</option></select></label>
+  <label>Escopo<select value={scope} disabled={busy||uncertain} onChange={e=>{setScope(e.target.value);setDownload(null);setSimulation(null);}}>{space&&<option value="space">Este espaço pessoal</option>}<option value="personal">Pacote pessoal integral autorizado</option></select></label>
   <label>Senha local para reautenticar<input type="password" autoComplete="current-password" value={password} disabled={busy} onChange={e=>setPassword(e.target.value)}/></label>
   <p>A autorização recente é verificada no servidor. A senha não integra o pacote, protocolo ou armazenamento da aplicação.</p>
   <div className="ledger-actions"><button className="button primary" disabled={busy||!password||(!uncertain&&protectedOperation)} onClick={()=>void submit('export')}>{uncertain?'Recuperar protocolo original':'Preparar exportação privada'}</button>
    <button className="button secondary" disabled={busy||uncertain||!password||protectedOperation} onClick={()=>void submit('erasure_simulation')}>Simular consequências da exclusão</button></div>
   {busy&&<p role="status">Verificando identidade e preparando solicitação…</p>}{status&&<p role="status">{status}</p>}{error&&<p role="alert">{error}</p>}
+  {protocol&&<p>Protocolo: <code>{protocol.id}</code> · {protocol.status==='ready'?'pacote preparado':'simulação registrada'}.</p>}
   {download&&<a className="button secondary" href={download} download="financeiro-dados-pessoais.json">Baixar pacote verificado</a>}
   {simulation!==null&&<details><summary>Registros abrangidos pela simulação</summary><pre style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{JSON.stringify(simulation,null,2)}</pre></details>}
   <p>Pedido e recuperação ficam apenas em memória. Fechar ou recarregar pode perder essa recuperação; a confirmação no servidor não é cancelada por isso. Arquivos preparados expiram em 24h por padrão provisório.</p>
