@@ -102,6 +102,12 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     return snapshot;
   }
   return <ExperienceBoundary key={user} rpc={rpc} user={user} signOut={signOut}><PersonalSpace rpc={rpc} snapshot={load.snapshot} signOut={signOut}
+    privacy={{user,reauthenticate:async password=>{
+      const current=await client.auth.getUser();
+      if(current.error||current.data.user?.id!==user||!current.data.user.email?.endsWith('@example.invalid'))throw Error('LOCAL_IDENTITY_REQUIRED');
+      const result=await client.auth.signInWithPassword({email:current.data.user.email,password});
+      if(result.error||result.data.user?.id!==user)throw Error('REAUTH_REQUIRED');
+    }}}
     readOrigins={centralOriginReader(rpc,space)}
     submitAccount={(request, signal) => submitAccount(client, request, space, signal)} refreshAccounts={refreshAccounts}
     refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} /></ExperienceBoundary>;

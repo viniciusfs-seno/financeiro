@@ -22,6 +22,7 @@ import { Payables } from '../features/central/Payables';
 import { ReminderPreferences } from '../features/central/Reminders';
 import {ExperienceSettings} from '../features/experience/Experience';
 import {hasProtectedOperation, useProtectedOperations} from '../pwa/protection';
+import {Privacy,type PrivacyAccess} from '../features/privacy/Privacy';
 const Planning=lazy(()=>import('../features/planning/Planning').then(m=>({default:m.Planning})));
 
 const destinations = [
@@ -36,13 +37,14 @@ const destinations = [
   { to: '/app/ajustes', label: 'Ajustes', icon: Settings2 },
 ];
 interface PersonalSpaceProps {
+  privacy?:PrivacyAccess;
   rpc: Rpc; snapshot: AccountSnapshot; signOut: () => void; refresh: () => void;
   submitAccount: (request: AccountRequest, signal: AbortSignal) => Promise<AccountReceipt>;
   refreshAccounts: () => Promise<AccountSnapshot>;
   readOrigins?:OriginReader;
 }
 export function PersonalSpace(props:PersonalSpaceProps){return <RecurrenceOperationHost key={props.snapshot.space_id} rpc={props.rpc} space={props.snapshot.space_id} signOut={props.signOut}><PersonalSpaceContent {...props}/></RecurrenceOperationHost>;}
-function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, submitAccount, refreshAccounts,readOrigins }:PersonalSpaceProps) {
+function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, submitAccount, refreshAccounts,readOrigins,privacy }:PersonalSpaceProps) {
   const operations=useRecurrenceOperations();
   const protectedOperation=useProtectedOperations();
   // A context refresh unmounts PersonalSpace. Never discard a submitted M2
@@ -77,6 +79,7 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
           <details className="panel personal-panel"><summary>Seu primeiro passo está registrado.</summary>{snapshot.opening ? <><p>Abertura original de <strong>{amount(snapshot.opening.amount_minor)}</strong> em {civilLabel(snapshot.opening.effective_on)}. Patrimônio não é receita.</p><Link className="text-button" to={`/app/movimentacoes/${snapshot.opening.id}`}>Consultar abertura e eventuais correções</Link></> : <p>Conta criada sem lançamento de abertura, com saldo inicial zero.</p>}<Link className="button secondary" to="/app/contas">Ver minhas contas</Link></details></>}
         {screen === '/app/contas' && <><div className="account-toolbar"><p className="account-scope">Saldos até {civilLabel(snapshot.as_of)}, no fuso {snapshot.timezone}. O total inclui contas arquivadas. Contas técnicas não aparecem como dinheiro disponível.</p><Link id="add-account" className="button primary" to="/app/contas/nova">Adicionar conta manual</Link></div><div className="personal-accounts">{snapshot.accounts.map(account => <article className="panel personal-panel" key={account.id} data-account-id={account.id}><span className="soft-icon"><Wallet aria-hidden="true" /></span><h2>{account.name}</h2><p>Conta manual · {account.currency}{account.archived_at ? ' · Arquivada' : ''}</p><strong className="account-amount">{amount(account.balance_minor)}</strong><details><summary>Identificação da conta</summary><p className="receipt-id">{account.id}</p></details></article>)}</div></>}
         <div hidden={pathname !== '/app/ajustes'}><div className="personal-grid"><ExperienceSettings/><section className="panel personal-panel"><h2>Sessão e ambiente</h2><p>Somente a sessão Auth fica no sessionStorage desta aba. Nenhum saldo, rascunho ou senha é salvo pelo app no navegador.</p><p>Preferências salvas ficam no banco para seu usuário; nenhum payload financeiro é persistido offline.</p><p>Use somente dados fictícios. Este ambiente não conecta bancos nem projetos hospedados.</p><Link className="button secondary" to="/app/ajustes/categorias">Gerenciar categorias</Link><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></div></div>
+        {privacy&&<Privacy rpc={rpc} access={privacy} space={snapshot.space_id} hidden={pathname!=='/app/ajustes'}/>}
         {pathname === '/app/ajustes/categorias' && <Categories rpc={rpc} space={snapshot.space_id} signOut={signOut} />}
         {pathname === '/app/avulsas' && <Payables rpc={rpc} snapshot={snapshot} />}
         {pathname === '/app/planejamento' && <Suspense fallback={<p role="status">Abrindo planejamento…</p>}><Planning rpc={rpc} snapshot={snapshot} /></Suspense>}

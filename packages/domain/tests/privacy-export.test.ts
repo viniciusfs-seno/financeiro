@@ -1,0 +1,34 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {buildExportPackage,verifyExportPackage,csvCell,canonicalJson} from '../src/privacy-export.ts';
+const digest=async(s:string)=>createHash('sha256').update(s,'utf8').digest('hex');
+const sample=()=>({format:'financeiro-personal-export',version:1,complete:true,actor_id:'A',identity:{id:'A'},
+ scope_ids:['space-A'],captured_at:'2030-01-01T00:00:00Z',currency:'BRL',money_encoding:'integer-centavo-string',rows:1,
+ datasets:{'public.journal_lines':[{amount_minor:'9007199254740993',description:'=1+1'}]}});
+test('M5 export exact centavos, JSONL/CSV and file hashes independently verified',async()=>{
+ const p=await buildExportPackage(sample(),'A',digest);await verifyExportPackage(p,digest);
+ assert.equal(p.files['public/journal_lines.jsonl'],'{"amount_minor":"9007199254740993","description":"=1+1"}\n');
+ assert(p.files['public/journal_lines.csv'].includes('"\'=1+1"'));
+ assert.equal(p.manifest.files.length,2);
+});
+test('M5 corrupted, missing, extra or duplicate file is refused',async()=>{
+ for(const corrupt of [(p:Awaited<ReturnType<typeof buildExportPackage>>)=>{p.files['public/journal_lines.csv']+='x';},
+  (p:Awaited<ReturnType<typeof buildExportPackage>>)=>{delete p.files['public/journal_lines.csv'];},
+  (p:Awaited<ReturnType<typeof buildExportPackage>>)=>{p.files['extra']='x';},
+  (p:Awaited<ReturnType<typeof buildExportPackage>>)=>{p.manifest.files.push(p.manifest.files[0]);}]){
+  const p=await buildExportPackage(sample(),'A',digest);corrupt(p);await assert.rejects(verifyExportPackage(p,digest));
+ }
+});
+test('M5 completeness and scope fail closed, rather than exporting a partial package',async()=>{
+ for(const s of [{...sample(),complete:false},{...sample(),rows:2},{...sample(),actor_id:'B'},{...sample(),datasets:{}},
+  {...sample(),datasets:{'../escape':[]}}])await assert.rejects(buildExportPackage(s,'A',digest));
+});
+test('M5 forbids secret keys, unsafe numbers and numeric monetary fields',()=>{
+ for(const v of [{access_token:'secret'},{nested:{encrypted_password:'x'}},{n:9007199254740992},{amount_minor:100}])assert.throws(()=>canonicalJson(v));
+ assert.equal(canonicalJson({amount_minor:'-9007199254740993'}),'{"amount_minor":"-9007199254740993"}');
+});
+test('M5 CSV protects formula prefixes, whitespace, quotes and line breaks',()=>{
+ for(const value of ['=1+1','+1','-1','@SUM(A1)','  =1','\t=1','\r=1','\n=1','\uFEFF=1'])assert(csvCell(value).startsWith('"\''));
+ assert.equal(csvCell('a"b'),'"a""b"');assert.equal(csvCell('ordinary'),'"ordinary"');
+});
