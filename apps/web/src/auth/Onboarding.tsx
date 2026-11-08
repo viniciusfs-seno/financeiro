@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { parseBRL, parseCivilDate } from '@financeiro/domain';
 import { formatMinor, civilLabel } from '../lib/money';
 import { OnboardingInputError, todayInZone, type OnboardingRequest } from './contracts';
+import {useOperationProtection} from '../pwa/protection';
 
 export function Onboarding({ submit, signOut }: { submit: (request: OnboardingRequest) => Promise<void>; signOut: () => void }) {
   const [space, setSpace] = useState('Meu espaço');
@@ -15,6 +16,7 @@ export function Onboarding({ submit, signOut }: { submit: (request: OnboardingRe
   const [error, setError] = useState('');
   const submitting = useRef(false);
   const heading = useRef<HTMLHeadingElement>(null);
+  useOperationProtection(busy || uncertain);
   const zones = [...new Set(['America/Sao_Paulo', 'UTC', ...Intl.supportedValuesOf('timeZone')])];
   function review(event: React.FormEvent) {
     event.preventDefault(); setError('');

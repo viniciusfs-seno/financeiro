@@ -186,7 +186,11 @@ async function main() {
              (r.metadata?.name === 'personal_import_rules' && r.metadata?.arguments === 'p_request_id uuid, p_rule_id uuid, p_data jsonb') ||
              (recurrenceRpcSignatures.has(r.metadata?.name) && recurrenceRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
              (centralRpcSignatures.has(r.metadata?.name) && centralRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
-             (planningRpcSignatures.has(r.metadata?.name) && planningRpcSignatures.get(r.metadata.name) === r.metadata?.arguments)))));
+             (planningRpcSignatures.has(r.metadata?.name) && planningRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
+             // M4: exact self-only presentation RPCs, covered by real SQL/HTTP
+             // A/B/anon, private ACL, rollback and concurrent-revision tests.
+             (r.metadata?.name === 'get_personal_experience_preferences' && r.metadata?.arguments === '') ||
+             (r.metadata?.name === 'set_personal_experience_preferences' && r.metadata?.arguments === 'p_input jsonb')))));
       if (blocking.length) throw new Error(`${blocking.length} unresolved security advisor findings`);
       console.log(`Official Splinter: ${rows.length} findings; no blocking security findings.`);
     } finally { await db.end(); }

@@ -1,4 +1,5 @@
 import {test,expect,type Page} from '@playwright/test';
+import {navigateArea} from './navigation';
 import AxeBuilder from '@axe-core/playwright';
 import {randomUUID} from 'node:crypto';
 import {mkdir} from 'node:fs/promises';
@@ -22,7 +23,7 @@ async function setup(page:Page,width=1440,timezone='UTC'){
  const f=await api(user,'complete_personal_onboarding',{p_request_id:randomUUID(),p_space_name:'Importação fictícia',p_timezone:timezone,p_account_name:'Conta fictícia S3',p_opening_amount_minor:'100000',p_opening_on:'2020-01-02'});
  await page.setViewportSize({width,height:900});await page.goto('/entrar');await page.getByLabel('E-mail de teste').fill(user.email);await page.getByLabel('Senha local').fill(user.password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await page.waitForURL('**/app');await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.000,00');
- const nav=width<768?'Navegação no celular':'Navegação principal';await page.getByRole('navigation',{name:nav}).getByRole('link',{name:'Movimentações',exact:true}).click();
+ await navigateArea(page,'Movimentações');
  await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();await expect(page.getByRole('heading',{name:'Importar extrato',exact:true})).toBeVisible();
  return {user,f};
 }

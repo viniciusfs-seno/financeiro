@@ -4,6 +4,7 @@ import { mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { readLocalAuth, createLocalTestUser, type LocalTestUser } from '../../../scripts/local-auth.mjs';
+import {navigateArea} from './navigation';
 
 let auth: Awaited<ReturnType<typeof readLocalAuth>>;
 test.beforeAll(async () => { auth = await readLocalAuth(); });
@@ -36,8 +37,7 @@ async function login(page: Page, user: LocalTestUser) {
   await expect(page.getByRole('heading', { name: 'Panorama', exact: true })).toBeVisible();
 }
 async function open(page: Page) {
-  const name = (page.viewportSize()?.width ?? 1440) < 768 ? 'Navegação no celular' : 'Navegação principal';
-  await page.getByRole('navigation', { name }).getByRole('link', { name: 'Contas', exact: true }).click();
+  await navigateArea(page,'Contas');
   await page.getByRole('link', { name: 'Adicionar conta manual', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Adicionar conta manual', exact: true })).toBeFocused();
 }

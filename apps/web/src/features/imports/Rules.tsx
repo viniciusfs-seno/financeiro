@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {useOperationProtection} from '../../pwa/protection';
 import { envelope, readCategories, type Params, type Rpc } from '../ledger/contracts';
 import { usePage } from '../ledger/usePage';
 import type { ClassificationRule } from '../../../../../packages/domain/src/imports.ts';
@@ -9,6 +10,7 @@ export function ImportRules({rpc,space}:{rpc:Rpc;space:string}){
  const [pattern,setPattern]=useState(''),[direction,setDirection]=useState<'income'|'expense'>('expense'),[operator,setOperator]=useState<'contains'|'equals'>('contains');
  const [category,setCategory]=useState(''),[priority,setPriority]=useState(100),[error,setError]=useState(''),[busy,setBusy]=useState(false),[review,setReview]=useState<Params|null>(null);
  const pending=useRef(false),alive=useRef(true),request=useRef<{id:string;rule:string;data:Params}|null>(null);
+ useOperationProtection(busy || !!review);
  async function reload(){const value=envelope(await rpc('personal_import_rules',{},AbortSignal.timeout(15000)),space);if(!Array.isArray(value.items))throw new Error('Inválido');if(alive.current)setRules(value.items as ClassificationRule[]);}
  useEffect(()=>{alive.current=true;const abort=new AbortController();void rpc('personal_import_rules',{},abort.signal).then(raw=>{const value=envelope(raw,space);if(!Array.isArray(value.items))throw new Error('Inválido');if(alive.current)setRules(value.items as ClassificationRule[]);}).catch(()=>{if(alive.current&&!abort.signal.aborted)setError('Regras indisponíveis. Reabra esta página.');});return()=>{alive.current=false;abort.abort();};},[rpc,space]);
  function prepare(data:Params,rule:string){request.current={id:crypto.randomUUID(),rule,data};setReview(data);setError('');}

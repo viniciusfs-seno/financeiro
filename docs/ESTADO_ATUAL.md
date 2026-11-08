@@ -1,4 +1,64 @@
-# Estado atual — S0–S3, S4-A e Central incorporadas à main
+# Estado atual — S0–S3, S4-A, Central e M3 incorporadas; M4 local
+
+## M4 em revisão Draft —PR22,07/11/2026
+
+[PR22](https://github.com/viniciusfs-seno/financeiro/pull/22),base1235ac5,primeiro
+SHA ebe9934,publicação posteriormente autorizada. Primeira revisão Codex apontou
+P2 no submenu Mais áreas;primeiro CI web encontrou bootstrap Auth no precache
+do build demo sem env. Reproduções e correções mínimas na auditoria M4.
+193componentes,35Demo/PWA+skip histórico e10Auth M4 dirigidos aprovados após
+correção;55migrations e writers intactos. HEAD,CI e revisão finais ficam no
+PR22. Ainda Draft,sem merge/auto-merge/deploy ou M5. Resultados abaixo são
+históricos locais e não equivalem ao CI do novo SHA.
+
+## Auditoria adversarial M4 —07/11/2026
+
+Mesmo branch `feat/s4-m4-mobile-pwa`,entrada `e78206e`,correção `efe487b`.
+AM4-01/P2:corpo inesperado em caminho público era persistido no precache;
+reproduzido no Chromium e corrigido por identidade SHA-256 dos arquivos finais,
+recusa de redirects/erros e validação das entradas lidas. AM4-02/P3:aviso de
+falha assíncrona de instalação,sem confundir worker aposentado com falha.
+55 migrations preservadas,nenhuma migration ou writer alterado nesta rodada.
+Provas novas,limites e gates em
+[S4_M4_AUDITORIA_INDEPENDENTE.md](S4_M4_AUDITORIA_INDEPENDENTE.md).
+Fechamento:SQL/API487/487 mais3 provas PG adicionais separadas,domínio215/215,
+componentes190/190 eAuth204/204(102 por motor,18,5min);Demo/PWA35+1 skip histórico.
+Check/tipagens/build/bundle/lint aprovados,advisors154 sem bloqueantes conforme
+classificação revisada. Runtime/fixturesAuth efe487b;f047a48 acrescenta somente
+regressão unitária de leitura tardia. Stack parada,volume e64capturas preservados.
+Auditoria recomenda deliberação futura de Draft,com ressalvas de memória/quota,
+retenção e homologação física. Não é aprovação universal de AT/aceites históricos.
+Publicação não autorizada;nada remoto executado. Os resultados abaixo continuam
+históricos da implementação e não substituem as validações da auditoria.
+
+## M4 aprovada e implementada localmente —06/11/2026
+
+Base main `1235ac5692158217c80e9c30d6b07b8222f5e27d`, merge do PR21/M3.
+CI pós-merge42305502731 confirmado success em core/database/web/first-use.
+Branch única local `feat/s4-m4-mobile-pwa`; detalhes, critérios e gates em
+[S4_M4_RELATORIO_IMPLEMENTACAO.md](S4_M4_RELATORIO_IMPLEMENTACAO.md).
+
+Recorte aprovado M4-01A/02A/03A/04/05B/06/07/08: manifest/ícones/atalhos,
+mobile/teclado, cache somente público, indisponibilidade offline genérica,
+worker sem ativação/reload forçado e preferências próprias versionadas no servidor.
+Apoio visual ao progresso é opcional e não altera fatos financeiros.
+55 migrations locais (54 da base intactas +1 de metadados privados); nenhum
+writer financeiro foi modificado. IM4-01 de consulta ao fechar conflito e
+IM4-02 de reflow de título foram reproduzidos e corrigidos com regressões.
+
+Fechamento local em07/11/2026: SQL/API487/487, domínio215/215, componentes178/178
+e Auth integral202/202(101 por navegador,17,2min), código final `b0ac7b4`.
+Build/tipagens/bundle/SQL lint aprovados;advisors154,nenhum bloqueante.
+Resultados dirigidos e falhas intermediárias constam do relatório, sem atribuição
+a execuções históricas. Não é homologação física nem autorização de publicação.
+
+Sem push/PR/merge/deploy, banco hospedado ou serviço pago. Web Push real,
+permissão de notificações, nativo/overlay, P4-09/check-ins, B14/XP e M5 fora.
+Homologação física Android/iOS e leitor de tela continua pendente. Memória de
+pedidos não sobrevive garantidamente a fechamento forçado/reload/logout.
+Escala P3/AT-01/AT-06 e aceites M3/S4-A não recebem aprovação universal.
+Os checkpoints abaixo preservam sua cronologia e não reabrem bloqueios M3 já
+deliberados pelo proprietário nem proíbem este recorte M4 posteriormente aprovado.
 
 ## Revisão remota M3 — PR21,05/11/2026
 

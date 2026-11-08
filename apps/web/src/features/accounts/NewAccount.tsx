@@ -5,6 +5,7 @@ import { Money } from '../../components/ui';
 import { usePreferences } from '../../components/preferences';
 import { civilLabel } from '../../lib/money';
 import type { AccountSnapshot } from '../../auth/contracts';
+import {useOperationProtection} from '../../pwa/protection';
 import { AccountConflictError, AccountFieldError, AccountInputError, prepareAccount, type AccountReceipt, type AccountRequest } from './contracts';
 
 interface Props {
@@ -29,6 +30,7 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreF
   const [canDismiss, setCanDismiss] = useState(false);
   const pending = useRef(false), heading = useRef<HTMLHeadingElement>(null);
   const controller = useRef<AbortController | null>(null);
+  useOperationProtection(busy || uncertain);
   useEffect(() => {
     const abort = new AbortController(); controller.current = abort;
     return () => { abort.abort(); controller.current = null; };
@@ -83,6 +85,16 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreF
     try { await updateAccounts(receipt, signal); }
     finally { pending.current = false; if (!signal.aborted) setBusy(false); }
   }
+  async function checkCurrentAccounts() {
+    const signal=controller.current?.signal;
+    if(!signal||pending.current)return;
+    pending.current=true;setBusy(true);setError('');
+    // Read before explicitly leaving this dialog. A context refresh while its
+    // uncertainty guard is still mounted either refuses or loses other requests.
+    try{await refresh();if(!signal.aborted)checkAccounts();}
+    catch{if(!signal.aborted)setError('Não foi possível consultar as contas atuais. Mantenha esta tela e tente consultar novamente. Nenhuma nova conta foi solicitada.');}
+    finally{pending.current=false;if(!signal.aborted)setBusy(false);}
+  }
   const title = receipt ? 'Sua conta está criada.' : request ? 'Vamos conferir sua conta?' : 'Adicionar conta manual';
   const locked = busy || uncertain || (!!receipt && !canDismiss);
   return <Dialog.Root open onOpenChange={open => { if (!open && !locked) close(); }}><Dialog.Portal>
@@ -105,7 +117,7 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreF
           <div className="access-actions">{!updated && <button className="button primary" disabled={busy} onClick={() => void retryRead()}>{busy ? 'Atualizando…' : 'Atualizar contas'}</button>}<button className="button secondary" disabled={busy || !canDismiss} onClick={close}>Ver minhas contas</button></div>
         </> : <><div className="access-actions">{!conflict && <button className="button primary" disabled={busy} onClick={() => void confirm()}><Wallet size={18} aria-hidden="true" />{busy ? 'Verificando e criando…' : uncertain ? 'Verificar e tentar novamente' : 'Criar conta manual'}</button>}<button className="button secondary" disabled={busy || uncertain} onClick={() => { setRequest(null); setError(''); focusHeading(); }}><ArrowLeft size={16} aria-hidden="true" />Voltar e revisar</button></div>
           <p className="onboarding-note">Se fechar ou recarregar após enviar, confira suas contas antes de fazer outro pedido. Sair do formulário não cancela uma operação já enviada.</p>
-          {uncertain && <button className="text-button" disabled={busy} onClick={checkAccounts}>Fechar e conferir contas</button>}</>}
+          {uncertain && <button className="text-button" disabled={busy} onClick={()=>void checkCurrentAccounts()}>Fechar e conferir contas</button>}</>}
       </> : <form className="access-form" noValidate onSubmit={review}>
         <label htmlFor="account-name">Nome da conta<input id="account-name" value={name} onChange={e => setName(e.target.value)} autoComplete="off" aria-invalid={fieldError === 'name'} aria-describedby={fieldError === 'name' ? 'account-error' : undefined} /></label>
         <div className="onboarding-fields"><label htmlFor="account-amount">Saldo inicial (R$)<input id="account-amount" type={hidden ? 'password' : 'text'} inputMode="decimal" autoComplete="off" value={amount} onChange={e => setAmount(e.target.value)} aria-invalid={fieldError === 'amount'} aria-describedby={fieldError === 'amount' ? 'account-error account-opening-help' : 'account-opening-help'} /></label><label htmlFor="account-date">Data de abertura<input id="account-date" type="date" min="1900-01-01" max={snapshot.as_of} value={date} onChange={e => setDate(e.target.value)} aria-invalid={fieldError === 'date'} aria-describedby={fieldError === 'date' ? 'account-error' : undefined} /></label></div>

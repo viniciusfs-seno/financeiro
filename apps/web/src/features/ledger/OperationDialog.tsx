@@ -3,6 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
 import { OperationError, runOperation } from './operation';
 import type { Params, Rpc } from './contracts';
+import {useOperationProtection} from '../../pwa/protection';
 
 interface Props {
   title: string; rpc: Rpc; space: string; method: string; operation: string;
@@ -55,6 +56,7 @@ export function OperationDialog({ title, rpc, space, method, operation, form, re
     finally { pending.current = false; if (!signal.aborted) setBusy(false); }
   }
   const locked = busy || uncertain || (!!receipt && !dismiss);
+  useOperationProtection(busy || uncertain);
   return <Dialog.Root open onOpenChange={open => { if (!open && !locked) close(!!receipt); }}><Dialog.Portal><Dialog.Overlay className="dialog-overlay" />
     <Dialog.Content className="dialog-content composer account-composer ledger-composer" onOpenAutoFocus={e => { e.preventDefault(); heading.current?.focus(); }} onCloseAutoFocus={e => { e.preventDefault(); restoreFocus(); }} onPointerDownOutside={e => e.preventDefault()} onEscapeKeyDown={e => { if (locked) e.preventDefault(); }}>
       <div className="composer-header"><span className="eyebrow">SEU ESPAÇO · AMBIENTE LOCAL</span><Dialog.Title asChild><h2 tabIndex={-1} ref={heading}>{receipt ? 'Registro confirmado.' : request ? 'Confira antes de confirmar.' : title}</h2></Dialog.Title><Dialog.Description>Somente dados fictícios. Você revisa antes de gravar.</Dialog.Description><button className="icon-button account-close" aria-label="Fechar operação" disabled={locked} onClick={() => close(!!receipt)}><X aria-hidden="true" /></button></div>

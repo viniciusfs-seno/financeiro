@@ -1,5 +1,15 @@
 # Índice da documentação
 
+M4 local aprovada em06/11/2026, sobre main pós-PR21 `1235ac5`:
+
+- [Auditoria independente M4](S4_M4_AUDITORIA_INDEPENDENTE.md): revisão local
+  posterior,AM4-01/cache real,correção por hashes,regressões,privacidade,
+  preferências/upgrade populado e gates para decisão futura de publicação.
+- [Relatório e critérios M4](S4_M4_RELATORIO_IMPLEMENTACAO.md): recorte aprovado,
+  PWA/cache/offline/atualização, preferências privadas, recuperação, regressões,
+  defeitos corrigidos, riscos e plano de homologação Android/iOS. Sem publicação,
+  Web Push real, nativo ou M5.
+
 M3 integrada e auditoria pré-Draft —04/11/2026:
 
 -[Contrato técnico implementado](S4_M3_CONTRATO_TECNICO.md):13RPCs, modelo,
@@ -13,6 +23,8 @@ M3 integrada e auditoria pré-Draft —04/11/2026:
 
 | Arquivo | Função |
 | --- | --- |
+| `S4_M4_AUDITORIA_INDEPENDENTE.md` | Auditoria adversarial M4, reprodução/correção do precache, provas reais de redirects/duas abas/pedidos incertos, PostgreSQL e regressões; sem autorização de publicação |
+| `S4_M4_RELATORIO_IMPLEMENTACAO.md` | Implementação local M4, aprovação M4-01–08, duas RPCs de preferências, privacidade PWA, critérios técnicos, riscos, evidências e gates; não é homologação física |
 | `S4_M3_PACOTE_APROVACAO.md` | Contrato funcional D01-A–D11-A aprovado com cinco esclarecimentos; elaboração histórica e alternativas preservadas |
 | `S4_M3_MATRIZ_DECISOES.md` | D01–D11: alternativas A/B/C, recomendações, impactos UX/banco/API, riscos, casos-limite e provas necessárias |
 | `S4_M3_ARQUITETURA_PROPOSTA.md` | Reuso S0–Central, modelo conceitual, leitura/cobertura, segurança/COMMIT, fluxos e checkpoints de uma futura macroentrega |
@@ -21,7 +33,7 @@ M3 integrada e auditoria pré-Draft —04/11/2026:
 | `specs/02_ARQUITETURA_E_REGRAS_v1.0.md` | Fonte de verdade: domínio e arquitetura, importação, segurança |
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
-| `ESTADO_ATUAL.md` | S0–S3, S4-A e Central na main; M3 auditada com correções locais, publicação bloqueada pelo Auth/WebKit, evidências históricas e homologação humana |
+| `ESTADO_ATUAL.md` | S0–S3, S4-A, Central e M3 incorporadas; M4 local e gates efetivos, preservando a cronologia e limites de homologação |
 | `S4A_M1_CORRECAO_C13_PR18.md` | P2 Codex do PR18: prova histórica completa LF-02 versus alocações atuais, migration36 aditiva, reprodução antes/depois, oráculo T1, segurança/COMMIT/MVCC e regressões |
 | `S4A_M1_M2_PLANO_INTEGRACAO.md` | Histórico de preparação e execução pós-merge PR18:15 commits M2 com rastreabilidade, conflitos documentais,36 migrations herdadas, revalidação e condições futuras sem iniciar M3 |
 | `S4A_M2_RELATORIO_INTERFACE.md` | Interface local C01–C14/Q01–Q06, Central, recuperação em memória, mobile, provas de componente/HTTP/E2E, limites e transporte futuro exclusivo da M2 |

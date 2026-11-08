@@ -1,5 +1,59 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Publicação M4 autorizada —PR22,07/11/2026
+
+Proprietário autorizou push exclusivo da M4,Draft,CI e correções comprovadas no
+mesmo PR22;sem merge/auto-merge/deploy,banco hospedado,pagos,Web Push real/M5.
+Base1235ac5,primeiro HEAD ebe9934. Ler seção Publicação da auditoria M4:Codex
+CR-M4-01/P2 do submenu reproduzido(5colunas em320px) e corrigido com uma coluna;
+CI web revelou bootstrap Auth no cache do build demo sem env,agora excluído por
+proveniência de módulos.193componentes,35demo/PWA+skip histórico,10Auth M4
+dirigidos e3PG adicionais passaram nas fontes corretivas.55migrations intactas.
+Resultados remotos/HEAD final/discussões devem ser consultados no PR22,não
+inferidos dos históricos abaixo. Nenhum aceite físico ou financeiro universal.
+
+## Auditoria M4 exclusivamente local —07/11/2026
+
+Retomada em e78206e,mesma branch feat/s4-m4-mobile-pwa. Ler
+docs/S4_M4_AUDITORIA_INDEPENDENTE.md: AM4-01/P2 reproduzido em Cache Storage
+real e corrigido em efe487b com hashes dos bytes finais,redirect:error,
+recusa/limpeza de instalação incompleta e verificação na leitura do cache.
+AM4-02/P3 informa falha assíncrona sem confundir aposentadoria normal do worker.
+55 migrations intactas,sem writer/domínio/harness financeiro alterado nesta
+auditoria. Novas provas HTTP/SW real,duas abas,cache corrompido,quota e
+conta em conflito preservando outro pedido incerto. Resultados/gates finais
+no relatório:487SQL/API+3PG adicionais separados,215domínio,190componentes,
+Auth204/204 em18,5min,demo35+1skip histórico,checks/build/lint/bundle aprovados,
+advisors154 classificados. Runtime efe487b,unitário adicional f047a48;sem
+reatribuir b0ac7b4 ao novo runtime. Stack parada,volume e64capturas preservados.
+Autorização ainda
+local:nenhum push/PR/merge/deploy,banco hospedado,pagos,Web Push/nativo/M5.
+Memória/AT/escala/retenção e homologação física continuam limitadas;nenhum teste
+aprova automaticamente critérios históricos nem instalação em aparelho real.
+
+## M4 local aprovada —06/11/2026
+
+M3 incorporada pelo PR21/main `1235ac5692158217c80e9c30d6b07b8222f5e27d`;
+CI pós-merge42305502731 confirmado success nos quatro jobs. Autorização posterior
+permite implementar/testar/commitar M4 somente em `feat/s4-m4-mobile-pwa`.
+Ler `docs/S4_M4_RELATORIO_IMPLEMENTACAO.md`: M4-01A/02A/03A/04/05B/06/07/08,
+PWA/cache público/offline conservador, mobile, preferências próprias e apoio
+visual opcional.55migrations locais,54incorporadas intactas;sem writer alterado.
+Nenhum cache Auth/RPC/recibo/payload financeiro, fila financeira, skipWaiting,
+clients.claim ou reload automático. UUID/payload continuam apenas em memória.
+Defaults e dados próprios só aparecem depois da leitura autorizada;sem storage
+compartilhado de preferências. Metadados têm revisão/replay/ACL/RLS e testes reais.
+IM4-01 de leitura ao fechar conflito e IM4-02 de texto ampliado foram reproduzidos
+e corrigidos,sem reabrir auditoria financeira. Conferir resultados finais/gates
+no relatório;fechamento07/11:código `b0ac7b4`,Auth202/202,SQL/API487/487,
+215domínio/178componentes,build/tipagem/bundle/lint aprovados,advisors154 sem
+bloqueantes. Testes históricos não
+viram homologação, nem comprovam instalação física/VoiceOver/TalkBack/AT universal.
+Sem push/PR/merge/deploy,banco hospedado,pagos,Web Push real,permissão de
+notificação,nativo/overlay,P4-09/check-ins,B14/XP ou M5. Orçamento mensal/rollover
+continuam futuros. As proibições M4 nos checkpoints abaixo são históricas e
+foram sucedidas pelo recorte explícito aprovado,não autorizam ampliar esse recorte.
+
 ## Diagnóstico C05 do PR21 —05/11/2026
 
 Base09852ae;PR21 Draft,CI first-use193/194 aguarda diagnóstico do campo C05

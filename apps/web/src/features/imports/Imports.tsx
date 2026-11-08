@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import {useOperationProtection} from '../../pwa/protection';
 import { Link } from 'react-router-dom';
 import type { AccountSnapshot } from '../../auth/contracts';
 import { Money } from '../../components/ui';
@@ -42,6 +43,7 @@ export function Imports({ rpc, snapshot, afterWrite }: { rpc: Rpc; snapshot: Acc
   const worker = useRef<Worker | null>(null), file = useRef<HTMLInputElement>(null), pending = useRef(false);
   const request = useRef<{ id: string; data: Params } | null>(null), undoRequest = useRef<string | null>(null);
   const alive = useRef(true);
+  useOperationProtection(busy || review || (undoReady && !!undoTarget));
   async function call(method: string, params: Params) { return await rpc(method,params,AbortSignal.timeout(15000)); }
   async function history(before?: string) {
     const value = envelope(await call('get_personal_import',{p_batch_id:null,p_before:before??null}),snapshot.space_id);
