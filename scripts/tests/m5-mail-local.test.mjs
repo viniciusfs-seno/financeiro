@@ -5,6 +5,8 @@ test('M5 SMTP actual loopback capture has no relay, logs or persistent mailbox',
  const sink=await createLocalMailSink();try{
   await deliverLocalInvitation(sink.port,'synthetic@example.invalid','a'.repeat(64));
   assert.equal(sink.messages.length,1);assert.equal(sink.messages[0].to,'synthetic@example.invalid');assert(sink.messages[0].body.includes('a'.repeat(64)));
+  await deliverLocalInvitation(sink.port,'synthetic@example.invalid','b'.repeat(56),'recovery');
+  assert.equal(sink.messages.length,2);assert(sink.messages[1].body.includes('Recuperacao'));
  }finally{await sink.close();}
 });
 test('M5 delivery refuses real recipient, header injection, invalid port or credential',async()=>{

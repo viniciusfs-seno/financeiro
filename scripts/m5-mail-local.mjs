@@ -36,7 +36,8 @@ export async function createLocalMailSink(onMessage=()=>{}){
   close:()=>new Promise((ok,no)=>{for(const s of sockets)s.destroy();server.close(e=>e?no(e):ok());})};
 }
 export async function deliverLocalInvitation(port,email,token,kind='invitation'){
- if(!Number.isInteger(port)||port<1||port>65535||!recipient.test(email)||!/^[a-f0-9]{64}$/.test(token)||!['invitation','recovery'].includes(kind))throw Error('SYNTHETIC_MAIL_REQUIRED');
+ const tokenFormat=kind==='recovery'?/^[a-f0-9]{56}$/:/^[a-f0-9]{64}$/;
+ if(!Number.isInteger(port)||port<1||port>65535||!recipient.test(email)||!tokenFormat.test(token)||!['invitation','recovery'].includes(kind))throw Error('SYNTHETIC_MAIL_REQUIRED');
  await new Promise((ok,no)=>{
   const socket=createConnection({host:'127.0.0.1',port});socket.setEncoding('utf8');socket.setTimeout(5000,()=>socket.destroy(Error('LOCAL_MAIL_TIMEOUT')));
   const commands=['EHLO localhost','MAIL FROM:<beta@example.invalid>',`RCPT TO:<${email}>`,'DATA',

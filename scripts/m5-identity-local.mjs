@@ -19,9 +19,9 @@ export async function exerciseLocalIdentity(){
   r=await endpoint('/rest/v1/rpc/accept_local_beta_invitation',{p_token:token},session.access_token);check(r.ok,'LOCAL_INVITATION_FAILED');
   check((await r.json()).accepted===true,'LOCAL_ACCEPTANCE_INVALID');
   r=await endpoint('/auth/v1/admin/generate_link',{type:'recovery',email:user.email});check(r.ok,'LOCAL_RECOVERY_GENERATION_FAILED');
-  const recovery=await r.json();check(typeof recovery.hashed_token==='string'&&/^[a-f0-9]{64}$/.test(recovery.hashed_token),'LOCAL_RECOVERY_TOKEN_FORMAT');
+  const recovery=await r.json();check(typeof recovery.hashed_token==='string'&&/^[a-f0-9]{56}$/.test(recovery.hashed_token),'LOCAL_RECOVERY_TOKEN_FORMAT');
   await deliverLocalInvitation(sink.port,user.email,recovery.hashed_token,'recovery');
-  const recoveryToken=sink.messages.at(-1).body.match(/Token de uso unico: ([a-f0-9]{64})/)?.[1];
+  const recoveryToken=sink.messages.at(-1).body.match(/Token de uso unico: ([a-f0-9]{56})(?:\r\n|$)/)?.[1];
   r=await endpoint('/auth/v1/verify',{type:'recovery',token_hash:recoveryToken},auth.publicKey);check(r.ok,'LOCAL_RECOVERY_VERIFICATION_FAILED');const recovered=await r.json();
   check(recovered.user?.id===user.id,'LOCAL_RECOVERY_WRONG_IDENTITY');
   const newPassword=randomBytes(24).toString('base64url');
@@ -42,5 +42,7 @@ export async function exerciseLocalIdentity(){
  }
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- try{console.log(JSON.stringify(await exerciseLocalIdentity()));}catch{console.error('M5_LOCAL_IDENTITY_EXERCISE_FAILED; sensitive response omitted');process.exitCode=1;}
+ try{console.log(JSON.stringify(await exerciseLocalIdentity()));}catch(e){
+  console.error(e instanceof Error&&/^[A-Z_]+$/.test(e.message)?e.message:'M5_LOCAL_IDENTITY_EXERCISE_FAILED; sensitive response omitted');process.exitCode=1;
+ }
 }

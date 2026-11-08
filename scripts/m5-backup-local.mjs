@@ -6,6 +6,15 @@ import {randomBytes,randomUUID,createHash} from 'node:crypto';
 import {setTimeout as pollDelay} from 'node:timers/promises';
 import {connect,container,validateLocalContainer} from './local-db.mjs';
 import {sealBackup,openBackup} from './m5-backup-codec.mjs';
+const transientAuth=['sessions','refresh_tokens','one_time_tokens','mfa_amr_claims','mfa_challenges','flow_state','saml_relay_states','webauthn_challenges','oauth_authorizations'];
+const securitySql=`select md5(coalesce(string_agg(row_data,chr(10) order by row_data collate "C"),'')) hash from (
+ select jsonb_build_object('kind','table','schema',n.nspname,'name',c.relname,'owner',pg_get_userbyid(c.relowner),'rls',c.relrowsecurity,'force',c.relforcerowsecurity,'acl',array(select a::text from unnest(coalesce(c.relacl,acldefault('r',c.relowner))) a order by a::text))::text row_data
+ from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')
+ union all select jsonb_build_object('kind','policy','schema',schemaname,'table',tablename,'name',policyname,'roles',array(select r from unnest(roles) r order by r),'cmd',cmd,'qual',qual,'check',with_check)::text from pg_policies where schemaname in ('public','private')
+ union all select jsonb_build_object('kind','function','name',p.oid::regprocedure::text,'owner',pg_get_userbyid(p.proowner),'acl',array(select a::text from unnest(coalesce(p.proacl,acldefault('f',p.proowner))) a order by a::text),'config',p.proconfig,'definer',p.prosecdef,'definition',md5(pg_get_functiondef(p.oid)))::text
+ from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind in ('f','p')
+ ) security_records`;
+const securityRecordsSql=securitySql.replace(/^select md5[\s\S]*? hash from \(/,'select jsonb_agg(row_data order by row_data) records from (');
 
 function docker(args,input){
  const r=spawnSync('docker',args,{input,maxBuffer:80*1024*1024,windowsHide:true});
@@ -31,9 +40,11 @@ async function evidence(db){
  const tables=(await db.query("select n.nspname,c.relname from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private') order by 1,2")).rows;
  const hashes={};
  for(const t of tables){const name=t.nspname+'.'+t.relname;
-  hashes[name]=(await db.query(`select md5(coalesce(string_agg(row_data,chr(10) order by row_data),'')) hash from (select to_jsonb(t)::text row_data from "${t.nspname}"."${t.relname}" t) x`)).rows[0].hash;
+  hashes[name]=(await db.query(`select md5(coalesce(string_agg(row_data,chr(10) order by row_data collate "C"),'')) hash from (select to_jsonb(t)::text row_data from "${t.nspname}"."${t.relname}" t) x`)).rows[0].hash;
  }
- return {hashes,users:(await db.query('select id::text from auth.users order by id')).rows.map(r=>r.id),
+ return {hashes,security:(await db.query(securitySql)).rows[0].hash,security_records:(await db.query(securityRecordsSql)).rows[0].records,
+  probe:(await db.query('select id::text space_id,owner_user_id::text user_id from public.financial_spaces order by id limit 1')).rows[0]??null,
+  users:(await db.query('select id::text from auth.users order by id')).rows.map(r=>r.id),
   versions:(await db.query('select version from supabase_migrations.schema_migrations order by version')).rows.map(r=>r.version),
   journal:(await db.query('select account_id::text,sum(amount_minor)::text balance from public.journal_lines group by account_id order by account_id')).rows,
   dangling:(await db.query('select count(*)::int n from public.journal_lines l left join public.journal_entries e on (e.space_id,e.id)=(l.space_id,l.entry_id) where e.id is null')).rows[0].n};
@@ -47,15 +58,20 @@ async function capture(){
   const details=JSON.parse(docker(['inspect',container]).toString())[0];validateLocalContainer(details);
   // Keep data and validation evidence at the same exported repeatable-read cut.
   await db.query('begin isolation level repeatable read read only');
+  await db.query("set local search_path=''");
+  await db.query("set local TimeZone='UTC'");
   const snapshot=(await db.query('select pg_export_snapshot() snapshot')).rows[0].snapshot;
+  const sessionDependents=(await db.query("with recursive d(oid) as (select 'auth.sessions'::regclass::oid union select c.conrelid from pg_constraint c join d on d.oid=c.confrelid where c.contype='f') select c.relname from d join pg_class c on c.oid=d.oid join pg_namespace n on n.oid=c.relnamespace where n.nspname='auth'")).rows.map(r=>r.relname);
+  if(sessionDependents.some(name=>!transientAuth.includes(name)))throw Error('M5_UNCLASSIFIED_SESSION_DEPENDENCY');
   const expected=await evidence(db);
   const dump=docker(['exec',container,'pg_dump','-U','postgres','-d','postgres','--format=custom',`--snapshot=${snapshot}`,
-   '--exclude-table-data=auth.sessions','--exclude-table-data=auth.refresh_tokens','--exclude-table-data=auth.one_time_tokens']);
+   ...transientAuth.map(name=>'--exclude-table-data=auth.'+name)]);
   const roles=docker(['exec',container,'pg_dumpall','-U','supabase_admin','--roles-only','--no-role-passwords']);
   await db.query('commit');
   const migrations=Object.fromEntries(readdirSync('supabase/migrations').filter(f=>f.endsWith('.sql')).map(f=>[f,createHash('sha256').update(readFileSync('supabase/migrations/'+f)).digest('hex')]));
-  const inventory={version:1,captured_at:new Date().toISOString(),image:details.Image,expected,migrations,
-   sessions:'intentionally excluded: no session or refresh token may revive after restore',
+   const locale=(await db.query("select datcollate,datctype from pg_database where datname=current_database()")).rows[0];
+   const inventory={version:2,captured_at:new Date().toISOString(),image:details.Image,locale,expected,migrations,
+   sessions:'intentionally excluded: no session or refresh token may revive after restore',transient_auth:transientAuth,
    objects:'no application file uploads implemented; verify before beta',
    exclusions:'original import files not stored; provider config, keys, SMTP and external secrets require a separate inventory',
    rpo_rto:'engineering targets only; this local exercise is not an operational SLA'};
@@ -77,12 +93,15 @@ async function rehearse(path,keyPath){
  const files=openBackup(readFileSync(localPath(path)),readFileSync(localPath(keyPath)));
  if(Object.keys(files).sort().join(',')!=='database.dump,inventory.json,roles.sql')throw Error('M5_BACKUP_INCOMPLETE');
  const inv=JSON.parse(files['inventory.json']);
+ if(inv.version!==2||typeof inv.expected?.security!=='string')throw Error('M5_BACKUP_SECURITY_INVENTORY_REQUIRED');
+ if(![inv.locale?.datcollate,inv.locale?.datctype].every(s=>typeof s==='string'&&/^[A-Za-z0-9_.@-]+$/.test(s)))throw Error('M5_BACKUP_LOCALE_REQUIRED');
  if(!/^sha256:[a-f0-9]{64}$/.test(inv.image))throw Error('M5_IMAGE_INVALID');
  const name='financeiro-m5-restore-'+randomUUID(),label=randomUUID(),start=Date.now();let created=false;
  try{
   docker(['run','-d','--pull=never','--name',name,'--label','financeiro.m5.restore='+label,'--network','none',
+   '-e','M5_COLLATE='+inv.locale.datcollate,'-e','M5_CTYPE='+inv.locale.datctype,
    '--user','postgres','--cap-drop','ALL','--security-opt','no-new-privileges','--tmpfs','/tmp:rw,mode=1777',
-   '--entrypoint','sh',inv.image,'-c','initdb -D /tmp/m5data -U supabase_admin --auth=trust >/tmp/init.log 2>&1 && exec postgres -D /tmp/m5data -c listen_addresses= -c unix_socket_directories=/tmp']);created=true;
+   '--entrypoint','sh',inv.image,'-c','initdb -D /tmp/m5data -U supabase_admin --auth=trust --encoding=UTF8 --lc-collate="$M5_COLLATE" --lc-ctype="$M5_CTYPE" >/tmp/init.log 2>&1 && exec postgres -D /tmp/m5data -c listen_addresses= -c unix_socket_directories=/tmp']);created=true;
   let ready=false;const deadline=Date.now()+30000;
   while(Date.now()<deadline){const r=spawnSync('docker',['exec',name,'pg_isready','-h','/tmp','-U','supabase_admin'],{windowsHide:true});if(r.status===0){ready=true;break;}await pollDelay(100);}
   if(!ready)throw Error('M5_ISOLATED_RESTORE_NOT_READY');
@@ -92,7 +111,17 @@ async function rehearse(path,keyPath){
   // Preserve pg_dumpall's paired \restrict/\unrestrict in one psql session.
   docker(['exec','-i',name,'psql','-X','-v','ON_ERROR_STOP=1','-h','/tmp','-U','supabase_admin','-d','postgres'],Buffer.from(roles));
   docker(['exec','-i',name,'pg_restore','--exit-on-error','--clean','--if-exists','-h','/tmp','-U','supabase_admin','-d','postgres'],files['database.dump']);
-  const query=sql=>JSON.parse(docker(['exec','-i',name,'psql','-X','-t','-A','-v','ON_ERROR_STOP=1','-h','/tmp','-U','supabase_admin','-d','postgres'],Buffer.from(sql)).toString().trim());
+  const query=sql=>JSON.parse(docker(['exec','-i',name,'psql','-X','-q','-t','-A','-v','ON_ERROR_STOP=1','-h','/tmp','-U','supabase_admin','-d','postgres'],Buffer.from("set search_path='';set TimeZone='UTC';"+sql)).toString().trim());
+  const security=query(securitySql.replace(/^select md5/,'select to_json(md5').replace(' hash from (',') hash from ('));
+  if(security!==inv.expected.security){
+   const observed=query(securityRecordsSql);
+   const key=r=>[r.kind,r.schema,r.table,r.name].join('|');
+   const source=new Map(inv.expected.security_records.map(s=>{const r=JSON.parse(s);return[key(r),r];}));
+   const differences=[];for(const s of observed){const r=JSON.parse(s),before=source.get(key(r));
+    if(JSON.stringify(before)!==JSON.stringify(r))differences.push({object:key(r),fields:Object.keys(r).filter(k=>JSON.stringify(before?.[k])!==JSON.stringify(r[k])),...(differences.length===0&&r.kind==='table'?{source_acl:before?.acl,restored_acl:r.acl}:{})});}
+   console.log(JSON.stringify({security_catalog_differences:differences.slice(0,12),total:differences.length}));
+   throw Error('M5_RESTORE_SECURITY_CATALOG_MISMATCH');
+  }
   const sessions=query('select count(*)::int from auth.sessions;');
   if(sessions!==0)throw Error('M5_RESTORE_REACTIVATED_SESSION');
   const versions=query('select json_agg(version order by version) from supabase_migrations.schema_migrations;');
@@ -100,14 +129,23 @@ async function rehearse(path,keyPath){
   for(const [table,hash] of Object.entries(inv.expected.hashes)){
    if(!/^(public|private)\.[a-z][a-z0-9_]*$/.test(table))throw Error('M5_TABLE_INVALID');
    const [schema,relation]=table.split('.');
-   const actual=query(`select to_json(md5(coalesce(string_agg(row_data,chr(10) order by row_data),''))) from (select to_jsonb(t)::text row_data from "${schema}"."${relation}" t) x;`);
-   if(actual!==hash)throw Error('M5_RESTORE_DATA_MISMATCH');
+   const actual=query(`select to_json(md5(coalesce(string_agg(row_data,chr(10) order by row_data collate "C"),''))) from (select to_jsonb(t)::text row_data from "${schema}"."${relation}" t) x;`);
+   if(actual!==hash)throw Error('M5_RESTORE_DATA_MISMATCH: '+table);
   }
   const users=query('select json_agg(id::text order by id) from auth.users;');
   if(JSON.stringify(users)!==JSON.stringify(inv.expected.users))throw Error('M5_RESTORE_IDENTITY_MISMATCH');
+  const journal=query('select json_agg(x order by account_id) from (select account_id::text,sum(amount_minor)::text balance from public.journal_lines group by account_id) x;');
+  if(JSON.stringify(journal??[])!==JSON.stringify(inv.expected.journal))throw Error('M5_RESTORE_BALANCE_MISMATCH');
+  if(inv.expected.probe){
+   const {user_id,space_id}=inv.expected.probe;
+   if(![user_id,space_id].every(s=>/^[a-f0-9-]{36}$/.test(s)))throw Error('M5_PROBE_INVALID');
+   const rls=query(`begin;set local role authenticated;do $$begin perform set_config('request.jwt.claim.sub','${user_id}',true);end$$;
+    select json_build_object('foreign_accounts',count(*) filter(where space_id<>'${space_id}'),'own_accounts',count(*) filter(where space_id='${space_id}')) from public.accounts;rollback;`);
+   if(rls.foreign_accounts!==0)throw Error('M5_RESTORE_RLS_ISOLATION_FAILURE');
+  }
   console.log(JSON.stringify({isolated_restore:'passed',elapsed_ms:Date.now()-start,migrations:versions.length,
-   application_tables:Object.keys(inv.expected.hashes).length,revived_sessions:sessions,network:'none',published_ports:0,
-   limitations:['local synthetic exercise','RLS/replay/erasure-reapplication exercise still required','no operational RPO/RTO claim','external objects and keys not provisioned']}));
+   application_tables:Object.keys(inv.expected.hashes).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',rls_foreign_accounts:0,balances:'identical',
+   limitations:['local synthetic exercise','replay/erasure-reapplication exercise still required','no operational RPO/RTO claim','external objects and keys not provisioned']}));
  }finally{
   if(created)cleanupRestore(name,label);
  }
