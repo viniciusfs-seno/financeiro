@@ -112,8 +112,8 @@ async function main() {
   }
   const client = await connect();
   await client.end();
-  if (action === 'reset' || action === 'lint' || action === 'stop') {
-    const args = action === 'reset' ? ['db', 'reset', '--local', '--yes'] : action === 'stop' ? ['stop'] :
+  if (action === 'reset' || action === 'lint' || action === 'stop' || action === 'migrate') {
+    const args = action === 'migrate' ? ['migration','up','--local'] : action === 'reset' ? ['db', 'reset', '--local', '--yes'] : action === 'stop' ? ['stop'] :
       ['db', 'lint', '--local', '--schema', 'public,private', '--level', 'warning', '--fail-on', 'warning'];
     run(process.execPath, [binary, ...args], { cwd: root, env: cliEnvironment });
     console.log(`Supabase local ${action}: passed.`);
@@ -187,6 +187,13 @@ async function main() {
              (recurrenceRpcSignatures.has(r.metadata?.name) && recurrenceRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
              (centralRpcSignatures.has(r.metadata?.name) && centralRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
              (planningRpcSignatures.has(r.metadata?.name) && planningRpcSignatures.get(r.metadata.name) === r.metadata?.arguments) ||
+             // M5 exact reviewed endpoints: verified recent actor, owner-only
+             // snapshot, sealed invitation and HTTP revocation/pre-request gate.
+             // Private tables/helpers remain denied; no category/wildcard bypass.
+             (r.metadata?.name === 'request_personal_privacy_package' && r.metadata?.arguments === 'p_request_id uuid, p_kind text, p_space_id uuid') ||
+             (['get_personal_privacy_package','revoke_personal_privacy_package'].includes(r.metadata?.name) && r.metadata?.arguments === 'p_request_id uuid') ||
+             (r.metadata?.name === 'accept_local_beta_invitation' && r.metadata?.arguments === 'p_token text') ||
+             (r.metadata?.name === 'm5_request_gate' && r.metadata?.arguments === '') ||
              // M4: exact self-only presentation RPCs, covered by real SQL/HTTP
              // A/B/anon, private ACL, rollback and concurrent-revision tests.
              (r.metadata?.name === 'get_personal_experience_preferences' && r.metadata?.arguments === '') ||

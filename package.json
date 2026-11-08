@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "db:start": "node scripts/local-db.mjs start",
     "db:reset": "node scripts/local-db.mjs reset",
+    "db:migrate": "node scripts/local-db.mjs migrate",
     "test:sql": "node scripts/local-db.mjs sql",
     "test:db": "node --test --test-concurrency=1 supabase/tests/*.test.mjs",
     "test:db:upgrade": "node scripts/test-central-upgrade.mjs",
