@@ -1,0 +1,118 @@
+# M5 — runbook local e limites operacionais
+
+Somente banco protegido `financeiro-s0-test`,127.0.0.1:15422, dados sintéticos.
+Nenhum comando aceita DATABASE_URL, host remoto ou destinatário real. Não executar
+estes procedimentos em produção nem considerar esta documentação autorização.
+
+## Banco e exportação
+
+`npm run db:start` passa pelo harness. `npm run db:migrate` aplica exclusivamente
+`migration up --local` após verificar container/projeto/porta, sem reset da base.
+Reset exige comprovação independente do destino descartável e ausência de dados
+a preservar. As55 migrations incorporadas não podem ser modificadas.
+
+Em Ajustes, reautenticar com senha da identidade fictícia e preparar exportação.
+A senha só vai para Auth local; não entra nas RPCs, pacote ou protocolo.
+Snapshot único no PostgreSQL, catalogação explícita e limites10000por tabela,
+30000linhas/8MiB na avaliação. Excesso ou schema não classificado recusa o pedido
+inteiro. Uma limitação não equivale a ausência de dados. Pacote JSON contém arquivos
+JSONL canônicos e CSVs auxiliares, manifesto e hashes dos bytes UTF-8.
+Hashes não são assinatura nem proteção contra um editor que reescreva o manifesto.
+O arquivo baixado fica sob custódia do usuário; revogá-lo no servidor não apaga cópias.
+
+Solicitação com resultado desconhecido mantém UUID/escopo/kind em memória e exige
+replay explícito. Reautenticação não deve desmontar hosts de operações financeiras.
+Fechamento forçado/logout perde a recuperação em memória; não cancela COMMIT.
+Simular exclusão lista contagens e auditorias necessárias; não apaga dinheiro,
+identidade ou histórico e não habilita bypass de triggers.
+
+## Backup e ensaio
+
+Executar com Node canônico do repositório:
+
+```
+node scripts/m5-backup-local.mjs capture
+node scripts/m5-backup-local.mjs rehearse .supabase/m5-backups/ID.enc .supabase/m5-backups/ID.key
+node --test scripts/tests/m5-mail-local.test.mjs
+node scripts/m5-identity-local.mjs
+```
+
+Capture exige identidades sintéticas e ausência de outro cliente ativo. Usa
+repeatable-read/exported snapshot para dump e evidências do mesmo corte.
+O arquivo cifrado AES-256-GCM está fora do volume Docker; chave separada não é
+incluída nele. **Mesma máquina e chave ao lado do arquivo são somente ensaio:**
+ACL do SO, custódia independente, recuperação de chaves e cópia externa precisam
+de auditoria/autorização. Não colocar esses arquivos no Git, e-mail ou artefatos CI.
+
+Restore autentica/decripta antes de executar o dump. Reutiliza por ID a imagem
+local,sem pull; container único,rede none,nenhuma porta publicada,tmpfs,sem volume
+de origem. Recria roles e grants como o bootstrap supabase_admin da origem,
+preservando o concedente PG17 e o par restrict/unrestrict na mesma sessão psql.
+Cleanup só remove o container recém-criado depois de conferir nome/label/rede.
+Nunca usar prune ou remover o volume Financeiro.
+
+Verificações atuais: hashes lógicos das tabelas de aplicação,identidades,
+inventário de migrations e ausência de sessões restauradas. auth.sessions,
+refresh_tokens e one_time_tokens não devem reviver. A cobertura de dependências
+de sessões precisa ser revista após MFA/novas funcionalidades Auth. Replay real,
+RLS no destino e reaplicação de eliminações/revogações posteriores ao backup
+exigem provas próprias antes de concluir C3. Não há RPO/RTO operacional comprovado.
+
+## Admissão e suspensão
+
+Modo piloto é **desabilitado por padrão** em private.m5_pilot_control. Esse modo
+preserva as fixtures legadas locais; não é configuração permitida para um beta
+externo. Ligar o piloto não é tarefa autorizada nesta rodada.
+
+Operador técnico local emite convites somente @example.invalid; cliente não
+tem EXECUTE nos emissores/revogadores privados. Token é aleatório,hash no banco,
+expiração,uso único e espaço reservado no limite de5participantes/convites válidos.
+Aceitar exige identidade confirmada,sessão existente,token e e-mail correspondentes.
+PostgREST executa public.m5_request_gate antes dos recursos: JWT antigo de
+participante revogado é recusado mesmo que a sessão ainda exista. Lock compartilhado
+do acesso e exclusivo da revogação preservam a fronteira transacional; não se
+promete cancelar operações que já concluíram antes da revogação.
+
+A proteção cobre a Data API, não é automaticamente uma política para Storage,
+Realtime, outros backends ou conexão administrativa SQL. Esses serviços não estão
+habilitados no harness. Qualquer exposição futura requer autorização e revisão.
+
+SMTP de captura usa somente loopback,porta efêmera,memória,sem relay ou logs de
+mensagens e recusa destinatário fora de example.invalid. Exercício de recuperação
+usa credencial administrativa apenas no processo Node local e uma identidade
+sintética confirmada; não equivale a e-mail externo entregue ou homologação humana.
+Cadastro externo,rate limits operacionais,recuperação UI e provedores permanecem
+sujeitos ao fechamento C4/C5. Não alterar a proteção localhost para publicar.
+
+## Incidente, retenção e critérios operacionais
+
+Contrato de logs aceita somente enums,correlação técnica,timestamp e duração.
+Não aceitar mensagens livres,email,documentos,valores,corposRPC ou tokens.
+Registros formais de incidente e preservation hold nunca entram no varredor de
+logs comuns. Janelas técnicas são configuráveis e não autorizam expurgo legal;
+a política preliminar ainda tem legalReviewApproved=false e não executa exclusão.
+
+P0: exposição A/B,credenciais,integridade financeira ou perda sem recuperação →
+conter/suspender acesso,preservar evidência mínima,registrar conhecimento,acionar
+responsável e avaliação jurídica,revogar credenciais conforme escopo,restaurar em
+isolamento,verificar antes da retomada. Incidente operacional sem exposição exige
+diagnóstico próprio; não vira automaticamente comunicação regulatória.
+
+Referências consultadas08/11/2026:
+- https://www.gov.br/anpd/pt-br/canais_atendimento/agente-de-tratamento/comunicado-de-incidente-de-seguranca-cis
+- https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-aprova-o-regulamento-de-comunicacao-de-incidente-de-seguranca
+- https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709.htm
+- https://supabase.com/docs/guides/auth/sessions
+- https://supabase.com/docs/guides/platform/backups
+
+Prazos/regras de comunicação,conservação de registros formais,base legal,
+controlador/operadores,transferências internacionais e atendimento dependem de
+revisão jurídica aplicável. Beta entre amigos não presume dispensa. RPO24h/RTO48h
+são metas de engenharia propostas. Responsáveis,teto de custo,região,provedor,
+implantação e convites continuam deliberações independentes.
+
+Entrada futura: direitos implementados,restore/RLS/isolamento comprovados,
+homologação física,apoio/suporte e orçamento autorizados,nenhum P1/P2 aberto.
+Suspender por exposição,integridade,backup vencido,abuso ou gasto sem controle.
+Expansão exige ciclo mensal,clareza financeira,incidentes tratados e decisão humana.
+Nada neste runbook abre beta ou aprova B13/B14/B15,orçamento mensal/rollover ou nativo.
