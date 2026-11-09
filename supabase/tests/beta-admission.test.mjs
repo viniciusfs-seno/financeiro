@@ -10,6 +10,34 @@ async function auth(db,f){await db.query('set local role authenticated');await d
 async function as(db,f,fn){await db.query('begin');try{await auth(db,f);const r=await fn();await db.query('commit');return r;}catch(e){await db.query('rollback');throw e;}}
 async function issue(db,f){const token=randomBytes(32).toString('hex');const id=(await db.query('select private.m5_issue_invitation($1,$2) id',[f.email,token])).rows[0].id;return{id,token};}
 const accept=(db,f,token)=>as(db,f,async()=>(await db.query('select public.accept_local_beta_invitation($1) r',[token])).rows[0].r);
+test('M5 accepted invitation metadata follows immutable identity after email reassignment',()=>scenario(async(db,a)=>{
+ const invite=await issue(db,a);await accept(db,a,invite.token);const b=await actor(db);
+ await db.query('begin');try{
+  await db.query('update auth.users set email=$2 where id=$1',[a.user,`m5-renamed-${randomUUID()}@example.invalid`]);
+  await db.query('update auth.users set email=$2 where id=$1',[b.user,a.email]);
+  const own=(await db.query('select private.m5_security_metadata($1) r',[a.user])).rows[0].r;
+  const other=(await db.query('select private.m5_security_metadata($1) r',[b.user])).rows[0].r;
+  assert.equal(other.invitations.some(i=>i.id===invite.id),false,'recycled email cannot expose accepted invitation of another identity');
+  assert.equal(own.invitations.some(i=>i.id===invite.id),true,'accepted invitation remains in original identity history');
+ }finally{await db.query('rollback');}
+}));
+test('M5 admission through pre-request gate serializes two sessions without shared-to-exclusive deadlock',()=>scenario(async(db,a)=>{
+ const invite=await issue(db,a),left=await connect(),right=await connect();
+ const run=async c=>{try{return await as(c,a,async()=>{
+  await c.query("select set_config('request.path','/rpc/accept_local_beta_invitation',true)");
+  await c.query('select public.m5_request_gate()');
+  return (await c.query('select public.accept_local_beta_invitation($1) r',[invite.token])).rows[0].r;
+ });}catch(e){return {error:e.code};}};
+ try{
+  await db.query('begin');await db.query("select pg_advisory_xact_lock(hashtextextended('m5:pilot:capacity',0))");
+  const pids=(await Promise.all([left,right].map(async c=>(await c.query('select pg_backend_pid() pid')).rows[0].pid)));
+  const pending=Promise.all([run(left),run(right)]);let blocked=false;const deadline=Date.now()+4000;
+  while(Date.now()<deadline){blocked=(await db.query("select count(*)::int n from pg_stat_activity where pid=any($1) and wait_event_type='Lock'",[pids])).rows[0].n===2;if(blocked)break;await nextTurn();}
+  assert.equal(blocked,true);await db.query('commit');const results=await pending;
+  assert(results.every(r=>r.accepted===true),JSON.stringify(results));
+  assert.deepEqual(results.map(r=>r.replayed).sort(),[false,true]);
+ }finally{await db.query('rollback');await left.end();await right.end();}
+}));
 test('M5 catalog: exact wrappers have safe search_path, 8s and no anonymous execute',async()=>{
  const db=await connect();try{
  const names=['request_personal_privacy_package','get_personal_privacy_package','revoke_personal_privacy_package','accept_local_beta_invitation','m5_request_gate'];

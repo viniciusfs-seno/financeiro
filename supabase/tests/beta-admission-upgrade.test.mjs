@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {connect} from '../../scripts/local-db.mjs';
 import {fixture,bank} from './helpers/recurrence.mjs';
-test('M5 populated 55 to 58 upgrade preserves financial facts and rolls back only its own reconstruction',async()=>{
+test('M5 populated 55 to 60 upgrade preserves financial facts and rolls back only its own reconstruction',async()=>{
  const db=await connect();try{
   const f=await fixture(db);await bank(db,f);
   const fingerprints=async()=>(await db.query("select md5(string_agg(to_jsonb(l)::text,chr(10) order by l.id)) hash from public.journal_lines l where space_id=$1",[f.space])).rows[0].hash;
@@ -19,7 +19,7 @@ test('M5 populated 55 to 58 upgrade preserves financial facts and rolls back onl
     loop execute format('drop table if exists private.%I cascade',r.tablename);end loop;
    end$$;`);
    assert.equal((await db.query("select count(*)::int n from pg_tables where schemaname in ('public','private')")).rows[0].n,59);
-   for(const name of ['20261108130830_m5_privacy_snapshot.sql','20261108132800_m5_local_admission.sql','20261108141943_m5_operational_controls.sql'])
+   for(const name of ['20261108130830_m5_privacy_snapshot.sql','20261108132800_m5_local_admission.sql','20261108141943_m5_operational_controls.sql','20261109001455_m5_audit_admission_lock_order.sql','20261109001942_m5_audit_invitation_identity.sql'])
     await db.query(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
    assert.equal(await fingerprints(),before);
    assert.equal((await db.query('select enabled from private.m5_pilot_control')).rows[0].enabled,false);

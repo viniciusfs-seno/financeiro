@@ -26,6 +26,17 @@ test('M5 real HTTP gate: enabled pilot denies uninvited identity and original JW
   assert.equal(rights.status,200,'separate newly authenticated rights channel remains available');
   const receipt=await rights.json();const own=await rpc(rightsSession,'get_personal_privacy_package',{p_request_id:receipt.request_id});
   assert.equal(own.status,200);assert.equal((await own.json()).package.actor_id,sa.user.id);
+  assert.match(own.headers.get('cache-control'),/no-store/);
+  assert.equal((await rpc(sb,'get_personal_privacy_package',{p_request_id:receipt.request_id})).status,403,'fresh B cannot download A rights package');
+  assert.equal((await rpc(rightsSession,'request_personal_privacy_package',{p_request_id:randomUUID(),p_kind:'execute_erasure',p_space_id:null})).status,400,'no destructive kind');
+  for(const method of ['get_personal_cards','get_personal_onboarding_context','get_personal_experience_preferences'])
+   assert.equal((await rpc(rightsSession,method)).status,403,'rights session does not gain other operations');
+  const parts=rightsSession.access_token.split('.');
+  const forged=JSON.parse(Buffer.from(parts[1],'base64url'));forged.sub=sb.user.id;
+  const altered={access_token:[parts[0],Buffer.from(JSON.stringify(forged)).toString('base64url'),parts[2]].join('.')};
+  assert.equal((await rpc(altered,'get_personal_privacy_package',{p_request_id:receipt.request_id})).status,401,'changing claims without signature cannot authorize B');
+  await db.query("update private.m5_privacy_requests set expires_at=now()-interval '1 second' where actor_id=$1 and request_id=$2",[sa.user.id,receipt.request_id]);
+  assert.equal((await rpc(rightsSession,'get_personal_privacy_package',{p_request_id:receipt.request_id})).status,403,'expiry checked at delivery');
  }finally{
   await db.query('update private.m5_pilot_control set enabled=false,suspended=false');
   await db.query("update private.m5_invitations set state='revoked' where email=$1",[a.email]);
