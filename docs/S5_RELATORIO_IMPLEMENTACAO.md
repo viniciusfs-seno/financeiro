@@ -1,5 +1,16 @@
 # M5 — implementação local controlada para preparação de beta
 
+## Publicação Draft autorizada —09/11/2026
+
+Preflight sobre2ddcdd3 confirmou main519f43a,árvore limpa e61migrations,55históricas
+intactas,sem PR/branch M5 concorrente. Publicação exclusivamente Draft autorizada;
+Ready,merge,deploy,beta e eliminação real permanecem proibidos.
+O database ganha etapa explícita de restore sintético isolado e cleanup privado,
+sem upload ou ampliação de timeouts existentes. Ensaio local dos limites de
+recursos passou1/1 (25.228s),sem alteração SQL/writers. Resultados da auditoria
+abaixo continuam históricos aplicáveis às fontes inalteradas;CI e revisão do
+SHA publicado serão registrados com evidências próprias.
+
 ## Auditoria posterior — fechamento local
 
 Histórico abaixo preservado. [Auditoria independente](S5_AUDITORIA_INDEPENDENTE.md)

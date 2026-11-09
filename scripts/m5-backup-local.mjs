@@ -132,8 +132,9 @@ export async function rehearse(path,keyPath,overlayPath=null){
  const name='financeiro-m5-restore-'+randomUUID(),label=randomUUID(),start=Date.now();let created=false;
  try{
   docker(['run','-d','--pull=never','--name',name,'--label','financeiro.m5.restore='+label,'--network','none',
+   '--memory','1g','--cpus','2','--pids-limit','256',
    '-e','M5_COLLATE='+inv.locale.datcollate,'-e','M5_CTYPE='+inv.locale.datctype,
-   '--user','postgres','--cap-drop','ALL','--security-opt','no-new-privileges','--tmpfs','/tmp:rw,mode=1777',
+   '--user','postgres','--cap-drop','ALL','--security-opt','no-new-privileges','--tmpfs','/tmp:rw,mode=1777,size=512m',
    '--entrypoint','sh',inv.image,'-c','initdb -D /tmp/m5data -U supabase_admin --auth=trust --encoding=UTF8 --lc-collate="$M5_COLLATE" --lc-ctype="$M5_CTYPE" >/tmp/init.log 2>&1 && exec postgres -D /tmp/m5data -c listen_addresses= -c unix_socket_directories=/tmp']);created=true;
   let ready=false;const deadline=Date.now()+30000;
   while(Date.now()<deadline){const r=spawnSync('docker',['exec',name,'pg_isready','-h','/tmp','-U','supabase_admin'],{windowsHide:true});if(r.status===0){ready=true;break;}await pollDelay(100);}

@@ -40,6 +40,14 @@ jobs:
       - run: npm run db:reset
       - run: npm run test:sql
       - run: npm run test:db
+      - name: M5 synthetic isolated backup and restore
+        timeout-minutes: 3
+        # Source: protected disposable local database; target: no network/ports.
+        # No backup, key, Auth log or dump is uploaded as an artifact.
+        run: node --test scripts/tests/m5-restore-live.test.mjs
+      - name: Clean M5 restore sandboxes and private runner files
+        if: always()
+        run: node scripts/m5-ci-cleanup.mjs
       - run: npm run db:lint
       - run: npm run db:advisors
       - if: always()

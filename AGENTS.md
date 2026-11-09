@@ -1,5 +1,17 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Publicação Draft M5 autorizada —09/11/2026
+
+Proprietário autorizou push exclusivo feat/s5-beta-local,um Draft,CI e revisão
+Codex;sem Ready/merge/auto-merge/deploy,banco hospedado,pagos,eliminação real,
+e-mail externo,terceiros ou beta. Base519f43a,entrada2ddcdd3,runtime49d243e.
+Preflight confirmou61migrations,55históricas intactas e nenhum concorrente remoto.
+CI database passa a executar restore sintético explícito com timeout próprio3min,
+container sem rede/portas,1GiB/2CPU/256PIDs/tmpfs512MiB e cleanup restrito ao runner.
+Ensaio local desses limites passou61/68/18Auth em25.228s;nenhum writer/SQL mudou.
+Resultados remotos e SHA revisado devem ser consultados no PR,sem inferir de
+226domínio/528SQL/199componentes/212Auth locais. Ressalvas da auditoria preservadas.
+
 ## Auditoria M5 exclusivamente local — fechamento
 
 Branch feat/s5-beta-local,runtime49d243e. Ler

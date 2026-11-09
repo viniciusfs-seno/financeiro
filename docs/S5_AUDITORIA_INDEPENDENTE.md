@@ -1,5 +1,38 @@
 # M5 — auditoria adversarial local de B17/B18/B19
 
+## Publicação autorizada — preflight de09/11/2026
+
+A autorização posterior permite publicar somente feat/s5-beta-local como um
+único Draft,acompanhar CI e solicitar Codex. Não permite Ready,merge,auto-merge,
+deploy,serviços pagos,banco hospedado,eliminação real ou abertura do beta.
+Entrada2ddcdd3 e main519f43a confirmadas;sem branch/PR M5 concorrente.
+As61migrations estão no Git,55incorporadas e3originais M5 intactas por hashes;
+diff e artefatos inspecionados,sem credenciais/backups/chaves/logs privados
+rastreados. Commit2ddcdd3 é exclusivamente documental.
+
+O workflow anterior NÃO executava scripts/tests/m5-restore-live.test.mjs:
+test:db cobre apenas supabase/tests/*.test.mjs. Foi acrescentada uma etapa
+explícita após SQL/API,no database,com teto próprio de3min e sem ampliar os
+20min do job. Destino recebe limites1GiB/2CPU/256PIDs/tmpfs512MiB,sem rede,
+portas ou volume fonte. Cleanup always recusa contexto fora de runner GitHub
+hospedado Linux,confere workspace/nome/label/rede/mounts e remove somente os
+containers temporários e arquivos UUID cifrados/chaves do diretório previsto.
+Não há upload de artefatos no database. Descarte do runner é proteção adicional
+em encerramento forçado,não uma promessa de apagamento físico absoluto.
+
+Validação proporcional:lint/sintaxe dos scripts,diff-check e recusa do cleanup
+na estação local aprovados;restore com os limites novos passou1/1 em25.228s
+(18.782s restore),61migrations/68tabelas/18Auth,zero sessões,catálogo/saldos iguais,
+replay e overlay de revogação aprovados. Stack parada,volume e64capturas
+preservados. Não foi repetida a integral financeira porque nenhum writer,
+RPC ou migration foi alterado nesta preparação. CI remoto e revisão precisam
+de evidência própria no SHA publicado.
+
+Consulta de plugins não expôs integração específica de revisão de segurança
+conectada;isso não equivale a parecer favorável. A solicitação Codex terá foco
+explícito em B17/B18/B19 e será registrada separadamente de uma eventual análise
+de segurança especializada.
+
 ## Base, autoridade e método
 
 Entrada `3a1d797e3174e89f506473761b2771662df0caf0`,branch
