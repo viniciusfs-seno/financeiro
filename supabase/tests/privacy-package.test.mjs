@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {setImmediate as nextTurn} from 'node:timers/promises';
 import {connect} from '../../scripts/local-db.mjs';
-import {fixture,bank} from './helpers/recurrence.mjs';
+import {fixture,bank,create} from './helpers/recurrence.mjs';
+import {createHash} from 'node:crypto';
+import {buildExportPackage,verifyExportPackage} from '../../packages/domain/src/privacy-export.ts';
 
 async function actor(db){
  const f=await fixture(db);f.session=randomUUID();
@@ -22,6 +24,31 @@ async function as(db,f,fn,age=0){
 async function scenario(fn){const db=await connect();try{await fn(db,await actor(db));}finally{await db.end();}}
 const request=(db,f,id=randomUUID(),kind='export',scope=f.space)=>as(db,f,async()=>(await db.query('select public.request_personal_privacy_package($1,$2,$3) r',[id,kind,scope])).rows[0].r);
 const download=(db,f,id)=>as(db,f,async()=>(await db.query('select public.get_personal_privacy_package($1) r',[id])).rows[0].r);
+test('M5 populated recurrence history exports JSON documents without monetary Number coercion',()=>scenario(async(db,f)=>{
+ await create(db,f);const r=await request(db,f),body=(await download(db,f,r.request_id)).package;
+ const hash=async s=>createHash('sha256').update(s).digest('hex');
+ const packaged=await buildExportPackage(body,f.user,hash);await verifyExportPackage(packaged,hash);
+ assert.equal(packaged.manifest.complete,true);
+ assert.equal(body.version,2);assert.equal(body.json_document_encoding,'postgres-json-text');
+ const manifest=body.datasets['private.recurrence_operation_manifests'][0];
+ const jsonColumn=Object.keys(body.dataset_schema['private.recurrence_operation_manifests']).find(k=>body.dataset_schema['private.recurrence_operation_manifests'][k].encoding==='json-document-string');
+ assert(jsonColumn);assert.equal(typeof manifest[jsonColumn],'string');
+}));
+test('M5 opaque JSON encoding retains exact numeric tokens but rejects nested credential fields',()=>scenario(async db=>{
+ const text='{"amount_minor":9007199254740993,"nothing":null}';
+ assert.equal((await db.query('select private.m5_safe_json_text($1) r',[text])).rows[0].r,text);
+ for(const text of ['{"nested":[{"access_token":"FICTICIO"}]}','[{"deep":{"refresh_token":"FICTICIO"}}]'])
+  await assert.rejects(db.query('select private.m5_safe_json_text($1)',[text]),{code:'55000',message:'EXPORT_FORBIDDEN_FIELD'});
+}));
+test('M5 legacy snapshot is preserved and cannot be silently recaptured under the same UUID',()=>scenario(async(db,f)=>{
+ const old=await request(db,f);
+ await db.query("update private.m5_privacy_requests set snapshot_body=jsonb_set(snapshot_body,'{version}','1') where actor_id=$1 and request_id=$2",[f.user,old.request_id]);
+ const before=(await db.query('select snapshot_body from private.m5_privacy_requests where actor_id=$1 and request_id=$2',[f.user,old.request_id])).rows[0].snapshot_body;
+ await assert.rejects(download(db,f,old.request_id),{code:'55000',message:'PRIVACY_PACKAGE_LEGACY_FORMAT'});
+ assert.equal((await request(db,f,old.request_id)).replayed,true);
+ assert.deepEqual((await db.query('select snapshot_body from private.m5_privacy_requests where actor_id=$1 and request_id=$2',[f.user,old.request_id])).rows[0].snapshot_body,before);
+ assert.equal((await download(db,f,(await request(db,f)).request_id)).package.version,2);
+}));
 
 test('M5 export: complete classified snapshot, exact bigint, own-only identity, no financial writes',()=>scenario(async(db,a)=>{
  const b=await actor(db);await bank(db,a,'10000');await bank(db,b,'4321');

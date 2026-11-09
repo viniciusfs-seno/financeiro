@@ -43,6 +43,10 @@ export function Privacy({rpc,access,space,hidden=false}:{rpc:Rpc;access:PrivacyA
    if(!alive.current)return;
    const code=(e as {code?:string}).code;
    if(!request.current){setError('Não foi possível reautenticar. Nenhuma solicitação foi enviada.');}
+   else if(committed&&code==='55000'&&(e as {message?:string}).message==='PRIVACY_PACKAGE_LEGACY_FORMAT'){
+    request.current=null;setUncertain(false);
+    setError('Protocolo legado preservado, mas seu formato não permite download completo verificável. Uma exportação no formato atual exige nova solicitação explícita, com outra data-base.');
+   }
    else if(committed&&code==='42501'&&(e as {message?:string}).message==='PRIVACY_PACKAGE_UNAVAILABLE'){
     // The receipt proves the request committed. Expiry/revocation is a
     // definitive download denial, not an unknown financial outcome.

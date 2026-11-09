@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {buildExportPackage,verifyExportPackage,csvCell,canonicalJson} from '../src/privacy-export.ts';
 const digest=async(s:string)=>createHash('sha256').update(s,'utf8').digest('hex');
-const sample=()=>({format:'financeiro-personal-export',version:1,complete:true,actor_id:'A',identity:{id:'A'},
+const sample=()=>({format:'financeiro-personal-export',version:2,complete:true,actor_id:'A',identity:{id:'A'},
+ json_document_encoding:'postgres-json-text',dataset_schema:{'public.journal_lines':{amount_minor:{postgres_type:'bigint',encoding:'decimal-string'},description:{postgres_type:'text',encoding:'native-json'}}},
  scope_ids:['space-A'],captured_at:'2030-01-01T00:00:00Z',currency:'BRL',money_encoding:'integer-centavo-string',rows:1,
  datasets:{'public.journal_lines':[{amount_minor:'9007199254740993',description:'=1+1'}]}});
 test('M5 export exact centavos, JSONL/CSV and file hashes independently verified',async()=>{
@@ -33,7 +34,7 @@ test('M5 CSV protects formula prefixes, whitespace, quotes and line breaks',()=>
  assert.equal(csvCell('a"b'),'"a""b"');assert.equal(csvCell('ordinary'),'"ordinary"');
 });
 test('M5 verified personal identity without financial space can export own empty financial dataset',async()=>{
- const p=await buildExportPackage({...sample(),scope_ids:[],scope_kind:'personal',rows:0,datasets:{'public.accounts':[]}},'A',digest);
+ const p=await buildExportPackage({...sample(),scope_ids:[],scope_kind:'personal',rows:0,datasets:{'public.accounts':[]},dataset_schema:{'public.accounts':{id:{postgres_type:'uuid',encoding:'native-json'}}}},'A',digest);
  assert.deepEqual(p.manifest.scope_ids,[]);await verifyExportPackage(p,digest);
  await assert.rejects(buildExportPackage({...sample(),scope_ids:[],scope_kind:'space'},'A',digest));
 });
@@ -43,4 +44,11 @@ test('M5 independent verification refuses misleading counts, identity and CSV/JS
   async(p:Awaited<ReturnType<typeof buildExportPackage>>)=>{p.manifest.actor_id='B';},
   async(p:Awaited<ReturnType<typeof buildExportPackage>>)=>{p.files['public/journal_lines.csv']='"amount_minor"\r\n"1"\r\n';p.manifest.files.find(f=>f.path.endsWith('.csv'))!.sha256=await digest(p.files['public/journal_lines.csv']);},
  ]){const p=await buildExportPackage(sample(),'A',digest);await corrupt(p);await assert.rejects(verifyExportPackage(p,digest));}
+});
+test('M5 v2 preserves numeric tokens inside JSON documents as opaque exact text with a declared schema',async()=>{
+ const document='{"amount_minor":9007199254740993,"optional":null}';
+ const s=sample();const record={...s.datasets['public.journal_lines'][0],document};
+ const p=await buildExportPackage({...s,datasets:{'public.journal_lines':[record]},dataset_schema:{'public.journal_lines':{...s.dataset_schema['public.journal_lines'],document:{postgres_type:'jsonb',encoding:'json-document-string'}}}},'A',digest);
+ await verifyExportPackage(p,digest);assert(p.files['public/journal_lines.jsonl'].includes('9007199254740993'));assert(p.files['public/journal_lines.csv'].includes('9007199254740993'));
+ await assert.rejects(buildExportPackage({...s,version:1},'A',digest));
 });

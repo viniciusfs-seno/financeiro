@@ -7,13 +7,21 @@ import {readFile} from 'node:fs/promises';
 import {connect} from '../../../scripts/local-db.mjs';
 import AxeBuilder from '@axe-core/playwright';
 test.use({serviceWorkers:'allow'});
-async function setup(){
+async function setup(withHistory=false){
  const auth=await readLocalAuth(),user=await createLocalTestUser(auth);
  const response=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
  if(!response.ok)throw Error('Synthetic authentication failed; body omitted');
  const token=(await response.json()).access_token;
  const r=await fetch(auth.url+'/rest/v1/rpc/complete_personal_onboarding',{method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({p_request_id:randomUUID(),p_space_name:'Privacidade fictícia M5',p_timezone:'UTC',p_account_name:'Conta fictícia M5',p_opening_amount_minor:'100000',p_opening_on:'2020-01-01'})});
- if(!r.ok)throw Error('Synthetic onboarding failed; body omitted');return user;
+ if(!r.ok)throw Error('Synthetic onboarding failed; body omitted');
+ if(withHistory){
+  const context=await r.json(),expected={space_revision:'0',series_revision:null,occurrence_revision:null};
+  const args={p_terms:{name:'Recorrência fictícia exportável',direction:'expense',nature:'recurring_bill',payment:{medium:'bank',account_id:context.first_asset_account_id,card_id:null},category_id:null,forecast:{mode:'fixed',amount_minor:'10000'}},p_schedule:{frequency:'monthly',anchor_on:'2030-01-31',starts_on:'2030-02-10',ends_before:null}};
+  const invoke=(name:string,body:unknown)=>fetch(auth.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const preview=await invoke('preview_personal_recurrence_command',{p_command:'C01',p_arguments:args,p_expected:expected});if(!preview.ok)throw Error('Synthetic recurrence preview failed; body omitted');
+  const created=await invoke('create_personal_recurrence',{p_request_id:randomUUID(),p_expected:expected,p_review:await preview.json(),...args});if(!created.ok)throw Error('Synthetic recurrence failed; body omitted');
+ }
+ return user;
 }
 async function login(page:Page,user:LocalTestUser){
  await page.goto('/entrar');await page.getByLabel('E-mail de teste').fill(user.email);
@@ -22,7 +30,7 @@ async function login(page:Page,user:LocalTestUser){
  await page.goto('/app/ajustes');await expect(page.getByRole('heading',{name:'Seus dados e solicitações'})).toBeVisible();
 }
 test('M5: exportação com reautenticação real, hashes, sem cache financeiro ou escrita automática',async({page})=>{
- const user=await setup();await login(page,user);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.reload();
+ const user=await setup(true);await login(page,user);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.reload();
  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
  await page.getByLabel('Senha local para reautenticar').fill(user.password);
  const response=page.waitForResponse(r=>new URL(r.url()).pathname.endsWith('/rpc/get_personal_privacy_package'));
@@ -59,7 +67,13 @@ test('M5: saída do piloto exige nova autenticação para direitos sem reabrir a
   await db.query('select private.m5_revoke_participant($1)',[user.id]);await page.reload();
   await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
   await page.getByLabel('Senha local para reautenticar').fill(user.password);await page.getByRole('button',{name:'Preparar exportação privada'}).click();
-  await expect(page.getByRole('link',{name:'Baixar pacote verificado'})).toBeVisible();await expect(page.getByText('Protocolo:',{exact:false})).toBeVisible();
+  const downloaded=page.waitForEvent('download');await page.getByRole('link',{name:'Baixar pacote verificado'}).click();
+  const d=await downloaded,path=await d.path();try{
+   if(!path)throw Error('Synthetic rights download unavailable');
+   const packet=JSON.parse(await readFile(path,'utf8'));expect(packet.manifest.actor_id).toBe(user.id);
+   await verifyExportPackage(packet,async s=>createHash('sha256').update(s).digest('hex'));
+  }finally{await d.delete();}
+  await expect(page.getByText('Protocolo:',{exact:false})).toBeVisible();
   await page.getByRole('button',{name:'Tentar novamente',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
  }finally{await db.query('rollback');await db.end();}
@@ -72,6 +86,7 @@ test('M5 auditoria: download expirado libera nova decisão explícita, com tecla
   await db.query('create temp table m5_audit_context(id uuid)');
   await db.query("create function pg_temp.m5_audit_expire() returns trigger language plpgsql as $$begin if new.actor_id=tg_argv[0]::uuid then new.expires_at=statement_timestamp()-interval '1 second';end if;return new;end$$");
   const ddl=(await db.query("select format('create trigger m5_audit_expire_download before insert on private.m5_privacy_requests for each row execute function pg_temp.m5_audit_expire(%L)', $1::text) ddl",[user.id])).rows[0].ddl;
+  if(typeof ddl!=='string')throw Error('SYNTHETIC_FIXTURE_DDL_INVALID');
   await db.query(ddl);
   await page.getByLabel('Senha local para reautenticar').fill(user.password);
   const prepare=page.getByRole('button',{name:'Preparar exportação privada'});await prepare.focus();await page.keyboard.press('Enter');

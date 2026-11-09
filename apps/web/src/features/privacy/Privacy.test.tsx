@@ -5,7 +5,8 @@ import {webcrypto} from 'node:crypto';
 import {Privacy} from './Privacy';
 import type {Rpc} from '../ledger/contracts';
 const actor='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',space='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const body=()=>({format:'financeiro-personal-export',version:1,complete:true,actor_id:actor,identity:{id:actor},scope_ids:[space],
+const body=()=>({format:'financeiro-personal-export',version:2,complete:true,actor_id:actor,identity:{id:actor},scope_ids:[space],
+ json_document_encoding:'postgres-json-text',dataset_schema:{'public.accounts':{id:{postgres_type:'uuid',encoding:'native-json'},name:{postgres_type:'text',encoding:'native-json'}}},
  captured_at:'2030-01-01T00:00:00Z',currency:'BRL',money_encoding:'integer-centavo-string',rows:1,datasets:{'public.accounts':[{id:space,name:'Fictícia'}]}});
 function api(){return vi.fn<Rpc>(async(method,p)=>method==='request_personal_privacy_package'?
  {version:1,request_id:p.p_request_id,status:p.p_kind==='export'?'ready':'simulated',replayed:false,destructive_execution_enabled:false}:
@@ -56,4 +57,14 @@ it('protocolo confirmado com arquivo expirado ou revogado não aprisiona a prote
  expect(screen.getByText(/Protocolo:/)).toBeVisible();expect(rpc).toHaveBeenCalledTimes(2);
  expect(screen.getByRole('button',{name:'Preparar exportação privada'})).toBeVisible();
  expect(screen.queryByRole('link',{name:'Baixar pacote verificado'})).toBeNull();
+});
+it('formato legado preserva protocolo e exige nova escolha sem recaptura automática',async()=>{
+ const rpc=api();rpc.mockImplementation(async(method,p)=>{
+  if(method==='request_personal_privacy_package')return {version:1,request_id:p.p_request_id,status:'ready',replayed:true,destructive_execution_enabled:false};
+  throw {code:'55000',message:'PRIVACY_PACKAGE_LEGACY_FORMAT'};
+ });
+ const user=userEvent.setup();render(<Privacy rpc={rpc} access={{user:actor,reauthenticate:async()=>{}}} space={space}/>);
+ await user.type(screen.getByLabelText('Senha local para reautenticar'),'ficticia');await user.click(screen.getByRole('button',{name:'Preparar exportação privada'}));
+ await waitFor(()=>expect(screen.getByRole('alert')).toHaveTextContent('Protocolo legado preservado'));
+ expect(screen.getByLabelText('Escopo')).not.toBeDisabled();expect(rpc).toHaveBeenCalledTimes(2);expect(screen.getByText(/Protocolo:/)).toBeVisible();
 });
