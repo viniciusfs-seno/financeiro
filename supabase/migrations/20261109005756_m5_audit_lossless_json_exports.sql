@@ -91,4 +91,3 @@ begin
   raise exception 'PRIVACY_PACKAGE_LEGACY_FORMAT' using errcode='55000';end if;
  return jsonb_build_object('version',1,'request_id',p_request_id,'expires_at',r.expires_at,'package',r.snapshot_body);
 end $$;
-
