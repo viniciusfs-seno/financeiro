@@ -43,6 +43,9 @@ export async function deliverLocalInvitation(port,email,token,kind='invitation')
   const commands=['EHLO localhost','MAIL FROM:<beta@example.invalid>',`RCPT TO:<${email}>`,'DATA',
    `From: beta@example.invalid\r\nTo: ${email}\r\nSubject: ${kind==='recovery'?'Recuperacao':'Convite'} sintetico M5\r\n\r\nTeste local; nenhum beta foi aberto.\r\nToken de uso unico: ${token}\r\n.`,'QUIT'];
   let buffer='',stage=0;socket.on('error',()=>no(Error('LOCAL_MAIL_FAILED')));
+  // A clean TCP close has no error and cancels the inactivity timer.
+  // Settle the operation even if the peer never sent its final SMTP reply.
+  socket.once('close',()=>no(Error('LOCAL_MAIL_CLOSED')));
   socket.on('data',chunk=>{buffer+=chunk;while(buffer.includes('\r\n')){
    const at=buffer.indexOf('\r\n'),line=buffer.slice(0,at);buffer=buffer.slice(at+2);
    const code=Number(line.slice(0,3));if(code>=400){socket.destroy();no(Error('LOCAL_MAIL_REJECTED'));return;}
