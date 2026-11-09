@@ -10,6 +10,8 @@ import { submitAccount } from '../features/accounts/submit-account';
 import type { Params, Rpc } from '../features/ledger/contracts';
 import { centralOriginReader } from '../features/central/client';
 import {ExperienceBoundary} from '../features/experience/Experience';
+import {Privacy,type PrivacyAccess} from '../features/privacy/Privacy';
+import {useProtectedOperations} from '../pwa/protection';
 
 function AccessFrame({ children }: { children: React.ReactNode }) {
   return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">DESENVOLVIMENTO LOCAL</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
@@ -33,6 +35,7 @@ function Login({ client }: { client: SupabaseClient }) {
 }
 type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
 function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signOut: () => void; user: string }) {
+  const protectedOperation=useProtectedOperations();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
   const [revision, setRevision] = useState(0);
   const generation = useRef(0);
@@ -42,6 +45,12 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     if (response.error) throw response.error;
     return response.data;
   }, [client]);
+  const privacy:PrivacyAccess={user,reauthenticate:async password=>{
+    const current=await client.auth.getUser();
+    if(current.error||current.data.user?.id!==user||!current.data.user.email?.endsWith('@example.invalid'))throw Error('LOCAL_IDENTITY_REQUIRED');
+    const result=await client.auth.signInWithPassword({email:current.data.user.email,password});
+    if(result.error||result.data.user?.id!==user)throw Error('REAUTH_REQUIRED');
+  }};
   useEffect(() => {
     const current = ++generation.current, abort = new AbortController();
     async function load() {
@@ -82,7 +91,7 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     if (generation.current === current) { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }
   }
   if (load.kind === 'loading') return <AccessFrame><section className="panel access-state"><h1>Preparando seu espaço</h1><p role="status">Consultando seu primeiro uso com segurança…</p><button className="text-button" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
-  if (load.kind === 'error') return <AccessFrame><section className="panel access-state"><h1>Não conseguimos consultar seu espaço</h1><p role="alert">Verifique o Supabase local. Nenhuma amostra será usada no lugar dos seus dados.</p><button className="button primary" onClick={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }}>Tentar novamente</button><button className="text-button" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
+  if (load.kind === 'error') return <AccessFrame><section className="panel access-state"><h1>Não conseguimos consultar seu espaço</h1><p role="alert">Verifique o Supabase local. Nenhuma amostra será usada no lugar dos seus dados.</p><button className="button primary" disabled={protectedOperation} onClick={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }}>Tentar novamente</button><button className="text-button" onClick={signOut}>Sair desta sessão</button></section><Privacy rpc={rpc} access={privacy} space={null}/></AccessFrame>;
   if (load.context.state === 'not_started') {
     if (pathname !== '/comecar') return <Navigate to="/comecar" replace />;
     return <AccessFrame><Onboarding submit={submit} signOut={signOut} /></AccessFrame>;
@@ -102,6 +111,7 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     return snapshot;
   }
   return <ExperienceBoundary key={user} rpc={rpc} user={user} signOut={signOut}><PersonalSpace rpc={rpc} snapshot={load.snapshot} signOut={signOut}
+    privacy={privacy}
     readOrigins={centralOriginReader(rpc,space)}
     submitAccount={(request, signal) => submitAccount(client, request, space, signal)} refreshAccounts={refreshAccounts}
     refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} /></ExperienceBoundary>;

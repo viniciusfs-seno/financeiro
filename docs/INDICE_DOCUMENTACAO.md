@@ -1,5 +1,18 @@
 # Índice da documentação
 
+- [Auditoria independente M5](S5_AUDITORIA_INDEPENDENTE.md): reproduções,correções,61migrations,provas finais e gates locais.
+
+M4 incorporada pelo PR22/main519f43a; M5 exclusivamente local em08/11/2026:
+
+- [Contrato M5 aprovado](S5_CONTRATO_BETA_LOCAL.md): decisões e gates independentes.
+- [Inventário de dados](S5_INVENTARIO_DADOS.md): base55migrations e escopos de exportação.
+- [Relatório M5](S5_RELATORIO_IMPLEMENTACAO.md): implementação,provas,SHAs e limites.
+- [Critérios e homologação](S5_CRITERIOS_E_HOMOLOGACAO.md): automação versus validação física.
+- [Runbook local](S5_RUNBOOK_LOCAL.md): dados sintéticos,backup/restore,direitos e incidentes.
+- [Infraestrutura e decisões posteriores](S5_INFRA_PRIVACIDADE_E_DECISOES.md): custos candidatos,privacidade e gates ainda não aprovados.
+
+Os estados de M4 local/Draft abaixo são históricos e foram sucedidos pelo merge.
+
 M4 local aprovada em06/11/2026, sobre main pós-PR21 `1235ac5`:
 
 - [Auditoria independente M4](S4_M4_AUDITORIA_INDEPENDENTE.md): revisão local

@@ -1,5 +1,68 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Publicação Draft M5 autorizada —09/11/2026
+
+CI42555900501 em23b4a2a:core/database/web success,528SQL+restore3/3;
+Auth211/212 falhouWebKit no campoC06/LF-02. Sem causa causal demonstrada.
+Uma reprodução original1/1 e4/4C05/C06 dirigidos passaram. Somente coletor
+sanitizado e asserts de diálogo ampliados,sem produto/SQL/timeout/retry.
+PróximoCI deve capturar estado real se houver falha;sem reruns cegos.
+CodeReview23b4a2a sem novos achados;security_review separado não confirmado.
+
+PR23 Draft publicado em f0c83c4,base519f43a. Codex apontou2P2 de restore:
+convites revogados ressurgiam e participante ausente descartava revogação.
+Reproduzidos com tokens/gate reais no sandbox;correção em scripts,sem SQL:
+overlayv2 inclui convites;restore recusa REVOCATION_TARGET_MISSING quando
+identidade existe,mas adesão é posterior ao backup.3/3restore-live passaram,
+69.336s. Ler auditoria/runbook;novo CI/revisão precisam concluir no SHA corretivo.
+Não ignorar recusa nem inventar tombstone/convite. Sem merge/deploy/beta.
+
+Proprietário autorizou push exclusivo feat/s5-beta-local,um Draft,CI e revisão
+Codex;sem Ready/merge/auto-merge/deploy,banco hospedado,pagos,eliminação real,
+e-mail externo,terceiros ou beta. Base519f43a,entrada2ddcdd3,runtime49d243e.
+Preflight confirmou61migrations,55históricas intactas e nenhum concorrente remoto.
+CI database passa a executar restore sintético explícito com timeout próprio3min,
+container sem rede/portas,1GiB/2CPU/256PIDs/tmpfs512MiB e cleanup restrito ao runner.
+Ensaio local desses limites passou61/68/18Auth em25.228s;nenhum writer/SQL mudou.
+Resultados remotos e SHA revisado devem ser consultados no PR,sem inferir de
+226domínio/528SQL/199componentes/212Auth locais. Ressalvas da auditoria preservadas.
+
+## Auditoria M5 exclusivamente local — fechamento
+
+Branch feat/s5-beta-local,runtime49d243e. Ler
+[auditoria independente](docs/S5_AUDITORIA_INDEPENDENTE.md):7P2 e1P3 corrigidos,
+61migrations (55incorporadas e3M5originais intactas). Novas provas528SQL/API,
+226domínio,199componentes,212Auth,35Demo/PWA+skip histórico,38dirigidos/upgrade
+55→61 e restore61/68/18Auth aprovados;check/build/bundle/lint aprovados,advisors158.
+Exportação v2 preserva JSON exato;legado recusado sem reescrever protocolo.
+Restore preserva DB owner/ACL,catalogo,diário e identidades,sem reativar sessões.
+Resultados não aprovam beta,retenção jurídica,eliminação real,AT universal ou
+homologação física. Sem push/PR/merge/deploy,remoto,pagos,terceiros ou dados reais.
+Stack parada pelo harness,volume e64capturas preservados. Pronta à decisão de
+Draft com ressalvas;publicação ainda não autorizada.
+
+
+## M5 aprovada exclusivamente local —08/11/2026
+
+PR22 incorporado/main519f43a,CI42481570087 confirmado4/4success. Aprovação
+M5-01–08 permite implementar/testar/commitar somente na branch feat/s5-beta-local.
+Ler docs/S5_CONTRATO_BETA_LOCAL.md e S5_RELATORIO_IMPLEMENTACAO.md: exportação
+privada com reautenticação/snapshot,exclusão apenas simulada,backup cifrado e
+restore isolado,convites/recuperação em SMTP loopback,gate PostgREST contra JWT
+revogado e controles privados de incidente/retenção.58migrations,55incorporadas
+intactas. Runtime d89d05d; resultados finais no relatório,não inferir de históricos.
+SQL/API521/521,domínio224/224,componentes197/197,Auth210/210,Demo35+1skip
+histórico;check/tipagem/build/bundle/lint aprovados,advisors160 classificados.
+Restore58migrations/68tabelas,zero sessões,saldos/catálogo/replay e overlay de
+revogação aprovados;upgrade55→58populado1/1emfb79f73. Stack parada pelo harness,
+volume e64capturas preservados. Não reatribuir estes testes a runtime posterior.
+Canal de direitos pós-revogação exige sessão nova/reautenticada e não reativa
+finanças. Piloto disabled preserva fixtures; nunca é configuração para terceiros.
+Sem push/PR/merge/deploy,remoto,pagos,e-mail real,terceiros,dados reais,beta,
+eliminação irreversível,B13/B14/B15 ou M6. Infra/convites e eliminação exigem
+gates próprios; retenção jurídica/homologação física/AT/escala não aprovados.
+As proibições históricas de M5 abaixo não restringem esta autorização posterior.
+
 ## Publicação M4 autorizada —PR22,07/11/2026
 
 Proprietário autorizou push exclusivo da M4,Draft,CI e correções comprovadas no
