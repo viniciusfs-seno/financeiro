@@ -187,6 +187,8 @@ export async function rehearse(path,keyPath,overlayPath=null){
   }
   const journal=query('select json_agg(x order by account_id) from (select account_id::text,sum(amount_minor)::text balance from public.journal_lines group by account_id) x;');
   if(JSON.stringify(journal??[])!==JSON.stringify(inv.expected.journal))throw Error('M5_RESTORE_BALANCE_MISMATCH');
+  if(query('select to_json(exists(select 1 from public.journal_lines group by space_id,entry_id having sum(amount_minor)<>0));'))throw Error('M5_RESTORE_JOURNAL_UNBALANCED');
+  if(query('select to_json(exists(select 1 from public.journal_lines l left join public.journal_entries e on (e.space_id,e.id)=(l.space_id,l.entry_id) where e.id is null));'))throw Error('M5_RESTORE_DANGLING_REFERENCE');
   if(inv.expected.probe){
    const {user_id,space_id}=inv.expected.probe;
    if(![user_id,space_id].every(s=>/^[a-f0-9-]{36}$/.test(s)))throw Error('M5_PROBE_INVALID');
@@ -224,7 +226,7 @@ export async function rehearse(path,keyPath,overlayPath=null){
    revocations={provided:true,newly_revoked:changed.length,idempotent:true,gate_denied:gateDenied};
   }
   const result={isolated_restore:'passed',elapsed_ms:Date.now()-start,migrations:versions.length,
-   application_tables:Object.keys(inv.expected.hashes).filter(k=>!k.startsWith('auth.')).length,persistent_auth_tables:Object.keys(inv.expected.hashes).filter(k=>k.startsWith('auth.')).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',database_security:'identical',rls_foreign_accounts:0,anonymous_access:'denied',balances:'identical',replay,
+   application_tables:Object.keys(inv.expected.hashes).filter(k=>!k.startsWith('auth.')).length,persistent_auth_tables:Object.keys(inv.expected.hashes).filter(k=>k.startsWith('auth.')).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',database_security:'identical',rls_foreign_accounts:0,anonymous_access:'denied',balances:'identical',journal_balanced:true,replay,
    revocations,limitations:['local synthetic exercise','physical erasure disabled; separate audit required','no operational RPO/RTO claim','external objects and keys not provisioned']};
   console.log(JSON.stringify(result));return result;
  }finally{
