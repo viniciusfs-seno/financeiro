@@ -5,6 +5,7 @@ import {verifyExportPackage} from '../../../packages/domain/src/privacy-export';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
 import {connect} from '../../../scripts/local-db.mjs';
+import AxeBuilder from '@axe-core/playwright';
 test.use({serviceWorkers:'allow'});
 async function setup(){
  const auth=await readLocalAuth(),user=await createLocalTestUser(auth);
@@ -62,4 +63,24 @@ test('M5: saída do piloto exige nova autenticação para direitos sem reabrir a
   await page.getByRole('button',{name:'Tentar novamente',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
  }finally{await db.query('rollback');await db.end();}
+});
+test('M5 auditoria: download expirado libera nova decisão explícita, com teclado e sem overflow em 320px',async({page})=>{
+ await page.setViewportSize({width:320,height:800});const user=await setup();await login(page,user);const db=await connect();let expired=false;
+ try{
+  await page.route('**/rest/v1/rpc/get_personal_privacy_package',async route=>{
+   if(!expired){expired=true;const id=route.request().postDataJSON().p_request_id;
+    await db.query("update private.m5_privacy_requests set expires_at=now()-interval '1 second' where actor_id=$1 and request_id=$2",[user.id,id]);}
+   await route.continue();
+  });
+  await page.getByLabel('Senha local para reautenticar').fill(user.password);
+  const prepare=page.getByRole('button',{name:'Preparar exportação privada'});await prepare.focus();await page.keyboard.press('Enter');
+  await expect(page.getByRole('alert')).toContainText('Protocolo confirmado, mas o arquivo expirou');
+  await expect(page.getByLabel('Escopo')).toBeEnabled();await expect(page.getByText('Protocolo:',{exact:false})).toBeVisible();
+  expect((await db.query('select count(*)::int n from private.m5_privacy_requests where actor_id=$1',[user.id])).rows[0].n).toBe(1);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  expect((await new AxeBuilder({page}).include('[aria-label="Privacidade e dados locais"]').analyze()).violations).toEqual([]);
+  await page.getByLabel('Senha local para reautenticar').fill(user.password);await prepare.click();
+  await expect(page.getByRole('link',{name:'Baixar pacote verificado'})).toBeVisible();
+  expect((await db.query('select count(*)::int n from private.m5_privacy_requests where actor_id=$1',[user.id])).rows[0].n).toBe(2);
+ }finally{await db.end();}
 });

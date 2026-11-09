@@ -43,6 +43,12 @@ export function Privacy({rpc,access,space,hidden=false}:{rpc:Rpc;access:PrivacyA
    if(!alive.current)return;
    const code=(e as {code?:string}).code;
    if(!request.current){setError('Não foi possível reautenticar. Nenhuma solicitação foi enviada.');}
+   else if(committed&&code==='42501'&&(e as {message?:string}).message==='PRIVACY_PACKAGE_UNAVAILABLE'){
+    // The receipt proves the request committed. Expiry/revocation is a
+    // definitive download denial, not an unknown financial outcome.
+    request.current=null;setUncertain(false);
+    setError('Protocolo confirmado, mas o arquivo expirou, foi revogado ou não está mais disponível. Nenhum dado foi baixado. Uma nova solicitação exige sua escolha explícita.');
+   }
    else if(!uncertain&&!committed&&['22023','42501','54000','55000','PT409'].includes(code??'')){
     request.current=null;setError('Solicitação recusada ou cobertura não demonstrável. Revise a sessão e o escopo antes de tentar novamente.');
    }else{setUncertain(true);setError(committed?'Solicitação confirmada; download indisponível. Recupere o mesmo protocolo, sem criar outro.':'Resultado desconhecido. Preserve esta sessão e recupere o pedido original.');}

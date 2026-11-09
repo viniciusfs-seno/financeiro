@@ -44,3 +44,16 @@ it('reautenticação recusada não envia solicitação',async()=>{
  await user.type(screen.getByLabelText('Senha local para reautenticar'),'ficticia');await user.click(screen.getByRole('button',{name:'Preparar exportação privada'}));
  await screen.findByRole('alert');expect(rpc).not.toHaveBeenCalled();
 });
+it('protocolo confirmado com arquivo expirado ou revogado não aprisiona a proteção de pedidos incertos',async()=>{
+ const rpc=api();rpc.mockImplementation(async(method,p)=>{
+  if(method==='request_personal_privacy_package')return {version:1,request_id:p.p_request_id,status:'ready',replayed:false,destructive_execution_enabled:false};
+  throw {code:'42501',message:'PRIVACY_PACKAGE_UNAVAILABLE'};
+ });
+ const user=userEvent.setup();render(<Privacy rpc={rpc} access={{user:actor,reauthenticate:async()=>{}}} space={space}/>);
+ await user.type(screen.getByLabelText('Senha local para reautenticar'),'ficticia');await user.click(screen.getByRole('button',{name:'Preparar exportação privada'}));
+ await screen.findByRole('alert');
+ await waitFor(()=>expect(screen.getByLabelText('Escopo')).not.toBeDisabled());
+ expect(screen.getByText(/Protocolo:/)).toBeVisible();expect(rpc).toHaveBeenCalledTimes(2);
+ expect(screen.getByRole('button',{name:'Preparar exportação privada'})).toBeVisible();
+ expect(screen.queryByRole('link',{name:'Baixar pacote verificado'})).toBeNull();
+});
