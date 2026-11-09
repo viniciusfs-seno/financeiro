@@ -17,7 +17,7 @@ export const securitySql=`select md5(coalesce(string_agg(row_data,chr(10) order 
  union all select jsonb_build_object('kind','constraint','schema',n.nspname,'table',r.relname,'name',c.conname,'definition',pg_get_constraintdef(c.oid,true),'validated',c.convalidated)::text
  from pg_constraint c join pg_class r on r.oid=c.conrelid join pg_namespace n on n.oid=r.relnamespace where n.nspname in ('public','private')
  union all select jsonb_build_object('kind','schema','name',nspname,'owner',pg_get_userbyid(nspowner),'acl',array(select a::text from unnest(coalesce(nspacl,acldefault('n',nspowner))) a order by a::text collate "C"))::text from pg_namespace where nspname in ('public','private')
- union all select jsonb_build_object('kind','role','name',rolname,'super',rolsuper,'inherit',rolinherit,'createrole',rolcreaterole,'createdb',rolcreatedb,'login',rolcanlogin,'replication',rolreplication,'bypassrls',rolbypassrls,'connections',rolconnlimit,'valid_until',rolvaliduntil)::text from pg_roles where rolname not like 'pg_%'
+ union all select jsonb_build_object('kind','role','name',rolname,'super',rolsuper,'inherit',rolinherit,'createrole',rolcreaterole,'createdb',rolcreatedb,'login',rolcanlogin,'replication',rolreplication,'bypassrls',rolbypassrls,'connections',rolconnlimit,'valid_until',rolvaliduntil,'config',array(select x from unnest(rolconfig) x order by x collate "C"))::text from pg_roles where rolname not like 'pg_%'
  union all select jsonb_build_object('kind','membership','name',pg_get_userbyid(member)||'->'||pg_get_userbyid(roleid)||'@'||pg_get_userbyid(grantor),'admin',admin_option,'inherit',inherit_option,'set',set_option)::text from pg_auth_members
  union all select jsonb_build_object('kind','trigger','schema',n.nspname,'table',r.relname,'name',t.tgname,'enabled',t.tgenabled,'definition',pg_get_triggerdef(t.oid,true))::text from pg_trigger t join pg_class r on r.oid=t.tgrelid join pg_namespace n on n.oid=r.relnamespace where not t.tgisinternal and n.nspname in ('public','private')
  ) security_records`;
@@ -190,6 +190,12 @@ export async function rehearse(path,keyPath,overlayPath=null){
     select json_build_object('foreign_accounts',count(*) filter(where space_id<>'${space_id}'),'own_accounts',count(*) filter(where space_id='${space_id}')) from public.accounts;rollback;`);
    if(rls.foreign_accounts!==0)throw Error('M5_RESTORE_RLS_ISOLATION_FAILURE');
   }
+  query(`begin;set local role anon;do $$begin
+   begin if exists(select 1 from public.accounts) then raise exception 'M5_RESTORE_ANON_DATA_LEAK';end if;
+   exception when insufficient_privilege then null;end;
+   begin perform public.get_personal_account_snapshot();raise exception 'M5_RESTORE_ANON_RPC_ALLOWED';
+   exception when insufficient_privilege then null;end;
+  end$$;select to_json(true);rollback;`);
   let revocations={provided:false,newly_revoked:0,idempotent:false,gate_denied:false};
   if(overlay){
    const hex=Buffer.from(JSON.stringify(overlay),'utf8').toString('hex');
@@ -214,7 +220,7 @@ export async function rehearse(path,keyPath,overlayPath=null){
    revocations={provided:true,newly_revoked:changed.length,idempotent:true,gate_denied:gateDenied};
   }
   const result={isolated_restore:'passed',elapsed_ms:Date.now()-start,migrations:versions.length,
-   application_tables:Object.keys(inv.expected.hashes).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',rls_foreign_accounts:0,balances:'identical',replay,
+   application_tables:Object.keys(inv.expected.hashes).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',rls_foreign_accounts:0,anonymous_access:'denied',balances:'identical',replay,
    revocations,limitations:['local synthetic exercise','physical erasure disabled; separate audit required','no operational RPO/RTO claim','external objects and keys not provisioned']};
   console.log(JSON.stringify(result));return result;
  }finally{
