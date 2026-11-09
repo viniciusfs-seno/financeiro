@@ -2,6 +2,37 @@
 
 ## Revisão remota do Draft23 —09/11/2026
 
+### CI do SHA23b4a2a e diagnóstico pontual C06/WebKit
+
+CI42555900501 aprovou core226/226,database528/528 e restore-live3/3 em48.488s,
+web199componentes e35Demo/PWA+skip histórico. O runner comprovou61migrations,
+68tabelas/18Auth,catálogo/saldos/replay/overlay e limpeza de9arquivos privados,
+zero sandboxes remanescentes;advisors159 classificados. Revisão de código
+Codex no23b4a2a concluiu sem novos achados relevantes. A solicitação específica
+de segurança produziu outro recibo de Code Review;security_review permaneceu
+sem estado separado. Não declarar auditoria de segurança especializada concluída.
+
+First-use falhou211/212:WebKit,recurrences.spec.ts:57,LF-02,C06. Log mostra
+locator.fill esperando Novo valor devido confirmado após clique em Confirmar
+devido,timeout individual90s;sem causa de produto demonstrada. Artefato Auth
+de erro não foi enviado por política de privacidade;log e SHA preservados em
+.supabase/m5-ci-private ignorado. Coletor anterior era ativado somente no C05,
+portanto não forneceu estado do host na falha C06. Não houve rerun desse job.
+
+Uma reprodução local original WebKit passou1/1 (12.281s),sem instrumentação.
+O coletor existente foi estendido por enumC05/C06,sem sleeps/mudança de estado,
+com as mesmas listas sanitizadas e captura antes do teardown. A etapa C06
+agora verifica ausência prévia de diálogo,título/foco/campo do diálogo correto
+antes do preenchimento;todos os asserts financeiros LF-02 foram preservados.
+Não foi alterado SessionDecisionHost,formulário ou regra de produto para
+compensar uma causa desconhecida.4/4dirigidos C05/C06 Chromium/WebKit passaram
+em31.633s;os quatro JSONs privados comprovaram host suportado,cliques nas duas
+fases e comando/campo correto,sem pageerror. Tipagem e lint passaram.
+
+Esta é melhoria de observabilidade/asserts,não correção causal da intermitência.
+Novo SHA instrumentado requer CI próprio;se falhar,o diagnóstico sanitizado
+deve orientar a próxima ação,sem ciclos de rerun para buscar verde.
+
 PR https://github.com/viniciusfs-seno/financeiro/pull/23 publicado como Draft,
 base519f43a,primeiro HEAD f0c83c4,CI42554808271. A revisão de código Codex nesse
 SHA concluiu com dois P2 adicionais;isso não altera a procedência dos sete P2

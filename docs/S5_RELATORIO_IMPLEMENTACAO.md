@@ -2,6 +2,14 @@
 
 ## Revisão remota PR23 — correções adicionais
 
+CI42555900501 no23b4a2a:core/database/web success;226domínio,528SQL/API,
+restore3/3,199componentes e35Demo/PWA+skip histórico. Auth211/212,timeout
+WebKit no campo C06 da jornada LF-02;causa inconclusiva. Codex de código
+sem novos achados nesse SHA;revisão especializada de segurança sem estado
+separado confirmado. Diagnóstico local1/1original e4/4C05/C06com coletor
+passaram,sem provar correção causal. Novo commit modifica só observabilidade
+do teste/asserts e documentação;produto/migrations/writers intactos.
+
 Draft https://github.com/viniciusfs-seno/financeiro/pull/23,primeiro SHA f0c83c4.
 Codex identificou CR-M5-01/02,P2 de revogação de convites e participante ausente
 após backup. Ambos foram reproduzidos em restore PostgreSQL real e corrigidos

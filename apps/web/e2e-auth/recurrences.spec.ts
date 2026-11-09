@@ -54,13 +54,25 @@ test('M2: correção financeira invalida evidência e exige substituto escolhido
  await f.rpc('correct_personal_movement',{p_request_id:randomUUID(),p_entry_id:fact.entry_id,p_reason:'Correção fictícia',p_replacement:{version:1,kind:'expense',account_id:f.b.first_asset_account_id,destination_account_id:null,amount_minor:'3000',effective_on:f.day,description:'Substituto legítimo M2',category_id:null}});
  await page.getByRole('button',{name:'Atualizar ocorrência'}).click();await expect(page.getByText('Necessita revisão',{exact:true}).first()).toBeVisible();await page.getByRole('button',{name:'Reassociar substituto',exact:true}).click();await page.getByLabel('Associação anterior a substituir').selectOption({index:1});await page.getByRole('checkbox',{name:/Substituto legítimo M2/}).check();await page.getByLabel('Motivo da decisão').fill('Descendente explicitamente escolhido');await confirmed(page);await expect(page.getByText('Atendimento parcial',{exact:true}).filter({visible:true})).toBeVisible();const{key}=await current(f),o=await f.rpc('get_personal_recurrence_occurrence',{p_key:key,p_cutoff:null});expect(o.attendance.gross_effective_minor).toBe('3000');expect((await f.rpc('get_personal_account_snapshot',{})).total_balance_minor).toBe('97000');
 });
-test('M2: compra, refund real e encerramento LF-02 com prova selecionada',async({page})=>{
+test('M2: compra, refund real e encerramento LF-02 com prova selecionada',async({page},testInfo)=>{
+ await observeC05(page,testInfo,'C06');
  const f=await ready(),card=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Cartão fictício M2',closing_day:10,due_day:17}});
  const previousDay=new Date(f.day+'T00:00:00Z');previousDay.setUTCDate(previousDay.getUTCDate()-1);
  await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'1',p_action:'purchase',p_data:{amount_minor:'1000',effective_on:previousDay.toISOString().slice(0,10),description:'Compra fora do período escolhido M2'}});
  const buy=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'2',p_action:'purchase',p_data:{amount_minor:'10000',effective_on:f.day,description:'Compra assinatura M2'}});
  await operate(f,'C01','create_personal_recurrence',{p_terms:{name:'Assinatura cartão M2',direction:'expense',nature:'subscription',forecast:{mode:'fixed',amount_minor:'10000'},payment:{medium:'card',account_id:null,card_id:card.card_id},category_id:null},p_schedule:{frequency:'monthly',anchor_on:f.day,starts_on:f.day,ends_before:null}});
- await login(page,f.user);await openFirst(page);await action(page,'Confirmar devido','100,00');
+ await login(page,f.user);await openFirst(page);
+ await test.step('Abrir o diálogo C06 da ocorrência de cartão antes de confirmar o devido',async()=>{
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button',{name:'Confirmar devido',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Confirmar devido',exact:true});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading',{name:'Confirmar devido',exact:true})).toBeFocused();
+  await expect(dialog.getByLabel('Novo valor devido confirmado (R$)',{exact:true})).toBeVisible();
+  await dialog.getByLabel('Novo valor devido confirmado (R$)',{exact:true}).fill('100,00');
+  await dialog.getByLabel('Motivo da decisão').fill('Decisão explícita fictícia M2');
+  await confirmed(page);
+ });
  await page.getByRole('button',{name:'Associar evidências',exact:true}).click();await page.getByLabel('Registros desde').fill(f.day);await page.getByRole('button',{name:'Buscar evidências',exact:true}).click();
  await expect(page.getByRole('checkbox',{name:/Compra assinatura M2/})).toBeVisible();await expect(page.getByRole('checkbox',{name:/Compra fora do período escolhido M2/})).toHaveCount(0);
  await page.getByRole('checkbox',{name:/Compra assinatura M2/}).check();await page.getByLabel('Motivo da decisão').fill('Associação no intervalo explícito');await confirmed(page);

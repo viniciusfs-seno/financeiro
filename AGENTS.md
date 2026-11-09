@@ -2,6 +2,13 @@
 
 ## Publicação Draft M5 autorizada —09/11/2026
 
+CI42555900501 em23b4a2a:core/database/web success,528SQL+restore3/3;
+Auth211/212 falhouWebKit no campoC06/LF-02. Sem causa causal demonstrada.
+Uma reprodução original1/1 e4/4C05/C06 dirigidos passaram. Somente coletor
+sanitizado e asserts de diálogo ampliados,sem produto/SQL/timeout/retry.
+PróximoCI deve capturar estado real se houver falha;sem reruns cegos.
+CodeReview23b4a2a sem novos achados;security_review separado não confirmado.
+
 PR23 Draft publicado em f0c83c4,base519f43a. Codex apontou2P2 de restore:
 convites revogados ressurgiam e participante ausente descartava revogação.
 Reproduzidos com tokens/gate reais no sandbox;correção em scripts,sem SQL:
