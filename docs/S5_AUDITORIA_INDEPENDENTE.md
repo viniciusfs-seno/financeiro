@@ -1,5 +1,52 @@
 # M5 — auditoria adversarial local de B17/B18/B19
 
+## Revisão remota do Draft23 —09/11/2026
+
+PR https://github.com/viniciusfs-seno/financeiro/pull/23 publicado como Draft,
+base519f43a,primeiro HEAD f0c83c4,CI42554808271. A revisão de código Codex nesse
+SHA concluiu com dois P2 adicionais;isso não altera a procedência dos sete P2
+locais anteriores nem constitui aprovação de uma revisão de segurança separada.
+
+### CR-M5-01/P2 — convite revogado ressurgia no restore
+
+Discussão4509131613. Overlay v1 continha somente participantes e exportações.
+Convite pending no backup e revogado depois voltava a aceitar seu token. Nova
+regressão antes falhou com M5_RESTORED_INVITATION_ACCEPTED em23.997s,por chamada
+real ao gate e à RPC dentro do PostgreSQL isolado,sem imprimir token ou payload.
+
+Correção somente no script:overlay v2 inclui IDs de convites revogados e de
+credenciais vinculadas a participantes revogados,em snapshot repeatable-read
+único. Aplicação fecha esses convites antes de acesso;idempotência compara
+participantes,exportações e convites. Overlay v1 é recusado explicitamente,
+sem conversão silenciosa;arquivo antigo não é apagado. Capturar overlay novo é
+operação explícita local. Nenhum token em claro é acrescentado ao overlay.
+Depois,a regressão passou com dois tokens antigos recusados,revogação direta
+e reemissão,piloto habilitado no snapshot. Probes de negação são fixos,limitados
+ao sandbox e não aceitam SQL arbitrário;transações de prova são revertidas.
+
+### CR-M5-02/P2 — participante ausente descartava revogação
+
+Discussão4509131617. Identidade já estava no backup,mas adesão e revogação
+ocorreram depois. UPDATE não encontrava participante e o gate disabled do
+harness voltava a permitir acesso. Antes,a regressão falhou em23.017s com
+M5_RESTORED_ACCESS_REVIVED,com sessão nova no banco restaurado.
+
+Correção mínima fail-closed:se a identidade existe no backup,mas não há o
+participante necessário à revogação,o restore termina com
+M5_RESTORE_REVOCATION_TARGET_MISSING. Não fabrica convite/tombstone,não muda
+schema,não descarta o fato nem declara recuperação concluída. Sandbox sem
+rede/portas é limpo no finally;nenhuma operação é feita no banco fonte.
+Recuperar esse ordenamento com êxito exigirá procedimento administrativo
+específico antes de uso operacional. Identidades posteriores ao backup não
+são recriadas implicitamente. Verificação de gate também cobre participantes
+já revogados no snapshot,não somente os anteriormente ativos.
+
+Depois:3/3restore-live em69.336s,sem falhas/skips,incluindo a prova anterior
+de catálogo/saldos/replay/overlay,os dois tokens e a recusa explícita. Lint e
+diff-check aprovados. Nenhuma migration,writer,RPC ou componente foi alterado;
+61migrations e55incorporadas intactas. Esses testes não são uma nova Auth/SQL
+integral local. CI e revisão do novo SHA corretivo precisam de evidências próprias.
+
 ## Publicação autorizada — preflight de09/11/2026
 
 A autorização posterior permite publicar somente feat/s5-beta-local como um

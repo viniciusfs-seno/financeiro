@@ -1,5 +1,16 @@
 # M5 — implementação local controlada para preparação de beta
 
+## Revisão remota PR23 — correções adicionais
+
+Draft https://github.com/viniciusfs-seno/financeiro/pull/23,primeiro SHA f0c83c4.
+Codex identificou CR-M5-01/02,P2 de revogação de convites e participante ausente
+após backup. Ambos foram reproduzidos em restore PostgreSQL real e corrigidos
+somente em scripts:overlay v2 completo e recusa explícita se não é possível
+reaplicar revogação. Não houve migration ou writer alterado.3/3restore-live
+passaram em69.336s;detalhes antes/depois na auditoria e limite no runbook.
+Sete P2 locais e dois remotos permanecem evidências distintas. CI e revisões
+do SHA corretivo precisam concluir;Draft não autoriza merge ou implantação.
+
 ## Publicação Draft autorizada —09/11/2026
 
 Preflight sobre2ddcdd3 confirmou main519f43a,árvore limpa e61migrations,55históricas

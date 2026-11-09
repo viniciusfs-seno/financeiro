@@ -102,17 +102,25 @@ function cleanupRestore(name,label){
 export async function recoveryOverlay(path,keyPath){
  const backup=readFileSync(localPath(path)),key=readFileSync(localPath(keyPath));openBackup(backup,key);
  const db=await connect();try{
+  await db.query('begin isolation level repeatable read read only');
   if((await db.query("select exists(select 1 from private.m5_participants where state='revoked' and revoked_at is null) bad")).rows[0].bad)throw Error('M5_INCOMPLETE_REVOCATION_JOURNAL');
   const participants=(await db.query("select user_id::text,revision::text,revoked_at from private.m5_participants where state='revoked'")).rows;
   const exports=(await db.query('select actor_id::text,request_id::text,revoked_at from private.m5_privacy_requests where revoked_at is not null')).rows;
-  const content={version:1,backup_sha256:createHash('sha256').update(backup).digest('hex'),captured_at:new Date().toISOString(),participants,exports,
+  // A revoked participant's accepted credential must not return as pending
+  // when the invitation predates the participant in the restored snapshot.
+  const invitations=(await db.query("select id::text from private.m5_invitations i where state='revoked' or exists(select 1 from private.m5_participants p where p.invitation_id=i.id and p.state='revoked') order by id")).rows;
+  const content={version:2,backup_sha256:createHash('sha256').update(backup).digest('hex'),captured_at:new Date().toISOString(),participants,exports,invitations,
    erasure:'destructive erasure disabled; this overlay does not claim physical elimination'};
   const target=localPath(resolve('.supabase/m5-backups',randomUUID()+'.overlay.enc'));
   writeFileSync(target,sealBackup({'recovery-overlay.json':Buffer.from(JSON.stringify(content))},key),{flag:'wx',mode:0o600});
-  return {overlay:relative(process.cwd(),target),revoked_participants:participants.length,revoked_exports:exports.length};
- }finally{await db.end();}
+  return {overlay:relative(process.cwd(),target),revoked_participants:participants.length,revoked_exports:exports.length,closed_invitations:invitations.length};
+ }finally{await db.query('rollback');await db.end();}
 }
-export async function rehearse(path,keyPath,overlayPath=null){
+export async function rehearse(path,keyPath,overlayPath=null,denialProbes=[]){
+ // Fixed denial-only probes for the isolated rehearsal; no caller-supplied SQL.
+ if(!Array.isArray(denialProbes)||denialProbes.length>16||denialProbes.some(p=>
+  !['invitation','participant'].includes(p.kind)||!/^[a-f0-9-]{36}$/.test(p.user_id)||
+  (p.kind==='invitation'&&!/^[a-f0-9]{64}$/.test(p.token))))throw Error('M5_RESTORE_PROBE_INVALID');
  // Authenticate/decrypt before starting any restore process.
  const backup=readFileSync(localPath(path)),key=readFileSync(localPath(keyPath)),files=openBackup(backup,key);
  let overlay=null;
@@ -120,9 +128,11 @@ export async function rehearse(path,keyPath,overlayPath=null){
   const decoded=openBackup(readFileSync(localPath(overlayPath)),key);
   if(Object.keys(decoded).join(',')!=='recovery-overlay.json')throw Error('M5_OVERLAY_INVALID');
   overlay=JSON.parse(decoded['recovery-overlay.json']);
-  if(overlay.version!==1||overlay.backup_sha256!==createHash('sha256').update(backup).digest('hex')||!Array.isArray(overlay.participants)||!Array.isArray(overlay.exports))throw Error('M5_OVERLAY_BACKUP_MISMATCH');
+  if(overlay.version!==2||!Array.isArray(overlay.invitations))throw Error('M5_OVERLAY_REVOCATION_INVENTORY_REQUIRED');
+  if(overlay.backup_sha256!==createHash('sha256').update(backup).digest('hex')||!Array.isArray(overlay.participants)||!Array.isArray(overlay.exports))throw Error('M5_OVERLAY_BACKUP_MISMATCH');
   for(const p of overlay.participants)if(!/^[a-f0-9-]{36}$/.test(p.user_id)||!/^[1-9][0-9]{0,18}$/.test(p.revision)||!Number.isFinite(Date.parse(p.revoked_at)))throw Error('M5_OVERLAY_INVALID');
   for(const p of overlay.exports)if(![p.actor_id,p.request_id].every(x=>/^[a-f0-9-]{36}$/.test(x))||!Number.isFinite(Date.parse(p.revoked_at)))throw Error('M5_OVERLAY_INVALID');
+  if(new Set(overlay.invitations.map(i=>i.id)).size!==overlay.invitations.length||overlay.invitations.some(i=>!/^[a-f0-9-]{36}$/.test(i.id)))throw Error('M5_OVERLAY_INVALID');
  }
  if(Object.keys(files).sort().join(',')!=='database.dump,inventory.json,roles.sql')throw Error('M5_BACKUP_INCOMPLETE');
  const inv=JSON.parse(files['inventory.json']);
@@ -207,18 +217,28 @@ export async function rehearse(path,keyPath,overlayPath=null){
   if(overlay){
    const hex=Buffer.from(JSON.stringify(overlay),'utf8').toString('hex');
    const data=`convert_from(decode('${hex}','hex'),'UTF8')::jsonb`;
-   const before=query(`select jsonb_build_object('active',coalesce(jsonb_agg(user_id::text) filter(where state='active'),'[]'::jsonb)) from private.m5_participants;`).active;
+   const before=query(`select jsonb_build_object('all',coalesce(jsonb_agg(user_id::text),'[]'::jsonb),'active',coalesce(jsonb_agg(user_id::text) filter(where state='active'),'[]'::jsonb)) from private.m5_participants;`);
+   // No tombstone schema or fabricated invitation is invented during recovery.
+   // Existing identities whose admission is newer than the backup require an
+   // explicit recovery decision; never discard their revocation as an UPDATE 0.
+   if(overlay.participants.some(p=>inv.expected.users.includes(p.user_id)&&!before.all.includes(p.user_id)))throw Error('M5_RESTORE_REVOCATION_TARGET_MISSING');
    const apply=`begin;with d as(select jsonb_array_elements((${data})->'participants') r)
     update private.m5_participants p set state='revoked',revision=greatest(p.revision,(d.r->>'revision')::bigint),revoked_at=(d.r->>'revoked_at')::timestamptz from d where p.user_id=(d.r->>'user_id')::uuid;
     with d as(select jsonb_array_elements((${data})->'exports') r)
     update private.m5_privacy_requests p set revoked_at=coalesce(p.revoked_at,(d.r->>'revoked_at')::timestamptz) from d
-    where p.actor_id=(d.r->>'actor_id')::uuid and p.request_id=(d.r->>'request_id')::uuid;commit;
-    select to_json(md5(coalesce(string_agg(to_jsonb(t)::text,chr(10) order by user_id),''))) from private.m5_participants t;`;
-   const first=query(apply),second=query(apply);if(first!==second)throw Error('M5_OVERLAY_NOT_IDEMPOTENT');
-   const changed=overlay.participants.filter(p=>before.includes(p.user_id));
+    where p.actor_id=(d.r->>'actor_id')::uuid and p.request_id=(d.r->>'request_id')::uuid;
+    with d as(select jsonb_array_elements((${data})->'invitations') r)
+    update private.m5_invitations i set state='revoked' from d where i.id=(d.r->>'id')::uuid;commit;
+    select jsonb_build_object(
+     'participants',(select md5(coalesce(string_agg(to_jsonb(t)::text,chr(10) order by user_id),'')) from private.m5_participants t),
+     'exports',(select md5(coalesce(string_agg(to_jsonb(t)::text,chr(10) order by actor_id,request_id),'')) from private.m5_privacy_requests t),
+     'invitations',(select md5(coalesce(string_agg(to_jsonb(t)::text,chr(10) order by id),'')) from private.m5_invitations t));`;
+   const first=query(apply),second=query(apply);if(JSON.stringify(first)!==JSON.stringify(second))throw Error('M5_OVERLAY_NOT_IDEMPOTENT');
+   const changed=overlay.participants.filter(p=>before.active.includes(p.user_id));
    let gateDenied=false;
-   if(changed.length){
-    const p=changed[0],sid=randomUUID();
+   const restoredRevoked=overlay.participants.filter(p=>before.all.includes(p.user_id));
+   if(restoredRevoked.length){
+    const p=restoredRevoked[0],sid=randomUUID();
     gateDenied=query(`begin;insert into auth.sessions(id,user_id,created_at) values('${sid}','${p.user_id}',now());set local role authenticated;
      do $$begin perform set_config('request.jwt.claim.sub','${p.user_id}',true);perform set_config('request.jwt.claims',jsonb_build_object('sub','${p.user_id}','session_id','${sid}')::text,true);
       begin perform public.m5_request_gate();raise exception 'M5_RESTORED_ACCESS_REVIVED';exception when insufficient_privilege then
@@ -226,7 +246,17 @@ export async function rehearse(path,keyPath,overlayPath=null){
    }
    revocations={provided:true,newly_revoked:changed.length,idempotent:true,gate_denied:gateDenied};
   }
-  const result={isolated_restore:'passed',elapsed_ms:Date.now()-start,migrations:versions.length,
+  for(const p of denialProbes){
+   const sid=randomUUID(),invitation=p.kind==='invitation';
+   query(`begin;insert into auth.sessions(id,user_id,created_at) values('${sid}','${p.user_id}',now());set local role authenticated;
+    do $$begin perform set_config('request.jwt.claim.sub','${p.user_id}',true);perform set_config('request.jwt.claims',jsonb_build_object('sub','${p.user_id}','session_id','${sid}')::text,true);
+     perform set_config('request.path','/rpc/${invitation?'accept_local_beta_invitation':'get_personal_account_snapshot'}',true);
+     begin perform public.m5_request_gate();${invitation?`perform public.accept_local_beta_invitation('${p.token}');`:''}
+      raise exception '${invitation?'M5_RESTORED_INVITATION_ACCEPTED':'M5_RESTORED_ACCESS_REVIVED'}';
+     exception when insufficient_privilege then if sqlerrm<>'${invitation?'INVITATION_UNAVAILABLE':'PILOT_ACCESS_REVOKED'}' then raise;end if;end;
+    end$$;select to_json(true);rollback;`);
+  }
+  const result={isolated_restore:'passed',denial_probes:denialProbes.length,elapsed_ms:Date.now()-start,migrations:versions.length,
    application_tables:Object.keys(inv.expected.hashes).filter(k=>!k.startsWith('auth.')).length,persistent_auth_tables:Object.keys(inv.expected.hashes).filter(k=>k.startsWith('auth.')).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',database_security:'identical',rls_foreign_accounts:0,anonymous_access:'denied',balances:'identical',journal_balanced:true,replay,
    revocations,limitations:['local synthetic exercise','physical erasure disabled; separate audit required','no operational RPO/RTO claim','external objects and keys not provisioned']};
   console.log(JSON.stringify(result));return result;

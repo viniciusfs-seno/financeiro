@@ -2,6 +2,14 @@
 
 ## Publicação Draft M5 autorizada —09/11/2026
 
+PR23 Draft publicado em f0c83c4,base519f43a. Codex apontou2P2 de restore:
+convites revogados ressurgiam e participante ausente descartava revogação.
+Reproduzidos com tokens/gate reais no sandbox;correção em scripts,sem SQL:
+overlayv2 inclui convites;restore recusa REVOCATION_TARGET_MISSING quando
+identidade existe,mas adesão é posterior ao backup.3/3restore-live passaram,
+69.336s. Ler auditoria/runbook;novo CI/revisão precisam concluir no SHA corretivo.
+Não ignorar recusa nem inventar tombstone/convite. Sem merge/deploy/beta.
+
 Proprietário autorizou push exclusivo feat/s5-beta-local,um Draft,CI e revisão
 Codex;sem Ready/merge/auto-merge/deploy,banco hospedado,pagos,eliminação real,
 e-mail externo,terceiros ou beta. Base519f43a,entrada2ddcdd3,runtime49d243e.

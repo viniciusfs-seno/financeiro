@@ -1,5 +1,22 @@
 # M5 — runbook local e limites operacionais
 
+## Overlay após revisão remota do PR23
+
+Overlay v2 inclui participantes,exportações e convites encerrados,com leitura
+consistente. Overlay v1 é preservado,mas recusado como incompleto;gere um novo
+overlay explicitamente a partir do estado sintético de recuperação autorizado.
+Nunca renomeie versão ou preencha uma lista vazia para contornar a validação.
+
+Se o erro for M5_RESTORE_REVOCATION_TARGET_MISSING,uma identidade do backup
+teve adesão/revogação posterior e não existe participante restaurado que possa
+receber a marca. A ferramenta recusa a recuperação e remove o sandbox;ela NÃO
+abriu acesso nem concluiu restore operacional. Não ignore o erro,não habilite
+o piloto e não crie convite artificial para prosseguir. A recuperação desse
+ordenamento exige procedimento administrativo e auditoria específicos.
+
+Provas de tokens antigos e gate usam somente sessões temporárias no PostgreSQL
+isolado e rollback. Não há envio de e-mail,admissão real ou execução financeira.
+
 ## Formatos após auditoria independente
 
 Exportações novas usam snapshot/pacote v2. `dataset_schema` descreve cada coluna;
