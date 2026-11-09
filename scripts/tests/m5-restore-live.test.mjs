@@ -20,6 +20,8 @@ test('M5 actual isolated restore replays old receipt and reapplies post-backup r
   assert.equal(result.isolated_restore,'passed');assert.equal(result.revived_sessions,0);
   assert.equal(result.security_catalog,'identical');assert.equal(result.balances,'identical');
   assert.equal(result.anonymous_access,'denied');
+  assert.equal(result.database_security,'identical');
+  assert(result.persistent_auth_tables>0);
   assert.equal(result.revocations.idempotent,true);assert(result.revocations.newly_revoked>=1);assert.equal(result.revocations.gate_denied,true);
   assert.match(result.replay,/same receipt/);
  }finally{await db.query('rollback');if(f)await db.query('select private.m5_revoke_participant($1)',[f.user]);await db.end();}
