@@ -19,3 +19,7 @@ test('M5 backup only accepts safe logical names and strong key',()=>{
  assert.throws(()=>sealBackup({'database.dump':Buffer.from('x')},randomBytes(16)));
  assert.throws(()=>sealBackup({},randomBytes(32)));
 });
+test('M5 capture refuses an oversized plaintext before returning an unrestorable encrypted package',()=>{
+ assert.throws(()=>sealBackup({'database.dump':Buffer.alloc(58*1024*1024)},randomBytes(32)),/BACKUP_RESOURCE_LIMIT/);
+ assert.throws(()=>sealBackup(Object.fromEntries(Array.from({length:17},(_,i)=>['file'+i,Buffer.alloc(0)])),randomBytes(32)),/BACKUP_RESOURCE_LIMIT/);
+});

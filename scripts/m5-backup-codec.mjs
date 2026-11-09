@@ -2,14 +2,23 @@ import {createCipheriv,createDecipheriv,createHash,randomBytes,timingSafeEqual} 
 const aad=Buffer.from('financeiro-m5-local-backup:v1');
 export function sealBackup(files,key){
  if(!Buffer.isBuffer(key)||key.length!==32)throw Error('BACKUP_KEY_INVALID');
- const entries=Object.entries(files).map(([name,data])=>{
-  if(!/^[a-z][a-z0-9.-]*$/.test(name)||!Buffer.isBuffer(data))throw Error('BACKUP_FILE_INVALID');
+ const source=Object.entries(files);let total=0;
+ // Double base64 (file data then encrypted JSON) expands bytes by ~16/9.
+ // Bound before encoding so every successful seal fits openBackup's 100MiB.
+ if(source.length>16)throw Error('BACKUP_RESOURCE_LIMIT');
+ for(const [name,data] of source){
+  if(name.length>128||!/^[a-z][a-z0-9.-]*$/.test(name)||!Buffer.isBuffer(data))throw Error('BACKUP_FILE_INVALID');
+  total+=data.length;if(total>55*1024*1024)throw Error('BACKUP_RESOURCE_LIMIT');
+ }
+ const entries=source.map(([name,data])=>{
   return {name,bytes:data.length,sha256:createHash('sha256').update(data).digest('hex'),data:data.toString('base64')};
  });
  if(!entries.length)throw Error('BACKUP_EMPTY');
  const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(aad);
  const ciphertext=Buffer.concat([cipher.update(JSON.stringify({version:1,files:entries}),'utf8'),cipher.final()]);
- return Buffer.from(JSON.stringify({format:'financeiro-m5-local-backup',version:1,iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),ciphertext:ciphertext.toString('base64')}));
+ const result=Buffer.from(JSON.stringify({format:'financeiro-m5-local-backup',version:1,iv:iv.toString('base64'),tag:cipher.getAuthTag().toString('base64'),ciphertext:ciphertext.toString('base64')}));
+ if(result.length>100*1024*1024)throw Error('BACKUP_RESOURCE_LIMIT');
+ return result;
 }
 export function openBackup(bytes,key){
  try{

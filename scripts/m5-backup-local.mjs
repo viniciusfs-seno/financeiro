@@ -8,14 +8,18 @@ import {setTimeout as pollDelay} from 'node:timers/promises';
 import {connect,container,validateLocalContainer} from './local-db.mjs';
 import {sealBackup,openBackup} from './m5-backup-codec.mjs';
 const transientAuth=['sessions','refresh_tokens','one_time_tokens','mfa_amr_claims','mfa_challenges','flow_state','saml_relay_states','webauthn_challenges','oauth_authorizations'];
-const securitySql=`select md5(coalesce(string_agg(row_data,chr(10) order by row_data collate "C"),'')) hash from (
- select jsonb_build_object('kind','table','schema',n.nspname,'name',c.relname,'owner',pg_get_userbyid(c.relowner),'rls',c.relrowsecurity,'force',c.relforcerowsecurity,'acl',array(select a::text from unnest(coalesce(c.relacl,acldefault('r',c.relowner))) a order by a::text))::text row_data
+export const securitySql=`select md5(coalesce(string_agg(row_data,chr(10) order by row_data collate "C"),'')) hash from (
+ select jsonb_build_object('kind','table','schema',n.nspname,'name',c.relname,'owner',pg_get_userbyid(c.relowner),'rls',c.relrowsecurity,'force',c.relforcerowsecurity,'acl',array(select a::text from unnest(coalesce(c.relacl,acldefault('r',c.relowner))) a order by a::text collate "C"))::text row_data
  from pg_class c join pg_namespace n on n.oid=c.relnamespace where c.relkind='r' and n.nspname in ('public','private')
  union all select jsonb_build_object('kind','policy','schema',schemaname,'table',tablename,'name',policyname,'roles',array(select r from unnest(roles) r order by r),'cmd',cmd,'qual',qual,'check',with_check)::text from pg_policies where schemaname in ('public','private')
- union all select jsonb_build_object('kind','function','name',p.oid::regprocedure::text,'owner',pg_get_userbyid(p.proowner),'acl',array(select a::text from unnest(coalesce(p.proacl,acldefault('f',p.proowner))) a order by a::text),'config',p.proconfig,'definer',p.prosecdef,'definition',md5(pg_get_functiondef(p.oid)))::text
+ union all select jsonb_build_object('kind','function','name',p.oid::regprocedure::text,'owner',pg_get_userbyid(p.proowner),'acl',array(select a::text from unnest(coalesce(p.proacl,acldefault('f',p.proowner))) a order by a::text collate "C"),'config',p.proconfig,'definer',p.prosecdef,'definition',md5(pg_get_functiondef(p.oid)))::text
  from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname in ('public','private') and p.prokind in ('f','p')
  union all select jsonb_build_object('kind','constraint','schema',n.nspname,'table',r.relname,'name',c.conname,'definition',pg_get_constraintdef(c.oid,true),'validated',c.convalidated)::text
  from pg_constraint c join pg_class r on r.oid=c.conrelid join pg_namespace n on n.oid=r.relnamespace where n.nspname in ('public','private')
+ union all select jsonb_build_object('kind','schema','name',nspname,'owner',pg_get_userbyid(nspowner),'acl',array(select a::text from unnest(coalesce(nspacl,acldefault('n',nspowner))) a order by a::text collate "C"))::text from pg_namespace where nspname in ('public','private')
+ union all select jsonb_build_object('kind','role','name',rolname,'super',rolsuper,'inherit',rolinherit,'createrole',rolcreaterole,'createdb',rolcreatedb,'login',rolcanlogin,'replication',rolreplication,'bypassrls',rolbypassrls,'connections',rolconnlimit,'valid_until',rolvaliduntil)::text from pg_roles where rolname not like 'pg_%'
+ union all select jsonb_build_object('kind','membership','name',pg_get_userbyid(member)||'->'||pg_get_userbyid(roleid)||'@'||pg_get_userbyid(grantor),'admin',admin_option,'inherit',inherit_option,'set',set_option)::text from pg_auth_members
+ union all select jsonb_build_object('kind','trigger','schema',n.nspname,'table',r.relname,'name',t.tgname,'enabled',t.tgenabled,'definition',pg_get_triggerdef(t.oid,true))::text from pg_trigger t join pg_class r on r.oid=t.tgrelid join pg_namespace n on n.oid=r.relnamespace where not t.tgisinternal and n.nspname in ('public','private')
  ) security_records`;
 const securityRecordsSql=securitySql.replace(/^select md5[\s\S]*? hash from \(/,'select jsonb_agg(row_data order by row_data) records from (');
 
@@ -81,8 +85,9 @@ export async function capture(){
    rpo_rto:'engineering targets only; this local exercise is not an operational SLA'};
   const key=randomBytes(32),id=randomUUID(),dir=resolve('.supabase/m5-backups');mkdirSync(dir,{recursive:true});
   const keyPath=resolve(dir,id+'.key'),backupPath=resolve(dir,id+'.enc');
+  const sealed=sealBackup({'database.dump':dump,'roles.sql':roles,'inventory.json':Buffer.from(JSON.stringify(inventory))},key);
   writeFileSync(keyPath,key,{flag:'wx',mode:0o600});
-  writeFileSync(backupPath,sealBackup({'database.dump':dump,'roles.sql':roles,'inventory.json':Buffer.from(JSON.stringify(inventory))},key),{flag:'wx',mode:0o600});
+  writeFileSync(backupPath,sealed,{flag:'wx',mode:0o600});
   return {backup:relative(process.cwd(),backupPath),key:relative(process.cwd(),keyPath),synthetic_only:true,
    source_volume_untouched:true,warning:'Local key custody only; Windows ACL and external key recovery still require audit'};
  }finally{await db.query('rollback');await db.end();}
@@ -144,7 +149,7 @@ export async function rehearse(path,keyPath,overlayPath=null){
    const key=r=>[r.kind,r.schema,r.table,r.name].join('|');
    const source=new Map(inv.expected.security_records.map(s=>{const r=JSON.parse(s);return[key(r),r];}));
    const differences=[];for(const s of observed){const r=JSON.parse(s),before=source.get(key(r));
-    if(JSON.stringify(before)!==JSON.stringify(r))differences.push({object:key(r),fields:Object.keys(r).filter(k=>JSON.stringify(before?.[k])!==JSON.stringify(r[k])),...(differences.length===0&&r.kind==='table'?{source_acl:before?.acl,restored_acl:r.acl}:{})});}
+    if(JSON.stringify(before)!==JSON.stringify(r))differences.push({object:key(r),fields:Object.keys(r).filter(k=>JSON.stringify(before?.[k])!==JSON.stringify(r[k])),...(differences.length===0&&['table','schema'].includes(r.kind)?{source_acl:before?.acl,restored_acl:r.acl}:{})});}
    console.log(JSON.stringify({security_catalog_differences:differences.slice(0,12),total:differences.length}));
    throw Error('M5_RESTORE_SECURITY_CATALOG_MISMATCH');
   }
