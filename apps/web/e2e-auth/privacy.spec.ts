@@ -65,13 +65,14 @@ test('M5: saída do piloto exige nova autenticação para direitos sem reabrir a
  }finally{await db.query('rollback');await db.end();}
 });
 test('M5 auditoria: download expirado libera nova decisão explícita, com teclado e sem overflow em 320px',async({page})=>{
- await page.setViewportSize({width:320,height:800});const user=await setup();await login(page,user);const db=await connect();let expired=false;
+ await page.setViewportSize({width:320,height:800});const user=await setup();await login(page,user);const db=await connect();
  try{
-  await page.route('**/rest/v1/rpc/get_personal_privacy_package',async route=>{
-   if(!expired){expired=true;const id=route.request().postDataJSON().p_request_id;
-    await db.query("update private.m5_privacy_requests set expires_at=now()-interval '1 second' where actor_id=$1 and request_id=$2",[user.id,id]);}
-   await route.continue();
-  });
+  // Actor-scoped synthetic expiry at INSERT, with the real SW/network path.
+  // Browser request interception is not reliable for worker-owned WebKit fetches.
+  await db.query('create temp table m5_audit_context(id uuid)');
+  await db.query("create function pg_temp.m5_audit_expire() returns trigger language plpgsql as $$begin if new.actor_id=tg_argv[0]::uuid then new.expires_at=statement_timestamp()-interval '1 second';end if;return new;end$$");
+  const ddl=(await db.query("select format('create trigger m5_audit_expire_download before insert on private.m5_privacy_requests for each row execute function pg_temp.m5_audit_expire(%L)', $1::text) ddl",[user.id])).rows[0].ddl;
+  await db.query(ddl);
   await page.getByLabel('Senha local para reautenticar').fill(user.password);
   const prepare=page.getByRole('button',{name:'Preparar exportação privada'});await prepare.focus();await page.keyboard.press('Enter');
   await expect(page.getByRole('alert')).toContainText('Protocolo confirmado, mas o arquivo expirou');
@@ -79,8 +80,14 @@ test('M5 auditoria: download expirado libera nova decisão explícita, com tecla
   expect((await db.query('select count(*)::int n from private.m5_privacy_requests where actor_id=$1',[user.id])).rows[0].n).toBe(1);
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   expect((await new AxeBuilder({page}).include('[aria-label="Privacidade e dados locais"]').analyze()).violations).toEqual([]);
-  await page.getByLabel('Senha local para reautenticar').fill(user.password);await prepare.click();
-  await expect(page.getByRole('link',{name:'Baixar pacote verificado'})).toBeVisible();
+  await db.query('drop trigger m5_audit_expire_download on private.m5_privacy_requests');
+  await page.getByLabel('Senha local para reautenticar').fill(user.password);
+  const started=performance.now(),downloaded=page.waitForEvent('download');await prepare.click();
+  // Use the same real download/action readiness as the complete export journey,
+  // rather than imposing a new five-second bound on all reauth/hash work.
+  await page.getByRole('link',{name:'Baixar pacote verificado'}).click();
+  const download=await downloaded;try{expect(await download.path()).toBeTruthy();}finally{await download.delete();}
+  console.log(JSON.stringify({scenario:'m5_expired_then_explicit_download',elapsed_ms:Math.round(performance.now()-started)}));
   expect((await db.query('select count(*)::int n from private.m5_privacy_requests where actor_id=$1',[user.id])).rows[0].n).toBe(2);
- }finally{await db.end();}
+ }finally{await db.query('drop trigger if exists m5_audit_expire_download on private.m5_privacy_requests');await db.end();}
 });
