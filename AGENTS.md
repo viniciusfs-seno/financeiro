@@ -1,5 +1,20 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Auditoria M5 exclusivamente local — fechamento
+
+Branch feat/s5-beta-local,runtime49d243e. Ler
+[auditoria independente](docs/S5_AUDITORIA_INDEPENDENTE.md):7P2 e1P3 corrigidos,
+61migrations (55incorporadas e3M5originais intactas). Novas provas528SQL/API,
+226domínio,199componentes,212Auth,35Demo/PWA+skip histórico,38dirigidos/upgrade
+55→61 e restore61/68/18Auth aprovados;check/build/bundle/lint aprovados,advisors158.
+Exportação v2 preserva JSON exato;legado recusado sem reescrever protocolo.
+Restore preserva DB owner/ACL,catalogo,diário e identidades,sem reativar sessões.
+Resultados não aprovam beta,retenção jurídica,eliminação real,AT universal ou
+homologação física. Sem push/PR/merge/deploy,remoto,pagos,terceiros ou dados reais.
+Stack parada pelo harness,volume e64capturas preservados. Pronta à decisão de
+Draft com ressalvas;publicação ainda não autorizada.
+
+
 ## M5 aprovada exclusivamente local —08/11/2026
 
 PR22 incorporado/main519f43a,CI42481570087 confirmado4/4success. Aprovação

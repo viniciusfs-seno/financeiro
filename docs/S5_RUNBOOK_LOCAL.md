@@ -1,5 +1,32 @@
 # M5 — runbook local e limites operacionais
 
+## Formatos após auditoria independente
+
+Exportações novas usam snapshot/pacote v2. `dataset_schema` descreve cada coluna;
+bigint/numeric usam strings decimais e JSON/JSONB usam texto JSON PostgreSQL
+exato (`json-document-string`). Não converter esse texto por `JSON.parse` e
+reescrever números sem um parser decimal sem perda. SQL NULL permanece null;
+JSON null permanece a string `null`. JSONL é canônico; CSV é conveniência
+protegida contra fórmulas. Hashes verificam consistência, não autenticidade.
+
+Snapshots de exportação v1 permanecem históricos, mas seu download é recusado
+explicitamente. O protocolo e recibo antigos não mudam; uma nova exportação
+exige decisão explícita, novo pedido e nova data-base. Não existe migração
+silenciosa do conteúdo nem novo UUID automático. Simulações não destrutivas
+continuam no formato próprio v1.
+
+Backup usa inventário v3: inclui owner/ACL do banco e hashes das 18 tabelas
+Auth persistentes. Inventários v2 são preservados, mas recusados antes do
+restore. O dump com `--create` restaura por template1 somente no sandbox novo,
+rotulado e sem rede. O ensaio compara catálogo, privilégios, configuração do
+hook, saldos, diário balanceado, referências, replay e overlay de revogação;
+sessões transitórias não são reativadas. Não usar esses comandos fora do harness.
+
+Arquivo cifrado e chave no mesmo host não constituem proteção externa suficiente.
+Custódia separada, armazenamento externo, retenção e RPO/RTO operacionais exigem
+deliberação e ensaio próprios. Remoção de temporários não promete apagamento
+irrecuperável do dispositivo.
+
 Somente banco protegido `financeiro-s0-test`,127.0.0.1:15422, dados sintéticos.
 Nenhum comando aceita DATABASE_URL, host remoto ou destinatário real. Não executar
 estes procedimentos em produção nem considerar esta documentação autorização.
@@ -45,6 +72,12 @@ O arquivo cifrado AES-256-GCM está fora do volume Docker; chave separada não �
 incluída nele. **Mesma máquina e chave ao lado do arquivo são somente ensaio:**
 ACL do SO, custódia independente, recuperação de chaves e cópia externa precisam
 de auditoria/autorização. Não colocar esses arquivos no Git, e-mail ou artefatos CI.
+
+Auditoria M5:codec limita a entrada agregada a55MiB,até16arquivos e nomes de
+até128caracteres,antes da codificação. A expansão base64 dupla precisa caber no
+limite100MiB de abertura;excesso falha explicitamente antes de gravar chave ou
+pacote. Não apresentar essa recusa como backup concluído. A ferramenta continua
+usando memória do processo;não é solução ilimitada de streaming ou quota.
 
 Restore autentica/decripta antes de executar o dump. Reutiliza por ID a imagem
 local,sem pull; container único,rede none,nenhuma porta publicada,tmpfs,sem volume

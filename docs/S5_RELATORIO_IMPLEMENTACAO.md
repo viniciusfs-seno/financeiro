@@ -1,5 +1,19 @@
 # M5 — implementação local controlada para preparação de beta
 
+## Auditoria posterior — fechamento local
+
+Histórico abaixo preservado. [Auditoria independente](S5_AUDITORIA_INDEPENDENTE.md)
+registra sete P2 reproduzidos/corrigidos e um P3 SMTP:admissão concorrente,
+backup não restaurável,verificação de pacote,histórico de convite por identidade,
+UI após recusa terminal,JSON histórico sem perda e owner/ACL do banco restaurado.
+
+Runtime final `49d243e0d31b1c5c942cff0a023d5bb05d3d8770`;61migrations,55incorporadas e3M5originais intactas.
+Novas provas:528SQL/API,226domínio,199componentes,212Auth,35Demo/PWA+1skip
+histórico;38dirigidos/upgrade55→61 e restore61/68/18Auth aprovados.
+Check,tipagem,build,bundle,SQL S0 e lint aprovados;advisors158classificados.
+Tempos,gates e limites estão na auditoria. Nenhuma publicação,beta ou eliminação
+real autorizada;homologação física/jurídica e operação externa permanecem pendentes.
+
 ## Autoridade, base e estado
 
 Base incorporada `519f43a84fe167f5b1d477d74854f30ecb069640` (PR22/M4).

@@ -1,5 +1,7 @@
 # Índice da documentação
 
+- [Auditoria independente M5](S5_AUDITORIA_INDEPENDENTE.md): reproduções,correções,61migrations,provas finais e gates locais.
+
 M4 incorporada pelo PR22/main519f43a; M5 exclusivamente local em08/11/2026:
 
 - [Contrato M5 aprovado](S5_CONTRATO_BETA_LOCAL.md): decisões e gates independentes.

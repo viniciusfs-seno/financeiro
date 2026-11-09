@@ -1,5 +1,21 @@
 # M5 — critérios técnicos e homologação pendente
 
+## Critérios acrescentados na auditoria
+
+- Exportação v2 de histórico M1 populado preserva JSON numérico sem perda;
+  schema completo acompanha cada dataset e credenciais aninhadas são recusadas.
+- Snapshot legado tem recusa explícita, protocolo preservado e nova solicitação
+  somente por decisão do usuário; falha terminal não bloqueia a interface para sempre.
+- Restore compara owner/ACL do banco, memberships, configuração de roles e
+  privilégios indiretos; grant adicional deve alterar o fingerprint.
+- Restore preserva 18 tabelas Auth persistentes, diário balanceado e referências,
+  com zero sessões reativadas e overlay posterior de revogação.
+- Concorrência de aceitação com hook real não produz deadlock nem duas vagas.
+
+Resultados finais e limites estão na auditoria independente. Estes critérios
+técnicos não aprovam homologação humana, retenção jurídica, implantação,
+eliminação real, beta nem os 87 critérios históricos S4-A.
+
 Este documento não autoriza implantação, convites ou dados reais. Base funcional:
 [contrato aprovado](S5_CONTRATO_BETA_LOCAL.md). Evidências e SHA ficam no
 [relatório](S5_RELATORIO_IMPLEMENTACAO.md). As 87 condições históricas S4-A

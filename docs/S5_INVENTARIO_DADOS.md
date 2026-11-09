@@ -1,5 +1,20 @@
 # M5 — inventário da base incorporada
 
+## Perfil de exportação auditado
+
+O inventário de datasets permanece fechado. Snapshot/pacote v2 adiciona
+`dataset_schema`, com tipo PostgreSQL e codificação de todas as colunas;
+colunas ausentes/desconhecidas impedem a declaração de completude. JSONB
+histórico é exportado como texto JSON exato, preservando centavos maiores que
+o inteiro seguro JavaScript. Essa representação não transforma valores
+derivados em fatos financeiros novos. Documentos JSON com chaves de credenciais
+proibidas são recusados antes da entrega.
+
+Backup e exportação pessoal possuem escopos distintos: o restore compara as
+18 tabelas Auth persistentes em ambiente isolado; a exportação pessoal não
+inclui senhas, sessões, tokens ou credenciais. Dados transitórios de sessão
+não podem voltar a autorizar acesso após restauração.
+
 Base519f43a,55 migrations.59 tabelas public/private verificadas no PostgreSQL local.
 Dados auth são projetados explicitamente; segredos e sessões não fazem parte do pacote.
 
