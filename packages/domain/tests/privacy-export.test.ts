@@ -37,3 +37,10 @@ test('M5 verified personal identity without financial space can export own empty
  assert.deepEqual(p.manifest.scope_ids,[]);await verifyExportPackage(p,digest);
  await assert.rejects(buildExportPackage({...sample(),scope_ids:[],scope_kind:'space'},'A',digest));
 });
+test('M5 independent verification refuses misleading counts, identity and CSV/JSONL disagreement',async()=>{
+ for(const corrupt of [
+  async(p:Awaited<ReturnType<typeof buildExportPackage>>)=>{p.manifest.files[0].rows=999;},
+  async(p:Awaited<ReturnType<typeof buildExportPackage>>)=>{p.manifest.actor_id='B';},
+  async(p:Awaited<ReturnType<typeof buildExportPackage>>)=>{p.files['public/journal_lines.csv']='"amount_minor"\r\n"1"\r\n';p.manifest.files.find(f=>f.path.endsWith('.csv'))!.sha256=await digest(p.files['public/journal_lines.csv']);},
+ ]){const p=await buildExportPackage(sample(),'A',digest);await corrupt(p);await assert.rejects(verifyExportPackage(p,digest));}
+});

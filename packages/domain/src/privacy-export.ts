@@ -68,4 +68,15 @@ export async function verifyExportPackage(value:unknown,hash:Digest):Promise<voi
   paths.add(f.path);
  }
  if(paths.size!==Object.keys(files).length||paths.size===0)throw Error('EXPORT_INTEGRITY_FAILURE');
+ // File hashes alone do not establish that counts, scope and CSV describe
+ // the same canonical JSONL facts. Rebuild the expected container independently.
+ const datasets:Record<string,unknown>={};
+ for(const path of paths){
+  if(!path.endsWith('.jsonl'))continue;
+  const content=files[path] as string;
+  datasets[path.slice(0,-6).replace('/','.')]=content===''?[]:content.trimEnd().split('\n').map(line=>JSON.parse(line));
+ }
+ if(typeof m.actor_id!=='string')throw Error('EXPORT_INTEGRITY_FAILURE');
+ const expected=await buildExportPackage({...object(m.source),datasets},m.actor_id,hash);
+ if(canonicalJson(expected)!==canonicalJson(p))throw Error('EXPORT_INTEGRITY_FAILURE');
 }
