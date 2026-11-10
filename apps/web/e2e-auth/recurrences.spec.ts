@@ -173,8 +173,9 @@ test('M2 auditoria: Central separa consumo e fatura, mantém D desconhecido e n�
  const early=Number(f.day.slice(8))<16;
  const card=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Cartão Central fictício',closing_day:early?16:1,due_day:early?23:8}});
  const buy=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'1',p_action:'purchase',p_data:{amount_minor:'10000',effective_on:f.day,description:'Consumo Central fictício'}});
- const cards=await f.rpc('get_personal_cards',{p_card_id:card.card_id,p_before:null});
- expect(cards.today).toBe(f.day);
+ const cards=await f.rpc('get_personal_cards',{p_as_of:f.day,p_card_id:card.card_id,p_before:null});
+ // Pin the financial cutoff, not the wall-clock day, which may roll over.
+ expect(cards.as_of).toBe(f.day);
  expect(cards.cards).toHaveLength(1);
  expect(cards.cards[0].agenda.invoices).toHaveLength(1);
  expect(cards.cards[0].agenda.invoices[0].due_on<=cards.horizon).toBe(true);
@@ -190,7 +191,8 @@ test('Pós-M5: Central não antecipa fatura S2 posterior ao horizonte',async({pa
  // date fall in the following month, beyond the default one-month horizon.
  const card=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Fatura futura fictícia',closing_day:day,due_day:day}});
  await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'1',p_action:'purchase',p_data:{amount_minor:'10000',effective_on:f.day,description:'Consumo futuro fictício'}});
- const cards=await f.rpc('get_personal_cards',{p_card_id:card.card_id,p_before:null});
+ const cards=await f.rpc('get_personal_cards',{p_as_of:f.day,p_card_id:card.card_id,p_before:null});
+ expect(cards.as_of).toBe(f.day);
  expect(cards.cards).toHaveLength(1);
  expect(cards.cards[0].agenda.invoices).toHaveLength(1);
  expect(cards.cards[0].agenda.invoices[0].due_on>cards.horizon).toBe(true);
@@ -199,8 +201,12 @@ test('Pós-M5: Central não antecipa fatura S2 posterior ao horizonte',async({pa
  await expect(page.getByText('Nenhuma fatura com restante positivo no horizonte consultado.',{exact:true})).toBeVisible();
  await expect(page.locator('.rec-invoices .card-invoices > li')).toHaveCount(0);
  expect((await f.rpc('get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
- const after=await f.rpc('get_personal_cards',{p_card_id:card.card_id,p_before:null});
- expect(after).toEqual(cards);
+ const after=await f.rpc('get_personal_cards',{p_as_of:f.day,p_card_id:card.card_id,p_before:null});
+ // A read crossing UTC midnight may update only this clock metadata. Keep
+ // exact equality of the cutoff, horizon, transactions and all money fields.
+ const {today:beforeDay,...beforePosition}=cards,{today:afterDay,...afterPosition}=after;
+ expect(afterDay>=beforeDay).toBe(true);
+ expect(afterPosition).toEqual(beforePosition);
 });
 
 test('M2 integrada C13: liberação parcial com resposta perdida invalida detalhe e calendário sem apagar história',async({page})=>{
