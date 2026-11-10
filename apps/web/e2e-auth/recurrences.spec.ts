@@ -125,8 +125,27 @@ test('M2: calendário bissexto, reagendamento sem duplicação e condições ind
  });
 });
 
-test('M2: revisão prospectiva, pausa/retomada, substituição e cancelamento preservam protegida',async({page})=>{
- const f=await ready();await login(page,f.user);await createUI(page,'Série versionada M2');await openFirst(page);await action(page,'Confirmar devido','100,00');const before=await current(f);await page.goto('/app/recorrencias');await page.getByRole('button',{name:'Abrir Série versionada M2',exact:true}).click();
+test('M2: revisão prospectiva, pausa/retomada, substituição e cancelamento preservam protegida',async({page},testInfo)=>{
+ await observeC05(page,testInfo,'C06');
+ const f=await ready();
+ await login(page,f.user);
+ await createUI(page,'Série versionada M2');
+ await openFirst(page);
+ await test.step('C06: abrir o formulário correto da ocorrência antes de confirmar D',async()=>{
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button',{name:'Confirmar devido',exact:true}).click();
+  const dialog=page.getByRole('dialog',{name:'Confirmar devido',exact:true});
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('heading',{name:'Confirmar devido',exact:true})).toBeFocused();
+  const due=dialog.getByLabel('Novo valor devido confirmado (R$)',{exact:true});
+  await expect(due).toBeVisible();
+  await due.fill('100,00');
+  await dialog.getByLabel('Motivo da decisão').fill('Decisão explícita fictícia M2');
+  await confirmed(page);
+ });
+ const before=await current(f);
+ await page.goto('/app/recorrencias');
+ await page.getByRole('button',{name:'Abrir Série versionada M2',exact:true}).click();
  async function selectFuture(){const select=page.getByLabel('Escolher uma data nominal');await expect(select.locator('option').nth(2)).toBeAttached();await select.selectOption({index:2});}
  await page.getByRole('button',{name:'Revisar série',exact:true}).click();await selectFuture();await expect(page.getByRole('combobox',{name:'Direção',exact:true})).toBeDisabled();await page.getByRole('combobox',{name:'Natureza',exact:true}).selectOption('subscription');await page.getByLabel('Motivo da decisão').fill('Classificação prospectiva fictícia');await confirmed(page);
  for(const action of ['pause','resume']){await page.getByRole('button',{name:'Pausar, retomar ou cancelar',exact:true}).click();await selectFuture();await page.getByLabel('Ação na série').selectOption(action);await page.getByLabel('Motivo da decisão').fill('Período fictício explícito');await confirmed(page);}
@@ -147,11 +166,41 @@ test('M2 auditoria: reload perde pedido em memória, não reenvia e permite cons
 });
 
 test('M2 auditoria: Central separa consumo e fatura, mantém D desconhecido e não grava ao consultar',async({page})=>{
- const f=await ready(),card=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Cartão Central fictício',closing_day:10,due_day:17}}),buy=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'1',p_action:'purchase',p_data:{amount_minor:'10000',effective_on:f.day,description:'Consumo Central fictício'}});
+ const f=await ready();
+ // S2 closes on the boundary day. A fixed 10/17 cycle falls outside the
+ // default one-month horizon on days 10–16; that is valid product behavior.
+ // Keep this positive fixture inside the horizon on either half of any month.
+ const early=Number(f.day.slice(8))<16;
+ const card=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Cartão Central fictício',closing_day:early?16:1,due_day:early?23:8}});
+ const buy=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'1',p_action:'purchase',p_data:{amount_minor:'10000',effective_on:f.day,description:'Consumo Central fictício'}});
+ const cards=await f.rpc('get_personal_cards',{p_card_id:card.card_id,p_before:null});
+ expect(cards.today).toBe(f.day);
+ expect(cards.cards).toHaveLength(1);
+ expect(cards.cards[0].agenda.invoices).toHaveLength(1);
+ expect(cards.cards[0].agenda.invoices[0].due_on<=cards.horizon).toBe(true);
  const made=await operate(f,'C01','create_personal_recurrence',{p_terms:{name:'Assinatura Central fictícia',direction:'expense',nature:'subscription',forecast:{mode:'estimated',amount_minor:'10000'},payment:{medium:'card',account_id:null,card_id:card.card_id},category_id:null},p_schedule:{frequency:'monthly',anchor_on:f.day,starts_on:f.day,ends_before:null}}),key={series_id:made.changes.series_id,segment_id:made.result.segment_id,ordinal:'0'};
  await operate(f,'C10','allocate_personal_recurrence_evidence',{p_key:key,p_allocations:[{origin:{kind:'card_purchase',transaction_id:buy.transaction_id},amount_minor:'10000',expected_origin_revision:'0',replaces_allocation_id:null}],p_due_confirmation:null,p_override:{},p_accept_excess:false,p_reason:'Consumo reconhecido sem inferir dívida'});
  const before=await f.rpc('get_personal_recurrence_history',{p_series_id:key.series_id,p_key:null,p_cursor:null,p_page_size:100});await login(page,f.user);await page.goto('/app/vencimentos');await expect(page.getByRole('heading',{name:'Faturas de cartão · pagamentos a acompanhar',exact:true})).toBeVisible();await expect(page.locator('.rec-invoices .card-invoices > li')).toHaveCount(1);await expect(page.getByText(/E comprova consumo no cartão, não pagamento bancário/).first()).toBeVisible();await expect(page.getByText('Aguardando confirmação',{exact:true}).first()).toBeVisible();await expect(page.getByText('Integralmente atendida',{exact:true})).toHaveCount(0);await expect(page.locator('.recurrences')).not.toContainText('R$ 200,00');await expect(page.getByRole('button',{name:'Criar conta avulsa',exact:true})).toBeVisible();
  const after=await f.rpc('get_personal_recurrence_history',{p_series_id:key.series_id,p_key:null,p_cursor:null,p_page_size:100});expect(JSON.stringify(after)===JSON.stringify(before)).toBe(true);expect((await f.rpc('get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');const current=await f.rpc('get_personal_recurrence_occurrence',{p_key:key,p_cutoff:null});expect(current.due.amount_minor).toBeNull();expect(current.attendance.gross_effective_minor).toBe('10000');expect(current.attendance.state).not.toBe('attended');await accessible(page);
+});
+
+test('Pós-M5: Central não antecipa fatura S2 posterior ao horizonte',async({page})=>{
+ const f=await ready(),day=Number(f.day.slice(8));
+ // Closing today starts the next cycle; same closing/due day makes its due
+ // date fall in the following month, beyond the default one-month horizon.
+ const card=await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Fatura futura fictícia',closing_day:day,due_day:day}});
+ await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'1',p_action:'purchase',p_data:{amount_minor:'10000',effective_on:f.day,description:'Consumo futuro fictício'}});
+ const cards=await f.rpc('get_personal_cards',{p_card_id:card.card_id,p_before:null});
+ expect(cards.cards).toHaveLength(1);
+ expect(cards.cards[0].agenda.invoices).toHaveLength(1);
+ expect(cards.cards[0].agenda.invoices[0].due_on>cards.horizon).toBe(true);
+ await login(page,f.user);
+ await page.goto('/app/vencimentos');
+ await expect(page.getByText('Nenhuma fatura com restante positivo no horizonte consultado.',{exact:true})).toBeVisible();
+ await expect(page.locator('.rec-invoices .card-invoices > li')).toHaveCount(0);
+ expect((await f.rpc('get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
+ const after=await f.rpc('get_personal_cards',{p_card_id:card.card_id,p_before:null});
+ expect(after).toEqual(cards);
 });
 
 test('M2 integrada C13: liberação parcial com resposta perdida invalida detalhe e calendário sem apagar história',async({page})=>{
