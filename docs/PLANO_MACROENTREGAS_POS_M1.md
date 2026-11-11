@@ -1,5 +1,15 @@
 # Plano de macroentregas pós-M1
 
+## Leitura vigente pós-M5 — 11/11/2026
+
+M1–M5 e Central foram incorporadas. Este plano preserva a organização e as
+deliberações de suas datas; “vigente”, “próxima” ou “pendente” nos checkpoints
+anteriores devem ser lidos nesse contexto. Estado verificável em
+[ESTADO_ATUAL.md](ESTADO_ATUAL.md). A próxima fase proposta é
+[homologação operacional OP-01–OP-06](S5_INFRA_PRIVACIDADE_E_DECISOES.md), sem
+implementação autorizada nesta consolidação. M5 de fundação técnica não equivale
+ao M6 histórico de evolução após uso real. S4-A e S4-B mantêm seus nomes.
+
 ## Recorte vigente M4 aprovado —06/11/2026
 
 M3 incorporada pelo PR21/main `1235ac5692158217c80e9c30d6b07b8222f5e27d`.

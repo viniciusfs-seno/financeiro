@@ -1,8 +1,29 @@
 # Índice da documentação
 
+## Referência atual pós-M5 — 11/11/2026
+
+Main72b4f5b,61migrations; PR23/M5 e PR24 incorporados. CI pós-merge42989364694
+aprovado nos quatro jobs. Gate A aprovado com ressalvas; Gates B/C bloqueados.
+
+- [Estado atual](ESTADO_ATUAL.md): módulos incorporados, SHA, evidência remota e limites.
+- [Plano operacional OP-01–OP-06](S5_INFRA_PRIVACIDADE_E_DECISOES.md): dependências,
+  critérios dos Gates B/C, decisões humanas e backlog funcional separado.
+- [Critérios e homologação](S5_CRITERIOS_E_HOMOLOGACAO.md): provas técnicas e plano físico pendente.
+- [Diagnóstico pós-M5](POST_M5_WEBKIT_DIAGNOSTICO.md): fixture temporal corrigida e
+  observabilidade C06; causa inconclusiva na [issue25 aberta](https://github.com/viniciusfs-seno/financeiro/issues/25).
+- [Contrato aprovado M5](S5_CONTRATO_BETA_LOCAL.md), [inventário](S5_INVENTARIO_DADOS.md)
+  e [runbook local](S5_RUNBOOK_LOCAL.md): fronteiras funcionais e recuperação conservadora.
+
+PRD/arquitetura/roadmap v1.0 são fontes originais de produto. Contratos e decisões
+aprovados posteriores refinam os recortes; propostas não aprovadas não viram
+regras por constarem do roadmap. Relatórios mantêm SHAs e autorizações de cada
+rodada; não são substituídos pelo sucesso do CI atual.
+
+## Registros históricos de implementação e auditoria
+
 - [Auditoria independente M5](S5_AUDITORIA_INDEPENDENTE.md): reproduções,correções,61migrations,provas finais e gates locais.
 
-M4 incorporada pelo PR22/main519f43a; M5 exclusivamente local em08/11/2026:
+Fotografia de 08/11/2026: M4 incorporada pelo PR22/main519f43a; M5 então local:
 
 - [Contrato M5 aprovado](S5_CONTRATO_BETA_LOCAL.md): decisões e gates independentes.
 - [Inventário de dados](S5_INVENTARIO_DADOS.md): base55migrations e escopos de exportação.
@@ -46,7 +67,7 @@ M3 integrada e auditoria pré-Draft —04/11/2026:
 | `specs/02_ARQUITETURA_E_REGRAS_v1.0.md` | Fonte de verdade: domínio e arquitetura, importação, segurança |
 | `specs/03_ROADMAP_E_CRITERIOS_v1.0.md` | Fonte de verdade: marcos, backlog, critérios de aceite |
 | `DECISOES_S0.md` | Convenções e limites técnicos da fundação S0 |
-| `ESTADO_ATUAL.md` | S0–S3, S4-A, Central e M3 incorporadas; M4 local e gates efetivos, preservando a cronologia e limites de homologação |
+| `ESTADO_ATUAL.md` | Referência vigente S0–M5 incorporadas, CI pós-merge PR24, Gates A/B/C e cronologia histórica preservada |
 | `S4A_M1_CORRECAO_C13_PR18.md` | P2 Codex do PR18: prova histórica completa LF-02 versus alocações atuais, migration36 aditiva, reprodução antes/depois, oráculo T1, segurança/COMMIT/MVCC e regressões |
 | `S4A_M1_M2_PLANO_INTEGRACAO.md` | Histórico de preparação e execução pós-merge PR18:15 commits M2 com rastreabilidade, conflitos documentais,36 migrations herdadas, revalidação e condições futuras sem iniciar M3 |
 | `S4A_M2_RELATORIO_INTERFACE.md` | Interface local C01–C14/Q01–Q06, Central, recuperação em memória, mobile, provas de componente/HTTP/E2E, limites e transporte futuro exclusivo da M2 |

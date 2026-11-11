@@ -1,5 +1,26 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Referência vigente pós-M5 — 11/11/2026
+
+M5 incorporada pelo PR23/main7fcbeee; PR24 incorporado/main
+`72b4f5b0c79324115e2ab04c4806bc2c9d074c52`. CI pós-merge42989364694,
+tentativa1,push:core/database/web/first-use success;226domínio,528SQL/API,
+restore3/3,199componentes,35Demo/PWA+1skip histórico e214Auth Chromium/WebKit.
+61migrations. Gate A **APROVADO COM RESSALVAS**, somente fundação técnica.
+C06 continua inconclusivo na [issue25 aberta](https://github.com/viniciusfs-seno/financeiro/issues/25);
+verde não é correção causal nem homologação operacional. Gates B/C bloqueados.
+
+Rodada atual: somente análise/documentação/commits locais na branch
+`docs/post-m5-consolidacao-operacional`, sem push/PR,produto,testes,SQL,CI,
+implementação de OPs,deploy,remoto,pagos,e-mail,convites,dados reais ou eliminação.
+Preservar61migrations,64capturas e volume. Referências atuais em
+[estado](docs/ESTADO_ATUAL.md),[OP-01–06 e gates](docs/S5_INFRA_PRIVACIDADE_E_DECISOES.md)
+e [homologação](docs/S5_CRITERIOS_E_HOMOLOGACAO.md). Contratos aprovados continuam
+válidos; textos abaixo são checkpoints históricos, não o estado remoto atual.
+Sem aprovação especializada de segurança confirmada; eliminação só simulada,
+restore falha fechado quando não consegue reaplicar revogação. Não contornar
+essa recusa. Homologação física/jurídica,AT-01/AT-06 e escala continuam limitadas.
+
 ## Publicação Draft M5 autorizada —09/11/2026
 
 CI42555900501 em23b4a2a:core/database/web success,528SQL+restore3/3;
@@ -645,7 +666,11 @@ Continuam proibidos push/merge sem autorização, infraestrutura hospedada, depl
 serviços pagos e uso financeiro real. O contrato S1-D cobre quatro naturezas;
 cartões seguem o complemento S2, ambos preservados.
 
-Este repositório contém um app financeiro pessoal web responsivo, com contas, movimentações, histórico, Panorama, cartões, faturas e calendário locais. S3 acrescenta importação OFX/CSV, reconciliação, regras pessoais e desfazer auditável, já na `main`. Planejamento geral e hábitos estão apenas propostos na S4; gamificação permanece futura. Nenhuma implantação do produto, projeto Supabase hospedado ou dado financeiro real.
+Este repositório contém um app financeiro pessoal web responsivo. O inventário
+vigente S0–M5 e suas limitações estão no início deste arquivo e em
+`docs/ESTADO_ATUAL.md`; descrições anteriores retratam seus checkpoints.
+Planejamento M3 existe; orçamento mensal geral, hábitos e gamificação continuam
+futuros. Nenhuma implantação do produto, Supabase hospedado ou dado real autorizado.
 
 ## Antes de qualquer tarefa
 
