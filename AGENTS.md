@@ -10,9 +10,13 @@ restore3/3,199componentes,35Demo/PWA+1skip histórico e214Auth Chromium/WebKit.
 C06 continua inconclusivo na [issue25 aberta](https://github.com/viniciusfs-seno/financeiro/issues/25);
 verde não é correção causal nem homologação operacional. Gates B/C bloqueados.
 
-Rodada atual: somente análise/documentação/commits locais na branch
-`docs/post-m5-consolidacao-operacional`, sem push/PR,produto,testes,SQL,CI,
-implementação de OPs,deploy,remoto,pagos,e-mail,convites,dados reais ou eliminação.
+Consolidação preparada em commit local603d0ed na branch
+`docs/post-m5-consolidacao-operacional`. Em11/11/2026,o proprietário autorizou
+pontualmente revisar/corrigir documentação,publicar somente essa branch como
+um único PR Draft contra main e acompanhar/analisar seu CI. Não é permissão
+permanente de publicação,merge ou deploy. Sem auto-merge,produto,testes,SQL,
+workflows,implementação de OPs,serviços hospedados,pagos,e-mail,convites,dados
+reais ou eliminação; Gates B/C exigem aprovações humanas independentes.
 Preservar61migrations,64capturas e volume. Referências atuais em
 [estado](docs/ESTADO_ATUAL.md),[OP-01–06 e gates](docs/S5_INFRA_PRIVACIDADE_E_DECISOES.md)
 e [homologação](docs/S5_CRITERIOS_E_HOMOLOGACAO.md). Contratos aprovados continuam

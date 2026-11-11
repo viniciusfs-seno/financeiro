@@ -94,8 +94,9 @@ demonstram implementação, sem substituir homologação humana ou operacional.
 ## Próximo checkpoint
 
 Preparar a homologação operacional conforme o [plano OP-01–OP-06 e Gates B/C](docs/S5_INFRA_PRIVACIDADE_E_DECISOES.md).
-Esta consolidação autoriza apenas documentação e commits locais. Implementação
-operacional, serviços externos, publicação e convites exigem novas decisões.
+O plano não autoriza implementação operacional, serviços externos ou convites.
+Publicação documental e merge exigem autorizações específicas; nesta rodada,
+somente a publicação de um PR Draft documental está autorizada, sem merge.
 O [plano de homologação](docs/S5_CRITERIOS_E_HOMOLOGACAO.md) distingue automação
 sintética de validação humana em dispositivos reais. O orçamento geral por
 categoria/rollover e B13/B14/B15 continuam no backlog, separados desses bloqueios.

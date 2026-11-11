@@ -69,8 +69,9 @@ leitor de tela ou teste em celulares físicos.
 - `styles.css`: tokens semânticos, temas, responsividade, foco e movimento reduzido.
 
 Na demonstração, valores digitados, tema e privacidade existem apenas na memória
-da página. Não há storage, cookies, Auth ou chamadas de API; recarregar restaura
-a amostra. Na aplicação conectada, Auth usa sessionStorage por aba; saldos e
+da página. Não há persistência desses dados da amostra, Auth ou chamadas de API;
+recarregar restaura a amostra. O cache público da PWA é distinto desses dados.
+Na aplicação conectada, Auth usa sessionStorage por aba; saldos e
 payloads de operações não são persistidos para uso offline. Preferências M4
 autenticadas são mantidas no servidor por usuário, com revisão e replay.
 O service worker não persiste dados autenticados, RPCs, tokens, recibos ou
