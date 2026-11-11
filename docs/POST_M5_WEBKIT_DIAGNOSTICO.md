@@ -204,3 +204,84 @@ Auxiliares locais opcionais `.supabase/post-m5-prepr-matrix.mjs` e
 calibração; resultados em JSON igualmente ignorados. Não fazem parte do PR nem
 são necessários para executar os testes versionados. O SHA do commit adicional
 e o estado final ficam no relatório local e no histórico Git desta branch.
+
+## PR24 publicado — ampliação diagnóstica autorizada
+
+PR24 permanece Draft: https://github.com/viniciusfs-seno/financeiro/pull/24.
+O primeiro CI do PR,42923083880 no HEADdd46db7,concluiu core226,SQL/API528 e
+restore3,web199 e35Demo/PWA/1skip histórico com sucesso. Auth213/214 falhou
+no WebKit na jornada de correção financeira,antiga linha52,antes do lançamento
+bancário e da correção financeira. Callerlinha53/helperactionlinha19 esperou
+o campo C06 por90s. As faturas positiva/negativa e o C06 da revisão prospectiva
+passaram nos dois navegadores. Não houve rerun ou alteração de produto.
+
+Esse cenário não tinha coletor; não foi obtida causa comum com o timeout
+histórico da antiga linha128. O estado real do diálogo nessa falha é desconhecido.
+A ampliação atual registra evidências, não corrige uma causa financeira/React.
+
+### Checkpoints compartilhados e privacidade
+
+`confirmDue` é usado pelas duas jornadas afetadas, mantendo clique, D, motivo,
+prévia, confirmação e asserts financeiros. Antes do clique verifica rota por
+booleano (sem imprimir URL), botão visível e ausência de diálogo anterior.
+Depois verifica diálogo pelo nome acessível, foco, campo visível/habilitado e
+preenchimento dentro dele. Não usa internals React para aprovar operações.
+
+O coletor existente recebe checkpoints `before-c06`, `after-c06` e
+`c06-open-failed`. A captura em catch ocorre após a falha do assert do passo,
+antes de repropagar o mesmo erro; `afterEach` permanece como segunda tentativa.
+Falhas do diagnóstico são absorvidas sem substituir o erro original. Não há
+timeout novo, sleep, retry, skip, reenvio ou mudança de resultado financeiro.
+
+Snapshots anteriores sobrevivem em memória no processo de teste mesmo após
+navegação: no máximo oito checkpoints. Rota vira enum fixo; navegações e cargas
+de documento são contadas, sem URL/query/IDs. Eventos do documento atual e
+internals React continuam best-effort; uma página/runner irrecuperável ainda
+pode impedir captura. A observação acrescenta leituras/IO, portanto um verde
+instrumentado não prova ausência de corrida nem correção causal.
+
+O campo é localizado por label/control nativo dentro do diálogo; o diagnóstico
+verifica associação real e disabled efetivo, inclusive fieldset. Registra
+formulário, campo, visibilidade, foco categorizado, recuperação visível, flags
+do host e eventos de clique. Não grava DOM/textos financeiros/valores/UUIDs,
+tokens/cookies/Auth, corpos de RPC ou erro bruto. Métodos/status/durações de RPC
+continuam sanitizados. JSON permanece no diretório Auth excluído dos uploads;
+console apenas em falha. Trace/video/screenshot e retenção não mudaram.
+
+### Evidência local no DOM real
+
+A jornada que falhou remotamente passou isolada no WebKit,1/1 em21,6s.
+Antes do clique:calendar,zero diálogos,sem recuperação visível;host opcional
+suportado,draft/request/prepared/busy/pending false. Depois:mesma contagem de
+documentos,clique capturado e propagado,diálogoC06,formulário presente,campo
+visível/habilitado,label associado,foco no título;draftvisibleC06 sem request
+prévio. Chromium observou o mesmo. Isso descreve essas execuções,não a falha CI.
+
+Calibração local real,4/4 em32,0s (dois cenários × dois navegadores):
+
+- Clique C06 sintético interceptado antes do handler React:coletor observou
+  clique recebido,nenhum diálogo e captura antecipada após o assert falhar.
+  Nenhum produto foi alterado; a falha foi provocada apenas pela fixture.
+- C01 com COMMIT/resposta perdida,minimizado e navegação SPA:ao clicar C06,
+  host preservou corretamente a prévia do pedido original. A coleta distinguiu
+  recuperação visível,draft/request/prepared existentes e título preview,sem
+  formulárioC06. Replay manteve o payload original e não duplicou o pedido.
+
+Portanto `open(next)` preservar draft é comportamento legítimo e observável.
+Não foi demonstrado como causa histórica. Na navegação completa das jornadas
+normais,as observações locais mostraram host novo/sem draft anterior; não
+inferir que isso ocorreu no runner que falhou. Nenhuma correção de host autorizada
+ou aplicada.
+
+Os auxiliares de calibração ficam ignorados em `.supabase/`; CI limpo usa só
+o coletor e testes versionados. Novos resultados locais/remotos e SHA publicado
+ficam no relatório local do PR. GateA continua dependente de evidência remota
+e deliberação humana; GatesB/C continuam bloqueados.
+
+Validação desta ampliação:WebKit isolado1/1 (21,6s),Chromium4/4 (31,4s),
+WebKit relacionado3/3 (29,4s):oito pares jornada/navegador,sem reruns cegos.
+Inclui as duas jornadas C06,C05 bissexto e recuperação/replay após resposta
+perdida. Calibração real4/4 é evidência separada,com falhas deliberadamente
+provocadas e tratadas pela fixture,não falhas da aplicação. Tipagem web e lint
+dos dois arquivos aprovados. Sem integral local ou nova prova SQL desnecessária.
+Nenhum P1/P2 de produto foi demonstrado para corrigir nesta etapa.
