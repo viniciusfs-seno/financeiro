@@ -12,6 +12,59 @@ const exceptions=new WeakMap<Page,boolean>();
 test.beforeAll(async()=>{auth=await readLocalAuth();});
 test.beforeEach(async({page})=>{exceptions.set(page,false);page.on('pageerror',()=>exceptions.set(page,true));});
 test.afterEach(async({page})=>{expect(exceptions.get(page),'Nenhuma exceção no navegador').toBe(false);});
+
+/** Only the affected S3 journey opts in. No raw values, URLs, bodies or error text leave the page. */
+async function observeRuleInput(page:Page,emit:(summary:string)=>void=summary=>console.log(summary)){
+ const started=performance.now(),transport:object[]=[];let sequence=0,documents=0,stopped=false;
+ const note=(kind:string,detail:object={})=>{transport.push({seq:++sequence,ms:Math.round(performance.now()-started),kind,...detail});if(transport.length>8)transport.shift();};
+ const route=(url:string)=>{try{return new URL(url).pathname==='/app/ajustes/regras'?'rules':'other';}catch{return 'unknown';}};
+ const navigated=(frame:import('@playwright/test').Frame)=>{if(frame===page.mainFrame())note('navigation',{route:route(frame.url())});};
+ const loaded=()=>{documents++;note('document-loaded');};
+ const error=()=>note('javascript-error');
+ const response=(value:import('@playwright/test').Response)=>{try{const method=new URL(value.url()).pathname.split('/').at(-1);if(method==='list_personal_categories'||method==='personal_import_rules')note('read-http-response',{method,status:value.status()});}catch{/* no response details */}};
+ page.on('framenavigated',navigated);page.on('domcontentloaded',loaded);page.on('pageerror',error);page.on('response',response);
+ const install=()=>{
+  const events:object[]=[],ids=new WeakMap<HTMLInputElement,number>();let sequence=0,nextId=0,active=true;
+  let main:Element|null=null,section:Element|null=null,input:HTMLInputElement|null=null;
+  const started=performance.now();let previousRoute='';
+  const currentRoute=()=>location.pathname==='/app/ajustes/regras'?'rules':'other';
+  const isField=(node:EventTarget|null):node is HTMLInputElement=>node instanceof HTMLInputElement&&[...(node.labels??[])].some(label=>label.textContent?.trim()==='Texto da regra');
+  function record(kind:string,node=input){
+   if(node&&!ids.has(node))ids.set(node,++nextId);
+   events.push({seq:++sequence,ms:Math.round(performance.now()-started),kind,route:currentRoute(),element:node?ids.get(node):null,connected:!!node?.isConnected,visible:!!node?.isConnected&&!!node.getClientRects().length&&!node.hidden,enabled:!!node&&!node.matches(':disabled'),focus:node===document.activeElement?'input':document.activeElement?.id==='page-title'?'title':'other',length:node?.value.length??null,expected:node?.value==='MP *ACADEMIA',empty:node?.value===''});
+   if(events.length>32)events.shift();
+  }
+  function inspect(){
+   const path=currentRoute();if(path!==previousRoute){previousRoute=path;record('route');}
+   const nextMain=document.getElementById('main-content');
+   if(nextMain!==main){mainObserver.disconnect();main=nextMain;if(main&&active)mainObserver.observe(main,{childList:true});}
+   const nextSection=path==='rules'?main?.querySelector(':scope > section.imports')??null:null;
+   if(nextSection!==section){sectionObserver.disconnect();section=nextSection;if(section&&active)sectionObserver.observe(section,{childList:true,subtree:true});}
+   const next=section?[...section.querySelectorAll('input')].find(isField)??null:null;
+   if(next!==input){if(input)record('field-disconnected-or-replaced');input=next;if(input)record('field-mounted');}
+  }
+  const safeInspect=()=>{try{inspect();}catch{/* never create an application error */}};
+  const mainObserver=new MutationObserver(safeInspect),sectionObserver=new MutationObserver(safeInspect);
+  const event=(value:Event)=>{try{if(isField(value.target)){inspect();record(value.type,value.target);}else if(value.type==='focusin')inspect();}catch{/* passive collection only */}};
+  const kinds=['input','change','blur','focusin'] as const;
+  for(const kind of kinds)document.addEventListener(kind,event,{capture:true,passive:true});
+  safeInspect();
+  const stop=()=>{active=false;mainObserver.disconnect();sectionObserver.disconnect();for(const kind of kinds)document.removeEventListener(kind,event,true);};
+  (window as unknown as {__s3RuleInput:RuleInputProbe}).__s3RuleInput={checkpoint(kind){if(['before-fill','after-fill','value-confirmed','category-selected','failure'].includes(kind)){try{inspect();record(kind);}catch{/* best effort */}}},read(){return events.slice();},stop};
+ };
+ // A reload is recorded by Node; the lost DOM buffer is reported as unavailable, never recovered.
+ let installed=false;
+ try{await page.evaluate(install);installed=true;}catch{/* observation must not fail the journey */}
+ const read=async(capture=false)=>{try{return await page.evaluate(capture=>{const probe=(window as unknown as {__s3RuleInput?:RuleInputProbe}).__s3RuleInput;if(capture)probe?.checkpoint('failure');return probe?.read()??null;},capture);}catch{return null;}};
+ return {
+  async checkpoint(kind:'before-fill'|'after-fill'|'value-confirmed'|'category-selected'){try{await page.evaluate(k=>(window as unknown as {__s3RuleInput?:RuleInputProbe}).__s3RuleInput?.checkpoint(k),kind);}catch{/* best effort */}},
+  read,
+  async failure(){try{emit('S3_INPUT_DIAGNOSTIC '+JSON.stringify({version:1,installed,stopped,documentsSinceInstall:documents,dom:await read(true),transport:transport.slice()}));}catch{/* preserve the original error, including when the sink fails */}},
+  async dispose(){stopped=true;page.off('framenavigated',navigated);page.off('domcontentloaded',loaded);page.off('pageerror',error);page.off('response',response);try{await page.evaluate(()=>(window as unknown as {__s3RuleInput?:RuleInputProbe}).__s3RuleInput?.stop());}catch{/* context may have closed */}},
+ };
+}
+type RuleInputProbe={checkpoint:(kind:string)=>void;read:()=>object[];stop:()=>void};
+
 async function api(user:LocalTestUser,method:string,body:unknown){
  const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password})});
  if(!login.ok)throw new Error('Login fictício indisponível');const token=(await login.json()).access_token;
@@ -349,13 +402,23 @@ test('S3: OFX reconcilia manual e reimportação não duplica; arquivo malformad
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('95000');await page.getByRole('button',{name:'Cancelar e limpar arquivo',exact:true}).click();await upload(page,'<OFX>truncado','ruim.ofx');await expect(page.getByRole('alert').filter({hasText:'Versão OFX'})).toBeVisible();
 });
 test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=>{
- const {user}=await setup(page);const cat=await api(user,'create_personal_category',{p_request_id:randomUUID(),p_kind:'expense',p_name:'Academia fictícia'});
+ const {user}=await setup(page),observation=await observeRuleInput(page);
+ try{
+ const cat=await api(user,'create_personal_category',{p_request_id:randomUUID(),p_kind:'expense',p_name:'Academia fictícia'});
  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Regras de categorias',exact:true}).click();
- await page.getByLabel('Texto da regra').fill('MP *ACADEMIA');await expect(page.getByLabel('Texto da regra')).toHaveValue('MP *ACADEMIA');await page.getByRole('combobox',{name:'Categoria sugerida',exact:true}).selectOption(cat.category_id);await page.getByRole('button',{name:'Revisar regra',exact:true}).click();await page.getByRole('button',{name:'Confirmar regra',exact:true}).click();await expect(page.getByRole('button',{name:'Editar regra MP *ACADEMIA'})).toBeVisible();
+ await observation.checkpoint('before-fill');
+ await page.getByLabel('Texto da regra').fill('MP *ACADEMIA');
+ await observation.checkpoint('after-fill');
+ await expect(page.getByLabel('Texto da regra')).toHaveValue('MP *ACADEMIA');
+ await observation.checkpoint('value-confirmed');
+ await page.getByRole('combobox',{name:'Categoria sugerida',exact:true}).selectOption(cat.category_id);
+ await observation.checkpoint('category-selected');await observation.dispose();
+ await page.getByRole('button',{name:'Revisar regra',exact:true}).click();await page.getByRole('button',{name:'Confirmar regra',exact:true}).click();await expect(page.getByRole('button',{name:'Editar regra MP *ACADEMIA'})).toBeVisible();
  await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();
  await upload(page,'Data;Descrição;Valor\n02/01/2020;MP *ACADEMIA;-100,00');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');
  await expect(page.getByText(/Sugestão: regra/)).toBeVisible();await page.getByRole('button',{name:'Aceitar sugestão da linha 2'}).click();await expect(page.getByLabel('Categoria da linha 2')).toHaveValue(cat.category_id);
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');await consult(page);await confirm(page);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');
+ }catch(error){await observation.failure();throw error;}finally{await observation.dispose();}
 });
 
 test('S3 P2: CSV sem identidade seguido por OFX e OFX sobreposto mantém uma postagem',async({page})=>{

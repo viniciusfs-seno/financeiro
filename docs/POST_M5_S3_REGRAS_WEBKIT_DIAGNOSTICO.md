@@ -164,3 +164,114 @@ de PR exclusivamente diagnóstico pode ser revisada separadamente. Nenhum push,
 PR, merge, rerun remoto ou alteração dos PRs #26/#27 nesta investigação.
 Gate A preservado com ressalvas somente para a base anteriormente validada;
 Gates B e C continuam bloqueados. Sem beta, operação externa ou dados reais.
+
+## Etapa posterior — observabilidade passiva autorizada, 13/11/2026
+
+Entrada confirmada em `90963c33f0d3b3e18fa45faf570fbeb973e34150`, árvore limpa,
+mesma main e mesmos HEADs remotos dos PRs #26/#27, ambos ainda Draft. A autorização
+desta etapa permite somente instrumentação e validação local; não publicação.
+As conclusões e limitações anteriores permanecem válidas.
+
+### Implementação restrita à jornada
+
+`observeRuleInput` fica no próprio `imports.spec.ts`, sem auxiliar versionado ou
+dependência em `.supabase/`. Apenas a jornada afetada o instala, depois do setup e
+antes dos cliques SPA para regras. O fill e o assert originais foram preservados,
+assim como toda a sequência de regra, sugestão, importação, categoria e saldos.
+
+- Listeners nativos passivos, em captura, filtram exclusivamente o input associado
+  ao label conhecido. Observam `input`, `change`, `blur` e `focusin`; não alteram
+  foco, valor, setter, eventos, React ou propagação.
+- Um `MutationObserver` observa apenas `childList` dos filhos diretos de
+  `#main-content`; outro observa somente a pequena seção de regras enquanto ela
+  existe. Não há observação global/subtree da aplicação, polling, timer ou interceptação.
+- Identidade efêmera numérica por nó em `WeakMap`, presença, conexão, retângulos de
+  layout/atributo hidden, habilitação, categoria de foco, comprimento, vazio e
+  correspondência booleana ao texto esperado. O indicador de retângulos não é
+  homologação de visibilidade sob todas as combinações de CSS/oclusão.
+- Até 32 eventos DOM e 8 eventos técnicos, total máximo 40. Cada buffer tem sua
+  própria sequência e tempo monotônico relativo; os dois relógios têm origens
+  distintas e não devem ser comparados como timestamps causalmente exatos.
+- Node observa navegação do frame principal, carregamento de documento, ocorrência
+  de erro JavaScript sem mensagem e status HTTP apenas dos dois métodos conhecidos.
+  Status de resposta não comprova término do parse nem atualização do estado React.
+  Não são lidos headers, cookies, corpos, mensagens de erro ou payloads.
+- Rotas saem somente como `rules`/`other`/`unknown`. Nada de URL completa, identidade,
+  dados financeiros, texto bruto do input ou DOM. Os checkpoints aceitam apenas
+  categorias fixas. Nenhum dado é persistido no navegador.
+- Uma recarga inesperada incrementa o contador de documentos e perde o buffer DOM,
+  que será reportado indisponível; não reinstala o coletor nem recupera a operação.
+  A captura não é garantida se o navegador/contexto já tiver sido destruído.
+
+São quatro checkpoints explícitos, sem esperar qualquer condição nova do produto:
+antes/depois do fill, após o assert e após selecionar categoria. A coleta termina
+antes de revisar a regra; `stopped` distingue esse histórico de uma captura ativa
+caso uma etapa posterior falhe. Cleanup também ocorre em `finally`.
+
+Somente o catch da jornada emite uma linha `S3_INPUT_DIAGNOSTIC` com o JSON permitido,
+capturando um snapshot fresco `failure` antes de relançar o mesmo erro. Esse
+snapshot é necessário porque mudanças de propriedade `value` podem não gerar
+eventos ou mutações observáveis. Ele não reativa os observers após cleanup.
+Erro de leitura, observer, serialização ou emissão
+não substitui a falha original. Sucesso não emite resumo nem cria artefatos.
+Trace, vídeo, screenshot e política do workflow permanecem intactos.
+O coletor não copia a mensagem do erro; o reporter continua tratando o assert
+original como já fazia, sem enfraquecê-lo para omitir sua evidência funcional.
+
+### Provas desta etapa
+
+Mesma configuração Auth/código de produto da main; build conectado já existente,
+sem alterações no bundle. Execuções pelo Node canônico e runner local com PATH
+canônico, sem suíte integral ou loops para buscar o sintoma raro:
+
+| Prova | Resultado |
+| --- | --- |
+| Jornada original instrumentada no coletor final | Chromium 1/1 (2,4s), WebKit 1/1 (4,4s) |
+| Calibração isolada e página seguinte, nos dois browsers | 4/4 no coletor final |
+| Tipagem web, incluindo a calibração temporária corrigida | Aprovada |
+| ESLint de `imports.spec.ts` | Aprovado |
+
+Rodada conjunta final: **6/6 em 16,1s**. Antes disso, jornada e calibrações passaram
+6/6 em 17,2s; o metadado `stopped` foi validado por 4/4 calibrações em 8,2s. A revisão
+posterior identificou a necessidade do snapshot fresco no catch; essa mudança
+justificou a rodada final de seis casos, incluindo assert de evento `failure` na
+captura. Não foram tentativas de reproduzir cegamente a intermitência. Contagens
+são etapas, não casos únicos.
+
+A calibração usou o DOM real da tela e um texto sentinela sintético diferente do
+esperado: houve `input`, `change`, `blur`, montagem e identidade 1. O resumo não
+continha a sentinela bruta. Uma asserção intencionalmente falsa foi capturada:
+o mesmo objeto de erro foi relançado, inclusive quando o emissor também lançou
+erro. Antes da falha, nada foi emitido. Checkpoints excedendo a capacidade deixaram
+o total final em 37/39 eventos, dentro de 40. Cleanup devolveu os listeners Node ao estado
+inicial e desativou os observers; a página seguinte não possuía o coletor.
+
+Falhas intermediárias, não de produto: a primeira calibração contou incorretamente
+o comprimento da sentinela (25); foi substituído por seu comprimento calculado.
+As jornadas funcionais passaram nessa rodada. A primeira tipagem da prova local
+também recusou `listenerCount`, disponível no runtime mas ausente no tipo `Page`;
+a inspeção exclusivamente local recebeu tipo explícito e a tipagem passou. Essas
+correções não alteraram regras, produto ou asserts financeiros.
+
+Calibração/gerador e JSON ficam ignorados em `.supabase/s3-passive-*`; a cópia
+temporária não integra os testes finais nem será necessária no CI. Não houve
+interceptação, header Auth na saída desta coleta, segundo fill, ação de recuperação,
+timeout ampliado, retry, sleep ou skip.
+
+### Impacto e parecer
+
+O controle anterior instrumentado registrava 2,4s/4,6s para a jornada nos dois
+browsers; a rodada final desta etapa registrou 2,4s/4,4s. São observações descritivas, não benchmark
+controlado nem prova de impacto nulo. Avaliações por protocolo, callbacks de
+observer e leitura de geometria têm custo e podem alterar a ordem/timing de uma
+corrida. Não há espera artificial de prontidão, mas esse efeito permanece possível.
+
+**Causa remota continua inconclusiva.** Não foi comprovada remontagem histórica,
+perda de evento ou relação com C06. Nenhum defeito financeiro/de segurança novo
+demonstrado; risco de confiabilidade e de influência da própria observação permanece.
+
+Parecer: coleta suficientemente restrita para uma futura execução de CI, com as
+limitações acima. Recomenda-se **publicar no PR #27 somente após autorização
+específica**, evitando um PR concorrente para o mesmo bloqueio de validação. Esta
+recomendação não autoriza merge, rerun, aceitação do risco ou encerramento do Gate A.
+Nenhuma publicação nesta etapa; Gates B/C continuam bloqueados.
