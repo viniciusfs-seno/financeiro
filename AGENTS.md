@@ -1,6 +1,12 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-## Referência vigente pós-M5 — 11/11/2026
+## Referência vigente pós-M5 — 30/11/2026
+
+PR #27 incorporado em `ae98843` e PR #28 em `39af54b`. O CI pós-merge
+[46351560970](https://github.com/viniciusfs-seno/financeiro/actions/runs/46351560970)
+passou nos quatro jobs com 218/218 Auth. A regressão C05 passou em Chromium e
+WebKit. As causas específicas das falhas históricas S3/C05/C06 no CI continuam
+inconclusivas. O resultado de 11/11 abaixo é o checkpoint do PR #24.
 
 M5 incorporada pelo PR23/main7fcbeee; PR24 incorporado/main
 `72b4f5b0c79324115e2ab04c4806bc2c9d074c52`. CI pós-merge42989364694,

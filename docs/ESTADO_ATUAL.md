@@ -1,8 +1,19 @@
 # Estado atual — fundação S0–S3 e M1–M5 incorporada
 
-## Referência vigente — 11/11/2026
+## Referência vigente — 30/11/2026
 
-Main verificada: `72b4f5b0c79324115e2ab04c4806bc2c9d074c52`, merge do
+Main validada em `39af54baf5e1f69309a2ddd9a762b91415090ad7`, merge do
+[PR #28](https://github.com/viniciusfs-seno/financeiro/pull/28).
+O [CI pós-merge](https://github.com/viniciusfs-seno/financeiro/actions/runs/46351560970)
+aprovou os quatro jobs: 226/226 domínio, 532/532 SQL/API, restore sintético 3/3,
+199 componentes, 35 Demo/PWA com um skip histórico e 218/218 Auth em Chromium e WebKit.
+O [PR #27](https://github.com/viniciusfs-seno/financeiro/pull/27) estabilizou as
+fixtures da Central e acrescentou diagnóstico S3. O PR #28 manteve as ações da
+ocorrência acima do lembrete e provou a abertura de C05 quando a leitura termina
+durante o clique, nos dois navegadores. A causa específica dos incidentes
+históricos no runner continua inconclusiva.
+
+A validação anterior foi em `72b4f5b0c79324115e2ab04c4806bc2c9d074c52`, merge do
 [PR24](https://github.com/viniciusfs-seno/financeiro/pull/24). A M5 foi incorporada
 pelo [PR23](https://github.com/viniciusfs-seno/financeiro/pull/23), merge
 `7fcbeeec019d744cb9042e729a22aebeacaa7188`. Inventário: **61 migrations**,
@@ -14,7 +25,7 @@ Esta conclusão não autoriza produção, beta, uso de dados reais ou contrataç
 O próximo ciclo é de homologação operacional, com contratos e evidências antes
 de novas aprovações; [matriz OP-01–OP-06 e sequência](S5_INFRA_PRIVACIDADE_E_DECISOES.md).
 
-### Evidência remota pós-merge
+### Evidência histórica pós-merge do PR #24
 
 [CI42989364694](https://github.com/viniciusfs-seno/financeiro/actions/runs/42989364694),
 evento push, tentativa **1**, commit testado **72b4f5b**. A consulta encontrou
@@ -53,7 +64,7 @@ Não houve repetição local das suítes nesta consolidação documental.
 |M5|Exportação privada, exclusão simulada, identidade/convites locais, backup e recuperação sintética, controles operacionais locais|[Relatório M5](S5_RELATORIO_IMPLEMENTACAO.md), [auditoria](S5_AUDITORIA_INDEPENDENTE.md) e [runbook](S5_RUNBOOK_LOCAL.md)|
 
 Todos têm implementação incorporada e evidências locais nas versões indicadas
-pelos respectivos relatórios; a regressão remota integrada acima é a do SHA72b4f5b.
+pelos respectivos relatórios. As provas remotas acima identificam os SHAs testados.
 Isso não atribui testes históricos a versões novas nem comprova todas as combinações.
 **Homologação operacional e disponibilização para usuários reais não estão
 aprovadas em nenhum desses módulos.** A PWA não oferece dados financeiros offline;

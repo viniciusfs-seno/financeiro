@@ -1,6 +1,12 @@
 # M5 — critérios técnicos e homologação pendente
 
-## Leitura pós-merge — 11/11/2026
+## Leitura pós-merge — 30/11/2026
+
+A main `39af54b` passou nos quatro jobs, com 218/218 Auth, incluindo a regressão
+C05 em ambos os navegadores. As evidências e os limites estão no
+[estado atual](ESTADO_ATUAL.md). A referência abaixo é histórica.
+
+### Checkpoint pós-PR #24 — 11/11/2026
 
 Fundação incorporada, main72b4f5b,61migrations. [CI pós-merge42989364694](https://github.com/viniciusfs-seno/financeiro/actions/runs/42989364694)
 aprovou226domínio,528SQL/API,restore3/3,199componentes,35Demo/PWA+1skip
