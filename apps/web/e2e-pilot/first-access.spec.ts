@@ -11,7 +11,7 @@ async function secret(input: Locator, value: string) {
   }, value);
 }
 
-test('homologação: acesso fechado, convite nominal, admissão e recuperação sem readmissão', async ({page}) => {
+test('homologação: acesso fechado, convite nominal, admissão e recuperação sem readmissão', async ({page}, info) => {
   const auth = await readLocalAuth();
   const user = await createLocalTestUser(auth);
   const outsider = await createLocalTestUser(auth);
@@ -31,7 +31,20 @@ test('homologação: acesso fechado, convite nominal, admissão e recuperação 
       await page.getByRole('button', {name:'Entrar',exact:true}).waitFor();
     }
     await page.goto('/entrar');
-    await enter(user.email, user.password);
+    const tls = info.project.use.baseURL === 'https://127.0.0.1:4174';
+    if (tls) {
+      expect(await page.evaluate(() => isSecureContext && location.protocol === 'https:')).toBe(true);
+      const api = 'https://127.0.0.1:15424';
+      const forbidden = await page.request.post(`${api}/auth/v1/admin/generate_link`, {headers:{origin:'https://127.0.0.1:4174'}});
+      expect(forbidden.status()).toBe(404);
+      const foreign = await page.request.post(`${api}/auth/v1/token`, {headers:{origin:'https://other.example.invalid'}});
+      expect(foreign.status()).toBe(404);
+      const sessionResponse = page.waitForResponse(r => r.url().startsWith(`${api}/auth/v1/token?`));
+      await enter(user.email, user.password);
+      expect((await sessionResponse).ok()).toBe(true);
+    } else {
+      await enter(user.email, user.password);
+    }
     await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
     await expect(page.getByRole('heading',{name:'Confirme seu convite'})).toHaveCount(0);
     await exit();

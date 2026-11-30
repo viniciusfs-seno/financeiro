@@ -45,5 +45,8 @@ describe('fronteira Auth e financeira S1-B', () => {
     expect(rehearsalConfig('homologacao', api, 'sb_secret_sintetica', origin, origin)).toBeNull();
     expect(rehearsalConfig('homologacao-local', 'http://127.0.0.1:15421', key, origin, origin)).toBeNull();
     expect(rehearsalConfig('homologacao-local', 'http://127.0.0.1:15421', key, undefined, 'http://127.0.0.1:4173')?.profile).toBe('homologacao');
+    expect(rehearsalConfig('homologacao-https-local', 'https://127.0.0.1:15424', key, undefined, 'https://127.0.0.1:4174')?.profile).toBe('homologacao');
+    expect(rehearsalConfig('homologacao-https-local', 'https://127.0.0.1:15424', key, undefined, origin)).toBeNull();
+    expect(rehearsalConfig('homologacao-https-local', api, key, undefined, 'https://127.0.0.1:4174')).toBeNull();
   });
 });

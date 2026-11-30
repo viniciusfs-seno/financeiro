@@ -4,6 +4,11 @@ export const SESSION_KEY = 'financeiro.local.auth';
 export interface LocalConfig { url: string; key: string; profile?: 'homologacao' }
 
 export function rehearsalConfig(profile: string | undefined, url: string | undefined, key: string | undefined, expectedOrigin: string | undefined, currentOrigin: string): LocalConfig | null {
+  if (profile === 'homologacao-https-local') {
+    if (currentOrigin !== 'https://127.0.0.1:4174' || url !== 'https://127.0.0.1:15424') return null;
+    const config = localConfig('http://127.0.0.1:15421', key);
+    return config && { ...config, url, profile: 'homologacao' };
+  }
   if (profile === 'homologacao-local') {
     if (currentOrigin !== 'http://127.0.0.1:4173') return null;
     const config = localConfig(url, key);

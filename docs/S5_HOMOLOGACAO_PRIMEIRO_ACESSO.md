@@ -113,3 +113,27 @@ No mesmo recorte, passaram 12/12 regressões do perfil local em Chromium/WebKit,
 9/9 testes de componentes e configuração de Auth, e 22/22 testes de admissão,
 controles administrativos e restore com 62 migrations. SQL lint, tipagem e lint
 dirigido passaram. A prova nova do navegador está integrada ao CI de Auth.
+
+### Prova HTTPS em duas origens locais
+
+Com a stack sintética em execução, rodar:
+
+```sh
+node scripts/local-web.mjs build-homologacao-https
+npx --no-install playwright test --config apps/web/playwright.pilot-https.config.ts
+```
+
+O preview serve a SPA em `https://127.0.0.1:4174`. Um proxy local separado
+encaminha o Auth e as RPCs permitidas de `https://127.0.0.1:15424` ao harness.
+O proxy exige a origem exata do preview, recusa as rotas administrativas e
+impede cache de respostas. A configuração normal de homologação HTTPS continua
+exigindo origens externas explícitas e uma chave publicável. O perfil TLS de
+teste usa apenas os dois endereços locais fixos.
+
+O certificado é criado com OpenSSL, fica em memória durante o processo e não
+é instalado no sistema. A exceção de certificado se aplica somente ao contexto
+Playwright desse ensaio. Em Chromium e WebKit, a jornada verifica o contexto
+HTTPS e a resposta real de login da outra origem, além de exercitar convite,
+onboarding e recuperação. Isso valida TLS e chamadas entre origens no laboratório.
+Certificado público, domínio, entrega de e-mail real, infraestrutura e dispositivo
+físico continuam pendentes no ambiente externo.
