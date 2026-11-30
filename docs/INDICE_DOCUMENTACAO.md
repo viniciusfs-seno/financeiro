@@ -10,6 +10,8 @@ ressalvas. Gates B e C bloqueados. O estado atual registra a base e as provas.
   critérios dos Gates B/C, decisões humanas e backlog funcional separado.
 - [Contratos e ensaios para o primeiro acesso](S5_CONTRATO_OPERACIONAL_PILOTO.md):
   direitos, recuperação, segurança administrativa e critérios para a primeira participante.
+- [Homologação da primeira participante](S5_HOMOLOGACAO_PRIMEIRO_ACESSO.md):
+  roteiro local com origem parada e critérios do ambiente HTTPS.
 - [Critérios e homologação](S5_CRITERIOS_E_HOMOLOGACAO.md): provas técnicas e plano físico pendente.
 - [Diagnóstico pós-M5](POST_M5_WEBKIT_DIAGNOSTICO.md): fixture temporal corrigida e
   observabilidade C06; causa inconclusiva na [issue25 aberta](https://github.com/viniciusfs-seno/financeiro/issues/25).
