@@ -102,6 +102,52 @@ test('M2: compra, refund real e encerramento LF-02 com prova selecionada',async(
  await page.getByRole('button',{name:'Atualizar ocorrência'}).click();await page.getByRole('button',{name:'Encerrar por estorno integral',exact:true}).click();await page.getByRole('checkbox',{name:/Estorno de/}).check();await page.getByRole('checkbox',{name:/Confirmei que os estornos/}).check();await page.getByLabel('Motivo da decisão').fill('Fornecedor encerrou obrigação fictícia');await confirmed(page);await expect(page.getByText('Encerrada por estorno integral',{exact:true}).filter({visible:true})).toBeVisible();expect((await f.rpc('get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');
  await f.rpc('mutate_personal_card',{p_request_id:randomUUID(),p_card_id:card.card_id,p_expected_revision:'4',p_action:'correct',p_data:{transaction_id:refund.transaction_id,reason:'Estorno era um erro fictício',replacement:null}});await page.getByRole('button',{name:'Atualizar ocorrência'}).click();await expect(page.getByText('Necessita revisão',{exact:true}).filter({visible:true})).toBeVisible();await expect(page.getByText('Encerrada por estorno integral',{exact:true}).filter({visible:true})).toHaveCount(0);
 });
+test('M2: Reagendar mantém o alvo do clique quando o lembrete termina de carregar', async ({page}) => {
+ const f = await ready();
+ await operate(f, 'C01', 'create_personal_recurrence', {
+  p_terms: {name:'Calendário C05', direction:'expense', nature:'subscription', forecast:{mode:'fixed', amount_minor:'0'}, payment:{medium:'bank', account_id:null, card_id:null}, category_id:null},
+  p_schedule: {frequency:'monthly', anchor_on:'2028-01-31', starts_on:'2028-01-31', ends_before:'2028-04-01'},
+ });
+ await login(page, f.user);
+ await page.goto('/app/recorrencias/calendario');
+ await page.getByLabel('Início do intervalo').fill('2028-01-01');
+ await page.getByLabel('Fim exclusivo do intervalo').fill('2028-04-01');
+ await page.getByRole('button', {name:'Consultar período', exact:true}).click();
+
+ let release!: () => void;
+ const reminderGate = new Promise<void>(resolve => { release = resolve; });
+ await page.route('**/rest/v1/rpc/get_personal_central_reminder', async route => {
+  await reminderGate;
+  await route.continue().catch(() => { throw Error('Não foi possível liberar a leitura do lembrete'); });
+ }, {times:1});
+
+ try {
+  await page.getByRole('button', {name:'Abrir ocorrência de 29/02/2028', exact:true}).click();
+  await expect(page.getByRole('status').filter({hasText:'Consultando lembrete interno…'})).toBeVisible();
+  const reschedule = page.getByRole('button', {name:'Reagendar', exact:true});
+  await reschedule.scrollIntoViewIfNeeded();
+  const box = await reschedule.boundingBox();
+  if (!box) throw Error('Botão Reagendar sem área de clique');
+  const point = {x:box.x + box.width / 2, y:box.y + box.height / 2};
+  const hitsButton = () => reschedule.evaluate((button, {x,y}) => button.contains(document.elementFromPoint(x,y)), point);
+  expect(await hitsButton()).toBe(true);
+
+  await page.mouse.move(point.x, point.y);
+  await page.mouse.down();
+  try {
+   release();
+   await expect(page.getByRole('complementary', {name:'Lembrete interno', exact:true})).toBeVisible();
+   expect(await hitsButton(), 'O lembrete não deve mover Reagendar para fora do ponto pressionado').toBe(true);
+  } finally {
+   await page.mouse.up();
+  }
+  const dialog = page.getByRole('dialog', {name:'Reagendar', exact:true});
+  await expect(dialog.getByLabel('Nova data ajustada', {exact:true})).toBeVisible();
+ } finally {
+  release();
+ }
+});
+
 test('M2: calendário bissexto, reagendamento sem duplicação e condições individuais preservam natureza',async({page},testInfo)=>{
  await observeC05(page,testInfo);
  const f=await ready();
