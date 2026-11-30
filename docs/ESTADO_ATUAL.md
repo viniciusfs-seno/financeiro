@@ -1,4 +1,102 @@
-# Estado atual — S0–S3, S4-A, Central e M1–M4 incorporadas; M5 local
+# Estado atual — fundação S0–S3 e M1–M5 incorporada
+
+## Referência vigente — 30/11/2026
+
+Main validada em `39af54baf5e1f69309a2ddd9a762b91415090ad7`, merge do
+[PR #28](https://github.com/viniciusfs-seno/financeiro/pull/28).
+O [CI pós-merge](https://github.com/viniciusfs-seno/financeiro/actions/runs/46351560970)
+aprovou os quatro jobs: 226/226 domínio, 532/532 SQL/API, restore sintético 3/3,
+199 componentes, 35 Demo/PWA com um skip histórico e 218/218 Auth em Chromium e WebKit.
+O [PR #27](https://github.com/viniciusfs-seno/financeiro/pull/27) estabilizou as
+fixtures da Central e acrescentou diagnóstico S3. O PR #28 manteve as ações da
+ocorrência acima do lembrete e provou a abertura de C05 quando a leitura termina
+durante o clique, nos dois navegadores. A causa específica dos incidentes
+históricos no runner continua inconclusiva.
+
+A validação anterior foi em `72b4f5b0c79324115e2ab04c4806bc2c9d074c52`, merge do
+[PR24](https://github.com/viniciusfs-seno/financeiro/pull/24). A M5 foi incorporada
+pelo [PR23](https://github.com/viniciusfs-seno/financeiro/pull/23), merge
+`7fcbeeec019d744cb9042e729a22aebeacaa7188`. Inventário: **61 migrations**,
+sendo 55 anteriores à M5 e seis M5. O PR24 modificou somente testes e diagnóstico.
+
+**Gate A — APROVADO COM RESSALVAS**, limitado à fundação técnica avaliada.
+**Gate B — implantação operacional: BLOQUEADO. Gate C — convites: BLOQUEADO.**
+Esta conclusão não autoriza produção, beta, uso de dados reais ou contratação.
+O próximo ciclo é de homologação operacional, com contratos e evidências antes
+de novas aprovações; [matriz OP-01–OP-06 e sequência](S5_INFRA_PRIVACIDADE_E_DECISOES.md).
+
+### Evidência histórica pós-merge do PR #24
+
+[CI42989364694](https://github.com/viniciusfs-seno/financeiro/actions/runs/42989364694),
+evento push, tentativa **1**, commit testado **72b4f5b**. A consulta encontrou
+somente essa execução para o commit, sem rerun observado. Resultados de 11/11/2026;
+horários abaixo em **America/Fortaleza (UTC−03)**, não durações das suítes.
+
+|Job|Conclusão e testes efetivamente observados|Término|
+|---|---|---|
+|[core](https://github.com/viniciusfs-seno/financeiro/actions/runs/42989364694/job/130418166902)|SUCCESS; 226/226 domínio|05:45:30|
+|[database](https://github.com/viniciusfs-seno/financeiro/actions/runs/42989364694/job/130418166955)|SUCCESS; 528/528 SQL/API; restore sintético adicional 3/3; lint aprovado|05:56:25|
+|[web](https://github.com/viniciusfs-seno/financeiro/actions/runs/42989364694/job/130418166614)|SUCCESS; 199/199 componentes; 35 Demo/PWA aprovados e um skip histórico|05:49:16|
+|[first-use](https://github.com/viniciusfs-seno/financeiro/actions/runs/42989364694/job/130418166791)|SUCCESS; 214/214 Auth Chromium/WebKit|06:12:18|
+
+As duas jornadas C06 e os cenários positivo/negativo de fatura passaram em ambos
+os navegadores. Não houve nova falha C06 observada nem warning relevante identificado
+na leitura dos logs. O skip histórico é de captura canônica duplicada WebKit,
+não da jornada financeira. Advisors: 160 achados classificados pelo harness;
+o sucesso desse controle não é parecer especializado de segurança.
+Os três testes de restore incluem duas recuperações sintéticas e uma recusa
+esperada por revogação sem alvo; não são três recuperações operacionais concluídas.
+Não houve repetição local das suítes nesta consolidação documental.
+
+### Funcionalidades incorporadas e alcance da comprovação
+
+|Módulo|Implementado na main|Referência de provas locais e limites|
+|---|---|---|
+|S0|Posição financeira por data de corte, saldos derivados|[Relatório S0](RELATORIO_S0.md)|
+|S1|Contas, lançamentos, categorias, transferências e correções auditáveis|[Relatório S1](RELATORIO_S1.md)|
+|S2|Cartões, compras/parcelamentos, faturas, pagamentos e estornos|[Relatório S2](RELATORIO_S2.md)|
+|S3|Importação OFX/CSV, reconciliação, regras pessoais e desfazer|[Relatório S3](RELATORIO_S3.md)|
+|M1 / S4-A|Infraestrutura e motor de recorrências C01–C14/Q01–Q06|[Relatório M1](S4A_M1_RELATORIO_MOTOR_OPERACIONAL.md)|
+|M2|Interface de recorrências e Central de vencimentos|[Relatório M2](S4A_M2_RELATORIO_INTERFACE.md)|
+|Central posterior|Avulsas independentes, evidências exclusivas com M1 e lembretes internos|[Relatório Central](CENTRAL_CONTAS_RELATORIO.md)|
+|M3 / projeção S4-B|Planejamento, metas, reservas virtuais, simulações e projetos|[Relatório M3](S4_M3_RELATORIO_IMPLEMENTACAO.md)|
+|M4|Mobile, PWA/cache público, atualização conservadora e preferências próprias|[Relatório M4](S4_M4_RELATORIO_IMPLEMENTACAO.md)|
+|M5|Exportação privada, exclusão simulada, identidade/convites locais, backup e recuperação sintética, controles operacionais locais|[Relatório M5](S5_RELATORIO_IMPLEMENTACAO.md), [auditoria](S5_AUDITORIA_INDEPENDENTE.md) e [runbook](S5_RUNBOOK_LOCAL.md)|
+
+Todos têm implementação incorporada e evidências locais nas versões indicadas
+pelos respectivos relatórios. As provas remotas acima identificam os SHAs testados.
+Isso não atribui testes históricos a versões novas nem comprova todas as combinações.
+**Homologação operacional e disponibilização para usuários reais não estão
+aprovadas em nenhum desses módulos.** A PWA não oferece dados financeiros offline;
+projeção/reserva/sugestão não são dinheiro realizado, nem comandos automáticos.
+
+### Pendências separadas
+
+- **Técnicas:** [issue25 aberta](https://github.com/viniciusfs-seno/financeiro/issues/25),
+  C06/WebKit de causa inconclusiva e classificação proposta P3 de confiabilidade;
+  nova evidência pode mudar a classificação. A correção temporal da fixture foi
+  demonstrada, mas a instrumentação não corrige causalmente C06. Ver
+  [diagnóstico pós-M5](POST_M5_WEBKIT_DIAGNOSTICO.md). Preservar também instabilidades
+  WebKit anteriores, limites AT-01/AT-06 e escala/histórico/cache P3.
+- **Operacionais:** OP-01–06, revisão jurídica e especializada de segurança,
+  retenção, eliminação real, infraestrutura, suporte, recuperação externa e
+  homologação física. Code Review não substitui parecer especializado, que não
+  possui conclusão separada confirmada.
+- **Futuras:** orçamento geral por categoria/rollover (prioridade explícita),
+  B13/B14/B15, Web Push, recursos nativos e recuperação durável de pedidos incertos.
+  Não são implementações desta etapa nem todos bloqueios obrigatórios do piloto.
+
+Os 87 critérios históricos S4-A, aceites M3 e limites de acessibilidade não
+recebem homologação integral pela contagem de testes. UUID/payload incertos
+continuam em memória; fechamento forçado não cancela COMMIT nem garante recuperação.
+Eliminação permanece somente simulada. Restore sem condição de reaplicar uma
+revogação deve recusar; isso é proteção, não recuperação operacional concluída.
+
+## Histórico de checkpoints — preservar datas e escopos originais
+
+Os registros abaixo descrevem a situação de cada rodada. Expressões como
+“local”, “Draft”, “ainda não incorporada” e proibições dessas rodadas não
+substituem a referência vigente acima nem autorizam operações posteriores.
 
 ## Auditoria M5 exclusivamente local — fechamento
 

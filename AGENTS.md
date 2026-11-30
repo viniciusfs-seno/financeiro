@@ -1,5 +1,36 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Referência vigente pós-M5 — 30/11/2026
+
+PR #27 incorporado em `ae98843` e PR #28 em `39af54b`. O CI pós-merge
+[46351560970](https://github.com/viniciusfs-seno/financeiro/actions/runs/46351560970)
+passou nos quatro jobs com 218/218 Auth. A regressão C05 passou em Chromium e
+WebKit. As causas específicas das falhas históricas S3/C05/C06 no CI continuam
+inconclusivas. O resultado de 11/11 abaixo é o checkpoint do PR #24.
+
+M5 incorporada pelo PR23/main7fcbeee; PR24 incorporado/main
+`72b4f5b0c79324115e2ab04c4806bc2c9d074c52`. CI pós-merge42989364694,
+tentativa1,push:core/database/web/first-use success;226domínio,528SQL/API,
+restore3/3,199componentes,35Demo/PWA+1skip histórico e214Auth Chromium/WebKit.
+61migrations. Gate A **APROVADO COM RESSALVAS**, somente fundação técnica.
+C06 continua inconclusivo na [issue25 aberta](https://github.com/viniciusfs-seno/financeiro/issues/25);
+verde não é correção causal nem homologação operacional. Gates B/C bloqueados.
+
+Consolidação preparada em commit local603d0ed na branch
+`docs/post-m5-consolidacao-operacional`. Em11/11/2026,o proprietário autorizou
+pontualmente revisar/corrigir documentação,publicar somente essa branch como
+um único PR Draft contra main e acompanhar/analisar seu CI. Não é permissão
+permanente de publicação,merge ou deploy. Sem auto-merge,produto,testes,SQL,
+workflows,implementação de OPs,serviços hospedados,pagos,e-mail,convites,dados
+reais ou eliminação; Gates B/C exigem aprovações humanas independentes.
+Preservar61migrations,64capturas e volume. Referências atuais em
+[estado](docs/ESTADO_ATUAL.md),[OP-01–06 e gates](docs/S5_INFRA_PRIVACIDADE_E_DECISOES.md)
+e [homologação](docs/S5_CRITERIOS_E_HOMOLOGACAO.md). Contratos aprovados continuam
+válidos; textos abaixo são checkpoints históricos, não o estado remoto atual.
+Sem aprovação especializada de segurança confirmada; eliminação só simulada,
+restore falha fechado quando não consegue reaplicar revogação. Não contornar
+essa recusa. Homologação física/jurídica,AT-01/AT-06 e escala continuam limitadas.
+
 ## Publicação Draft M5 autorizada —09/11/2026
 
 CI42555900501 em23b4a2a:core/database/web success,528SQL+restore3/3;
@@ -645,7 +676,11 @@ Continuam proibidos push/merge sem autorização, infraestrutura hospedada, depl
 serviços pagos e uso financeiro real. O contrato S1-D cobre quatro naturezas;
 cartões seguem o complemento S2, ambos preservados.
 
-Este repositório contém um app financeiro pessoal web responsivo, com contas, movimentações, histórico, Panorama, cartões, faturas e calendário locais. S3 acrescenta importação OFX/CSV, reconciliação, regras pessoais e desfazer auditável, já na `main`. Planejamento geral e hábitos estão apenas propostos na S4; gamificação permanece futura. Nenhuma implantação do produto, projeto Supabase hospedado ou dado financeiro real.
+Este repositório contém um app financeiro pessoal web responsivo. O inventário
+vigente S0–M5 e suas limitações estão no início deste arquivo e em
+`docs/ESTADO_ATUAL.md`; descrições anteriores retratam seus checkpoints.
+Planejamento M3 existe; orçamento mensal geral, hábitos e gamificação continuam
+futuros. Nenhuma implantação do produto, Supabase hospedado ou dado real autorizado.
 
 ## Antes de qualquer tarefa
 
