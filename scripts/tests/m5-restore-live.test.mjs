@@ -63,3 +63,42 @@ test('M5 remote review: restore refuses a revoked participant whose identity pre
   await assert.rejects(rehearse(backup.backup,backup.key,overlay.overlay,[{kind:'participant',user_id:f.user}]),/M5_RESTORE_REVOCATION_TARGET_MISSING/);
  }finally{await db.query('rollback');if(f)await db.query('select private.m5_revoke_participant($1)',[f.user]);await db.end();}
 });
+
+test('OP-01/02: restore reapplies export revocation to a previously downloadable package', async () => {
+ const db = await connect();
+ const request = randomUUID();
+ let f;
+ async function asOwner(run) {
+  await db.query('begin');
+  try {
+   await db.query('set local role authenticated');
+   const amr = [{method:'password', timestamp:Math.floor(Date.now()/1000)}];
+   await db.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",
+    [f.user, JSON.stringify({sub:f.user, session_id:f.sid, amr})]);
+   await run();
+   await db.query('commit');
+  } catch (error) {
+   await db.query('rollback');
+   throw error;
+  }
+ }
+ try {
+  f = await syntheticIdentity(db);
+  await asOwner(async () => {
+   await db.query("select public.request_personal_privacy_package($1,'export',$2)", [request,f.space]);
+   const {rows} = await db.query("select public.get_personal_privacy_package($1)->'package'->>'actor_id' actor", [request]);
+   assert.equal(rows[0].actor, f.user);
+  });
+  const backup = await capture();
+  await asOwner(() => db.query('select public.revoke_personal_privacy_package($1)', [request]));
+  const overlay = await recoveryOverlay(backup.backup, backup.key);
+  const probe = {kind:'export', user_id:f.user, request_id:request};
+  await assert.rejects(rehearse(backup.backup, backup.key, null, [probe]), /M5_RESTORE_EXPORT_REVOCATION_NOT_PROVEN/);
+  const result = await rehearse(backup.backup, backup.key, overlay.overlay, [probe]);
+  assert.equal(result.denial_probes, 1);
+  assert.equal(result.revocations.idempotent, true);
+  assert.equal(result.revived_sessions, 0);
+ } finally {
+  await db.end();
+ }
+});
