@@ -51,7 +51,7 @@ node --test scripts/tests/pilot-source-off.test.mjs
 | Ordem | Entrega | Evidência para avançar |
 | --- | --- | --- |
 | 1 | Escolher projeto de hospedagem e backend separados para homologação, região, domínio de teste, caixa de e-mail controlada, responsáveis e teto de gasto. | Inventário dos serviços, credenciais distintas da operação futura, redirects HTTPS explícitos e cadastro fechado. |
-| 2 | Criar um perfil de build explícito para o piloto e um fluxo de primeiro acesso no navegador. O perfil de teste local continua aceitando somente loopback e identidades fictícias. No piloto, usar convite nominal, confirmação de posse do e-mail, login, aceitação da admissão e onboarding. | Build de homologação aponta exclusivamente para o projeto esperado. A configuração atual impõe loopback e `@example.invalid`, e a aceitação de convite hoje foi exercitada via RPC/harness. Demonstrar o fluxo completo HTTPS e a recusa sem convite antes de testar com participante real. |
+| 2 | Usar o perfil separado de build e o fluxo de primeiro acesso implementado para homologação. Demonstrar convite nominal, confirmação de posse do e-mail, login, aceitação da admissão e onboarding no ambiente escolhido. | O fluxo já passou no navegador com Auth sintético local. Falta demonstrá-lo no projeto HTTPS esperado, com a caixa de teste verificada pelo provedor e a recusa sem convite. |
 | 3 | Ensaiar e-mail no ambiente de homologação, recuperação de acesso, revogação, expiração, troca de senha, suporte e suspensão. | Caixa de teste sob controle da equipe, links restritos ao domínio esperado, conta não convidada negada e JWT antigo sem acesso após revogação. Revisar cada canal de backend que estiver habilitado. |
 | 4 | Separar custódia de backup, chave e registro durável de revogações. Exercitar recuperação em outra máquina ou domínio de falha. | Recuperar com origem indisponível, validar o ponto mais recente de revogações e impedir reabertura com artefatos incompletos. Medir RPO/RTO operacional. |
 | 5 | Executar o roteiro físico com contas sintéticas no ambiente HTTPS e concluir revisão de privacidade e segurança. | Registrar dispositivo, SO, navegador e SHA. Testar login, recuperação, teclado/leitor, PWA/offline, isolamento, exportação privada e suspensão. Aprovar retenção, direitos, suporte, incidentes e retorno seguro. |
@@ -60,3 +60,56 @@ O convite da primeira participante depende de B validado, aprovação nominal em
 aviso de privacidade disponível e responsáveis de suporte e suspensão identificados.
 O [contrato operacional](S5_CONTRATO_OPERACIONAL_PILOTO.md) detalha direitos,
 retenção, recuperação e limites das provas locais.
+
+## Perfil de homologação e primeiro acesso
+
+O perfil padrão conserva loopback e `@example.invalid`. O comando abaixo injeta
+somente configuração pública do harness, exige o preview em `127.0.0.1:4173` e
+executa a jornada separada de convite e recuperação em Chromium e WebKit.
+
+```sh
+node scripts/local-db.mjs start
+node scripts/local-db.mjs migrate
+node scripts/local-web.mjs build-homologacao
+npx --no-install playwright test --config apps/web/playwright.pilot.config.ts
+node scripts/local-db.mjs stop
+```
+
+Para o futuro projeto HTTPS de homologação, configurar o build com
+`VITE_FINANCEIRO_PROFILE=homologacao`, a origem HTTPS exata do frontend em
+`VITE_FINANCEIRO_WEB_ORIGIN`, a origem canônica HTTPS do projeto Supabase em
+`VITE_SUPABASE_URL` e somente a chave `sb_publishable_…` em
+`VITE_SUPABASE_PUBLISHABLE_KEY`. O Vite recusa configuração inválida antes de
+empacotar. O navegador também exige que a origem onde a aplicação abriu seja a
+origem configurada. Servir as rotas do React Router pelo fallback para `index.html`,
+incluindo `/entrar`, `/recuperar`, `/comecar` e `/app`.
+
+A pessoa entra em uma conta previamente criada e verificada no ambiente de
+homologação. A UI recebe o código individual em um campo mascarado, sem colocá-lo
+em URL ou armazenamento. A admissão continua no servidor e o resultado confere
+o acesso novamente. O fluxo de recuperação recebe um código enviado pelo
+operador, usa uma sessão Auth efêmera separada e encerra essa sessão após alterar
+a senha. A pessoa entra novamente; recuperar senha não reativa admissão. A UI
+não cria contas nem dispara e-mails nesta etapa.
+
+A migration acrescenta somente a consulta de confirmação de acesso para o novo
+perfil. Ela exige um participante ativo e piloto habilitado, e aplica o gate
+existente. Antes de publicar o ambiente, confirmar a configuração de Auth sem
+cadastro público e provar que o hook está ativo no backend, inclusive em chamadas
+HTTP diretas. O harness, deliberadamente, mantém a compatibilidade dos testes
+legados quando o piloto está desabilitado; essa configuração não serve para um
+backend exposto. A nova guarda impede a interface de abrir o panorama nessa
+condição, mas não substitui o controle do servidor em cada chamada de dados.
+
+Validação local do novo perfil: **2/2** em Chromium/WebKit. A jornada recusou
+acesso com piloto desabilitado, recusou o código na outra conta, criou o espaço
+na conta correta e recuperou a senha sem readmitir a identidade revogada. Não
+foi observado armazenamento persistente da sessão de recuperação na aba. Um
+build com origens HTTPS fictícias aceitou uma chave pública sintética e recusou
+uma chave privilegiada antes de gerar assets. Nenhuma dessas provas conectou a
+um fornecedor, validou entrega de e-mail externo ou usou dados reais.
+
+No mesmo recorte, passaram 12/12 regressões do perfil local em Chromium/WebKit,
+9/9 testes de componentes e configuração de Auth, e 22/22 testes de admissão,
+controles administrativos e restore com 62 migrations. SQL lint, tipagem e lint
+dirigido passaram. A prova nova do navegador está integrada ao CI de Auth.

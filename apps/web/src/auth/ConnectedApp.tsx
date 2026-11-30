@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Waves } from 'lucide-react';
-import { clearAuthStorage, createLocalClient, localConfig, type LocalConfig } from './local-client';
+import { clearAuthStorage, createLocalClient, localConfig, rehearsalConfig, type LocalConfig } from './local-client';
+import { PilotInvitation, PilotRecovery } from './PilotAccess';
 import { OnboardingInputError, readCompletion, readContext, readSnapshot, type AccountSnapshot, type Context, type OnboardingRequest } from './contracts';
 import { Onboarding } from './Onboarding';
 import { PersonalSpace } from './PersonalSpace';
@@ -14,7 +15,7 @@ import {Privacy,type PrivacyAccess} from '../features/privacy/Privacy';
 import {useProtectedOperations} from '../pwa/protection';
 
 function AccessFrame({ children }: { children: React.ReactNode }) {
-  return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">DESENVOLVIMENTO LOCAL</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
+  return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">{config?.profile ? 'HOMOLOGAÇÃO SINTÉTICA' : 'DESENVOLVIMENTO LOCAL'}</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
 }
 function Login({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
@@ -22,18 +23,19 @@ function Login({ client }: { client: SupabaseClient }) {
   const pending = useRef(false);
   async function login(event: React.FormEvent) {
     event.preventDefault(); if (pending.current) return;
-    if (!/^[\w.+-]+@example\.invalid$/.test(email) || !password) { setError('Use um usuário fictício @example.invalid e sua senha local.'); return; }
+    const validEmail = config?.profile ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) : /^[\w.+-]+@example\.invalid$/.test(email);
+    if (!validEmail || !password) { setError(config?.profile ? 'Informe seu e-mail de homologação e a senha.' : 'Use um usuário fictício @example.invalid e sua senha local.'); return; }
     pending.current = true; setBusy(true); setError('');
     try {
       const { error } = await client.auth.signInWithPassword({ email, password });
       setPassword('');
-      if (error) setError('Não foi possível entrar. Confira as credenciais locais e a conexão.');
-    } catch { setPassword(''); setError('Conexão local indisponível. Tente novamente.'); }
+      if (error) setError(config?.profile ? 'Não foi possível entrar. Confira as credenciais e a conexão.' : 'Não foi possível entrar. Confira as credenciais locais e a conexão.');
+    } catch { setPassword(''); setError(config?.profile ? 'Conexão indisponível. Tente novamente.' : 'Conexão local indisponível. Tente novamente.'); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <AccessFrame><section className="login-grid panel"><div className="login-story"><span className="eyebrow">UM PASSO DE CADA VEZ</span><h1>Mais clareza.<br />Mais espaço para viver.</h1><p>Comece pelo que você tem hoje. O resto, a gente organiza aos poucos.</p><div className="login-orbit" aria-hidden="true"><Waves size={80} /></div><span>Ambiente descartável · somente dados fictícios</span></div><div className="login-form"><h2>Entre no seu espaço</h2><p>Use o usuário de teste criado no computador. O cadastro público e a recuperação por e-mail ainda não estão disponíveis.</p><form className="access-form" onSubmit={e => void login(e)} noValidate><label>E-mail de teste<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label><label>Senha local<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></form><p className="onboarding-note">A sessão fica nesta aba. Sair limpa os dados exibidos. Use Sair antes de compartilhar o computador.</p></div></section></AccessFrame>;
+  return <AccessFrame><section className="login-grid panel"><div className="login-story"><span className="eyebrow">UM PASSO DE CADA VEZ</span><h1>Mais clareza.<br />Mais espaço para viver.</h1><p>Comece pelo que você tem hoje. O resto, a gente organiza aos poucos.</p><div className="login-orbit" aria-hidden="true"><Waves size={80} /></div><span>Ambiente descartável · somente dados fictícios</span></div><div className="login-form"><h2>Entre no seu espaço</h2><p>{config?.profile ? 'Use a conta de homologação fornecida pela equipe.' : 'Use o usuário de teste criado no computador. O cadastro público e a recuperação por e-mail ainda não estão disponíveis.'}</p><form className="access-form" onSubmit={e => void login(e)} noValidate><label>{config?.profile ? 'E-mail de homologação' : 'E-mail de teste'}<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label><label>{config?.profile ? 'Senha' : 'Senha local'}<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></form>{config?.profile && <Link to="/recuperar">Usar código de recuperação</Link>}<p className="onboarding-note">A sessão fica nesta aba. Sair limpa os dados exibidos. Use Sair antes de compartilhar o computador.</p></div></section></AccessFrame>;
 }
-type Load = { kind: 'loading' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
+type Load = { kind: 'loading' } | { kind: 'invite' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
 function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signOut: () => void; user: string }) {
   const protectedOperation=useProtectedOperations();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -47,7 +49,7 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
   }, [client]);
   const privacy:PrivacyAccess={user,reauthenticate:async password=>{
     const current=await client.auth.getUser();
-    if(current.error||current.data.user?.id!==user||!current.data.user.email?.endsWith('@example.invalid'))throw Error('LOCAL_IDENTITY_REQUIRED');
+    if(current.error||current.data.user?.id!==user||!current.data.user.email||(!config?.profile&&!current.data.user.email.endsWith('@example.invalid')))throw Error('IDENTITY_REQUIRED');
     const result=await client.auth.signInWithPassword({email:current.data.user.email,password});
     if(result.error||result.data.user?.id!==user)throw Error('REAUTH_REQUIRED');
   }};
@@ -55,6 +57,15 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     const current = ++generation.current, abort = new AbortController();
     async function load() {
       try {
+        if (config?.profile) {
+          const access = await client.rpc('confirm_beta_financial_access').abortSignal(AbortSignal.any([abort.signal,AbortSignal.timeout(15000)]));
+          if (generation.current !== current) return;
+          if (access.error?.code === '42501' && access.error.message === 'PILOT_ACCESS_REQUIRED') {
+            setLoad({ kind:'invite' });
+            return;
+          }
+          if (access.error || access.data !== true) throw Error('Acesso de homologação indisponível');
+        }
         const response = await client.rpc('get_personal_onboarding_context').abortSignal(abort.signal);
         if (response.error) throw response.error;
         const context = readContext(response.data);
@@ -91,6 +102,7 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     if (generation.current === current) { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }
   }
   if (load.kind === 'loading') return <AccessFrame><section className="panel access-state"><h1>Preparando seu espaço</h1><p role="status">Consultando seu primeiro uso com segurança…</p><button className="text-button" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
+  if (load.kind === 'invite') return <AccessFrame><PilotInvitation client={client} retry={() => { setLoad({ kind:'loading' });setRevision(r => r + 1); }} signOut={signOut}/></AccessFrame>;
   if (load.kind === 'error') return <AccessFrame><section className="panel access-state"><h1>Não conseguimos consultar seu espaço</h1><p role="alert">Verifique o Supabase local. Nenhuma amostra será usada no lugar dos seus dados.</p><button className="button primary" disabled={protectedOperation} onClick={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }}>Tentar novamente</button><button className="text-button" onClick={signOut}>Sair desta sessão</button></section><Privacy rpc={rpc} access={privacy} space={null}/></AccessFrame>;
   if (load.context.state === 'not_started') {
     if (pathname !== '/comecar') return <Navigate to="/comecar" replace />;
@@ -111,7 +123,7 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     return snapshot;
   }
   return <ExperienceBoundary key={user} rpc={rpc} user={user} signOut={signOut}><PersonalSpace rpc={rpc} snapshot={load.snapshot} signOut={signOut}
-    privacy={privacy}
+    privacy={privacy} rehearsal={!!config?.profile}
     readOrigins={centralOriginReader(rpc,space)}
     submitAccount={(request, signal) => submitAccount(client, request, space, signal)} refreshAccounts={refreshAccounts}
     refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} /></ExperienceBoundary>;
@@ -121,6 +133,7 @@ function AuthLifecycle({ config, reset }: { config: LocalConfig; reset: () => vo
   const [session, setSession] = useState<Session | null | undefined>();
   const [failed, setFailed] = useState(false);
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   useEffect(() => {
     let active = true;
     let instance: ReturnType<typeof createLocalClient> | undefined;
@@ -153,10 +166,13 @@ function AuthLifecycle({ config, reset }: { config: LocalConfig; reset: () => vo
   }
   if (failed) return <AccessFrame><section className="panel access-state"><h1>Sessão local indisponível</h1><p role="alert">Permita o armazenamento de sessão nesta aba e recarregue.</p></section></AccessFrame>;
   if (!runtime || session === undefined) return <AccessFrame><p role="status">Verificando sessão local…</p></AccessFrame>;
+  if (config.profile && pathname === '/recuperar') return <AccessFrame><PilotRecovery config={config} signedIn={!!session} finish={() => { signOut(); navigate('/entrar',{replace:true}); }}/></AccessFrame>;
   if (!session) return pathname === '/entrar' ? <Login client={runtime.client} /> : <Navigate to="/entrar" replace />;
   return <SessionSpace key={session.user.id} user={session.user.id} client={runtime.client} signOut={signOut} />;
 }
-const config = localConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
+const profile = import.meta.env.VITE_FINANCEIRO_PROFILE;
+const config = profile ? rehearsalConfig(profile, import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, import.meta.env.VITE_FINANCEIRO_WEB_ORIGIN, window.location.origin)
+  : localConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
 export default function ConnectedApp() {
   const [generation, setGeneration] = useState(0);
   function reset() { clearAuthStorage(); setGeneration(g => g + 1); }

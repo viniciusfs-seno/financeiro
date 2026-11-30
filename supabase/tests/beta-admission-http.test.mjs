@@ -11,13 +11,19 @@ test('M5 real HTTP gate: enabled pilot denies uninvited identity and original JW
  const rpc=(session,method,body={})=>fetch(auth.url+'/rest/v1/rpc/'+method,{method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},body:JSON.stringify(body)});
  try{
   const onboard=await rpc(sa,'complete_personal_onboarding',{p_request_id:randomUUID(),p_space_name:'Beta fictício M5',p_timezone:'UTC',p_account_name:'Conta fictícia',p_opening_amount_minor:'10000',p_opening_on:'2020-01-01'});assert.equal(onboard.status,200);
+  const disabled=await rpc(sa,'confirm_beta_financial_access');
+  assert.equal(disabled.status,403);assert.equal((await disabled.json()).message,'PILOT_PROFILE_UNAVAILABLE');
+  assert.equal((await db.query("select has_function_privilege('anon','public.confirm_beta_financial_access()','EXECUTE') allowed")).rows[0].allowed,false);
   const token=randomBytes(32).toString('hex');await db.query('select private.m5_issue_invitation($1,$2)',[a.email,token]);
   await db.query('update private.m5_pilot_control set enabled=true');
   assert.equal((await rpc(sb,'get_personal_account_snapshot')).status,403);
+  assert.equal((await rpc(sb,'confirm_beta_financial_access')).status,403);
   const accepted=await rpc(sa,'accept_local_beta_invitation',{p_token:token});assert.equal(accepted.status,200);
   assert.equal((await accepted.json()).accepted,true);assert.equal((await rpc(sa,'get_personal_account_snapshot')).status,200);
+  const ready=await rpc(sa,'confirm_beta_financial_access');assert.equal(ready.status,200);assert.equal(await ready.json(),true);
   await db.query('select private.m5_revoke_participant($1)',[sa.user.id]);
   assert.equal((await rpc(sa,'get_personal_account_snapshot')).status,403);
+  assert.equal((await rpc(sa,'confirm_beta_financial_access')).status,403);
   assert.equal((await rpc(sa,'request_personal_privacy_package',{p_request_id:randomUUID(),p_kind:'export',p_space_id:null})).status,403);
   assert.equal((await db.query('select count(*)::int n from auth.sessions where user_id=$1',[sa.user.id])).rows[0].n>0,true,'session remains: denial is admission enforcement, not token expiry');
   const rightsSession=await signIn(a);
