@@ -3,6 +3,8 @@
 A rodada local usa o projeto sintético `financeiro-s0-test`, com acesso via
 loopback e dados `@example.invalid`. A restauração funciona em outro contêiner,
 sem rede nem portas publicadas. A homologação HTTPS externa é uma etapa distinta.
+Os critérios operacionais e o emissor hospedado estão em
+[Liberação da primeira participante](S5_PRIMEIRA_PARTICIPANTE.md).
 
 ## Ensaio integrado de operação
 
