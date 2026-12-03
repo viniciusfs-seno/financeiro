@@ -9,6 +9,12 @@ Objetivo: duas contas nominais, um espaço pessoal por pessoa e acesso HTTPS per
 - O operador usa uma conexão administrativa protegida e aplicações parametrizadas. A credencial fica no operador, fora do browser, do build, do Git e do histórico do terminal. Registrar apenas protocolo, responsável, decisão e data. O código bruto segue pelo canal privado aprovado e fica fora de logs, URLs, banco e arquivos de build. Confirmar posse do e-mail pelo serviço de Auth antes de emitir o convite do Financeiro.
 - Em um projeto novo, configurar `hosted=true, enabled=true, suspended=true` na mesma transação administrativa antes de habilitar tráfego real. Confirmar o hook PostgREST e o bloqueio por HTTP. O modo hospedado exige admissão ativa. Para suspender, usar `m5_set_suspension` e verificar a recusa com a sessão já aberta. A configuração legada sem admissão existe para o harness local.
 
+### Senha provisória
+
+- Com o piloto suspenso, preparar apenas as identidades nominais no Auth, preservando a verificação de posse do e-mail. Definir uma senha aleatória diferente por pessoa e registrar a exigência com `private.m5_arm_initial_password`. Os endereços e as senhas ficam fora do repositório e dos registros de execução. A preparação é válida por sete dias e não cria admissão nem espaço financeiro.
+- A primeira sessão mostra **Crie sua senha**. A alteração passa pelo Supabase Auth. `complete_pilot_initial_password` exige sessão válida, e-mail confirmado e alteração comprovada antes de concluir. O gate financeiro exige novo login e rejeita as sessões criadas antes da troca. A senha provisória nunca concede acesso financeiro nem substitui o código de admissão.
+- Antes de reabrir uma restauração, conferir quais credenciais provisórias poderiam ter voltado com a cópia e rotacioná-las com o piloto suspenso. A prova de restore local e a exclusão do material de autenticação na exportação de dados não homologam essa rotina operacional.
+
 ## Publicação e bloqueios verificáveis
 
 | Etapa | Evidência de conclusão |

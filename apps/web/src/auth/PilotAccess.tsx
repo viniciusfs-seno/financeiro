@@ -2,6 +2,56 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { LocalConfig } from './local-client';
 
+export function PilotInitialPassword({ client, finish }: {client:SupabaseClient; finish:()=>void}) {
+  const [password, setPassword] = useState('');
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const pending = useRef(false);
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (pending.current) return;
+    if (password !== confirmation || new TextEncoder().encode(password).length > 72) {
+      setError('Confirme a mesma senha nos dois campos e use até 72 bytes.');
+      return;
+    }
+    pending.current = true;
+    setBusy(true);
+    setError('');
+    try {
+      // The previous update may have succeeded even if its response was lost.
+      const checked = await client.rpc('complete_pilot_initial_password');
+      if (checked.error?.message === 'PILOT_PASSWORD_CHANGE_REQUIRED') {
+        const updated = await client.auth.updateUser({ password });
+        if (updated.error) throw updated.error;
+        const completed = await client.rpc('complete_pilot_initial_password');
+        if (completed.error || completed.data !== true) throw completed.error ?? Error();
+      } else if (checked.error || checked.data !== true) throw checked.error ?? Error();
+      finish();
+    } catch {
+      setError('Não foi possível concluir a troca. Confira a senha e tente novamente ou fale com quem convidou você.');
+    } finally {
+      setPassword('');
+      setConfirmation('');
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+
+  return <section className="panel access-state">
+    <h1>Crie sua senha</h1>
+    <p>Troque a senha provisória por uma de sua escolha, com pelo menos 12 caracteres. Depois, entre novamente com a nova senha.</p>
+    <form className="access-form" onSubmit={e => void submit(e)}>
+      <label>Nova senha<input name="new-password" type="password" minLength={12} required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
+      <label>Confirme a nova senha<input name="confirm-password" type="password" minLength={12} required autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label>
+      {error && <p role="alert">{error}</p>}
+      <button className="button primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar e voltar para entrar'}</button>
+    </form>
+    <button className="text-button" disabled={busy} onClick={finish}>Sair desta sessão</button>
+  </section>;
+}
+
 export function PilotInvitation({ client, retry, signOut }: {client:SupabaseClient; retry:()=>void; signOut:()=>void}) {
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);

@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Waves } from 'lucide-react';
 import { clearAuthStorage, createLocalClient, localConfig, rehearsalConfig, type LocalConfig } from './local-client';
-import { PilotInvitation, PilotRecovery } from './PilotAccess';
+import { PilotInitialPassword, PilotInvitation, PilotRecovery } from './PilotAccess';
 import { OnboardingInputError, readCompletion, readContext, readSnapshot, type AccountSnapshot, type Context, type OnboardingRequest } from './contracts';
 import { Onboarding } from './Onboarding';
 import { PersonalSpace } from './PersonalSpace';
@@ -35,7 +35,7 @@ function Login({ client }: { client: SupabaseClient }) {
   }
   return <AccessFrame><section className="login-grid panel"><div className="login-story"><span className="eyebrow">UM PASSO DE CADA VEZ</span><h1>Mais clareza.<br />Mais espaço para viver.</h1><p>Comece pelo que você tem hoje. O resto, a gente organiza aos poucos.</p><div className="login-orbit" aria-hidden="true"><Waves size={80} /></div><span>Ambiente descartável · somente dados fictícios</span></div><div className="login-form"><h2>Entre no seu espaço</h2><p>{config?.profile ? 'Use a conta de homologação fornecida pela equipe.' : 'Use o usuário de teste criado no computador. O cadastro público e a recuperação por e-mail ainda não estão disponíveis.'}</p><form className="access-form" onSubmit={e => void login(e)} noValidate><label>{config?.profile ? 'E-mail de homologação' : 'E-mail de teste'}<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label><label>{config?.profile ? 'Senha' : 'Senha local'}<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></form>{config?.profile && <Link to="/recuperar">Usar código de recuperação</Link>}<p className="onboarding-note">A sessão fica nesta aba. Sair limpa os dados exibidos. Use Sair antes de compartilhar o computador.</p></div></section></AccessFrame>;
 }
-type Load = { kind: 'loading' } | { kind: 'invite' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
+type Load = { kind: 'loading' } | { kind: 'invite' } | { kind: 'password' } | { kind: 'password-expired' } | { kind: 'password-sign-in' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
 function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signOut: () => void; user: string }) {
   const protectedOperation=useProtectedOperations();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -60,6 +60,15 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
         if (config?.profile) {
           const access = await client.rpc('confirm_beta_financial_access').abortSignal(AbortSignal.any([abort.signal,AbortSignal.timeout(15000)]));
           if (generation.current !== current) return;
+          if (access.error?.code === '42501') {
+            const passwordState = {
+              PILOT_PASSWORD_CHANGE_REQUIRED: 'password',
+              PILOT_PASSWORD_EXPIRED: 'password-expired',
+              PILOT_PASSWORD_SIGN_IN_AGAIN: 'password-sign-in',
+            } as const;
+            const kind = passwordState[access.error.message as keyof typeof passwordState];
+            if (kind) { setLoad({ kind }); return; }
+          }
           if (access.error?.code === '42501' && access.error.message === 'PILOT_ACCESS_REQUIRED') {
             setLoad({ kind:'invite' });
             return;
@@ -102,6 +111,12 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     if (generation.current === current) { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }
   }
   if (load.kind === 'loading') return <AccessFrame><section className="panel access-state"><h1>Preparando seu espaço</h1><p role="status">Consultando seu primeiro uso com segurança…</p><button className="text-button" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
+  if (load.kind === 'password') return <AccessFrame><PilotInitialPassword client={client} finish={signOut}/></AccessFrame>;
+  if (load.kind === 'password-expired' || load.kind === 'password-sign-in') return <AccessFrame><section className="panel access-state">
+    <h1>{load.kind === 'password-expired' ? 'Senha provisória expirada' : 'Entre com sua nova senha'}</h1>
+    {load.kind === 'password-expired' && <p>Peça uma nova senha provisória a quem convidou você.</p>}
+    <button className="button primary" onClick={signOut}>Voltar para entrar</button>
+  </section></AccessFrame>;
   if (load.kind === 'invite') return <AccessFrame><PilotInvitation client={client} retry={() => { setLoad({ kind:'loading' });setRevision(r => r + 1); }} signOut={signOut}/></AccessFrame>;
   if (load.kind === 'error') return <AccessFrame><section className="panel access-state"><h1>Não conseguimos consultar seu espaço</h1><p role="alert">Verifique o Supabase local. Nenhuma amostra será usada no lugar dos seus dados.</p><button className="button primary" disabled={protectedOperation} onClick={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }}>Tentar novamente</button><button className="text-button" onClick={signOut}>Sair desta sessão</button></section><Privacy rpc={rpc} access={privacy} space={null}/></AccessFrame>;
   if (load.context.state === 'not_started') {

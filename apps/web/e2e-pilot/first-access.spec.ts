@@ -107,3 +107,36 @@ test('homologação: acesso fechado, convite nominal, admissão e recuperação 
     } finally { await db.end(); }
   }
 });
+
+test('homologação: troca a senha provisória antes de acessar o Financeiro', async ({page}) => {
+  const auth = await readLocalAuth();
+  const user = await createLocalTestUser(auth);
+  const db = await connect();
+  const replacement = 'New-1!' + randomBytes(20).toString('hex');
+  try {
+    await db.query('update private.m5_pilot_control set hosted=true,enabled=true,suspended=true');
+    await db.query('select private.m5_arm_initial_password($1)',[user.id]);
+    await page.goto('/entrar');
+    async function login(password: string) {
+      await page.getByLabel('E-mail de homologação').fill(user.email);
+      await secret(page.getByLabel('Senha',{exact:true}),password);
+      await page.getByRole('button',{name:'Entrar',exact:true}).click();
+    }
+    await login(user.password);
+    await expect(page.getByRole('heading',{name:'Crie sua senha'})).toBeVisible();
+    await expect(page.getByTestId('personal-total')).toHaveCount(0);
+    await secret(page.getByLabel('Nova senha',{exact:true}),replacement);
+    await secret(page.getByLabel('Confirme a nova senha'),replacement);
+    await page.getByRole('button',{name:'Salvar e voltar para entrar'}).click();
+    await expect(page.getByRole('button',{name:'Entrar',exact:true})).toBeVisible();
+    await login(user.password);
+    await expect(page.getByRole('alert')).toContainText('Não foi possível entrar');
+    await login(replacement);
+    await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Crie sua senha'})).toHaveCount(0);
+    await expect(page.getByTestId('personal-total')).toHaveCount(0);
+  } finally {
+    try { await db.query('update private.m5_pilot_control set hosted=false,enabled=false,suspended=false'); }
+    finally { await db.end(); }
+  }
+});
