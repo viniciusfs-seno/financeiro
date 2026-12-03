@@ -59,10 +59,14 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
   const screen = newAccount ? '/app/contas' : newMovement || detailId || importing ? '/app/movimentacoes' : pathname.startsWith('/app/ajustes/') ? '/app/ajustes' : pathname.startsWith('/app/recorrencias/')?'/app/recorrencias':pathname;
   const title = destinations.find(d => d.to === screen)?.label;
   const previous = useRef(pathname);
+  const moreAreas = useRef<HTMLDetailsElement>(null);
   // Focus before paint so navigation cannot interrupt the first field edit (WebKit).
   useLayoutEffect(() => {
     const wasDialog = ['/app/contas/nova', '/app/novo-lancamento'].includes(previous.current) || previous.current.startsWith('/app/movimentacoes/');
-    if (previous.current !== pathname && !newAccount && !newMovement && !detailId && !wasDialog) document.getElementById('page-title')?.focus();
+    if (previous.current !== pathname) {
+      if (moreAreas.current) moreAreas.current.open = false;
+      if (!newAccount && !newMovement && !detailId && !wasDialog) document.getElementById('page-title')?.focus();
+    }
     previous.current = pathname;
   }, [pathname, newAccount, newMovement, detailId]);
   const navigation = (name: string) => <nav aria-label={name}>{destinations.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/app'} className={() => `nav-item ${screen === to ? 'active' : ''}`}><Icon size={20} aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>;
@@ -73,8 +77,8 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
     <div className="workspace"><div className="demo-banner"><ShieldCheck size={16} aria-hidden="true" /><span>{rehearsal ? <><strong>Homologação</strong> — use somente dados fictícios</> : <><strong>Desenvolvimento local</strong> — registros fictícios persistidos somente no banco descartável</>}</span></div>
       <header className="topbar"><div className="space-label"><span className="space-avatar" aria-hidden="true">M</span><span>{snapshot.space_name}<span className="space-subtitle">Espaço pessoal · BRL</span></span></div><div className="topbar-actions"><button className="icon-button" aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? <EyeOff size={20} /> : <Eye size={20} />}</button><button className="icon-button" aria-label={theme === 'light' ? 'Ativar tema escuro' : 'Ativar tema claro'} onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}>{theme === 'light' ? <Moon size={20} /> : <Sun size={20} />}</button><button className="icon-button" aria-label="Sair desta sessão" onClick={signOut}><LogOut size={20} /></button></div></header>
       <main id="main-content" className="main-content" tabIndex={-1}>
-        <div className="personal-heading"><div><span className="eyebrow">SEU ESPAÇO PESSOAL</span><h1 id="page-title" tabIndex={-1}>{title ?? 'Este caminho ainda não existe'}</h1><p>Seu dinheiro, com clareza e sem pressa.</p></div><div className="ledger-actions"><Link id="new-movement" className="button primary" to="/app/novo-lancamento">Novo lançamento</Link><button className="button secondary" disabled={operations.pending||protectedOperation} onClick={refresh}><RefreshCw size={16} aria-hidden="true" />Atualizar saldos</button></div></div>
-        {pathname === '/app' && <><section className="personal-balance"><div><span>SALDO DAS CONTAS MANUAIS</span><strong data-testid="personal-total">{amount(snapshot.total_balance_minor)}</strong><p>Realizado até {civilLabel(snapshot.as_of)} · {snapshot.timezone}</p></div><div className="balance-illustration" aria-hidden="true"><Waves size={64} /></div></section>
+        <div className="personal-heading"><h1 id="page-title" tabIndex={-1}>{title ?? 'Este caminho ainda não existe'}</h1><div className="ledger-actions"><Link id="new-movement" className="button primary" to="/app/novo-lancamento">Novo lançamento</Link><button className="button secondary" disabled={operations.pending||protectedOperation} onClick={refresh}><RefreshCw size={16} aria-hidden="true" />Atualizar saldos</button></div></div>
+        {pathname === '/app' && <><section className="personal-balance" aria-labelledby="personal-balance-title"><div><h2 id="personal-balance-title">Saldo das contas manuais</h2><strong className="money" data-testid="personal-total">{amount(snapshot.total_balance_minor)}</strong><p>Realizado até {civilLabel(snapshot.as_of)} · {snapshot.timezone}</p></div><div className="balance-illustration" aria-hidden="true"><Waves size={64} /></div></section>
           <Dashboard rpc={rpc} snapshot={snapshot} />
           <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} compact />
           <details className="panel personal-panel"><summary>Seu primeiro passo está registrado.</summary>{snapshot.opening ? <><p>Abertura original de <strong>{amount(snapshot.opening.amount_minor)}</strong> em {civilLabel(snapshot.opening.effective_on)}. Patrimônio não é receita.</p><Link className="text-button" to={`/app/movimentacoes/${snapshot.opening.id}`}>Consultar abertura e eventuais correções</Link></> : <p>Conta criada sem lançamento de abertura, com saldo inicial zero.</p>}<Link className="button secondary" to="/app/contas">Ver minhas contas</Link></details></>}
@@ -93,7 +97,29 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
         {screen === '/app/movimentacoes' && !newMovement && !importing && <History rpc={rpc} snapshot={snapshot} detailId={detailId} closeDetail={() => navigate('/app/movimentacoes')} afterWrite={refreshAccounts} signOut={signOut} />}
         {!title && <section className="panel personal-panel"><p>Este caminho não existe.</p><Link className="button primary" to="/app">Voltar ao Panorama</Link></section>}
       </main><footer className="workspace-footer"><span>Um passo de cada vez.</span><Link to="/demo">Demonstração separada ↗</Link></footer>
-    </div><div className="bottom-navigation"><nav aria-label="Navegação no celular">{primaryMobile.map(({to,label,icon:Icon})=><NavLink key={to} to={to} end className="nav-item"><Icon size={20} aria-hidden="true"/><span>{label}</span></NavLink>)}<details className="mobile-more" onKeyDown={e=>{if(e.key==='Escape'){e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus();}}}><summary className="nav-item"><Settings2 size={20} aria-hidden="true"/><span>Mais áreas</span></summary><nav aria-label="Outras áreas no celular">{destinations.filter(d=>!primaryMobile.some(p=>p.to===d.to)).map(({to,label})=><Link key={to} to={to} onClick={e=>{const details=e.currentTarget.closest('details');if(details)details.open=false;}}>{label}</Link>)}</nav></details></nav></div><QuickActions rpc={rpc} snapshot={snapshot}/>
+    </div>
+    <div className="bottom-navigation">
+      <nav aria-label="Navegação no celular">
+        {primaryMobile.map(({to, label, icon: Icon}) => <NavLink key={to} to={to} end className="nav-item"><Icon size={20} aria-hidden="true"/><span>{label}</span></NavLink>)}
+        <details ref={moreAreas} className="mobile-more" onKeyDown={event => {
+          if (event.key !== 'Escape' || !event.currentTarget.open) return;
+          event.currentTarget.open = false;
+          event.currentTarget.querySelector('summary')?.focus();
+        }}>
+          <summary className="nav-item"><Settings2 size={20} aria-hidden="true"/><span>Mais áreas</span></summary>
+          <nav aria-label="Outras áreas no celular">
+            {destinations.filter(d => !primaryMobile.some(p => p.to === d.to)).map(({to, label, icon: Icon}) =>
+              <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined} onClick={event => {
+                if (pathname !== to || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+                const details = moreAreas.current;
+                if (details) details.open = false;
+                document.getElementById('page-title')?.focus();
+              }}><Icon size={18} aria-hidden="true"/>{label}</Link>)}
+          </nav>
+        </details>
+      </nav>
+    </div>
+    <QuickActions rpc={rpc} snapshot={snapshot}/>
     {newAccount && <NewAccount snapshot={snapshot} submit={submitAccount} refresh={refreshAccounts} signOut={signOut} close={() => navigate('/app/contas')} checkAccounts={() => navigate('/app/contas')} restoreFocus={() => (document.getElementById('add-account') ?? document.getElementById('page-title'))?.focus()} />}
     {newMovement && <NewMovement rpc={rpc} snapshot={snapshot} signOut={signOut} close={confirmed => { navigate('/app/movimentacoes'); if (!confirmed) refresh(); }} after={async result => {
       const data = envelope(await rpc('get_personal_movement', { p_entry_id: result.entry_id }, AbortSignal.timeout(15000)), snapshot.space_id);
