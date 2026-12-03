@@ -26,7 +26,7 @@ test('M5 populated 55 to 61 upgrade preserves financial facts and rolls back onl
    assert.equal((await db.query("select has_table_privilege('authenticated','private.m5_participants','SELECT,INSERT,UPDATE,DELETE') allowed")).rows[0].allowed,false);
    const snapshot=(await db.query('select private.m5_export_snapshot($1,$2) r',[f.user,f.space])).rows[0].r;
    assert.equal(snapshot.complete,true);assert(snapshot.datasets['public.journal_lines'].length>0);
-   for(const name of ['20261202194500_s5_first_participant_invitation.sql','20261203100000_s5_two_hosted_participants.sql','20261203114500_s5_initial_password.sql'])
+   for(const name of ['20261202194500_s5_first_participant_invitation.sql','20261203100000_s5_two_hosted_participants.sql','20261203114500_s5_initial_password.sql','20261203121000_s5_initial_password_rls.sql'])
     await db.query(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
    const {rows:[control]}=await db.query('select enabled,hosted from private.m5_pilot_control');
    assert.deepEqual(control,{enabled:false,hosted:false});

@@ -20,6 +20,16 @@ test('provisional password blocks direct financial access until real rotation an
     assert.equal((await response.json()).message,message);
   }
   try {
+    const {rows:[policy]}=await db.query(`select permissive,qual,with_check from pg_policies
+      where schemaname='private' and tablename='m5_initial_passwords' and policyname='m5_initial_passwords_no_client_access'`);
+    assert.deepEqual(policy,{permissive:'RESTRICTIVE',qual:'false',with_check:'false'});
+    for(const role of ['anon','authenticated','service_role']) {
+      const {rows:[acl]}=await db.query(`select
+        has_table_privilege($1,'private.m5_initial_passwords','SELECT,INSERT,UPDATE,DELETE') as reads,
+        has_function_privilege($1,'private.m5_arm_initial_password(uuid)','EXECUTE') as arms,
+        has_function_privilege($1,'public.complete_pilot_initial_password()','EXECUTE') as finishes`,[role]);
+      assert.deepEqual(acl,{reads:false,arms:false,finishes:role==='authenticated'});
+    }
     await db.query('update private.m5_pilot_control set hosted=true,enabled=true,suspended=true');
     await db.query('select private.m5_arm_initial_password($1)',[actor]);
     await denied(await rpc(previous,'confirm_beta_financial_access'),'PILOT_PASSWORD_CHANGE_REQUIRED');
