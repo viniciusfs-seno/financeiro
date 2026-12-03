@@ -1,11 +1,11 @@
-# Liberação da primeira participante do Financeiro
+# Liberação do primeiro piloto do Financeiro
 
-Objetivo: uma conta nominal, um espaço pessoal e acesso HTTPS persistente, sem novas cobranças. Primeiro ensaiar a mesma versão com registros fictícios. O CI e o ambiente local fornecem evidência técnica. A liberação de dados reais depende dos marcos abaixo.
+Objetivo: duas contas nominais, um espaço pessoal por pessoa e acesso HTTPS persistente, sem novas cobranças. Primeiro ensaiar a mesma versão com registros fictícios. O CI e o ambiente local fornecem evidência técnica. A liberação de dados reais depende dos marcos abaixo.
 
 ## Versão candidata
 
 - A versão combina a base de admissão e recuperação do PR #29 com o Panorama e a navegação móvel de `e780682`. Registrar o SHA final, os checks e o identificador da implantação antes de entregar o link.
-- O emissor privado `m5_issue_hosted_invitation` recebe o UUID verificado pelo Supabase Auth e o SHA-256 de um código aleatório de 32 bytes codificado em hexadecimal minúsculo. Só um convite pendente ou uma participante ativa cabe no primeiro piloto. Reemissão para a mesma identidade invalida o código antigo. O código atual pode ser revogado pelo emissor com `m5_revoke_hosted_invitation`. Um convite já aceito exige revogação da participante.
+- O emissor privado `m5_issue_hosted_invitation` recebe o UUID verificado pelo Supabase Auth e o SHA-256 de um código aleatório de 32 bytes codificado em hexadecimal minúsculo. A soma de convites hospedados pendentes válidos e participantes ativos fica limitada a duas vagas. O operador confere a lista nominal em canal restrito, fora do repositório. Reemissão para a mesma identidade invalida o código antigo. O código atual pode ser revogado pelo emissor com `m5_revoke_hosted_invitation`. Um convite já aceito exige revogação da participação.
 - O operador usa uma conexão administrativa protegida e aplicações parametrizadas. A credencial fica no operador, fora do browser, do build, do Git e do histórico do terminal. Registrar apenas protocolo, responsável, decisão e data. O código bruto segue pelo canal privado aprovado e fica fora de logs, URLs, banco e arquivos de build. Confirmar posse do e-mail pelo serviço de Auth antes de emitir o convite do Financeiro.
 - Em um projeto novo, configurar `hosted=true, enabled=true, suspended=true` na mesma transação administrativa antes de habilitar tráfego real. Confirmar o hook PostgREST e o bloqueio por HTTP. O modo hospedado exige admissão ativa. Para suspender, usar `m5_set_suspension` e verificar a recusa com a sessão já aberta. A configuração legada sem admissão existe para o harness local.
 
