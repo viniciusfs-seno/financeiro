@@ -18,7 +18,7 @@ function AccessFrame({ children }: { children: React.ReactNode }) {
   return <main className="access-page">
     <header className="access-brand">
       <Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>Financeiro</Link>
-      <span className="local-pill">{config?.profile ? 'Homologação' : 'Desenvolvimento local'}</span>
+      <span className="local-pill">{config?.profile === 'piloto' ? 'Piloto privado' : config?.profile ? 'Homologação' : 'Desenvolvimento local'}</span>
     </header>
     {children}
     <footer className="access-footer"><Link className="access-back" to="/demo">Explorar demonstração sem entrar <ArrowUpRight size={15} aria-hidden="true" /></Link></footer>
@@ -32,7 +32,7 @@ function Login({ client }: { client: SupabaseClient }) {
   async function login(event: React.FormEvent) {
     event.preventDefault(); if (pending.current) return;
     const validEmail = config?.profile ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) : /^[\w.+-]+@example\.invalid$/.test(email);
-    if (!validEmail || !password) { setError(config?.profile ? 'Informe seu e-mail de homologação e a senha.' : 'Use um usuário fictício @example.invalid e sua senha local.'); return; }
+    if (!validEmail || !password) { setError(config?.profile ? 'Informe seu e-mail e a senha.' : 'Use um usuário fictício @example.invalid e sua senha local.'); return; }
     pending.current = true; setBusy(true); setError('');
     try {
       const { error } = await client.auth.signInWithPassword({ email, password });
@@ -58,7 +58,7 @@ function Login({ client }: { client: SupabaseClient }) {
       <p>{config?.profile ? 'Use o e-mail do convite e a senha que você escolheu.' : 'Use a conta de teste criada neste computador.'}</p>
     </header>
     <form className="access-form" aria-busy={busy} onSubmit={e => void login(e)} noValidate>
-      <label>{config?.profile ? 'E-mail de homologação' : 'E-mail de teste'}<input name="email" type="email" autoComplete="username" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} /></label>
+      <label>{config?.profile === 'piloto' ? 'E-mail' : config?.profile ? 'E-mail de homologação' : 'E-mail de teste'}<input name="email" type="email" autoComplete="username" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} /></label>
       <div>
         <label htmlFor="login-password">{config?.profile ? 'Senha' : 'Senha local'}</label>
         <div className="access-input-action">
@@ -161,11 +161,11 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
   if (load.kind === 'suspended') return <AccessFrame><section className="panel access-card">
     <header className="access-card-heading"><span className="access-emblem"><PauseCircle aria-hidden="true" /></span><h1>Operação financeira pausada</h1><p>Seu login funcionou. Os dados financeiros estarão disponíveis quando o acesso ao piloto for liberado.</p></header>
     <button className="button secondary" onClick={signOut}>Sair desta sessão</button>
-  </section><Privacy rpc={rpc} access={privacy} space={null}/></AccessFrame>;
-  if (load.kind === 'error') return <AccessFrame><section className="panel access-state"><h1>Não conseguimos consultar seu espaço</h1><p role="alert">Verifique o Supabase local. Nenhuma amostra será usada no lugar dos seus dados.</p><button className="button primary" disabled={protectedOperation} onClick={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }}>Tentar novamente</button><button className="text-button" onClick={signOut}>Sair desta sessão</button></section><Privacy rpc={rpc} access={privacy} space={null}/></AccessFrame>;
+  </section><Privacy rpc={rpc} access={privacy} space={null} live={config?.profile === 'piloto'}/></AccessFrame>;
+  if (load.kind === 'error') return <AccessFrame><section className="panel access-state"><h1>Não conseguimos consultar seu espaço</h1><p role="alert">Verifique a conexão e tente novamente.</p><button className="button primary" disabled={protectedOperation} onClick={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }}>Tentar novamente</button><button className="text-button" onClick={signOut}>Sair desta sessão</button></section><Privacy rpc={rpc} access={privacy} space={null} live={config?.profile === 'piloto'}/></AccessFrame>;
   if (load.context.state === 'not_started') {
     if (pathname !== '/comecar') return <Navigate to="/comecar" replace />;
-    return <AccessFrame><Onboarding submit={submit} signOut={signOut} /></AccessFrame>;
+    return <AccessFrame><Onboarding submit={submit} signOut={signOut} live={config?.profile === 'piloto'} /></AccessFrame>;
   }
   if (load.context.state !== 'ready' || !load.snapshot) return <AccessFrame><section className="panel access-state"><h1>{load.context.state === 'legacy_review_required' ? 'Seu espaço precisa de revisão' : 'Vínculo inconsistente'}</h1><p role="alert">Não criaremos outro espaço nem alteraremos os registros existentes. É necessária uma revisão técnica local.</p><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></AccessFrame>;
   if (!pathname.startsWith('/app')) return <Navigate to="/app" replace />;
@@ -182,7 +182,7 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     return snapshot;
   }
   return <ExperienceBoundary key={user} rpc={rpc} user={user} signOut={signOut}><PersonalSpace rpc={rpc} snapshot={load.snapshot} signOut={signOut}
-    privacy={privacy} rehearsal={!!config?.profile}
+    privacy={privacy} rehearsal={!!config?.profile} live={config?.profile === 'piloto'}
     readOrigins={centralOriginReader(rpc,space)}
     submitAccount={(request, signal) => submitAccount(client, request, space, signal)} refreshAccounts={refreshAccounts}
     refresh={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }} /></ExperienceBoundary>;

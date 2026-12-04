@@ -5,7 +5,7 @@ import {useOperationProtection,useProtectedOperations} from '../../pwa/protectio
 
 export async function browserDigest(s:string){return [...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)))].map(x=>x.toString(16).padStart(2,'0')).join('');}
 export interface PrivacyAccess {user:string;reauthenticate:(password:string)=>Promise<void>}
-export function Privacy({rpc,access,space,hidden=false}:{rpc:Rpc;access:PrivacyAccess;space:string|null;hidden?:boolean}){
+export function Privacy({rpc,access,space,hidden=false,live=false}:{rpc:Rpc;access:PrivacyAccess;space:string|null;hidden?:boolean;live?:boolean}){
  const [password,setPassword]=useState(''),[scope,setScope]=useState(space?'space':'personal'),[busy,setBusy]=useState(false);
  const [uncertain,setUncertain]=useState(false),[error,setError]=useState(''),[status,setStatus]=useState('');
  const [download,setDownload]=useState<string|null>(null),[simulation,setSimulation]=useState<unknown>(null);
@@ -58,10 +58,10 @@ export function Privacy({rpc,access,space,hidden=false}:{rpc:Rpc;access:PrivacyA
    }else{setUncertain(true);setError(committed?'Solicitação confirmada; download indisponível. Recupere o mesmo protocolo, sem criar outro.':'Resultado desconhecido. Preserve esta sessão e recupere o pedido original.');}
   }finally{setPassword('');pending.current=false;if(alive.current)setBusy(false);}
  }
- return <section hidden={hidden} className="panel personal-panel" aria-label="Privacidade e dados locais"><h2>Seus dados e solicitações</h2>
-  <p>Ambiente local com dados fictícios. Exportação não é backup; simular exclusão não apaga registros. Nenhuma eliminação irreversível está habilitada.</p>
+ return <section hidden={hidden} className="panel personal-panel" aria-label={live ? 'Privacidade e dados pessoais' : 'Privacidade e dados locais'}><h2>Seus dados e solicitações</h2>
+  <p>{!live && 'Ambiente de teste com dados fictícios. '}Exportação não é backup; simular exclusão não apaga registros. Nenhuma eliminação irreversível está habilitada.</p>
   <label>Escopo<select value={scope} disabled={busy||uncertain} onChange={e=>{setScope(e.target.value);setDownload(null);setSimulation(null);}}>{space&&<option value="space">Este espaço pessoal</option>}<option value="personal">Pacote pessoal integral autorizado</option></select></label>
-  <label>Senha local para reautenticar<input type="password" autoComplete="current-password" value={password} disabled={busy} onChange={e=>setPassword(e.target.value)}/></label>
+  <label>{live ? 'Senha para reautenticar' : 'Senha local para reautenticar'}<input type="password" autoComplete="current-password" value={password} disabled={busy} onChange={e=>setPassword(e.target.value)}/></label>
   <p>A autorização recente é verificada no servidor. A senha não integra o pacote, protocolo ou armazenamento da aplicação.</p>
   <div className="ledger-actions"><button className="button primary" disabled={busy||!password||(!uncertain&&protectedOperation)} onClick={()=>void submit('export')}>{uncertain?'Recuperar protocolo original':'Preparar exportação privada'}</button>
    <button className="button secondary" disabled={busy||uncertain||!password||protectedOperation} onClick={()=>void submit('erasure_simulation')}>Simular consequências da exclusão</button></div>

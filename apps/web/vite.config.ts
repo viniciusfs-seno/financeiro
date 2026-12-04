@@ -6,7 +6,7 @@ import { publicPwa } from './pwa-build.ts';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
-  if (env.VITE_FINANCEIRO_PROFILE === 'homologacao') {
+  if (env.VITE_FINANCEIRO_PROFILE === 'homologacao' || env.VITE_FINANCEIRO_PROFILE === 'piloto') {
     if (!/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(env.VITE_SUPABASE_URL ?? '') ||
         !/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(env.VITE_FINANCEIRO_WEB_ORIGIN ?? '') ||
         !/^sb_publishable_[A-Za-z0-9_-]+$/.test(env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '')) {

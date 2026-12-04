@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 
 export const SESSION_KEY = 'financeiro.local.auth';
-export interface LocalConfig { url: string; key: string; profile?: 'homologacao' }
+export interface LocalConfig { url: string; key: string; profile?: 'homologacao' | 'piloto' }
 
 export function rehearsalConfig(profile: string | undefined, url: string | undefined, key: string | undefined, expectedOrigin: string | undefined, currentOrigin: string): LocalConfig | null {
   if (profile === 'homologacao-https-local') {
@@ -14,10 +14,10 @@ export function rehearsalConfig(profile: string | undefined, url: string | undef
     const config = localConfig(url, key);
     return config && { ...config, profile: 'homologacao' };
   }
-  if (profile !== 'homologacao' || !url || !key || !expectedOrigin || currentOrigin !== expectedOrigin) return null;
+  if ((profile !== 'homologacao' && profile !== 'piloto') || !url || !key || !expectedOrigin || currentOrigin !== expectedOrigin) return null;
   if (!/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(expectedOrigin) || !/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(url)) return null;
   if (!/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return null;
-  return { url, key, profile: 'homologacao' };
+  return { url, key, profile };
 }
 export function localConfig(url?: string, key?: string): LocalConfig | null {
   if (!url || !key) return null;

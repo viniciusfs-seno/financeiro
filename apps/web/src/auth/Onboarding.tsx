@@ -5,7 +5,7 @@ import { formatMinor, civilLabel } from '../lib/money';
 import { OnboardingInputError, todayInZone, type OnboardingRequest } from './contracts';
 import {useOperationProtection} from '../pwa/protection';
 
-export function Onboarding({ submit, signOut }: { submit: (request: OnboardingRequest) => Promise<void>; signOut: () => void }) {
+export function Onboarding({ submit, signOut, live=false }: { live?:boolean; submit: (request: OnboardingRequest) => Promise<void>; signOut: () => void }) {
   const [space, setSpace] = useState('Meu espaço');
   const [account, setAccount] = useState('Minha conta manual');
   const [timezone, setTimezone] = useState('America/Sao_Paulo');
@@ -44,7 +44,7 @@ export function Onboarding({ submit, signOut }: { submit: (request: OnboardingRe
   }
   return <section className="onboarding-card panel"><span className="access-emblem"><Wallet aria-hidden="true" /></span>
     <h1 ref={heading} tabIndex={-1}>{request ? 'Tudo certo para começar?' : 'Um começo com clareza.'}</h1>
-    <p className="access-intro">Crie seu espaço e uma conta manual. Use somente informações fictícias neste ambiente de desenvolvimento.</p>
+    <p className="access-intro">Crie seu espaço e uma conta manual. {live ? 'Dê um nome à conta e informe o saldo na data de abertura.' : 'Use somente informações fictícias neste ambiente de teste.'}</p>
     {error && <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</p>}
     {request ? <><dl className="review-list"><div><dt>Espaço</dt><dd>{request.p_space_name}</dd></div><div><dt>Conta manual</dt><dd>{request.p_account_name}</dd></div><div><dt>Saldo inicial</dt><dd>{formatMinor(request.p_opening_amount_minor)}</dd></div><div><dt>Data de abertura</dt><dd>{civilLabel(request.p_opening_on)}</dd></div><div><dt>Fuso horário</dt><dd>{request.p_timezone}</dd></div></dl>
       <p className="onboarding-note">Saldo inicial é patrimônio, não receita. {request.p_opening_amount_minor === '0' ? 'Com saldo zero, nenhum lançamento contábil será criado.' : 'A abertura será registrada em uma operação atômica e balanceada.'}</p>

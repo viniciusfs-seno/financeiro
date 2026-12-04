@@ -64,6 +64,33 @@ test('M5 remote review: restore refuses a revoked participant whose identity pre
  }finally{await db.query('rollback');if(f)await db.query('select private.m5_revoke_participant($1)',[f.user]);await db.end();}
 });
 
+test('direct admissions without an invitation survive isolated restore and reapply revocation',async()=>{
+ const db=await connect(), targets=[];
+ const {rows:[saved]}=await db.query('select hosted,enabled,suspended,revision from private.m5_pilot_control');
+ try{
+  const a=await syntheticIdentity(db), b=await syntheticIdentity(db);
+  targets.push(a.user,b.user);
+  await db.query('update private.m5_pilot_control set hosted=true,enabled=true,suspended=true');
+  await db.query(`insert into private.m5_initial_passwords(user_id,link_required,rotated_at,expires_at)
+    select unnest($1::uuid[]),true,now(),now()+interval '1 day'`,[targets]);
+  await db.query('select private.m5_open_direct_pilot($1,$2,$3)',[randomUUID(),saved.revision,targets]);
+  const backup=await capture();
+  await db.query('select private.m5_revoke_participant($1)',[a.user]);
+  const overlay=await recoveryOverlay(backup.backup,backup.key);
+  const result=await rehearse(backup.backup,backup.key,overlay.overlay,[{kind:'participant',user_id:a.user}]);
+  assert.equal(result.isolated_restore,'passed');
+  assert.equal(result.revived_sessions,0);
+  assert.equal(result.revocations.idempotent,true);
+  assert.equal(result.revocations.gate_denied,true);
+  assert.equal(result.denial_probes,1);
+ }finally{
+  for(const actor of targets)await db.query('select private.m5_revoke_participant($1)',[actor]);
+  await db.query('update private.m5_pilot_control set hosted=$1,enabled=$2,suspended=$3,revision=$4',
+   [saved.hosted,saved.enabled,saved.suspended,saved.revision]);
+  await db.end();
+ }
+});
+
 test('OP-01/02: restore reapplies export revocation to a previously downloadable package', async () => {
  const db = await connect();
  const request = randomUUID();
