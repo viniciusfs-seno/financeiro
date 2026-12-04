@@ -92,7 +92,7 @@ test('homologação: acesso fechado, convite nominal, admissão e recuperação 
     await page.getByRole('button',{name:'Salvar nova senha'}).click();
     await expect(page).toHaveURL(/\/entrar$/);
     await enter(user.email, user.password);
-    await expect(page.getByRole('alert')).toContainText('Não foi possível entrar');
+    await expect(page.getByRole('alert')).toContainText('E-mail ou senha incorretos.');
     await enter(user.email, password);
     await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
     await expect(page.getByRole('heading',{name:'Confirme seu convite'})).toHaveCount(0);
@@ -130,9 +130,9 @@ test('homologação: troca a senha provisória antes de acessar o Financeiro', a
     await page.getByRole('button',{name:'Salvar e voltar para entrar'}).click();
     await expect(page.getByRole('button',{name:'Entrar',exact:true})).toBeVisible();
     await login(user.password);
-    await expect(page.getByRole('alert')).toContainText('Não foi possível entrar');
+    await expect(page.getByRole('alert')).toContainText('E-mail ou senha incorretos.');
     await login(replacement);
-    await expect(page.getByRole('heading',{name:'Não conseguimos consultar seu espaço'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Operação financeira pausada'})).toBeVisible();
     await expect(page.getByRole('heading',{name:'Crie sua senha'})).toHaveCount(0);
     await expect(page.getByTestId('personal-total')).toHaveCount(0);
   } finally {
