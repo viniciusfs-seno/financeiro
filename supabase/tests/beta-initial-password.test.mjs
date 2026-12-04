@@ -92,6 +92,17 @@ test('email setup can only finish through the privileged hash comparison',async(
   const {rows:[original]}=await db.query("select encode(sha256(convert_to(encrypted_password,'UTF8')),'hex') digest from auth.users where id=$1",[user.id]);
   const stale=await call('manage_pilot_password_link',auth.adminKey,{p_user:user.id,p_fingerprint:original.digest});
   assert.equal(await stale.json(),null);
+  // Hosted Auth can clear the provisional password when it verifies the email.
+  // Preserve the original fingerprint and reproduce that state without changing Auth.
+  for(const cleared of [null,'']){
+   await db.query('update auth.users set encrypted_password=$1 where id=$2',[cleared,user.id]);
+   const pending=await call('manage_pilot_password_link',auth.adminKey,{p_user:user.id});
+   assert.equal(await pending.json(),'');
+   const missing=await call('manage_pilot_password_link',auth.adminKey,{
+    p_user:user.id,p_fingerprint:'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+   });
+   assert.equal(await missing.json(),null,'a missing password cannot complete setup');
+  }
   const changed=await fetch(auth.url+'/auth/v1/admin/users/'+user.id,{
    method:'PUT',headers:{apikey:auth.publicKey,Authorization:'Bearer '+auth.adminKey,'Content-Type':'application/json'},
    body:JSON.stringify({password:'Changed!safe507s4'}),
@@ -104,6 +115,11 @@ test('email setup can only finish through the privileged hash comparison',async(
   assert.equal(await complete.json(),'completed');
   const replay=await call('manage_pilot_password_link',auth.adminKey,{p_user:user.id,p_fingerprint:replacement.digest});
   assert.equal(await replay.json(),null);
+  const fresh=await fetch(auth.url+'/auth/v1/token?grant_type=password',{
+   method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},
+   body:JSON.stringify({email:user.email,password:'Changed!safe507s4'}),
+  });
+  assert.equal(fresh.status,200,'the account can sign in with the chosen password');
  } finally {
   await db.query('update private.m5_pilot_control set hosted=false,enabled=false,suspended=false');
   await db.end();
