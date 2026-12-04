@@ -621,6 +621,8 @@ body:has([role="dialog"]) .rec-quick { display:none; }
 .connected-shell .space-avatar { flex-shrink: 0; }
 .connected-shell .space-subtitle { font-size: .75rem; }
 .connected-shell .personal-heading h1 { display: flex; align-items: center; gap: 12px; margin: 0; }
+.connected-shell .account-toolbar { flex-wrap: wrap; }
+.connected-shell .account-toolbar > .button { max-width: 100%; min-width: 0; overflow-wrap: anywhere; }
 .section-symbol { display: grid; place-items: center; width: 42px; height: 42px; flex-shrink: 0; background: var(--action-soft); color: var(--action); border-radius: 10px; }
 .connected-shell .workspace-footer { justify-content: flex-end; }
 .connected-shell .button, .access-card .button { font-size: .875rem; }
@@ -635,6 +637,10 @@ body:has([role="dialog"]) .rec-quick { display:none; }
 .connected-shell .ledger-date { padding: 6px 10px; background: var(--raised); border-radius: 6px; }
 .connected-shell .rec-tabs a[aria-current="page"] { background: var(--action-soft); border-color: var(--action); font-weight: 650; }
 .connected-shell .topbar-actions .icon-button[aria-pressed="true"] { background: var(--action-soft); color: var(--action); }
+@media (max-width: 900px) {
+  .connected-shell .personal-heading { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .connected-shell .personal-heading .ledger-actions > .button { max-width: 100%; min-width: 0; white-space: normal; }
+}
 @media (max-width: 560px) {
   .connected-shell .ledger-summary-values { grid-template-columns: minmax(0, 1fr); }
   .connected-shell .personal-heading .ledger-actions > .button { flex: 1 1 auto; }
