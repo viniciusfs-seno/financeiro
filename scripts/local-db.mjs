@@ -194,6 +194,10 @@ async function main() {
              (['get_personal_privacy_package','revoke_personal_privacy_package'].includes(r.metadata?.name) && r.metadata?.arguments === 'p_request_id uuid') ||
              (r.metadata?.name === 'accept_local_beta_invitation' && r.metadata?.arguments === 'p_token text') ||
              (r.metadata?.name === 'm5_request_gate' && r.metadata?.arguments === '') ||
+             (r.metadata?.name === 'confirm_beta_financial_access' && r.metadata?.arguments === '') ||
+             // Validates the caller's own live session and confirmed identity.
+             // Records rotation only after Auth has changed the credential.
+             (r.metadata?.name === 'complete_pilot_initial_password' && r.metadata?.arguments === '') ||
              // M4: exact self-only presentation RPCs, covered by real SQL/HTTP
              // A/B/anon, private ACL, rollback and concurrent-revision tests.
              (r.metadata?.name === 'get_personal_experience_preferences' && r.metadata?.arguments === '') ||

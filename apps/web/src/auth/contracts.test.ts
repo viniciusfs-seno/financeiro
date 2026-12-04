@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { authStorage, localConfig } from './local-client';
+import { authStorage, localConfig, rehearsalConfig } from './local-client';
 import { readContext, readSnapshot } from './contracts';
 const id = '11111111-1111-4111-8111-111111111111';
 const payload = { version: 1, space_id: id, space_name: 'Fictício', timezone: 'Pacific/Kiritimati', as_of: '2026-10-14', total_balance_minor: '9900000000000001', opening: null,
@@ -33,5 +33,20 @@ describe('fronteira Auth e financeira S1-B', () => {
     expect(storage.getItem('channel-a')).toBeNull();
     active = false; first.setItem('channel-a', 'stale'); first.removeItem('channel-a');
     expect(second.getItem('channel-b')).toBe('session'); storage.clear();
+  });
+  it('exige perfil explícito, origens exatas e chave publicável na homologação HTTPS', () => {
+    const api = 'https://abcdefghijklmnopqrst.supabase.co';
+    const origin = 'https://homologacao.example.invalid';
+    const key = 'sb_publishable_sintetica';
+    expect(rehearsalConfig('homologacao', api, key, origin, origin)).toEqual({url:api,key,profile:'homologacao'});
+    expect(rehearsalConfig(undefined, api, key, origin, origin)).toBeNull();
+    expect(rehearsalConfig('homologacao', api, key, origin, origin + '.invalid')).toBeNull();
+    expect(rehearsalConfig('homologacao', api + '/rest', key, origin, origin)).toBeNull();
+    expect(rehearsalConfig('homologacao', api, 'sb_secret_sintetica', origin, origin)).toBeNull();
+    expect(rehearsalConfig('homologacao-local', 'http://127.0.0.1:15421', key, origin, origin)).toBeNull();
+    expect(rehearsalConfig('homologacao-local', 'http://127.0.0.1:15421', key, undefined, 'http://127.0.0.1:4173')?.profile).toBe('homologacao');
+    expect(rehearsalConfig('homologacao-https-local', 'https://127.0.0.1:15424', key, undefined, 'https://127.0.0.1:4174')?.profile).toBe('homologacao');
+    expect(rehearsalConfig('homologacao-https-local', 'https://127.0.0.1:15424', key, undefined, origin)).toBeNull();
+    expect(rehearsalConfig('homologacao-https-local', api, key, undefined, 'https://127.0.0.1:4174')).toBeNull();
   });
 });

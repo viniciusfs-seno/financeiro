@@ -1,6 +1,10 @@
 # M5 — infraestrutura candidata, privacidade e decisões posteriores
 
-## Consolidação operacional pós-M5 — 11/11/2026
+## Consolidação operacional pós-M5 — referência de 11/11/2026
+
+O [contrato operacional complementar](S5_CONTRATO_OPERACIONAL_PILOTO.md)
+detalha o próximo recorte local de OP-01, OP-02 e OP-05 e os critérios para
+liberar a primeira participante.
 
 **Plano para deliberação, sem autorização de execução.** A fundação está na
 main72b4f5b, com [CI pós-merge aprovado](https://github.com/viniciusfs-seno/financeiro/actions/runs/42989364694)

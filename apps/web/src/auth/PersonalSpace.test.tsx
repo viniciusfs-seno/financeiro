@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
@@ -23,4 +23,20 @@ for(const destination of ['/app/importacoes','/app/ajustes/regras'])it(`foco da 
  await user.click(screen.getByRole('button',{name:'Abrir formulário'}));
  const field=screen.getByRole('textbox',{name:'Primeiro campo'});expect(field).toHaveFocus();
  await user.keyboard('Valor fictício');expect(field).toHaveValue('Valor fictício');
+});
+
+it('fecha Mais áreas ao mudar de rota e mantém o foco no novo título', async () => {
+ const user = userEvent.setup();
+ render(<MemoryRouter initialEntries={['/app/contas']}><PreferencesProvider><PersonalSpace
+   rpc={vi.fn().mockRejectedValue(new Error('Resposta sintética indisponível'))} snapshot={snapshot}
+   signOut={vi.fn()} refresh={vi.fn()} submitAccount={vi.fn()} refreshAccounts={vi.fn()} />
+ </PreferencesProvider></MemoryRouter>);
+ const mobile = within(screen.getByRole('navigation', { name: 'Navegação no celular' }));
+ const toggle = mobile.getByText('Mais áreas');
+ await user.click(toggle);
+ expect(mobile.getByRole('link', { name: 'Contas' })).toHaveAttribute('aria-current', 'page');
+ await user.click(mobile.getByRole('link', { name: 'Panorama' }));
+ expect(toggle.closest('details')).not.toHaveAttribute('open');
+ expect(screen.getByRole('heading', { name: 'Panorama', level: 1 })).toHaveFocus();
+ await waitFor(() => expect(screen.getByText('Não foi possível consultar o período.')).toBeVisible());
 });

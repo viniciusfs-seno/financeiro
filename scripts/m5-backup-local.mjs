@@ -118,8 +118,10 @@ export async function recoveryOverlay(path,keyPath){
 }
 export async function rehearse(path,keyPath,overlayPath=null,denialProbes=[]){
  // Fixed denial-only probes for the isolated rehearsal; no caller-supplied SQL.
+ const uuid=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
  if(!Array.isArray(denialProbes)||denialProbes.length>16||denialProbes.some(p=>
-  !['invitation','participant'].includes(p.kind)||!/^[a-f0-9-]{36}$/.test(p.user_id)||
+  !p||!['invitation','participant','export'].includes(p.kind)||!uuid.test(p.user_id)||
+  (p.kind==='export'&&!uuid.test(p.request_id))||
   (p.kind==='invitation'&&!/^[a-f0-9]{64}$/.test(p.token))))throw Error('M5_RESTORE_PROBE_INVALID');
  // Authenticate/decrypt before starting any restore process.
  const backup=readFileSync(localPath(path)),key=readFileSync(localPath(keyPath)),files=openBackup(backup,key);
@@ -248,6 +250,22 @@ export async function rehearse(path,keyPath,overlayPath=null,denialProbes=[]){
   }
   for(const p of denialProbes){
    const sid=randomUUID(),invitation=p.kind==='invitation';
+   if(p.kind==='export'){
+    query(`begin;
+     do $$begin
+      if not exists(select 1 from private.m5_privacy_requests where actor_id='${p.user_id}' and request_id='${p.request_id}'
+       and revoked_at is not null and expires_at>statement_timestamp()) then raise exception 'M5_RESTORE_EXPORT_REVOCATION_NOT_PROVEN';end if;
+     end$$;
+     insert into auth.sessions(id,user_id,created_at) values('${sid}','${p.user_id}',now());set local role authenticated;
+     do $$begin
+      perform set_config('request.jwt.claim.sub','${p.user_id}',true);
+      perform set_config('request.jwt.claims',jsonb_build_object('sub','${p.user_id}','session_id','${sid}',
+       'amr',jsonb_build_array(jsonb_build_object('method','password','timestamp',floor(extract(epoch from now())))))::text,true);
+      begin perform public.get_personal_privacy_package('${p.request_id}');raise exception 'M5_RESTORED_EXPORT_AVAILABLE';
+      exception when insufficient_privilege then if sqlerrm<>'PRIVACY_PACKAGE_UNAVAILABLE' then raise;end if;end;
+     end$$;select to_json(true);rollback;`);
+    continue;
+   }
    query(`begin;insert into auth.sessions(id,user_id,created_at) values('${sid}','${p.user_id}',now());set local role authenticated;
     do $$begin perform set_config('request.jwt.claim.sub','${p.user_id}',true);perform set_config('request.jwt.claims',jsonb_build_object('sub','${p.user_id}','session_id','${sid}')::text,true);
      perform set_config('request.path','/rpc/${invitation?'accept_local_beta_invitation':'get_personal_account_snapshot'}',true);

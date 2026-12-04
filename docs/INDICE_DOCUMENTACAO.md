@@ -1,13 +1,17 @@
 # Índice da documentação
 
-## Referência atual pós-M5 — 11/11/2026
+## Referência pós-M5
 
-Main72b4f5b,61migrations; PR23/M5 e PR24 incorporados. CI pós-merge42989364694
-aprovado nos quatro jobs. Gate A aprovado com ressalvas; Gates B/C bloqueados.
+A fundação M5 e as correções pós-M5 estão incorporadas. Gate A aprovado com
+ressalvas. Gates B e C bloqueados. O estado atual registra a base e as provas.
 
 - [Estado atual](ESTADO_ATUAL.md): módulos incorporados, SHA, evidência remota e limites.
 - [Plano operacional OP-01–OP-06](S5_INFRA_PRIVACIDADE_E_DECISOES.md): dependências,
   critérios dos Gates B/C, decisões humanas e backlog funcional separado.
+- [Contratos e ensaios para o primeiro acesso](S5_CONTRATO_OPERACIONAL_PILOTO.md):
+  direitos, recuperação, segurança administrativa e critérios para a primeira participante.
+- [Homologação da primeira participante](S5_HOMOLOGACAO_PRIMEIRO_ACESSO.md):
+  roteiro local com origem parada e critérios do ambiente HTTPS.
 - [Critérios e homologação](S5_CRITERIOS_E_HOMOLOGACAO.md): provas técnicas e plano físico pendente.
 - [Diagnóstico pós-M5](POST_M5_WEBKIT_DIAGNOSTICO.md): fixture temporal corrigida e
   observabilidade C06; causa inconclusiva na [issue25 aberta](https://github.com/viniciusfs-seno/financeiro/issues/25).

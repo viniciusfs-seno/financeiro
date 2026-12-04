@@ -16,7 +16,7 @@ const statement:Statement={parser:'s3:1:csv',source:null,currency:'BRL',rows:[
 ]};
 const preview={version:1,space_id:space,candidates:[],identities:[],previous:[]};
 afterEach(()=>{vi.unstubAllGlobals();vi.restoreAllMocks();});
-async function start(value=statement,inspect?:(data:Params)=>unknown,sourceDigest:string|null=null){
+async function start(value=statement,inspect?:(data:Params)=>unknown,sourceDigest:string|null=null,live=false){
  const user=userEvent.setup();
  class WorkerFixture{
   onmessage:((event:unknown)=>void)|null=null;onerror=null;terminate=vi.fn();
@@ -24,12 +24,21 @@ async function start(value=statement,inspect?:(data:Params)=>unknown,sourceDiges
  }
  vi.stubGlobal('Worker',WorkerFixture);
  const rpc=vi.fn<Rpc>(async(method,params)=>method==='preview_personal_import'?inspect?inspect(params.p_data as Params):preview:{version:1,space_id:space,items:[],next_cursor:null});
- render(<MemoryRouter><PreferencesProvider><Imports rpc={rpc} snapshot={snapshot} afterWrite={vi.fn()} /></PreferencesProvider></MemoryRouter>);
+ render(<MemoryRouter><PreferencesProvider><Imports rpc={rpc} snapshot={snapshot} afterWrite={vi.fn()} live={live} /></PreferencesProvider></MemoryRouter>);
  const file=new File(['Fictício'],'ficticio.csv',{type:'text/csv'});Object.defineProperty(file,'arrayBuffer',{value:async()=>new ArrayBuffer(8)});
- await user.upload(screen.getByLabelText('Arquivo fictício'),file);await user.click(screen.getByRole('button',{name:'Interpretar arquivo'}));
+ await user.upload(screen.getByLabelText(live?'Arquivo do extrato':'Arquivo fictício'),file);await user.click(screen.getByRole('button',{name:'Interpretar arquivo'}));
  await screen.findByLabelText('Decisão da linha 2');return {user,rpc};
 }
 async function consult(user:ReturnType<typeof userEvent.setup>){await user.click(screen.getByRole('button',{name:'Consultar correspondências'}));await waitFor(()=>expect(screen.queryByText('Processando…')).not.toBeInTheDocument());}
+
+it('explica a prévia no piloto e consulta correspondências sem gravar importações',async()=>{
+ const {user,rpc}=await start(statement,undefined,null,true);
+ expect(screen.getByText(/A prévia não grava movimentações nem altera o saldo/)).toBeVisible();
+ expect(screen.queryByLabelText('Arquivo fictício')).not.toBeInTheDocument();
+ await consult(user);
+ expect(rpc.mock.calls.some(([method])=>method==='preview_personal_import')).toBe(true);
+ expect(rpc.mock.calls.some(([method])=>method==='confirm_personal_import')).toBe(false);
+});
 
 it('claim ativo corrigido oferece só descendente explícito; cadeia alterada invalida a escolha',async()=>{
  const original='10000000-0000-4000-8000-000000000010',target='10000000-0000-4000-8000-000000000011';let available=true;

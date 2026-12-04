@@ -13,15 +13,19 @@ body:has(.app-shell) .pwa-status{margin-left:228px}
 @media(max-width:900px){
  .connected-shell .bottom-navigation>nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));overflow:visible;gap:0}
  .connected-shell .bottom-navigation .nav-item{min-width:0;min-height:56px;font-size:11px;text-align:center;justify-content:center}
+ .connected-shell .bottom-navigation .nav-item>span{min-width:0;overflow-wrap:anywhere}
+ .connected-shell .bottom-navigation .nav-item:focus-visible{outline-offset:-3px}
  .mobile-more summary{cursor:pointer;list-style:none}.mobile-more summary::-webkit-details-marker{display:none}
- .connected-shell .bottom-navigation .mobile-more>nav{position:absolute;bottom:calc(78px + env(safe-area-inset-bottom));left:12px;right:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:.8rem;max-height:60dvh;overflow:auto}
- .mobile-more>nav a{display:flex;min-height:44px;align-items:center;padding:.6rem;color:var(--action);border-radius:8px}
+ .connected-shell .bottom-navigation .mobile-more>nav{position:absolute;bottom:calc(100% + 8px);inset-inline:12px;display:grid;grid-template-columns:minmax(0,1fr);gap:.3rem;background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:.8rem;max-height:60dvh;overflow:auto;overscroll-behavior:contain}
+ .mobile-more>nav a{display:flex;min-height:44px;align-items:center;gap:.6rem;padding:.6rem;color:var(--action);border-radius:8px;overflow-wrap:anywhere}
+ .mobile-more>nav a svg{flex:none}
+ .mobile-more[open]>summary,.mobile-more>nav a:hover,.mobile-more>nav a[aria-current=page]{background:var(--action-soft)}
  body:has([role=dialog]) .mobile-more>nav{display:none}
  body:has(.mobile-more[open]) .rec-quick{display:none}
  .connected-shell .main-content{padding-inline:16px;padding-bottom:6rem;min-width:0}
  .connected-shell .topbar{flex-wrap:wrap;gap:8px}.connected-shell .space-label{min-width:0}.connected-shell .space-label>span{overflow-wrap:anywhere}
  .connected-shell .personal-heading .ledger-actions{width:100%;display:flex;flex-wrap:wrap}
- .connected-shell .personal-heading>div{min-width:0;max-width:100%}.connected-shell .personal-heading h1{overflow-wrap:anywhere}
+ .connected-shell .personal-heading h1{min-width:0;max-width:100%;overflow-wrap:anywhere}
  .connected-shell .button,.connected-shell .icon-button{min-height:44px}.connected-shell .rec-quick{bottom:calc(88px + env(safe-area-inset-bottom));right:max(8px,env(safe-area-inset-right))}
  .connected-shell .rec-quick-menu{max-height:65dvh;overflow:auto}.connected-shell .rec-quick-menu .button{text-align:left;justify-content:flex-start}
  .connected-shell .planning-table{max-width:100%;overflow:auto}.connected-shell .personal-panel{min-width:0;overflow-wrap:anywhere}
