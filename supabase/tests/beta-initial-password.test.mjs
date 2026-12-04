@@ -67,3 +67,45 @@ test('provisional password blocks direct financial access until real rotation an
     await db.end();
   }
 });
+
+test('email setup can only finish through the privileged hash comparison',async()=>{
+ const auth=await readLocalAuth(), user=await createLocalTestUser(auth), db=await connect();
+ const call=(name,key,body={})=>fetch(auth.url+'/rest/v1/rpc/'+name,{
+  method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+key,'Content-Type':'application/json'},
+  body:JSON.stringify(body),
+ });
+ try {
+  await db.query('update private.m5_pilot_control set hosted=true,enabled=true,suspended=true');
+  await db.query('select private.m5_arm_password_link($1)',[user.id]);
+  const login=await fetch(auth.url+'/auth/v1/token?grant_type=password',{
+   method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:user.email,password:user.password}),
+  });
+  assert.equal(login.status,200);
+  const {access_token:token}=await login.json();
+  const bypass=await call('complete_pilot_initial_password',token);
+  assert.equal(bypass.status,403);
+  assert.equal((await bypass.json()).message,'PILOT_SETUP_LINK_REQUIRED');
+  assert.equal((await call('manage_pilot_password_link',token,{p_user:user.id})).ok,false);
+  const read=await call('manage_pilot_password_link',auth.adminKey,{p_user:user.id});
+  assert.equal(read.status,200);
+  assert.equal(typeof await read.json(),'string');
+  const {rows:[original]}=await db.query("select encode(sha256(convert_to(encrypted_password,'UTF8')),'hex') digest from auth.users where id=$1",[user.id]);
+  const stale=await call('manage_pilot_password_link',auth.adminKey,{p_user:user.id,p_fingerprint:original.digest});
+  assert.equal(await stale.json(),null);
+  const changed=await fetch(auth.url+'/auth/v1/admin/users/'+user.id,{
+   method:'PUT',headers:{apikey:auth.publicKey,Authorization:'Bearer '+auth.adminKey,'Content-Type':'application/json'},
+   body:JSON.stringify({password:'Changed!safe507s4'}),
+  });
+  assert.equal(changed.status,200);
+  const invalid=await call('manage_pilot_password_link',auth.adminKey,{p_user:user.id,p_fingerprint:'0'.repeat(64)});
+  assert.equal(await invalid.json(),null);
+  const {rows:[replacement]}=await db.query("select encode(sha256(convert_to(encrypted_password,'UTF8')),'hex') digest from auth.users where id=$1",[user.id]);
+  const complete=await call('manage_pilot_password_link',auth.adminKey,{p_user:user.id,p_fingerprint:replacement.digest});
+  assert.equal(await complete.json(),'completed');
+  const replay=await call('manage_pilot_password_link',auth.adminKey,{p_user:user.id,p_fingerprint:replacement.digest});
+  assert.equal(await replay.json(),null);
+ } finally {
+  await db.query('update private.m5_pilot_control set hosted=false,enabled=false,suspended=false');
+  await db.end();
+ }
+});

@@ -13,7 +13,7 @@ test('M5 populated 55 to 61 upgrade preserves financial facts and rolls back onl
    // No historical financial trigger, writer or table is disabled/dropped.
    await db.query(`do $$declare r record;begin
     for r in select n.nspname,p.proname,pg_get_function_identity_arguments(p.oid) args from pg_proc p join pg_namespace n on n.oid=p.pronamespace
-     where (n.nspname='private' and left(p.proname,3)='m5_') or (n.nspname='public' and p.proname in ('request_personal_privacy_package','get_personal_privacy_package','revoke_personal_privacy_package','accept_local_beta_invitation','m5_request_gate','complete_pilot_initial_password'))
+     where (n.nspname='private' and left(p.proname,3)='m5_') or (n.nspname='public' and p.proname in ('request_personal_privacy_package','get_personal_privacy_package','revoke_personal_privacy_package','accept_local_beta_invitation','m5_request_gate','complete_pilot_initial_password','manage_pilot_password_link'))
     loop execute format('drop function if exists %I.%I(%s) cascade',r.nspname,r.proname,r.args);end loop;
     for r in select tablename from pg_tables where schemaname='private' and left(tablename,3)='m5_'
     loop execute format('drop table if exists private.%I cascade',r.tablename);end loop;
@@ -26,7 +26,7 @@ test('M5 populated 55 to 61 upgrade preserves financial facts and rolls back onl
    assert.equal((await db.query("select has_table_privilege('authenticated','private.m5_participants','SELECT,INSERT,UPDATE,DELETE') allowed")).rows[0].allowed,false);
    const snapshot=(await db.query('select private.m5_export_snapshot($1,$2) r',[f.user,f.space])).rows[0].r;
    assert.equal(snapshot.complete,true);assert(snapshot.datasets['public.journal_lines'].length>0);
-   for(const name of ['20261202194500_s5_first_participant_invitation.sql','20261203100000_s5_two_hosted_participants.sql','20261203114500_s5_initial_password.sql','20261203121000_s5_initial_password_rls.sql'])
+   for(const name of ['20261202194500_s5_first_participant_invitation.sql','20261203100000_s5_two_hosted_participants.sql','20261203114500_s5_initial_password.sql','20261203121000_s5_initial_password_rls.sql','20261203235900_s5_pilot_password_link.sql'])
     await db.query(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8'));
    const {rows:[control]}=await db.query('select enabled,hosted from private.m5_pilot_control');
    assert.deepEqual(control,{enabled:false,hosted:false});

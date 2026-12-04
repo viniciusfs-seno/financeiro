@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
 import { Waves } from 'lucide-react';
@@ -181,10 +181,12 @@ function AuthLifecycle({ config, reset }: { config: LocalConfig; reset: () => vo
   }
   if (failed) return <AccessFrame><section className="panel access-state"><h1>Sessão local indisponível</h1><p role="alert">Permita o armazenamento de sessão nesta aba e recarregue.</p></section></AccessFrame>;
   if (!runtime || session === undefined) return <AccessFrame><p role="status">Verificando sessão local…</p></AccessFrame>;
+  if (config.profile && pathname === '/primeiro-acesso') return <AccessFrame><PilotPasswordLink config={config} finish={() => { signOut(); navigate('/entrar',{replace:true}); }}/></AccessFrame>;
   if (config.profile && pathname === '/recuperar') return <AccessFrame><PilotRecovery config={config} signedIn={!!session} finish={() => { signOut(); navigate('/entrar',{replace:true}); }}/></AccessFrame>;
   if (!session) return pathname === '/entrar' ? <Login client={runtime.client} /> : <Navigate to="/entrar" replace />;
   return <SessionSpace key={session.user.id} user={session.user.id} client={runtime.client} signOut={signOut} />;
 }
+const PilotPasswordLink = lazy(() => import('./PilotPasswordLink').then(module => ({default:module.PilotPasswordLink})));
 const profile = import.meta.env.VITE_FINANCEIRO_PROFILE;
 const config = profile ? rehearsalConfig(profile, import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY, import.meta.env.VITE_FINANCEIRO_WEB_ORIGIN, window.location.origin)
   : localConfig(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY);
