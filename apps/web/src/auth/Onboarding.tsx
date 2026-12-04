@@ -43,7 +43,7 @@ export function Onboarding({ submit, signOut, live=false }: { live?:boolean; sub
     } finally { submitting.current = false; setBusy(false); }
   }
   return <section className="onboarding-card panel"><span className="access-emblem"><Wallet aria-hidden="true" /></span>
-    <h1 ref={heading} tabIndex={-1}>{request ? 'Tudo certo para começar?' : 'Um começo com clareza.'}</h1>
+    <h1 ref={heading} tabIndex={-1}>{request ? 'Tudo certo para começar?' : live ? 'Configure sua primeira conta' : 'Um começo com clareza.'}</h1>
     <p className="access-intro">Crie seu espaço e uma conta manual. {live ? 'Dê um nome à conta e informe o saldo na data de abertura.' : 'Use somente informações fictícias neste ambiente de teste.'}</p>
     {error && <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</p>}
     {request ? <><dl className="review-list"><div><dt>Espaço</dt><dd>{request.p_space_name}</dd></div><div><dt>Conta manual</dt><dd>{request.p_account_name}</dd></div><div><dt>Saldo inicial</dt><dd>{formatMinor(request.p_opening_amount_minor)}</dd></div><div><dt>Data de abertura</dt><dd>{civilLabel(request.p_opening_on)}</dd></div><div><dt>Fuso horário</dt><dd>{request.p_timezone}</dd></div></dl>
@@ -54,7 +54,7 @@ export function Onboarding({ submit, signOut, live=false }: { live?:boolean; sub
       <label>Nome da primeira conta<input value={account} onChange={e => setAccount(e.target.value)} autoComplete="off" /></label>
       <div className="onboarding-fields"><label>Saldo inicial (R$)<input value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" aria-describedby="opening-help" /></label><label>Data de abertura<input type="date" min="1900-01-01" max={todayInZone(timezone)} value={date} onChange={e => setDate(e.target.value)} /></label></div>
       <label>Fuso horário<select value={timezone} onChange={e => setTimezone(e.target.value)}>{zones.map(zone => <option key={zone}>{zone}</option>)}</select></label>
-      <p id="opening-help" className="onboarding-note">Informe o valor que a conta tinha nessa data, a partir de zero. Você revisará tudo antes de gravar.</p>
+      <p id="opening-help" className="onboarding-note">{live ? 'Informe quanto havia nessa conta na data escolhida. Se ela estava zerada, deixe R$ 0,00. Para registrar uma receita ou despesa, use Novo lançamento depois de configurar a conta.' : 'Informe o valor que a conta tinha nessa data, a partir de zero. Você revisará tudo antes de gravar.'}</p>
       <button className="button primary" type="submit">Revisar primeiro uso</button>
     </form>}
     <button className="text-button" onClick={signOut}>Sair desta sessão</button>

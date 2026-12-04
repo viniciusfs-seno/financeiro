@@ -33,3 +33,15 @@ it('permite revisar somente após rejeição definitiva e contexto não iniciado
   await user.click(screen.getByRole('button', { name: 'Voltar e revisar' }));
   expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveValue('0,00');
 });
+
+it('orienta o saldo de abertura no piloto e preserva a revisão com saldo zero', async () => {
+  const submit = vi.fn().mockResolvedValue(undefined);
+  const user = userEvent.setup();
+  render(<Onboarding submit={submit} signOut={() => undefined} live />);
+  expect(screen.getByRole('heading', { name: 'Configure sua primeira conta' })).toBeVisible();
+  expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveAccessibleDescription(/Se ela estava zerada, deixe R\$ 0,00/);
+  await user.click(screen.getByRole('button', { name: 'Revisar primeiro uso' }));
+  expect(submit).not.toHaveBeenCalled();
+  await user.click(screen.getByRole('button', { name: 'Criar meu espaço' }));
+  expect(submit).toHaveBeenCalledWith(expect.objectContaining({ p_opening_amount_minor: '0' }));
+});

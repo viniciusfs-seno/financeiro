@@ -36,7 +36,7 @@ export function PilotPasswordLink({config, finish}: {config: LocalConfig; finish
       if (!result.ok) {
         if (result.status === 400) {
           setToken(null);
-          setError('Este link não pôde ser usado. Peça um novo e-mail de primeiro acesso e abra o link mais recente.');
+          setError('Este link pode ter expirado ou já ter sido usado. Peça um novo e-mail de primeiro acesso e abra o link mais recente.');
         } else {
           setError('O servidor não confirmou a gravação. Tente entrar com a senha escolhida. Se ela não funcionar, peça um novo link.');
         }
@@ -58,10 +58,10 @@ export function PilotPasswordLink({config, finish}: {config: LocalConfig; finish
     <header className="access-card-heading">
       <span className="access-emblem"><LockKeyhole aria-hidden="true" /></span>
       <h1 id="first-password-title">Crie sua senha</h1>
-      {usableLink && <p>Escolha a senha que você vai usar para entrar no Financeiro.</p>}
+      {usableLink && <p>Crie a senha que você vai usar para entrar no Financeiro.</p>}
     </header>
     {!usableLink ?
-      <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error || 'Este link de acesso não está disponível. Peça um novo e-mail a quem convidou você.'}</p> :
+      <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error || 'Este link de acesso não está disponível. Peça um novo e-mail de primeiro acesso e abra o link mais recente.'}</p> :
       <form className="access-form" aria-busy={busy} onSubmit={event => void submit(event)}>
         <div>
           <label htmlFor="first-password">Nova senha</label>

@@ -95,7 +95,7 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
         {pathname === '/app/cartoes' && <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} />}
         {(screen==='/app/recorrencias'||screen==='/app/vencimentos')&&<Recurrences key={`${snapshot.space_id}:${pathname}`} rpc={rpc} snapshot={snapshot} readOrigins={readOrigins} view={pathname==='/app/vencimentos'?'due':pathname==='/app/recorrencias/calendario'?'calendar':'series'}/>}
         {pathname === '/app/movimentacoes' && <div className="ledger-actions"><Link className="button secondary" to="/app/importacoes"><FileInput size={16} aria-hidden="true" />Importar extrato e consultar lotes</Link><Link className="text-button access-back" to="/app/ajustes/regras"><Tags size={16} aria-hidden="true" />Regras de categorias</Link></div>}
-        {importing && <Imports key={snapshot.space_id} rpc={rpc} snapshot={snapshot} afterWrite={refreshAccounts} />}
+        {importing && <Imports key={snapshot.space_id} rpc={rpc} snapshot={snapshot} afterWrite={refreshAccounts} live={live} />}
         {pathname === '/app/ajustes/regras' && <ImportRules rpc={rpc} space={snapshot.space_id} />}
         {screen === '/app/movimentacoes' && !newMovement && !importing && <History rpc={rpc} snapshot={snapshot} detailId={detailId} closeDetail={() => navigate('/app/movimentacoes')} afterWrite={refreshAccounts} signOut={signOut} />}
         {!title && <section className="panel personal-panel"><p>Este caminho não existe.</p><Link className="button primary" to="/app">Voltar ao Panorama</Link></section>}

@@ -55,7 +55,7 @@ function Login({ client }: { client: SupabaseClient }) {
     <header className="access-card-heading">
       <span className="access-emblem"><LockKeyhole aria-hidden="true" /></span>
       <h1 id="login-title">Entre no seu espaço</h1>
-      <p>{config?.profile ? 'Use o e-mail do convite e a senha que você escolheu.' : 'Use a conta de teste criada neste computador.'}</p>
+      <p>{config?.profile === 'piloto' ? 'Use seu e-mail cadastrado e a senha que você criou.' : config?.profile ? 'Use o e-mail do convite e a senha que você escolheu.' : 'Use a conta de teste criada neste computador.'}</p>
     </header>
     <form className="access-form" aria-busy={busy} onSubmit={e => void login(e)} noValidate>
       <label>{config?.profile === 'piloto' ? 'E-mail' : config?.profile ? 'E-mail de homologação' : 'E-mail de teste'}<input name="email" type="email" autoComplete="username" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} /></label>
