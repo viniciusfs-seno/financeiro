@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { LocalConfig } from './local-client';
+import { ArrowLeft, CircleAlert, KeyRound, LockKeyhole, MailCheck } from 'lucide-react';
 
 export function PilotInitialPassword({ client, finish }: {client:SupabaseClient; finish:()=>void}) {
   const [password, setPassword] = useState('');
@@ -40,12 +41,13 @@ export function PilotInitialPassword({ client, finish }: {client:SupabaseClient;
   }
 
   return <section className="panel access-state">
+    <span className="access-emblem"><LockKeyhole aria-hidden="true" /></span>
     <h1>Crie sua senha</h1>
     <p>Troque a senha provisória por uma de sua escolha, com pelo menos 12 caracteres. Depois, entre novamente com a nova senha.</p>
     <form className="access-form" onSubmit={e => void submit(e)}>
       <label>Nova senha<input name="new-password" type="password" minLength={12} required autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label>
       <label>Confirme a nova senha<input name="confirm-password" type="password" minLength={12} required autoComplete="new-password" value={confirmation} onChange={e => setConfirmation(e.target.value)} /></label>
-      {error && <p role="alert">{error}</p>}
+      {error && <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</p>}
       <button className="button primary" disabled={busy}>{busy ? 'Salvando…' : 'Salvar e voltar para entrar'}</button>
     </form>
     <button className="text-button" disabled={busy} onClick={finish}>Sair desta sessão</button>
@@ -84,11 +86,12 @@ export function PilotInvitation({ client, retry, signOut }: {client:SupabaseClie
     }
   }
   return <section className="panel access-state">
+    <span className="access-emblem"><MailCheck aria-hidden="true" /></span>
     <h1>Confirme seu convite</h1>
     <p>Use o código individual recebido para a conta com que entrou.</p>
     <form className="access-form" onSubmit={e => void accept(e)}>
-      <label>Código do convite<input type="password" autoComplete="off" spellCheck={false} required maxLength={64} value={code} onChange={e => setCode(e.target.value)} /></label>
-      {error && <p role="alert">{error}</p>}
+      <label>Código do convite<input name="invitation-code" type="password" autoComplete="off" spellCheck={false} required maxLength={64} value={code} onChange={e => setCode(e.target.value)} /></label>
+      {error && <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</p>}
       <button className="button primary" disabled={busy}>{busy ? 'Confirmando…' : 'Aceitar convite'}</button>
     </form>
     <button className="text-button" disabled={busy} onClick={retry}>Consultar meu acesso</button>
@@ -145,14 +148,15 @@ export function PilotRecovery({config, signedIn, finish}:{config:LocalConfig; si
     }
   }
   return <section className="panel access-state">
+    <span className="access-emblem"><KeyRound aria-hidden="true" /></span>
     <h1>Recuperar acesso</h1>
     {signedIn && !verified && !busy ? <p>Encerre esta sessão antes de usar um código de recuperação.</p> :
       <form className="access-form" onSubmit={e => void submit(e)}>
-        {verified ? <label>Nova senha<input type="password" required minLength={12} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label> :
-          <label>Código de recuperação<input type="password" required maxLength={56} pattern="[a-f0-9]{56}" autoComplete="off" spellCheck={false} value={token} onChange={e => setToken(e.target.value)} /></label>}
-        {error && <p role="alert">{error}</p>}
+        {verified ? <label>Nova senha<input name="new-password" type="password" required minLength={12} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} /></label> :
+          <label>Código de recuperação<input name="recovery-code" type="password" required maxLength={56} pattern="[a-f0-9]{56}" autoComplete="off" spellCheck={false} value={token} onChange={e => setToken(e.target.value)} /></label>}
+        {error && <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</p>}
         <button className="button primary" disabled={busy}>{verified ? 'Salvar nova senha' : 'Verificar código'}</button>
       </form>}
-    <button className="text-button" disabled={busy} onClick={finish}>Voltar para entrar</button>
+    <button className="text-button access-back" disabled={busy} onClick={finish}><ArrowLeft size={17} aria-hidden="true" />Voltar para entrar</button>
   </section>;
 }

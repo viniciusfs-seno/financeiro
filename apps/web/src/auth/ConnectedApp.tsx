@@ -1,7 +1,7 @@
 import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { Waves } from 'lucide-react';
+import { ArrowUpRight, CircleAlert, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, PauseCircle, Waves } from 'lucide-react';
 import { clearAuthStorage, createLocalClient, localConfig, rehearsalConfig, type LocalConfig } from './local-client';
 import { PilotInitialPassword, PilotInvitation, PilotRecovery } from './PilotAccess';
 import { OnboardingInputError, readCompletion, readContext, readSnapshot, type AccountSnapshot, type Context, type OnboardingRequest } from './contracts';
@@ -15,11 +15,19 @@ import {Privacy,type PrivacyAccess} from '../features/privacy/Privacy';
 import {useProtectedOperations} from '../pwa/protection';
 
 function AccessFrame({ children }: { children: React.ReactNode }) {
-  return <main className="access-page"><div className="access-brand"><Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>financeiro<span className="brand-dot">.</span></Link><span className="local-pill">{config?.profile ? 'HOMOLOGAÇÃO SINTÉTICA' : 'DESENVOLVIMENTO LOCAL'}</span></div>{children}<footer className="access-footer">Seu dinheiro, no seu ritmo. <Link to="/demo">Explorar demonstração sem entrar ↗</Link></footer></main>;
+  return <main className="access-page">
+    <header className="access-brand">
+      <Link className="brand" to="/entrar"><span className="brand-symbol"><Waves aria-hidden="true" /></span>Financeiro</Link>
+      <span className="local-pill">{config?.profile ? 'Homologação' : 'Desenvolvimento local'}</span>
+    </header>
+    {children}
+    <footer className="access-footer"><Link className="access-back" to="/demo">Explorar demonstração sem entrar <ArrowUpRight size={15} aria-hidden="true" /></Link></footer>
+  </main>;
 }
 function Login({ client }: { client: SupabaseClient }) {
   const [email, setEmail] = useState(''), [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false), [error, setError] = useState('');
+  const [visible, setVisible] = useState(false);
   const pending = useRef(false);
   async function login(event: React.FormEvent) {
     event.preventDefault(); if (pending.current) return;
@@ -29,13 +37,44 @@ function Login({ client }: { client: SupabaseClient }) {
     try {
       const { error } = await client.auth.signInWithPassword({ email, password });
       setPassword('');
-      if (error) setError(config?.profile ? 'Não foi possível entrar. Confira as credenciais e a conexão.' : 'Não foi possível entrar. Confira as credenciais locais e a conexão.');
+      if (error) {
+        if (error.code === 'invalid_credentials') {
+          setError('E-mail ou senha incorretos. Se este é seu primeiro acesso, use o link recebido por e-mail para criar a senha.');
+        } else if (error.code === 'email_not_confirmed') {
+          setError('Confirme seu e-mail pelo link de primeiro acesso antes de entrar.');
+        } else if (error.status === 429) {
+          setError('Muitas tentativas seguidas. Aguarde um pouco antes de tentar novamente.');
+        } else {
+          setError('O acesso está indisponível agora. Verifique a conexão e tente novamente.');
+        }
+      }
     } catch { setPassword(''); setError(config?.profile ? 'Conexão indisponível. Tente novamente.' : 'Conexão local indisponível. Tente novamente.'); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <AccessFrame><section className="login-grid panel"><div className="login-story"><span className="eyebrow">UM PASSO DE CADA VEZ</span><h1>Mais clareza.<br />Mais espaço para viver.</h1><p>Comece pelo que você tem hoje. O resto, a gente organiza aos poucos.</p><div className="login-orbit" aria-hidden="true"><Waves size={80} /></div><span>Ambiente descartável · somente dados fictícios</span></div><div className="login-form"><h2>Entre no seu espaço</h2><p>{config?.profile ? 'Use a conta de homologação fornecida pela equipe.' : 'Use o usuário de teste criado no computador. O cadastro público e a recuperação por e-mail ainda não estão disponíveis.'}</p><form className="access-form" onSubmit={e => void login(e)} noValidate><label>{config?.profile ? 'E-mail de homologação' : 'E-mail de teste'}<input type="email" autoComplete="username" value={email} onChange={e => setEmail(e.target.value)} /></label><label>{config?.profile ? 'Senha' : 'Senha local'}<input type="password" autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="button primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}</button></form>{config?.profile && <Link to="/recuperar">Usar código de recuperação</Link>}<p className="onboarding-note">A sessão fica nesta aba. Sair limpa os dados exibidos. Use Sair antes de compartilhar o computador.</p></div></section></AccessFrame>;
+  return <AccessFrame><section className="panel access-card" aria-labelledby="login-title">
+    <header className="access-card-heading">
+      <span className="access-emblem"><LockKeyhole aria-hidden="true" /></span>
+      <h1 id="login-title">Entre no seu espaço</h1>
+      <p>{config?.profile ? 'Use o e-mail do convite e a senha que você escolheu.' : 'Use a conta de teste criada neste computador.'}</p>
+    </header>
+    <form className="access-form" aria-busy={busy} onSubmit={e => void login(e)} noValidate>
+      <label>{config?.profile ? 'E-mail de homologação' : 'E-mail de teste'}<input name="email" type="email" autoComplete="username" spellCheck={false} value={email} onChange={e => setEmail(e.target.value)} /></label>
+      <div>
+        <label htmlFor="login-password">{config?.profile ? 'Senha' : 'Senha local'}</label>
+        <div className="access-input-action">
+          <input id="login-password" name="password" type={visible ? 'text' : 'password'} autoComplete="current-password" spellCheck={false} value={password} onChange={e => setPassword(e.target.value)} />
+          <button type="button" className="icon-button" aria-label={visible ? 'Ocultar senha' : 'Mostrar senha'} aria-controls="login-password" onClick={() => setVisible(value => !value)}>
+            {visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+          </button>
+        </div>
+      </div>
+      {error && <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</p>}
+      <button className="button primary" disabled={busy}>{busy ? 'Entrando…' : 'Entrar'}{!busy && <LogIn size={17} aria-hidden="true" />}</button>
+    </form>
+    {config?.profile && <Link className="text-button access-back" to="/recuperar"><KeyRound size={17} aria-hidden="true" />Usar código de recuperação</Link>}
+  </section></AccessFrame>;
 }
-type Load = { kind: 'loading' } | { kind: 'invite' } | { kind: 'password' } | { kind: 'password-expired' } | { kind: 'password-sign-in' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
+type Load = { kind: 'loading' } | { kind: 'invite' } | { kind: 'password' } | { kind: 'password-expired' } | { kind: 'password-sign-in' } | { kind: 'suspended' } | { kind: 'error' } | { kind: 'context'; context: Context; snapshot: AccountSnapshot | null };
 function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signOut: () => void; user: string }) {
   const protectedOperation=useProtectedOperations();
   const [load, setLoad] = useState<Load>({ kind: 'loading' });
@@ -65,6 +104,7 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
               PILOT_PASSWORD_CHANGE_REQUIRED: 'password',
               PILOT_PASSWORD_EXPIRED: 'password-expired',
               PILOT_PASSWORD_SIGN_IN_AGAIN: 'password-sign-in',
+              PILOT_SUSPENDED: 'suspended',
             } as const;
             const kind = passwordState[access.error.message as keyof typeof passwordState];
             if (kind) { setLoad({ kind }); return; }
@@ -118,6 +158,10 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     <button className="button primary" onClick={signOut}>Voltar para entrar</button>
   </section></AccessFrame>;
   if (load.kind === 'invite') return <AccessFrame><PilotInvitation client={client} retry={() => { setLoad({ kind:'loading' });setRevision(r => r + 1); }} signOut={signOut}/></AccessFrame>;
+  if (load.kind === 'suspended') return <AccessFrame><section className="panel access-card">
+    <header className="access-card-heading"><span className="access-emblem"><PauseCircle aria-hidden="true" /></span><h1>Operação financeira pausada</h1><p>Seu login funcionou. Os dados financeiros estarão disponíveis quando o acesso ao piloto for liberado.</p></header>
+    <button className="button secondary" onClick={signOut}>Sair desta sessão</button>
+  </section><Privacy rpc={rpc} access={privacy} space={null}/></AccessFrame>;
   if (load.kind === 'error') return <AccessFrame><section className="panel access-state"><h1>Não conseguimos consultar seu espaço</h1><p role="alert">Verifique o Supabase local. Nenhuma amostra será usada no lugar dos seus dados.</p><button className="button primary" disabled={protectedOperation} onClick={() => { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }}>Tentar novamente</button><button className="text-button" onClick={signOut}>Sair desta sessão</button></section><Privacy rpc={rpc} access={privacy} space={null}/></AccessFrame>;
   if (load.context.state === 'not_started') {
     if (pathname !== '/comecar') return <Navigate to="/comecar" replace />;

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { CircleAlert, Wallet } from 'lucide-react';
 import { parseBRL, parseCivilDate } from '@financeiro/domain';
 import { formatMinor, civilLabel } from '../lib/money';
 import { OnboardingInputError, todayInZone, type OnboardingRequest } from './contracts';
@@ -41,10 +42,10 @@ export function Onboarding({ submit, signOut }: { submit: (request: OnboardingRe
       setError(rejected ? error.message : 'Não foi possível confirmar o resultado. Ao tentar novamente, verificaremos o estado e repetiremos o mesmo pedido, sem duplicar a abertura.');
     } finally { submitting.current = false; setBusy(false); }
   }
-  return <section className="onboarding-card panel"><span className="eyebrow">PRIMEIRO USO · AMBIENTE LOCAL</span>
+  return <section className="onboarding-card panel"><span className="access-emblem"><Wallet aria-hidden="true" /></span>
     <h1 ref={heading} tabIndex={-1}>{request ? 'Tudo certo para começar?' : 'Um começo com clareza.'}</h1>
     <p className="access-intro">Crie seu espaço e uma conta manual. Use somente informações fictícias neste ambiente de desenvolvimento.</p>
-    {error && <p className="form-error" role="alert">{error}</p>}
+    {error && <p className="form-error access-feedback" role="alert"><CircleAlert size={18} aria-hidden="true" />{error}</p>}
     {request ? <><dl className="review-list"><div><dt>Espaço</dt><dd>{request.p_space_name}</dd></div><div><dt>Conta manual</dt><dd>{request.p_account_name}</dd></div><div><dt>Saldo inicial</dt><dd>{formatMinor(request.p_opening_amount_minor)}</dd></div><div><dt>Data de abertura</dt><dd>{civilLabel(request.p_opening_on)}</dd></div><div><dt>Fuso horário</dt><dd>{request.p_timezone}</dd></div></dl>
       <p className="onboarding-note">Saldo inicial é patrimônio, não receita. {request.p_opening_amount_minor === '0' ? 'Com saldo zero, nenhum lançamento contábil será criado.' : 'A abertura será registrada em uma operação atômica e balanceada.'}</p>
       <div className="access-actions"><button className="button primary" disabled={busy} onClick={() => void confirm()}>{busy ? 'Verificando e concluindo…' : uncertain ? 'Verificar e tentar novamente' : 'Criar meu espaço'}</button><button className="button secondary" disabled={busy || uncertain} onClick={() => { setRequest(null); requestAnimationFrame(() => heading.current?.focus()); }}>Voltar e revisar</button></div>
