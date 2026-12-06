@@ -1,13 +1,17 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
-## Integração Muse (WhatsApp) — local, 06/12/2026
+## Integração Muse (WhatsApp) — publicada no piloto, 06/12/2026
 
 O proprietário autorizou construir localmente, na branch `feat/muse-api-local` (a partir do
 PR #29), a API para o Muse: chave revogável por pessoa, Edge Function `muse-api`, tela em
 Ajustes, testes e documentação. Leitura de lançamentos fica desligada por padrão e só liga
-com aceite explícito versionado. Sem publicar a função, entregar chave ao Muse, deploy,
-terceiros ou dados reais: isso depende do Gate B e da revisão de privacidade. Contrato,
+com aceite explícito versionado. Contrato,
 limites e pendências em [INTEGRACAO_MUSE](docs/INTEGRACAO_MUSE.md). Writers intactos.
+Em 06/12/2026 o proprietário autorizou publicar ("fazer o que precisar para publicar"):
+migration aplicada no projeto hospedado `financeiro-homologacao`, função `muse-api` ativa
+e frontend `piloto` no Pages, com PR Draft contra a branch do PR #29. Isso não autoriza
+merge, nem gerar ou entregar chaves por conta própria; revisão de privacidade, limite de
+taxa e OP-02 seguem pendentes no documento.
 
 ## Referência vigente pós-M5 — 30/11/2026
 

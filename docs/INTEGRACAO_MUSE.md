@@ -2,7 +2,7 @@
 
 O Muse é o assistente de IA da Meta. Com esta integração, cada pessoa registra receitas e despesas mandando uma mensagem para o Muse no WhatsApp, como "gastei 45 no mercado hoje". O Muse interpreta a frase e chama a API do Financeiro com uma chave que a própria pessoa gerou.
 
-**Estado: fundação local.** A API, as chaves e a tela existem e foram testadas no banco local com dados fictícios. A função não está publicada, e nenhuma chave foi entregue ao Muse. Ligar de verdade depende do Gate B e das decisões de privacidade descritas no fim deste documento.
+**Estado: publicada no piloto privado em 06/12/2026, a pedido do proprietário.** A migration está aplicada no projeto hospedado `financeiro-homologacao`, a função `muse-api` está ativa e a tela de Ajustes em https://financeiro.decifaz.com.br mostra o endereço da API. Nenhuma chave foi gerada nem entregue ao Muse. As pendências para uso real estão no fim deste documento.
 
 ## Como funciona
 
@@ -17,7 +17,7 @@ WhatsApp → Muse → HTTPS (Edge Function muse-api) → funções do banco → 
 
 ## Contrato da API
 
-Base: `https://<projeto>.supabase.co/functions/v1/muse-api`. O nome do projeto será definido no Gate B.
+Base: `https://jnwtdsdaiericnqxhcdn.supabase.co/functions/v1/muse-api` (projeto `financeiro-homologacao`, sa-east-1). A tela de Ajustes mostra esse endereço quando o build aponta para um projeto hospedado.
 
 | Rota | Uso |
 | --- | --- |
@@ -77,9 +77,20 @@ A leitura vem desligada em toda chave nova. Para ligar, a pessoa abre a explica�
   - a nova tentativa com o mesmo pedido;
   - a leitura que só liga depois da explicação e da confirmação.
 
+## Publicação
+
+Feita em 06/12/2026:
+
+- `npx supabase db push --linked` aplicou só `20261206180000_muse_integration_local.sql`.
+- `npx supabase functions deploy muse-api --project-ref jnwtdsdaiericnqxhcdn`. `verify_jwt` fica desligado por `supabase/config.toml`, porque a autenticação é a chave da pessoa.
+- Frontend com perfil `piloto` publicado no Cloudflare Pages `financeiro-homologacao`.
+- Conferido no ar: `/health` responde 200; `/categories` e `/transactions` sem chave ou com chave inexistente respondem 401, e a chave inexistente chega ao banco pelo gate.
+
+Para publicar de novo, repita os dois comandos do Supabase e o build com `VITE_FINANCEIRO_PROFILE=piloto`.
+
 ## Antes de ligar o Muse de verdade
 
-1. **Gate B:** com o ambiente hospedado aprovado, publique a função com `supabase functions deploy muse-api`. `verify_jwt` já está desligado em `supabase/config.toml`, porque a autenticação é a chave da pessoa.
+1. **Chave:** entre em https://financeiro.decifaz.com.br, abra **Ajustes → Muse no WhatsApp**, gere a chave e escolha a conta padrão.
 2. **Privacidade:** registre na matriz OP-05 a Meta como destinatária dos dados que a pessoa envia pelo Muse. Revise o aviso de privacidade e a explicação de leitura (`leitura-v1`). Hoje o AGENTS.md proíbe terceiros sem autorização.
 3. **Restauração (OP-02):** uma cópia de backup restaurada traz de volta chaves revogadas depois dela. Antes de reabrir uma restauração, revogue todas as chaves ou inclua as revogações de chave no registro independente de revogações.
 4. **Limite de uso:** a função não limita a taxa de chamadas por chave. Avalie esse limite antes de abrir para outras pessoas.

@@ -13,6 +13,9 @@ export function readMuseClients(value:unknown,space:string):MuseClient[]{
 }
 const when=(value:string|null)=>value?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)):'nunca';
 
+// Only a hosted Supabase project is reachable by the Muse; local builds show no address.
+const hosted=import.meta.env.VITE_SUPABASE_URL;
+const museApi=typeof hosted==='string'&&/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(hosted)?hosted+'/functions/v1/muse-api':null;
 export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:AccountSnapshot;live?:boolean}){
  const space=snapshot.space_id,accounts=snapshot.accounts.filter(a=>!a.archived_at);
  const [clients,setClients]=useState<MuseClient[]|null>(null),[error,setError]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
@@ -44,7 +47,8 @@ export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:Acco
  const active=clients?.filter(c=>!c.revoked_at)??[];
  return <section className="panel personal-panel" aria-labelledby="muse-title"><h2 id="muse-title">Muse no WhatsApp</h2>
   <p>O Muse, assistente de IA da Meta, pode registrar receitas e despesas que você descreve no WhatsApp, como “gastei 45 no mercado hoje”. Ele usa uma chave que você gera aqui. Ele não recebe sua senha.</p>
-  <p className="callout">A ponte com o Muse ainda não está publicada, então o Muse não alcança este Financeiro por enquanto.{!live&&' Use somente dados fictícios.'}</p>
+  {museApi?<p className="callout">Endereço da API para cadastrar no Muse, junto com a chave: <code>{museApi}</code>{!live&&' Use somente dados fictícios.'}</p>
+   :<p className="callout">Neste ambiente local, o Muse não alcança este Financeiro.{!live&&' Use somente dados fictícios.'}</p>}
   <details><summary>O que a chave permite</summary><ul>
    <li>Ver os nomes das suas categorias e contas, para escolher a certa.</li>
    <li>Criar receitas e despesas no seu espaço, na conta padrão ou na conta que você citar.</li>

@@ -29,7 +29,7 @@ it('gera a chave uma vez, reaproveita o pedido incerto e mantém a leitura desli
  const rpc=api({failFirstCreate:true}),user=userEvent.setup();
  render(<MuseIntegration rpc={rpc} snapshot={snapshot}/>);
  await screen.findByText('Nenhuma chave criada.');
- expect(screen.getByText(/ainda não está publicada/)).toBeTruthy();
+ expect(screen.getByText(/Neste ambiente local/)).toBeTruthy();
  await user.click(screen.getByRole('button',{name:'Gerar chave para o Muse'}));
  await screen.findByText(/Resultado incerto/);
  await user.click(screen.getByRole('button',{name:'Gerar chave para o Muse'}));
