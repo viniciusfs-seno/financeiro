@@ -1,0 +1,142 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {connect} from '../../scripts/local-db.mjs';
+import {readLocalAuth,createLocalTestUser} from '../../scripts/local-auth.mjs';
+import {handleMuse,amountMinor} from '../functions/_shared/muse-api.ts';
+
+test('Muse amount parsing keeps exact cents and refuses non-positive values',()=>{
+  assert.equal(amountMinor(45),'4500');assert.equal(amountMinor(45.1),'4510');assert.equal(amountMinor('0.29'),'29');
+  assert.equal(amountMinor(999999999999.99),'99999999999999');
+  for(const value of [0,-5,'abc','1e3',1.005,'45,00',null,true,1e21,'01'])assert.equal(amountMinor(value),null,String(value));
+});
+
+test('Muse bridge: key per person, same writer and idempotency, opt-in reading, pilot rules and revocation',async()=>{
+  const auth=await readLocalAuth(),db=await connect();
+  const call=async(path,token,body)=>{const response=await fetch(auth.url+path,{method:'POST',signal:AbortSignal.timeout(15000),
+    headers:{apikey:auth.publicKey,Authorization:'Bearer '+(token??auth.publicKey),'Content-Type':'application/json'},body:JSON.stringify(body??{})});
+    return {status:response.status,data:await response.json()};};
+  const rpc=(name,token,body)=>call('/rest/v1/rpc/'+name,token,body);
+  const people=[];
+  for(const name of ['A','B']){
+    const user=await createLocalTestUser(auth);
+    const login=await call('/auth/v1/token?grant_type=password',null,{email:user.email,password:user.password});
+    const token=login.data.access_token;
+    const done=await rpc('complete_personal_onboarding',token,{p_request_id:randomUUID(),p_space_name:'Muse '+name+' fictício',
+      p_timezone:'America/Sao_Paulo',p_account_name:'Conta corrente',p_opening_amount_minor:'0',p_opening_on:'2026-01-02'});
+    assert.equal(done.status,200);people.push({id:user.id,token,...done.data});
+  }
+  const [a,b]=people;
+  for(const [kind,name] of [['expense','Alimentação'],['expense','Transporte'],['income','Salário']])
+    assert.equal((await rpc('create_personal_category',a.token,{p_request_id:randomUUID(),p_kind:kind,p_name:name})).status,200);
+  assert.equal((await rpc('create_personal_category',b.token,{p_request_id:randomUUID(),p_kind:'expense',p_name:'Categoria só de B'})).status,200);
+  assert.equal((await rpc('create_personal_asset_account',a.token,{p_request_id:randomUUID(),p_name:'Carteira Física',p_opening_amount_minor:'0',p_opening_on:'2026-01-02'})).status,200);
+
+  // Only the person, in their own space, creates keys; the raw key comes back once.
+  const request={p_request_id:randomUUID(),p_label:'Muse no WhatsApp',p_default_account_id:a.first_asset_account_id};
+  assert.equal((await rpc('create_integration_client',b.token,request)).status,400,'conta de outra pessoa');
+  const created=await rpc('create_integration_client',a.token,request);
+  assert.equal(created.status,200);assert.match(created.data.token,/^fin_muse_[0-9a-f]{64}$/);
+  const replay=await rpc('create_integration_client',a.token,request);
+  assert.equal(replay.data.client_id,created.data.client_id);assert.equal(replay.data.token,null);
+  const key=created.data.token,client=created.data.client_id;
+  const {rows:[stored]}=await db.query('select encode(token_hash,\'hex\') h from private.integration_secrets where client_id=$1',[client]);
+  assert.notEqual(stored.h,key);assert(!stored.h.includes(key.slice(9)));
+
+  const env={url:auth.url,serviceKey:auth.adminKey};
+  const muse=async(method,path,{body,headers={},token=key}={})=>{
+    const response=await handleMuse(new globalThis.Request('https://financeiro.invalid/functions/v1/muse-api'+path,{method,
+      headers:{...(token&&{Authorization:'Bearer '+token}),...(body!==undefined&&{'Content-Type':'application/json'}),...headers},
+      body:body===undefined?undefined:typeof body==='string'?body:JSON.stringify(body)}),env);
+    return {status:response.status,data:await response.json(),cache:response.headers.get('cache-control')};
+  };
+  const entry={amount:45.1,description:'Mercado',category:'alimentacao',date:'2026-12-01',type:'expense'};
+  const count=async()=>Number((await db.query('select count(*) n from public.journal_entries where space_id=$1',[a.space_id])).rows[0].n);
+
+  assert.deepEqual((await muse('GET','/health',{token:null})).data,{status:'ok'});
+  assert.equal((await muse('POST','/transactions',{body:entry,token:null})).status,401);
+  assert.equal((await muse('POST','/transactions',{body:entry,token:'fin_muse_'+'0'.repeat(64)})).status,401);
+  assert.equal((await muse('DELETE','/transactions')).status,405);
+
+  const catalog=await muse('GET','/categories');
+  assert.equal(catalog.status,200);assert.equal(catalog.cache,'no-store');
+  assert.deepEqual(catalog.data.categories.map(c=>c.name),['Alimentação','Transporte','Salário']);
+  assert.deepEqual(catalog.data.accounts,[{name:'Carteira Física',default:false},{name:'Conta corrente',default:true}]);
+  assert.equal(catalog.data.read_movements,false);
+  assert(!JSON.stringify(catalog.data).includes('Categoria só de B'));
+
+  // Created through the same writer: it shows up in the person's movements, with exact cents.
+  const before=await count();
+  const first=await muse('POST','/transactions',{body:entry,headers:{'Idempotency-Key':'teste-0001'}});
+  assert.equal(first.status,201,JSON.stringify(first.data));
+  assert.equal(first.data.amount,45.1);assert.equal(first.data.category,'Alimentação');assert.equal(first.data.account,'Conta corrente');
+  assert.equal(first.data.date,'2026-12-01');assert.equal(first.data.type,'expense');
+  const listed=await rpc('list_personal_movements',a.token,{p_from:'2026-12-01',p_to:'2026-12-01'});
+  const movement=listed.data.items.find(m=>m.id===first.data.id);
+  assert.equal(movement.amount_minor,'4510');assert.equal(movement.category_name,'Alimentação');assert.equal(movement.description,'Mercado');
+  const again=await muse('POST','/transactions',{body:entry,headers:{'Idempotency-Key':'teste-0001'}});
+  assert.equal(again.status,200);assert.equal(again.data.id,first.data.id);assert.equal(await count(),before+1);
+  assert.equal((await muse('POST','/transactions',{body:{...entry,amount:46},headers:{'Idempotency-Key':'teste-0001'}})).status,409);
+
+  const other=await muse('POST','/transactions',{body:{amount:'2000',description:'Salário de dezembro',category:'SALÁRIO',type:'income',account:'carteira fisica'}});
+  assert.equal(other.status,201);assert.equal(other.data.account,'Carteira Física');assert.match(other.data.date,/^\d{4}-\d{2}-\d{2}$/);
+
+  const refusals=[
+    [{...entry,category:'Lazer'},400,'category_invalid'],[{...entry,type:'income'},400,'category_invalid'],
+    [{...entry,amount:-5},422,'amount_invalid'],[{...entry,amount:0},422,'amount_invalid'],[{...entry,amount:'abc'},422,'amount_invalid'],
+    [{...entry,description:undefined},400,'missing_field'],[{...entry,type:'gasto'},400,'type_invalid'],
+    [{...entry,description:'x'.repeat(201)},400,'description_invalid'],[{...entry,payment_method:'pix'},400,'field_unknown'],
+    [{...entry,date:'2026-02-30'},400,'date_invalid'],[{...entry,date:'2999-01-01'},422,'date_future'],
+    [{...entry,account:'Poupança'},400,'account_invalid'],['[1]',400,'body_invalid'],
+  ];
+  for(const [body,status,error] of refusals){
+    const result=await muse('POST','/transactions',{body});
+    assert.equal(result.status,status,JSON.stringify(body));assert.equal(result.data.error,error);
+  }
+  const invalid=await muse('POST','/transactions',{body:{...entry,category:'Lazer'}});
+  assert.deepEqual(invalid.data.valid,['Alimentação','Transporte']);
+  assert.equal(await count(),before+2,'recusas não gravam');
+
+  // Reading is off until the person accepts the explanation version.
+  assert.equal((await muse('GET','/transactions?from=2026-12-01&to=2026-12-31')).status,403);
+  assert.equal((await rpc('set_integration_client_reading',a.token,{p_client_id:client,p_enabled:true,p_terms_version:null})).status,400);
+  assert.equal((await rpc('set_integration_client_reading',b.token,{p_client_id:client,p_enabled:true,p_terms_version:'leitura-v1'})).status,400);
+  assert.equal((await rpc('set_integration_client_reading',a.token,{p_client_id:client,p_enabled:true,p_terms_version:'leitura-v1'})).status,200);
+  const read=await muse('GET','/transactions?from=2026-12-01&to=2026-12-01');
+  assert.equal(read.status,200);assert.deepEqual(read.data.items.map(i=>[i.description,i.amount,i.category]),[['Mercado',45.1,'Alimentação']]);
+  assert.equal((await muse('GET','/transactions?from=2026-01-01&to=2026-12-31')).status,400);
+  assert.equal((await rpc('set_integration_client_reading',a.token,{p_client_id:client,p_enabled:false,p_terms_version:null})).status,200);
+  assert.equal((await muse('GET','/transactions?from=2026-12-01&to=2026-12-01')).status,403);
+
+  // Clients see their own keys only, never the hash; the bridge RPCs are closed to people.
+  const mine=await rpc('list_integration_clients',a.token,{});
+  assert.equal(mine.data.items.length,1);assert.equal(mine.data.items[0].default_account_name,'Conta corrente');
+  assert(!JSON.stringify(mine.data).includes(stored.h));assert(mine.data.items[0].last_used_at);
+  assert.equal((await rpc('list_integration_clients',b.token,{})).data.items.length,0);
+  assert.equal((await rpc('revoke_integration_client',b.token,{p_client_id:client})).status,400);
+  for(const name of ['integration_post_movement','integration_catalog'])
+    assert([403,404].includes((await rpc(name,a.token,{p_token_hash:stored.h})).status),name); // no EXECUTE for people
+  const direct=await fetch(auth.url+'/rest/v1/rpc/get_personal_account_snapshot',{method:'POST',
+    headers:{apikey:auth.adminKey,Authorization:'Bearer '+auth.adminKey,'Content-Type':'application/json'},body:'{}'});
+  assert.equal((await direct.json()).message,'SERVICE_PILOT_RPC_DENIED');
+  for(const role of ['anon','authenticated','service_role']){
+    const {rows:[acl]}=await db.query(`select has_table_privilege($1,'private.integration_secrets','SELECT') s,
+      has_table_privilege($1,'private.integration_clients','SELECT') c,
+      has_function_privilege($1,'public.integration_post_movement(text,text,text,text,date,text,text,text)','EXECUTE') p`,[role]);
+    assert.deepEqual(acl,{s:false,c:false,p:role==='service_role'});
+  }
+
+  // Pilot rules apply to the key like to a session: an unadmitted person is refused.
+  const {rows:[control]}=await db.query('select enabled,suspended,hosted from private.m5_pilot_control where singleton');
+  try{
+    await db.query('update private.m5_pilot_control set enabled=true,suspended=false where singleton');
+    assert.equal((await muse('POST','/transactions',{body:entry})).status,403);
+    assert.equal((await muse('GET','/categories')).status,403);
+  }finally{await db.query('update private.m5_pilot_control set enabled=$1,suspended=$2,hosted=$3 where singleton',[control.enabled,control.suspended,control.hosted]);}
+  assert.equal((await muse('GET','/categories')).status,200);
+
+  assert.equal((await rpc('revoke_integration_client',a.token,{p_client_id:client})).status,200);
+  assert.equal((await muse('POST','/transactions',{body:entry,headers:{'Idempotency-Key':'teste-0002'}})).status,401);
+  assert.equal(await count(),before+2);
+  await db.end();
+});

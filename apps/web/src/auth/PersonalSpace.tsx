@@ -22,6 +22,7 @@ import { ReminderPreferences } from '../features/central/Reminders';
 import {ExperienceSettings} from '../features/experience/Experience';
 import {hasProtectedOperation, useProtectedOperations} from '../pwa/protection';
 import {Privacy,type PrivacyAccess} from '../features/privacy/Privacy';
+import {MuseIntegration} from '../features/integrations/MuseIntegration';
 const Planning=lazy(()=>import('../features/planning/Planning').then(m=>({default:m.Planning})));
 const Payables=lazy(()=>import('../features/central/Payables').then(m=>({default:m.Payables})));
 
@@ -92,6 +93,7 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
         {pathname === '/app/avulsas' && <Suspense fallback={<p role="status">Abrindo contas avulsas…</p>}><Payables rpc={rpc} snapshot={snapshot} /></Suspense>}
         {pathname === '/app/planejamento' && <Suspense fallback={<p role="status">Abrindo planejamento…</p>}><Planning rpc={rpc} snapshot={snapshot} /></Suspense>}
         {pathname === '/app/ajustes' && <ReminderPreferences rpc={rpc} space={snapshot.space_id} />}
+        {pathname === '/app/ajustes' && <MuseIntegration rpc={rpc} snapshot={snapshot} live={live} />}
         {pathname === '/app/cartoes' && <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} />}
         {(screen==='/app/recorrencias'||screen==='/app/vencimentos')&&<Recurrences key={`${snapshot.space_id}:${pathname}`} rpc={rpc} snapshot={snapshot} readOrigins={readOrigins} view={pathname==='/app/vencimentos'?'due':pathname==='/app/recorrencias/calendario'?'calendar':'series'}/>}
         {pathname === '/app/movimentacoes' && <div className="ledger-actions"><Link className="button secondary" to="/app/importacoes"><FileInput size={16} aria-hidden="true" />Importar extrato e consultar lotes</Link><Link className="text-button access-back" to="/app/ajustes/regras"><Tags size={16} aria-hidden="true" />Regras de categorias</Link></div>}

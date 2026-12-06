@@ -55,7 +55,9 @@ test('M5 export: complete classified snapshot, exact bigint, own-only identity, 
  const before=(await db.query('select count(*)::int n from public.journal_entries')).rows[0].n;
  const r=await request(db,a);const body=(await download(db,a,r.request_id)).package;
  assert.equal(body.complete,true);assert.equal(body.identity.id,a.user);assert.equal(body.currency,'BRL');
- assert.equal(Object.keys(body.datasets).length,57);assert.equal(body.exclusions.length,10);
+ assert.equal(Object.keys(body.datasets).length,58);assert.equal(body.exclusions.length,11);
+ assert(!('private.integration_secrets' in body.datasets));assert(body.exclusions.some(entry=>entry.dataset==='private.integration_secrets'));
+ assert('private.integration_clients' in body.datasets);
  assert(!('private.m5_initial_passwords' in body.datasets));
  assert(body.exclusions.some(entry=>entry.dataset==='private.m5_initial_passwords'));
  assert(body.datasets['public.journal_lines'].some(l=>l.amount_minor==='10000'));
