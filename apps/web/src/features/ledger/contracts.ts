@@ -57,5 +57,7 @@ export function readCategories(value: unknown, space: string): Page<Category> {
   const items = v.items.map(category); if (new Set(items.map(i => i.id)).size !== items.length) throw invalid();
   return { items, next_cursor: cursor(v.next_cursor) };
 }
-export const labels: Record<string, string> = { opening: 'Abertura', income: 'Receita', expense: 'Despesa', transfer: 'Transferência', card_purchase: 'Compra no cartão', card_payment: 'Pagamento de fatura', reversal: 'Compensação', card_refund:'Estorno de cartão', card_reversal:'Compensação de cartão' };
-export function categoryLabel(m: Movement) { return m.classifiable ? (m.category_name ?? 'Não classificado') : ['opening', 'transfer', 'reversal'].includes(m.kind) ? 'Não se aplica' : 'Classificação indisponível nesta etapa'; }
+export const labels: Record<string, string> = { opening: 'Saldo inicial', income: 'Receita', expense: 'Despesa', transfer: 'Transferência', card_purchase: 'Compra no cartão', card_payment: 'Pagamento de fatura', reversal: 'Lançamento desfeito', card_refund:'Estorno de cartão', card_reversal:'Compensação de cartão' };
+export function categoryLabel(m: Movement) { return m.classifiable ? (m.category_name ?? 'Não classificado') : ['opening', 'transfer', 'reversal'].includes(m.kind) ? 'Sem categoria' : 'Sem categoria'; }
+/** Account name for pickers; the id suffix only tells apart accounts with the same name. */
+export const accountName = (a: { id: string; name: string }, all: { name: string }[]) => all.filter(x => x.name === a.name).length > 1 ? `${a.name} · ${a.id.slice(-8)}` : a.name;

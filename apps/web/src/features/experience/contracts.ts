@@ -1,4 +1,4 @@
-export const shortcutNames = {central: 'Consultar vencimentos', movement: 'Registrar movimentação', panorama: 'Abrir Panorama', planning: 'Abrir Planejamento', calendar: 'Abrir calendário', recurrence: 'Criar recorrência', payable: 'Criar conta avulsa'};
+export const shortcutNames = {central: 'Ver contas a pagar', movement: 'Novo lançamento', panorama: 'Abrir Início', planning: 'Abrir Planejamento', calendar: 'Abrir calendário', recurrence: 'Nova conta de todo mês', payable: 'Nova conta de uma vez'};
 export type Shortcut = keyof typeof shortcutNames;
 export interface ExperiencePreferences {
   theme: 'system' | 'light' | 'dark'; discreet: boolean; motion: 'system' | 'reduced';

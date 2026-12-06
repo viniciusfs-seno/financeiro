@@ -34,7 +34,7 @@ async function login(page: Page, user: LocalTestUser) {
   ]);
   expect(signedIn.status()).toBe(200);
   await page.waitForURL('**/app');
-  await expect(page.getByRole('heading', { name: 'Panorama', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Início', exact: true })).toBeVisible();
 }
 async function open(page: Page) {
   await navigateArea(page,'Contas');
@@ -127,7 +127,7 @@ for (const mode of ['antes da consulta inicial', 'após conflito oculto pela red
   await page.getByRole('button', { name: 'Criar conta manual', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('outros dados');
   await expect(page.getByRole('heading', { name: 'Sua conta está criada.' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Verificar e tentar novamente' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
   const original = { p_request_id: id, p_name: 'Pedido local fictício', p_opening_amount_minor: '1001', p_opening_on: '2020-01-02' };
   expect(sent).toEqual(mode === 'antes da consulta inicial' ? [original] : [original, original]);
@@ -153,7 +153,7 @@ test('C2: conflito real de payload não é convertido em confirmação pelo reci
   await page.getByRole('button', { name: 'Criar conta manual', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('outros dados');
   await expect(page.getByRole('heading', { name: 'Sua conta está criada.' })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Verificar e tentar novamente' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Tentar de novo' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
   await page.getByRole('button', { name: 'Fechar e conferir contas' }).click();
   await expect(page.getByRole('heading', { name: 'Pedido diferente fictício' })).toBeVisible();
@@ -176,9 +176,9 @@ test('C2: rejeição, rede e falha na consulta de recibo conservam o UUID', asyn
   await page.getByRole('button', { name: 'Revisar conta', exact: true }).click();mode = 'offline';
   await page.getByRole('button', { name: 'Criar conta manual', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('mesmo pedido');await expect(page.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
-  receiptOffline = true;await page.getByRole('button', { name: 'Verificar e tentar novamente' }).click();
+  receiptOffline = true;await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByRole('alert')).toContainText('mesmo pedido');expect(keys).toHaveLength(2);
-  receiptOffline = false;mode = 'ok';await page.getByRole('button', { name: 'Verificar e tentar novamente' }).click();await done(page);
+  receiptOffline = false;mode = 'ok';await page.getByRole('button', { name: 'Tentar de novo' }).click();await done(page);
   expect(keys).toHaveLength(3);expect(keys[1]).toBe(keys[2]);expect(keys[0]).not.toBe(keys[1]);
 });
 
@@ -241,6 +241,6 @@ test('C2: conta de um centavo conserva agregado acima do inteiro seguro de JavaS
   await open(page);await review(page, 'Um centavo fictício', '0,01');
   await page.getByRole('button', { name: 'Criar conta manual', exact: true }).click();await done(page);
   await page.getByRole('button', { name: 'Ver minhas contas' }).click();
-  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Panorama', exact: true }).click();
+  await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link', { name: 'Início', exact: true }).click();
   await expect(page.getByTestId('personal-total')).toHaveText('R$ 99.000.000.000.000,01');
 });

@@ -23,19 +23,23 @@ import {ExperienceSettings} from '../features/experience/Experience';
 import {hasProtectedOperation, useProtectedOperations} from '../pwa/protection';
 import {Privacy,type PrivacyAccess} from '../features/privacy/Privacy';
 import {MuseIntegration} from '../features/integrations/MuseIntegration';
+import {PayablesHub,PayablesTabs} from '../features/central/PayablesHub';
 const Planning=lazy(()=>import('../features/planning/Planning').then(m=>({default:m.Planning})));
 const Payables=lazy(()=>import('../features/central/Payables').then(m=>({default:m.Payables})));
 
 const destinations = [
-  { to: '/app', label: 'Panorama', icon: LayoutDashboard },
-  { to: '/app/movimentacoes', label: 'Movimentações', icon: ArrowDownUp },
+  { to: '/app', label: 'Início', icon: LayoutDashboard },
+  { to: '/app/movimentacoes', label: 'Lançamentos', icon: ArrowDownUp },
+  { to: '/app/vencimentos', label: 'Contas a pagar', icon: CalendarDays },
   { to: '/app/contas', label: 'Contas', icon: Wallet },
   { to: '/app/cartoes', label: 'Cartões', icon: CreditCard },
-  { to: '/app/recorrencias', label: 'Recorrências', icon: Repeat2 },
-  { to: '/app/vencimentos', label: 'Vencimentos', icon: CalendarDays },
-  { to: '/app/avulsas', label: 'Contas avulsas', icon: ReceiptText },
   { to: '/app/planejamento', label: 'Planejamento', icon: Target },
   { to: '/app/ajustes', label: 'Ajustes', icon: Settings2 },
+];
+// Reached from "Contas a pagar", not from the menu.
+const payableLists = [
+  { to: '/app/recorrencias', label: 'Contas de todo mês', icon: Repeat2 },
+  { to: '/app/avulsas', label: 'Contas de uma vez', icon: ReceiptText },
 ];
 interface PersonalSpaceProps {
   privacy?:PrivacyAccess;
@@ -59,7 +63,8 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
   const detailId = pathname.startsWith('/app/movimentacoes/') ? pathname.split('/')[3] : undefined;
   const importing = pathname === '/app/importacoes';
   const screen = newAccount ? '/app/contas' : newMovement || detailId || importing ? '/app/movimentacoes' : pathname.startsWith('/app/ajustes/') ? '/app/ajustes' : pathname.startsWith('/app/recorrencias/')?'/app/recorrencias':pathname;
-  const destination = destinations.find(d => d.to === screen);
+  const destination = [...destinations, ...payableLists].find(d => d.to === screen);
+  const active = payableLists.some(d => d.to === screen) ? '/app/vencimentos' : screen;
   const title = destination?.label;
   const SectionIcon = destination?.icon;
   const previous = useRef(pathname);
@@ -73,8 +78,8 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
     }
     previous.current = pathname;
   }, [pathname, newAccount, newMovement, detailId]);
-  const navigation = (name: string) => <nav aria-label={name}>{destinations.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/app'} className={() => `nav-item ${screen === to ? 'active' : ''}`}><Icon size={20} aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>;
-  const primaryMobile=[destinations[0],destinations[5],{to:'/app/novo-lancamento',label:'Lançar',icon:Plus},destinations[7]];
+  const navigation = (name: string) => <nav aria-label={name}>{destinations.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/app'} className={() => `nav-item ${active === to ? 'active' : ''}`}><Icon size={20} aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>;
+  const primaryMobile=[destinations[0],destinations[1],{to:'/app/novo-lancamento',label:'Lançar',icon:Plus},destinations[2]];
   const amount = (value: string) => hidden ? <span aria-label="Valor oculto">••••••</span> : formatMinor(value);
   return <div className="app-shell connected-shell"><a href="#main-content" className="skip-link">Pular para o conteúdo</a>
     <aside className="sidebar"><Link className="brand" to="/app"><span className="brand-symbol"><Waves aria-hidden="true" /></span>Financeiro</Link><div className="sidebar-nav">{navigation('Navegação principal')}</div></aside>
@@ -85,11 +90,13 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
         {pathname === '/app' && <><section className="personal-balance" aria-labelledby="personal-balance-title"><div><h2 id="personal-balance-title">Saldo das contas manuais</h2><strong className="money" data-testid="personal-total">{amount(snapshot.total_balance_minor)}</strong><p>Realizado até {civilLabel(snapshot.as_of)} · {snapshot.timezone}</p></div><div className="balance-illustration" aria-hidden="true"><Waves size={64} /></div></section>
           <Dashboard rpc={rpc} snapshot={snapshot} />
           <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} compact />
-          <details className="panel personal-panel"><summary>Seu primeiro passo está registrado.</summary>{snapshot.opening ? <><p>Abertura original de <strong>{amount(snapshot.opening.amount_minor)}</strong> em {civilLabel(snapshot.opening.effective_on)}. Patrimônio não é receita.</p><Link className="text-button" to={`/app/movimentacoes/${snapshot.opening.id}`}>Consultar abertura e eventuais correções</Link></> : <p>Conta criada sem lançamento de abertura, com saldo inicial zero.</p>}<Link className="button secondary" to="/app/contas">Ver minhas contas</Link></details></>}
+          <details className="panel personal-panel"><summary>Seu primeiro passo está registrado.</summary>{snapshot.opening ? <><p>Saldo inicial de <strong>{amount(snapshot.opening.amount_minor)}</strong> em {civilLabel(snapshot.opening.effective_on)}. Patrimônio não é receita.</p><Link className="text-button" to={`/app/movimentacoes/${snapshot.opening.id}`}>Ver saldo inicial e correções</Link></> : <p>Conta criada sem lançamento de abertura, com saldo inicial zero.</p>}<Link className="button secondary" to="/app/contas">Ver minhas contas</Link></details></>}
         {screen === '/app/contas' && <><div className="account-toolbar"><p className="account-scope">Saldos até {civilLabel(snapshot.as_of)}, no fuso {snapshot.timezone}. O total inclui contas arquivadas. Contas técnicas não aparecem como dinheiro disponível.</p><Link id="add-account" className="button primary" to="/app/contas/nova">Adicionar conta manual</Link></div><div className="personal-accounts">{snapshot.accounts.map(account => <article className="panel personal-panel" key={account.id} data-account-id={account.id}><span className="soft-icon"><Wallet aria-hidden="true" /></span><h2>{account.name}</h2><p>Conta manual · {account.currency}{account.archived_at ? ' · Arquivada' : ''}</p><strong className="account-amount">{amount(account.balance_minor)}</strong><details><summary>Identificação da conta</summary><p className="receipt-id">{account.id}</p></details></article>)}</div></>}
         <div hidden={pathname !== '/app/ajustes'}><div className="personal-grid"><ExperienceSettings/><section className="panel personal-panel"><h2>Sessão e ambiente</h2><p>Somente a sessão Auth fica no sessionStorage desta aba. Nenhum saldo, rascunho ou senha é salvo pelo app no navegador.</p><p>Preferências salvas ficam no banco para seu usuário; nenhum payload financeiro é persistido offline.</p><p>{live ? 'Este espaço é pessoal. Saia da sessão ao terminar em um dispositivo compartilhado.' : rehearsal ? 'Use somente dados fictícios no ambiente de homologação.' : 'Use somente dados fictícios. Este ambiente não conecta bancos nem projetos hospedados.'}</p><Link className="button secondary" to="/app/ajustes/categorias">Gerenciar categorias</Link><button className="button secondary" onClick={signOut}>Sair desta sessão</button></section></div></div>
         {privacy&&<Privacy rpc={rpc} access={privacy} space={snapshot.space_id} live={live} hidden={pathname!=='/app/ajustes'}/>}
         {pathname === '/app/ajustes/categorias' && <Categories rpc={rpc} space={snapshot.space_id} signOut={signOut} />}
+        {pathname === '/app/vencimentos' && <PayablesHub rpc={rpc} snapshot={snapshot} />}
+        {pathname === '/app/avulsas' && <PayablesTabs />}
         {pathname === '/app/avulsas' && <Suspense fallback={<p role="status">Abrindo contas avulsas…</p>}><Payables rpc={rpc} snapshot={snapshot} /></Suspense>}
         {pathname === '/app/planejamento' && <Suspense fallback={<p role="status">Abrindo planejamento…</p>}><Planning rpc={rpc} snapshot={snapshot} /></Suspense>}
         {pathname === '/app/ajustes' && <ReminderPreferences rpc={rpc} space={snapshot.space_id} />}
@@ -100,7 +107,7 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
         {importing && <Imports key={snapshot.space_id} rpc={rpc} snapshot={snapshot} afterWrite={refreshAccounts} live={live} />}
         {pathname === '/app/ajustes/regras' && <ImportRules rpc={rpc} space={snapshot.space_id} />}
         {screen === '/app/movimentacoes' && !newMovement && !importing && <History rpc={rpc} snapshot={snapshot} detailId={detailId} closeDetail={() => navigate('/app/movimentacoes')} afterWrite={refreshAccounts} signOut={signOut} />}
-        {!title && <section className="panel personal-panel"><p>Este caminho não existe.</p><Link className="button primary" to="/app">Voltar ao Panorama</Link></section>}
+        {!title && <section className="panel personal-panel"><p>Este caminho não existe.</p><Link className="button primary" to="/app">Voltar ao Início</Link></section>}
       </main><footer className="workspace-footer"><Link className="access-back" to="/demo">Demonstração separada <ArrowUpRight size={15} aria-hidden="true" /></Link></footer>
     </div>
     <div className="bottom-navigation">

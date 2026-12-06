@@ -39,7 +39,7 @@ async function reviewAndConfirm(page:Page) {
  await page.getByRole('button',{name:'Revisar operação',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Efeitos validados pelo banco',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Confirmar registro',exact:true}).click();
- await expect(page.getByRole('heading',{name:'Registro confirmado.',exact:true})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Pronto, salvo.',exact:true})).toBeVisible();
  await page.getByRole('button',{name:'Conferir registros',exact:true}).click();
  await expect(page.getByRole('dialog')).toHaveCount(0);
  await expect(page.getByRole('button',{name:'Adicionar cartão',exact:true})).toBeVisible();
@@ -80,7 +80,7 @@ for(const width of [390,1440])test(`S2: cartão, parcelas, pagamento, estorno, c
  await page.getByLabel('Valor em reais',{exact:true}).fill('600,00');await page.getByLabel('Descrição (opcional)',{exact:true}).fill('Compra parcelada fictícia');await page.getByLabel('Parcelas',{exact:true}).fill('3');
  await page.getByRole('button',{name:'Revisar operação',exact:true}).click();await expect(page.getByRole('heading',{name:'Efeitos validados pelo banco',exact:true})).toBeVisible();
  await capture(page,'revisao-compra',width);await accessible(page);
- await page.getByRole('button',{name:'Confirmar registro',exact:true}).click();await expect(page.getByRole('heading',{name:'Registro confirmado.',exact:true})).toBeVisible();await page.getByRole('button',{name:'Conferir registros',exact:true}).click();
+ await page.getByRole('button',{name:'Confirmar registro',exact:true}).click();await expect(page.getByRole('heading',{name:'Pronto, salvo.',exact:true})).toBeVisible();await page.getByRole('button',{name:'Conferir registros',exact:true}).click();
  if(width===390)expect(dropped).toBe(true);
  await expect(page.getByRole('button',{name:/Pagar fatura de/})).toHaveCount(3);
  await capture(page,'cartoes',width);await accessible(page);
@@ -91,7 +91,7 @@ for(const width of [390,1440])test(`S2: cartão, parcelas, pagamento, estorno, c
  const row=page.locator('.card-history > li').filter({has:page.getByText('Compra parcelada fictícia',{exact:true})});
  await row.getByRole('button',{name:'Corrigir registro',exact:true}).click();await page.getByLabel('Valor em reais',{exact:true}).fill('500,00');await page.getByLabel('Motivo da alteração',{exact:true}).fill('Corrigir total digitado fictício');
  await page.getByRole('button',{name:'Revisar operação',exact:true}).click();await expect(page.getByRole('heading',{name:'Efeitos validados pelo banco',exact:true})).toBeVisible();await capture(page,'revisao-correcao',width);
- await page.getByRole('button',{name:'Confirmar registro',exact:true}).click();await expect(page.getByRole('heading',{name:'Registro confirmado.',exact:true})).toBeVisible();await page.getByRole('button',{name:'Conferir registros',exact:true}).click();
+ await page.getByRole('button',{name:'Confirmar registro',exact:true}).click();await expect(page.getByRole('heading',{name:'Pronto, salvo.',exact:true})).toBeVisible();await page.getByRole('button',{name:'Conferir registros',exact:true}).click();
  const final=await api(user,'get_personal_cards',{});expect(final.cash_minor).toBe('90000');expect(final.cards[0].agenda.net_liability_minor).toBe('35000');
  await page.getByRole('button',{name:'Ativar tema escuro',exact:true}).click();await accessible(page);await capture(page,'cartoes-escuro',width);
  await page.getByRole('button',{name:'Ocultar valores',exact:true}).click();await expect(page.locator('.cards-section .money').filter({hasText:'R$'})).toHaveCount(0);await capture(page,'cartoes-discreto',width);

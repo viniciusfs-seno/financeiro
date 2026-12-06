@@ -35,7 +35,7 @@ it('uma resposta incerta mantém o mesmo pedido e impede revisão com novo UUID'
   await review(user, '1.234,56');
   await user.click(screen.getByRole('button', { name: 'Criar conta manual' }));
   expect(screen.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
-  await user.click(screen.getByRole('button', { name: 'Verificar e tentar novamente' }));
+  await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
   expect(submit).toHaveBeenCalledTimes(2);expect(submit.mock.calls[0]![0]).toEqual(submit.mock.calls[1]![0]);
   expect(submit.mock.calls[0]![0].p_opening_amount_minor).toBe('123456');
 });
@@ -43,7 +43,7 @@ it('conflito explícito bloqueia reenvio e nova revisão, conservando saída par
   const { user, submit } = setup(vi.fn().mockRejectedValue(new AccountConflictError()));
   await review(user);await user.click(screen.getByRole('button', { name: 'Criar conta manual' }));
   expect(screen.getByRole('alert')).toHaveTextContent('outros dados');
-  expect(screen.queryByRole('button', { name: 'Verificar e tentar novamente' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: /Voltar e revisar/ })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Fechar e conferir contas' })).toBeEnabled();
   expect(submit).toHaveBeenCalledOnce();

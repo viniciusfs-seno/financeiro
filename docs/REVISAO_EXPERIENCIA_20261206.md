@@ -1,6 +1,14 @@
 # Revisão de experiência: simplicidade, termos, personalização e visual
 
-06/12/2026. Relatório para o proprietário escolher o que entra. Nada daqui foi implementado, exceto o item 0.
+06/12/2026. Relatório para o proprietário escolher o que entra.
+
+**Estado:** o proprietário pediu para aplicar as recomendações. Já estão feitos:
+
+- o item 1B;
+- a tabela de termos do item 2;
+- o seletor de conta do item 6.
+
+Os itens 3 a 5 aguardam respostas do proprietário. Detalhes em cada seção.
 
 ## 0. Já corrigido nesta entrega
 
@@ -26,6 +34,12 @@ Quem só quer saber "o que vence esta semana" precisa entender a diferença entr
 
 Recomendação: **1B** agora, 1A se o piloto mostrar que ainda confunde.
 
+**Feito (1B):**
+- O menu passou a ter Início, Lançamentos, Contas a pagar, Contas, Cartões, Planejamento e Ajustes.
+- Recorrências e Contas avulsas saíram do menu e agora são as abas "Todo mês" e "Uma vez" dentro de Contas a pagar, junto com "Próximas" e "Calendário". As rotas não mudaram.
+- A tela Próximas abre com "Nova conta a pagar: todo mês ou uma vez só?".
+- No celular: Início, Lançamentos, Lançar, Contas a pagar e Mais áreas.
+
 ## 2. Termos mais simples
 
 Termos internos ainda aparecem para a pessoa. Sugestões:
@@ -47,11 +61,21 @@ Os nomes de contrato no banco continuam iguais; muda só o texto da tela. Os tes
 
 Recomendação: fazer a tabela inteira de uma vez, numa entrega só de textos.
 
+**Feito:**
+- A tabela foi aplicada, com estas escolhas:
+  - "ocorrência" virou "conta";
+  - "evidência" virou "pagamento";
+  - "Registro confirmado" virou "Pronto, salvo".
+- Os nomes das ações rápidas e dos atalhos acompanham as novas áreas.
+- A demonstração (`/demo`) manteve os nomes antigos, porque é separada.
+- Os nomes internos de contrato e as regiões acessíveis do planejamento não mudaram.
+
 ## 3. Menos passos para lançar
 
 - **Lançamento rápido no Início:** valor, descrição e categoria numa linha, com a conta padrão e a data de hoje. "Mais opções" abre o formulário completo.
 - **Lembrar a última conta e a categoria mais usada** para aquela descrição (só no aparelho, sem valores). Hoje toda vez começa em "Escolha uma conta".
-- **"Sair desta sessão" dentro de todo diálogo** (8 telas). Deixar só no menu.
+- **"Sair desta sessão" dentro de todo diálogo** (8 telas). Revisto: o diálogo é modal e cobre o botão de sair do topo. Sem ele, quem está num aparelho compartilhado não consegue sair no meio de uma operação. Fica como está.
+- **Lembrar a última conta:** o AGENTS.md proíbe guardar dado financeiro no navegador. Para não violar a regra, a preferência teria de ficar no banco, junto com as outras preferências, e isso exige uma migration. Pendente de decisão.
 
 ## 4. Personalização
 
@@ -81,7 +105,8 @@ Tudo depende da preferência "apoio visual" que já existe em Ajustes, e some no
 - **Hierarquia do Início:** o saldo total e "Lançar" devem ser as duas coisas mais visíveis. Vencimentos próximos e metas aparecem abaixo, em cartões menores.
 - **Densidade dos diálogos:** os diálogos de revisão repetem avisos em `role="alert"`, como "Fechar ou recarregar após enviar não garante cancelamento". Deixar só quando houver falha.
 - **Celular:** o menu inferior tem Panorama, Vencimentos, Lançar e Planejamento; Movimentações fica em "Outras áreas". Sugestão: Início, Lançamentos, Lançar, Contas a pagar e o resto em "Mais".
-- **Consistência:** os ids de conta aparecem no seletor ("Conta · 1a2b3c4d"). Mostrar só o nome, e o id apenas quando houver dois nomes iguais.
+- **Consistência:** os ids de conta aparecem no seletor ("Conta · 1a2b3c4d"). Mostrar só o nome, e o id apenas quando houver dois nomes iguais. **Feito.**
+- **Avisos dos diálogos:** os avisos de pedido incerto vieram das auditorias de segurança dos pedidos. Ficam como estão.
 
 ## Como escolher
 

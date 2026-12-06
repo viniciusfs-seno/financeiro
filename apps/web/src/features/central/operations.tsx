@@ -11,7 +11,7 @@ function CentralPreview({prepared}:{prepared:CentralPrepared}){
   <p>Consulta em {civilLabel(prepared.review.context.financial_day)} · {prepared.review.context.timezone}.</p>
   {f.terms!==undefined&&<p>Descrição: {String(record(f.terms).name)}</p>}{typeof f.due_on==='string'&&<p>Vencimento: {civilLabel(f.due_on)}</p>}
   {'due_after_minor' in p&&<p>Devido confirmado após decisão: {p.due_after_minor===null?'Desconhecido':<Money minor={String(p.due_after_minor)}/>}</p>}
-  {'effective_after_minor' in p&&<p>Evidência efetiva considerada: <Money minor={String(p.effective_after_minor)}/></p>}
+  {'effective_after_minor' in p&&<p>Pagamento considerado: <Money minor={String(p.effective_after_minor)}/></p>}
   {Array.isArray(p.additions)&&p.additions.length>0&&<ul>{p.additions.map((x,i)=><li key={i}>Associação {i+1}: <Money minor={String(record(x).amount_minor)}/></li>)}</ul>}
   {Array.isArray(p.releases)&&p.releases.length>0&&<p>{p.releases.length} associação(ões) liberada(s); fatos financeiros e história preservados.</p>}
   {typeof f.intent==='string'&&<p>Situação de acompanhamento: {f.intent==='waived'?'Dispensada':f.intent==='cancelled'?'Cancelada, sem afirmar perdão ou pagamento':'Ativa'}.</p>}

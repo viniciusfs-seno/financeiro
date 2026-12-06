@@ -40,7 +40,7 @@ export function Dashboard({ rpc, snapshot }: { rpc: Rpc; snapshot: AccountSnapsh
   }
 
   return <><section className="panel personal-panel ledger-summary" aria-labelledby="ledger-period-title">
-    <div className="ledger-section-heading"><div><h2 id="ledger-period-title">Resumo do período</h2><p>Receitas e despesas à vista realizadas. Aberturas e transferências não entram nesses indicadores.</p></div></div>
+    <div className="ledger-section-heading"><div><h2 id="ledger-period-title">Resumo do período</h2><p>Receitas e despesas à vista realizadas. Saldos iniciais e transferências não entram nesses indicadores.</p></div></div>
     <form className="ledger-period" onSubmit={applyPeriod}>
       <label>Início do período<input name="period-from" type="date" min="1900-01-01" max={snapshot.as_of} required value={draft.from} onChange={event => {
         setDraft({ ...draft, from: event.target.value });

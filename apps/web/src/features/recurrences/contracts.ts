@@ -7,7 +7,7 @@ export const methods: Record<Command,string> = {
  C09:'reopen_personal_recurrence_occurrence',C10:'allocate_personal_recurrence_evidence',C11:'release_personal_recurrence_evidence',C12:'rebind_personal_recurrence_evidence',
  C13:'close_personal_recurrence_by_refund',C14:'revise_personal_recurrence_occurrence_terms',
 };
-export const commandLabels: Record<Command,string> = {C01:'Criar recorrência',C02:'Revisar série',C03:'Substituir calendário',C04:'Pausar, retomar ou cancelar',C05:'Reagendar ocorrência',C06:'Confirmar ou revisar devido',C07:'Dispensar ocorrência',C08:'Abater obrigação',C09:'Reabrir ocorrência',C10:'Associar evidências',C11:'Liberar associação',C12:'Reassociar substituto',C13:'Encerrar por estorno integral',C14:'Revisar condições individuais'};
+export const commandLabels: Record<Command,string> = {C01:'Criar recorrência',C02:'Revisar série',C03:'Substituir calendário',C04:'Pausar, retomar ou cancelar',C05:'Reagendar conta',C06:'Confirmar ou revisar devido',C07:'Dispensar conta',C08:'Abater obrigação',C09:'Reabrir conta',C10:'Vincular pagamentos',C11:'Liberar associação',C12:'Reassociar substituto',C13:'Encerrar por estorno integral',C14:'Revisar condições individuais'};
 export interface Key { series_id:string;segment_id:string;ordinal:string }
 export interface Context { timezone:string;financial_day:string }
 export interface Terms { name:string;direction:'income'|'expense';nature:'recurring_bill'|'subscription';payment:{medium:'bank'|'card';account_id:string|null;card_id:string|null};category_id:string|null;forecast:{mode:'unknown'|'fixed'|'estimated';amount_minor:string|null} }

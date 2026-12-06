@@ -76,7 +76,7 @@ async function setup(page:Page,width=1440,timezone='UTC'){
  const f=await api(user,'complete_personal_onboarding',{p_request_id:randomUUID(),p_space_name:'Importação fictícia',p_timezone:timezone,p_account_name:'Conta fictícia S3',p_opening_amount_minor:'100000',p_opening_on:'2020-01-02'});
  await page.setViewportSize({width,height:900});await page.goto('/entrar');await page.getByLabel('E-mail de teste').fill(user.email);await page.getByLabel('Senha local').fill(user.password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await page.waitForURL('**/app');await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.000,00');
- await navigateArea(page,'Movimentações');
+ await navigateArea(page,'Lançamentos');
  await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();await expect(page.getByRole('heading',{name:'Importar extrato',exact:true})).toBeVisible();
  return {user,f};
 }
@@ -405,7 +405,7 @@ test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=
  const {user}=await setup(page),observation=await observeRuleInput(page);
  try{
  const cat=await api(user,'create_personal_category',{p_request_id:randomUUID(),p_kind:'expense',p_name:'Academia fictícia'});
- await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Regras de categorias',exact:true}).click();
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Lançamentos',exact:true}).click();await page.getByRole('link',{name:'Regras de categorias',exact:true}).click();
  await observation.checkpoint('before-fill');
  await page.getByLabel('Texto da regra').fill('MP *ACADEMIA');
  await observation.checkpoint('after-fill');
@@ -414,7 +414,7 @@ test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=
  await page.getByRole('combobox',{name:'Categoria sugerida',exact:true}).selectOption(cat.category_id);
  await observation.checkpoint('category-selected');await observation.dispose();
  await page.getByRole('button',{name:'Revisar regra',exact:true}).click();await page.getByRole('button',{name:'Confirmar regra',exact:true}).click();await expect(page.getByRole('button',{name:'Editar regra MP *ACADEMIA'})).toBeVisible();
- await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Lançamentos',exact:true}).click();await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();
  await upload(page,'Data;Descrição;Valor\n02/01/2020;MP *ACADEMIA;-100,00');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');
  await expect(page.getByText(/Sugestão: regra/)).toBeVisible();await page.getByRole('button',{name:'Aceitar sugestão da linha 2'}).click();await expect(page.getByLabel('Categoria da linha 2')).toHaveValue(cat.category_id);
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');await consult(page);await confirm(page);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');

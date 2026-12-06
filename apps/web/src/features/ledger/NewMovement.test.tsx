@@ -32,6 +32,6 @@ it('pede confirmação antes de registrar um lançamento parecido com outro da m
   await user.click(screen.getByRole('checkbox', { name: 'É outro lançamento, quero registrar mesmo assim' }));
   expect(confirm).toBeEnabled();
   await user.click(confirm);
-  await screen.findByText('Gravação confirmada pelo banco.');
+  await screen.findByText('O Financeiro confirmou a gravação.');
   expect(rpc.mock.calls.filter(([m]) => m === 'post_personal_movement')).toHaveLength(1);
 });

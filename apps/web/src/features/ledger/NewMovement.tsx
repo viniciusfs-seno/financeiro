@@ -5,7 +5,7 @@ import type { AccountSnapshot } from '../../auth/contracts';
 import { Money } from '../../components/ui';
 import { usePreferences } from '../../components/preferences';
 import { civilLabel } from '../../lib/money';
-import { readCategories, labels, record, type Params, type Rpc } from './contracts';
+import { readCategories, labels, record, type Params, type Rpc, accountName } from './contracts';
 import { usePage } from './usePage';
 import { OperationDialog } from './OperationDialog';
 
@@ -50,8 +50,8 @@ export function NewMovement({ rpc, snapshot, after, close, signOut }: { rpc: Rpc
       <Link className="text-button" to="/app/cartoes">Compra no cartão ou pagamento de fatura</Link>
       <label>Tipo de lançamento<select value={kind} onChange={e => { setKind(e.target.value); setCat(''); }}>{['expense', 'income', 'transfer'].map(k => <option key={k} value={k}>{labels[k]}</option>)}</select></label>
       <label>Valor (R$)<input value={amount} onChange={e => setAmount(e.target.value)} type={hidden ? 'password' : 'text'} inputMode="decimal" autoComplete="off" required /></label><button type="button" className="text-button" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button>
-      <label>{kind === 'transfer' ? 'Conta de origem' : 'Conta'}<select value={account} onChange={e => setAccount(e.target.value)} required><option value="">Escolha uma conta</option>{accounts.map(a => <option key={a.id} value={a.id}>{a.name} · {a.id.slice(-8)}</option>)}</select></label>
-      {kind === 'transfer' && (accounts.length < 2 ? <p>Cadastre uma segunda conta para transferir. <Link to="/app/contas/nova">Adicionar conta</Link></p> : <label>Conta de destino<select value={destination} onChange={e => setDestination(e.target.value)} required><option value="">Escolha o destino</option>{accounts.filter(a => a.id !== account).map(a => <option key={a.id} value={a.id}>{a.name} · {a.id.slice(-8)}</option>)}</select></label>)}
+      <label>{kind === 'transfer' ? 'Conta de origem' : 'Conta'}<select value={account} onChange={e => setAccount(e.target.value)} required><option value="">Escolha uma conta</option>{accounts.map(a => <option key={a.id} value={a.id}>{accountName(a, accounts)}</option>)}</select></label>
+      {kind === 'transfer' && (accounts.length < 2 ? <p>Cadastre uma segunda conta para transferir. <Link to="/app/contas/nova">Adicionar conta</Link></p> : <label>Conta de destino<select value={destination} onChange={e => setDestination(e.target.value)} required><option value="">Escolha o destino</option>{accounts.filter(a => a.id !== account).map(a => <option key={a.id} value={a.id}>{accountName(a, accounts)}</option>)}</select></label>)}
       <label>Data do lançamento<input type="date" min="1900-01-01" max={snapshot.as_of} value={date} onChange={e => setDate(e.target.value)} required /></label>
       <label>Descrição (opcional)<input value={description} onChange={e => setDescription(e.target.value)} autoComplete="off" /></label>
       {kind !== 'transfer' && <><label>Categoria (opcional)<select value={cat} onChange={e => setCat(e.target.value)}><option value="">Não classificado</option>{categories.items.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>{categories.loading && <p role="status">Consultando categorias…</p>}{categories.error && <p role="alert">Não conseguimos consultar as categorias. <button type="button" className="text-button" onClick={categories.reload}>Tentar novamente</button></p>}{categories.next_cursor && <button type="button" className="text-button" disabled={categories.loading} onClick={categories.more}>Carregar mais categorias</button>}</>}

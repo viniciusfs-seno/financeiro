@@ -28,7 +28,7 @@ export function PayableForm({rpc,snapshot,submit,action,payable}:Props){
   else if(action==='due')data={...common,mode:o?.due_minor===null?'confirm':'revise',due_minor:amount(due)};
   else if(action==='waive'||action==='rebate'){if(!confirmed)throw Error('Confirme a decisão real do fornecedor.');data={...common,supplier_confirmed:true,...(action==='rebate'?{due_minor:amount(due)}:{})};}
   else if(action==='reopen'||action==='restore')data={...common,due:unknown?{mode:'unknown',amount_minor:null}:{mode:'confirmed',amount_minor:amount(due)}};
-  else if(action==='allocate'){if(!additions.length)throw Error('Selecione uma evidência efetiva.');data={...common,allocations:additions,accept_excess:excess};}
+  else if(action==='allocate'){if(!additions.length)throw Error('Selecione um pagamento válido.');data={...common,allocations:additions,accept_excess:excess};}
   else if(action==='release'){if(!selected.length)throw Error('Selecione uma associação.');data={...common,allocation_ids:selected};}
   else if(action==='rebind'){if(!previous||additions.length!==1)throw Error('Selecione a associação e um substituto legítimo.');data={...common,previous_allocation_id:previous,replacement:{...additions[0],replaces_allocation_id:previous}};}
   else if(action==='close_refund'){if(!confirmed)throw Error('Confirme a destinação dos estornos e o encerramento.');data={...common,obligation_closed_confirmed:true,proofs:(payable?.attendance.evidence??[]).map(e=>({allocation_id:e.allocation_id,refund_transaction_ids:proofs.filter(p=>p.startsWith(e.allocation_id+':')).map(p=>p.split(':')[1])}))};}

@@ -17,7 +17,7 @@ it('valida negativos, conserva centavos e repete o mesmo pedido após incerteza'
   expect(screen.getByText('R$ 1.234,56')).toBeVisible();
   await user.click(screen.getByRole('button', { name: 'Criar meu espaço' }));
   expect(screen.getByRole('button', { name: 'Voltar e revisar' })).toBeDisabled();
-  await user.click(screen.getByRole('button', { name: 'Verificar e tentar novamente' }));
+  await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
   expect(submit).toHaveBeenCalledTimes(2);
   expect(submit.mock.calls[0][0]).toEqual(submit.mock.calls[1][0]);
   expect(submit.mock.calls[0][0].p_opening_amount_minor).toBe('123456');

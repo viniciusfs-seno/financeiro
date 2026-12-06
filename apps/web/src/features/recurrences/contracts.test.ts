@@ -21,7 +21,7 @@ it('completude do intervalo permite páginas futuras, mas cursor/has_more devem 
  expect(readCalendar(p).coverage.interval_evaluation).toBe('complete');expect(readCalendar(p).next_cursor).not.toBeNull();
  expect(()=>readCalendar({...p,next_cursor:null})).toThrow();expect(()=>readCalendar({...p,coverage:{...p.coverage,interval_evaluation:'partial'}})).toThrow();
 });
-it('recusa K duplicada e resposta de ocorrência para outra chave',()=>{
+it('recusa K duplicada e resposta de conta para outra chave',()=>{
  expect(()=>readCalendar(calendarWire([item(),item()]))).toThrow();expect(()=>readOccurrence({...occurrenceWire(),key:{...key,ordinal:'1'}},key)).toThrow();
 });
 it('não transforma prova invalidada ou projeção incompleta em integral',()=>{

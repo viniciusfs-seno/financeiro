@@ -19,11 +19,11 @@ it('mantém pedido incerto, bloqueia edição e após confirmar repete somente l
     form={review => <button onClick={() => review({ p_kind: 'expense', p_name: 'Categoria fictícia' })}>Preparar categoria</button>} review={r => <p>{String(r.p_name)}</p>} />);
   await user.click(screen.getByRole('button', { name: 'Preparar categoria' }));
   await user.dblClick(screen.getByRole('button', { name: 'Confirmar registro' }));
-  expect(posted).toHaveLength(1); failFirst(new Error('Offline')); await screen.findByRole('button', { name: 'Verificar e tentar novamente' });
+  expect(posted).toHaveLength(1); failFirst(new Error('Offline')); await screen.findByRole('button', { name: 'Tentar de novo' });
   expect(screen.getByRole('button', { name: 'Voltar e revisar' })).toBeDisabled(); expect(posted).toHaveLength(1);
-  online = true; await user.click(screen.getByRole('button', { name: 'Verificar e tentar novamente' }));
-  await screen.findByText('Gravação confirmada pelo banco.');expect(posted).toHaveLength(2);expect(posted[0]).toEqual(posted[1]);
-  expect(screen.getByRole('alert')).toHaveTextContent('Registro confirmado');
+  online = true; await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+  await screen.findByText('O Financeiro confirmou a gravação.');expect(posted).toHaveLength(2);expect(posted[0]).toEqual(posted[1]);
+  expect(screen.getByRole('alert')).toHaveTextContent('Pronto, salvo');
   await user.click(screen.getByRole('button', { name: 'Atualizar informações' }));
   await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());expect(posted).toHaveLength(2);expect(after).toHaveBeenCalledTimes(2);expect(close).not.toHaveBeenCalled();
 });
@@ -32,7 +32,7 @@ it('conflito de revisão exige sair e consultar novamente, sem outro envio', asy
   render(<OperationDialog title="Classificação" rpc={rpc} space={space} method="classify_personal_movement" operation="movement_classify" close={close} signOut={signOut} restoreFocus={() => undefined}
     form={review => <button onClick={() => review({ p_entry_id: category, p_category_id: null, p_expected_revision: '1', p_reason: 'Fictício' })}>Preparar alteração</button>} review={() => <p>Alteração fictícia</p>} />);
   await user.click(screen.getByRole('button', { name: 'Preparar alteração' }));await user.click(screen.getByRole('button', { name: 'Confirmar registro' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('outra aba');expect(screen.queryByRole('button', { name: 'Verificar e tentar novamente' })).not.toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent('outra aba');expect(screen.queryByRole('button', { name: 'Tentar de novo' })).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Voltar e revisar' })).toBeDisabled();await user.click(screen.getByRole('button', { name: 'Fechar e conferir registros' }));expect(close).toHaveBeenCalledWith(false);expect(rpc).toHaveBeenCalledOnce();
 });
 
@@ -48,7 +48,7 @@ it('não permite confirmar antes da prévia válida e permite recuperar erro sem
   await screen.findByRole('alert');expect(screen.getByRole('button',{name:'Confirmar registro'})).toBeDisabled();expect(rpc).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button',{name:'Recarregar revisão'}));
   await screen.findByText('Efeitos validados fictícios');expect(screen.getByRole('button',{name:'Confirmar registro'})).toBeEnabled();
-  await user.click(screen.getByRole('button',{name:'Confirmar registro'}));await screen.findByText('Gravação confirmada pelo banco.');expect(rpc).toHaveBeenCalledOnce();
+  await user.click(screen.getByRole('button',{name:'Confirmar registro'}));await screen.findByText('O Financeiro confirmou a gravação.');expect(rpc).toHaveBeenCalledOnce();
 });
 
 it('não rouba o foco de um campo quando o primeiro frame chega após a digitação', async () => {
@@ -90,7 +90,7 @@ it('recibo e timer liberado não permitem sair enquanto a leitura posterior esti
       fireEvent.click(screen.getByRole('button', { name: 'Confirmar registro' }));
       fireEvent.click(screen.getByRole('button', { name: 'Confirmar registro' }));
     });
-    expect(screen.getByRole('heading', { name: 'Registro confirmado.' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Pronto, salvo.' })).toBeVisible();
     await act(async () => { await vi.advanceTimersByTimeAsync(1000); });
     const done = screen.getByRole('button', { name: 'Conferir registros' });
     expect(done).toBeDisabled(); fireEvent.click(done);

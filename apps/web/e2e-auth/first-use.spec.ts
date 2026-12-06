@@ -26,7 +26,7 @@ async function review(page: Page, amount = '1.234,56', name = 'Conta fictícia A
 }
 async function finish(page: Page) {
   await page.getByRole('button', { name: 'Criar meu espaço', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Panorama', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Início', exact: true })).toBeVisible();
 }
 async function accessible(page: Page) {
   const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
@@ -61,7 +61,7 @@ for (const width of [390, 1440]) test(`primeiro uso acessível e persistência l
   await accessible(page); await capture(page, `contas-${width}`);
   await navigateArea(page,'Ajustes'); await accessible(page);
   await page.getByRole('combobox', { name: 'Tema',exact:true }).selectOption('dark'); await accessible(page);
-  await navigateArea(page,'Panorama');
+  await navigateArea(page,'Início');
   await capture(page, `panorama-escuro-${width}`); await accessible(page);
   await page.getByRole('button', { name: 'Ocultar valores', exact: true }).click();
   await expect(page.getByText('R$ 1.234,56', { exact: true })).toHaveCount(0);
@@ -81,7 +81,7 @@ test('resposta perdida depois do COMMIT é reconciliada sem segunda abertura', a
     calls++; const response = await route.fetch(); expect(response.status()).toBe(200); await route.abort('failed');
   });
   await page.getByRole('button', { name: 'Criar meu espaço', exact: true }).dblclick();
-  await expect(page.getByRole('heading', { name: 'Panorama', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Início', exact: true })).toBeVisible();
   expect(calls).toBe(1);
   const entries = await userRequest(user, '/rest/v1/journal_entries?select=id'); expect(entries).toHaveLength(1);
   await page.reload(); await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.234,56');
@@ -104,7 +104,7 @@ test('rejeição permite correção e falha de rede preserva UUID sem gravar ras
   await expect(page.getByRole('alert')).toContainText('mesmo pedido');
   await expect(page.getByRole('button', { name: 'Voltar e revisar' })).toBeDisabled();
   offline = false;
-  await page.getByRole('button', { name: 'Verificar e tentar novamente' }).click();
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
   await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.234,56');
   expect(keys).toHaveLength(2); expect(keys[0]).toBe(keys[1]);
 });
@@ -197,7 +197,7 @@ test('leitura integral e navegação nos viewports restantes, sem overflow', asy
   await expect(page.getByTestId('personal-total')).toHaveText('R$ 99.000.000.000.000,01');
   for (const width of [360, 768, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const name of ['Contas', 'Movimentações', 'Ajustes', 'Panorama']) {
+    for (const name of ['Contas', 'Lançamentos', 'Ajustes', 'Início']) {
       await navigateArea(page,name);
       await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
       await accessible(page);

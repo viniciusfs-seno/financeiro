@@ -9,7 +9,7 @@ import { usePage } from '../ledger/usePage';
 import { CardForm, type CardAction } from './CardForm';
 import { readCards, type Card, type CardsView, type CardTransaction } from './contracts';
 
-const labels = { purchase:'Compra',payment:'Pagamento',refund:'Estorno',reverse:'Compensação' };
+const labels = { purchase:'Compra',payment:'Pagamento',refund:'Estorno',reverse:'Desfeito' };
 export function Cards({ rpc, snapshot, signOut, afterWrite, compact = false }: {
   rpc: Rpc; snapshot: AccountSnapshot; signOut: () => void; afterWrite: () => Promise<unknown>; compact?: boolean;
 }) {
