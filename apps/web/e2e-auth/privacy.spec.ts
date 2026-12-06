@@ -41,7 +41,7 @@ test('M5: exportação com reautenticação real, hashes, sem cache financeiro o
  try{
   const p=JSON.parse(await readFile(path,'utf8'));
   await verifyExportPackage(p,async s=>createHash('sha256').update(s).digest('hex'));
-  expect(p.manifest.complete).toBe(true);expect(p.manifest.files.length).toBe(114);
+  expect(p.manifest.complete).toBe(true);expect(p.manifest.files.length).toBe(116);
  }finally{await d.delete();} // Synthetic private download is not retained as an Auth artifact.
  const cache=await page.evaluate(async()=>{const urls=[];for(const k of await caches.keys())for(const r of await(await caches.open(k)).keys())urls.push(new URL(r.url).pathname);return urls;});
  expect(cache.some(p=>/privacy|\/rest\/|\/auth\//.test(p))).toBe(false);
