@@ -22,6 +22,7 @@ Base: `https://jnwtdsdaiericnqxhcdn.supabase.co/functions/v1/muse-api` (projeto 
 | Rota | Uso |
 | --- | --- |
 | `GET /health` | `{"status":"ok"}`, sem chave. |
+| `GET /openapi.json` | Contrato OpenAPI 3.1, sem chave, com as regras de uso para o assistente. |
 | `GET /categories` | Categorias (`name`, `type`) e contas (`name`, `default`) da pessoa, além de `read_movements`. Não traz valores nem saldos. |
 | `POST /transactions` | Cria uma receita ou despesa. |
 | `GET /transactions?from=YYYY-MM-DD&to=YYYY-MM-DD` | Lista os lançamentos de até 93 dias, no máximo 100. Só funciona se a pessoa ligou a leitura para aquela chave. |
@@ -50,7 +51,18 @@ Resposta 201: `id`, `type`, `amount`, `description`, `category`, `account`, `dat
 | 403 | `access_denied` (piloto suspenso, pessoa revogada ou não admitida), `reading_disabled` |
 | 409 | `idempotency_conflict` |
 | 422 | `amount_invalid`, `date_future`, `invalid_input` |
+| 429 | `rate_limited`, com `Retry-After: 60` |
 | 500 | `internal_error`, com mensagem genérica |
+
+## Limite de uso
+
+Cada chave faz no máximo 30 pedidos por minuto e 500 em 24 horas, contados em `private.integration_usage` por janelas de um minuto. A contagem fica 2 dias e não entra na exportação. Um pedido recusado por limite não grava nada nem conta para o limite.
+
+## Configuração para cada pessoa
+
+1. Em **Ajustes → Muse no WhatsApp**, gerar a chave e escolher a conta padrão.
+2. Guardar a chave no armazenamento seguro de credenciais do Muse, com o nome Financeiro.
+3. Tocar em **Copiar instruções para o Muse** e colar na conversa. As instruções têm o endereço da API e do `/openapi.json` e as regras de uso, mas não têm a chave.
 
 ## Leitura dos lançamentos
 
@@ -61,6 +73,8 @@ A leitura vem desligada em toda chave nova. Para ligar, a pessoa abre a explica�
 - `private.integration_clients` guarda os metadados da chave e entra na exportação de dados pessoais.
 - `private.integration_secrets` guarda só o hash. Fica fora da exportação, como as senhas provisórias, e nenhum papel de API lê essa tabela.
 - A chave nunca é registrada em log. A resposta que mostra a chave vai com `Cache-Control: no-store`.
+- A tela avisa que o que a pessoa escreve ao Muse, e o que ele recebe de volta, fica com a Meta e no histórico da conversa. A Meta está registrada como destinatária em `docs/S5_INVENTARIO_DADOS.md`.
+- **Restauração:** `scripts/m5-backup-local.mjs` revoga todas as chaves ativas depois de restaurar e falha se alguma continuar ativa. Numa restauração do projeto hospedado pelo painel do Supabase, rode o mesmo comando antes de reabrir o acesso: `update private.integration_clients set revoked_at = now() where revoked_at is null;`.
 
 ## Testes
 
@@ -71,7 +85,9 @@ A leitura vem desligada em toda chave nova. Para ligar, a pessoa abre a explica�
   - leitura com aceite;
   - piloto ativo sem admissão;
   - revogação;
-  - permissões.
+  - permissões;
+  - limite por minuto e por dia, e o contrato `/openapi.json`.
+- `scripts/tests/m5-restore-live.test.mjs` confirma que uma chave ativa no backup volta revogada.
 - `apps/web/src/features/integrations/MuseIntegration.test.tsx` cobre:
   - a chave mostrada uma vez;
   - a nova tentativa com o mesmo pedido;
@@ -79,20 +95,16 @@ A leitura vem desligada em toda chave nova. Para ligar, a pessoa abre a explica�
 
 ## Publicação
 
-Feita em 06/12/2026:
+Feita em 06/12/2026, com as migrations `20261206180000`, `20261206200000` (políticas restritivas) e `20261206210000` (limite de uso):
 
-- `npx supabase db push --linked` aplicou só `20261206180000_muse_integration_local.sql`.
+- `npx supabase db push --linked`.
 - `npx supabase functions deploy muse-api --project-ref jnwtdsdaiericnqxhcdn`. `verify_jwt` fica desligado por `supabase/config.toml`, porque a autenticação é a chave da pessoa.
 - Frontend com perfil `piloto` publicado no Cloudflare Pages `financeiro-homologacao`.
 - Conferido no ar: `/health` responde 200; `/categories` e `/transactions` sem chave ou com chave inexistente respondem 401, e a chave inexistente chega ao banco pelo gate.
 
 Para publicar de novo, repita os dois comandos do Supabase e o build com `VITE_FINANCEIRO_PROFILE=piloto`.
 
-## Antes de ligar o Muse de verdade
+## O que ainda depende do proprietário
 
-1. **Chave:** entre em https://financeiro.decifaz.com.br, abra **Ajustes → Muse no WhatsApp**, gere a chave e escolha a conta padrão.
-2. **Privacidade:** registre na matriz OP-05 a Meta como destinatária dos dados que a pessoa envia pelo Muse. Revise o aviso de privacidade e a explicação de leitura (`leitura-v1`). Hoje o AGENTS.md proíbe terceiros sem autorização.
-3. **Restauração (OP-02):** uma cópia de backup restaurada traz de volta chaves revogadas depois dela. Antes de reabrir uma restauração, revogue todas as chaves ou inclua as revogações de chave no registro independente de revogações.
-4. **Limite de uso:** a função não limita a taxa de chamadas por chave. Avalie esse limite antes de abrir para outras pessoas.
-5. **Teste no ambiente:** gere uma chave com dados fictícios e rode o mesmo roteiro do prompt do Muse: um lançamento de R$ 1,00, a repetição com a mesma `Idempotency-Key`, uma chamada sem chave (401) e uma com categoria inválida (400). Depois corrija o lançamento de teste pelo próprio app.
-6. **Muse:** cadastre a URL base e a chave no fluxo seguro de credenciais do Muse. Nunca coloque a chave em mensagem ou no repositório.
+- **Revisão jurídica:** a Meta como destinatária e o texto da tela não passaram por revisão jurídica nem pela homologação do Gate B.
+- **Teste no ambiente:** um lançamento de R$ 1,00, a repetição com a mesma `Idempotency-Key`, uma chamada sem chave (401) e uma com categoria inválida (400). Depois, corrija o lançamento de teste pelo próprio app.

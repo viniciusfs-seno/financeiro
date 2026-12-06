@@ -16,14 +16,59 @@ const statusOf: Record<string, number> = {
   missing_field: 400, field_unknown: 400, type_invalid: 400, description_invalid: 400, category_invalid: 400,
   account_invalid: 400, date_invalid: 400, range_invalid: 400, idempotency_key_invalid: 400, body_invalid: 400,
   unauthorized: 401, access_denied: 403, reading_disabled: 403, not_found: 404, method_not_allowed: 405,
-  idempotency_conflict: 409, amount_invalid: 422, date_future: 422, invalid_input: 422, unavailable: 503,
+  idempotency_conflict: 409, amount_invalid: 422, date_future: 422, invalid_input: 422, rate_limited: 429, unavailable: 503,
 };
 
-function reply(status: number, body: unknown) {
-  return new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'}});
+function reply(status: number, body: unknown, headers: Record<string, string> = {}) {
+  return new Response(JSON.stringify(body), {status, headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...headers}});
 }
 function fail(error: string, message: string, extra: Record<string, unknown> = {}) {
-  return reply(statusOf[error] ?? 500, {error, message, ...extra});
+  return reply(statusOf[error] ?? 500, {error, message, ...extra}, error === 'rate_limited' ? {'Retry-After': '60'} : {});
+}
+
+// Public, key-free description of the contract, so an assistant can learn the API from one URL.
+export function museOpenApi(base: string) {
+  const error = {type: 'object', properties: {error: {type: 'string'}, message: {type: 'string'}, valid: {type: 'array', items: {type: 'string'}}}};
+  const errors = (...codes: number[]) => Object.fromEntries(codes.map(code => [String(code), {description: 'Erro', content: {'application/json': {schema: error}}}]));
+  return {
+    openapi: '3.1.0',
+    info: {title: 'Financeiro: lançamentos pelo Muse', version: '1',
+      description: 'Registra receitas e despesas no Financeiro da pessoa. Antes de lançar, consulte GET /categories e use '
+        + 'exatamente uma categoria do mesmo tipo; nunca invente categoria ou conta. Se a resposta trouxer "valid", '
+        + 'mostre as opções e pergunte qual usar. Envie uma Idempotency-Key única por mensagem da pessoa e repita a mesma '
+        + 'ao tentar de novo. Valores são em reais, com ponto decimal. Depois de lançar, confirme valor, categoria, conta e data. '
+        + 'A chave fica no armazenamento seguro de credenciais; nunca peça para a pessoa colá-la na conversa.'},
+    servers: [{url: base}],
+    components: {securitySchemes: {chave: {type: 'http', scheme: 'bearer', description: 'Chave fin_muse_ gerada em Ajustes → Muse no WhatsApp'}}},
+    security: [{chave: []}],
+    paths: {
+      '/health': {get: {summary: 'Verifica se a API responde', security: [], responses: {'200': {description: 'ok'}}}},
+      '/categories': {get: {summary: 'Categorias e contas da pessoa, sem valores nem saldos', responses: {
+        '200': {description: 'Catálogo', content: {'application/json': {schema: {type: 'object', properties: {
+          categories: {type: 'array', items: {type: 'object', properties: {name: {type: 'string'}, type: {enum: ['expense', 'income']}}}},
+          accounts: {type: 'array', items: {type: 'object', properties: {name: {type: 'string'}, default: {type: 'boolean'}}}},
+          timezone: {type: 'string'}, read_movements: {type: 'boolean'}}}}}},
+        ...errors(401, 403, 429)}}},
+      '/transactions': {
+        post: {summary: 'Cria uma receita ou despesa',
+          parameters: [{name: 'Idempotency-Key', in: 'header', required: false, schema: {type: 'string', maxLength: 200}}],
+          requestBody: {required: true, content: {'application/json': {schema: {type: 'object', additionalProperties: false,
+            required: ['amount', 'description', 'category', 'type'], properties: {
+              amount: {type: ['number', 'string'], description: 'Reais, maior que zero, até 2 casas. Ex.: 45.90'},
+              description: {type: 'string', minLength: 1, maxLength: 200},
+              category: {type: 'string', description: 'Nome de uma categoria de GET /categories'},
+              type: {enum: ['expense', 'income']},
+              date: {type: 'string', format: 'date', description: 'Opcional; padrão hoje. Não aceita datas futuras'},
+              account: {type: 'string', description: 'Opcional; padrão a conta da chave'}}}}}},
+          responses: {'201': {description: 'Criado'}, '200': {description: 'Repetição com a mesma Idempotency-Key'},
+            ...errors(400, 401, 403, 409, 422, 429)}},
+        get: {summary: 'Lista lançamentos de até 93 dias, só se a pessoa ligou a leitura',
+          parameters: [{name: 'from', in: 'query', required: true, schema: {type: 'string', format: 'date'}},
+            {name: 'to', in: 'query', required: true, schema: {type: 'string', format: 'date'}}],
+          responses: {'200': {description: 'Lançamentos (no máximo 100)'}, ...errors(400, 401, 403, 429)}},
+      },
+    },
+  };
 }
 const internal = () => fail('internal_error', 'Erro interno. Nada foi registrado ou o resultado é incerto; repita com a mesma Idempotency-Key.');
 
@@ -65,9 +110,13 @@ async function readJson(request: Request): Promise<Record<string, unknown> | nul
 
 export async function handleMuse(request: Request, env: MuseEnv, fetchImpl: Fetch = fetch): Promise<Response> {
   try {
-    const route = /\/(health|categories|transactions)\/?$/.exec(new URL(request.url).pathname)?.[1];
-    if (!route) return fail('not_found', 'Rota inexistente. Use /health, /categories ou /transactions.');
+    const url = new URL(request.url);
+    const route = /\/(health|categories|transactions|openapi\.json)\/?$/.exec(url.pathname)?.[1];
+    if (!route) return fail('not_found', 'Rota inexistente. Use /health, /categories, /transactions ou /openapi.json.');
     if (route === 'health') return request.method === 'GET' ? reply(200, {status: 'ok'}) : fail('method_not_allowed', 'Use GET.');
+    if (route === 'openapi.json') return request.method === 'GET'
+      ? reply(200, museOpenApi(env.url ? env.url + '/functions/v1/muse-api' : url.origin + url.pathname.replace(/\/openapi\.json\/?$/, '')))
+      : fail('method_not_allowed', 'Use GET.');
     if (!(route === 'transactions' ? ['GET', 'POST'] : ['GET']).includes(request.method)) return fail('method_not_allowed', 'Método não permitido.');
 
     const key = /^Bearer (\S+)$/.exec(request.headers.get('authorization') ?? '')?.[1];
@@ -86,6 +135,7 @@ export async function handleMuse(request: Request, env: MuseEnv, fetchImpl: Fetc
       const message = String(data?.message ?? '');
       if (message === 'INTEGRATION_UNAUTHORIZED') return {response: fail('unauthorized', 'Chave de API ausente ou inválida.')};
       if (message === 'INTEGRATION_ACCESS_DENIED' || message.startsWith('PILOT_')) return {response: fail('access_denied', 'Acesso ao Financeiro suspenso ou indisponível para esta conta.')};
+      if (message === 'INTEGRATION_RATE_LIMITED') return {response: fail('rate_limited', 'Limite de 30 pedidos por minuto ou 500 por dia desta chave. Tente de novo mais tarde.')};
       return {response: internal()};
     }
     // Validation results from the database carry {error, message, valid?}.

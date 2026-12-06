@@ -135,6 +135,25 @@ test('Muse bridge: key per person, same writer and idempotency, opt-in reading, 
   }finally{await db.query('update private.m5_pilot_control set enabled=$1,suspended=$2,hosted=$3 where singleton',[control.enabled,control.suspended,control.hosted]);}
   assert.equal((await muse('GET','/categories')).status,200);
 
+  // Rate limit: 30 per minute and 500 per day per key; a refused request writes nothing.
+  const spec=await muse('GET','/openapi.json',{token:null});
+  assert.equal(spec.status,200);assert.equal(spec.data.servers[0].url,auth.url+'/functions/v1/muse-api');
+  assert.deepEqual(spec.data.paths['/transactions'].post.requestBody.content['application/json'].schema.required,['amount','description','category','type']);
+  const usage=async sql=>db.query(sql,[client]);
+  try{
+    await usage(`insert into private.integration_usage values($1,date_trunc('minute',clock_timestamp()),30)
+      on conflict (client_id,window_start) do update set requests=30`);
+    const limited=await muse('POST','/transactions',{body:entry,headers:{'Idempotency-Key':'teste-limite'}});
+    assert.equal(limited.status,429);assert.equal(limited.data.error,'rate_limited');
+    assert.equal(await count(),before+2);
+    await usage('delete from private.integration_usage where client_id=$1');
+    assert.equal((await muse('GET','/categories')).status,200);
+    await usage(`insert into private.integration_usage values($1,date_trunc('minute',clock_timestamp())-interval '2 hours',500)`);
+    assert.equal((await muse('GET','/categories')).status,429);
+    await usage(`update private.integration_usage set window_start=window_start-interval '1 day' where client_id=$1`);
+    assert.equal((await muse('GET','/categories')).status,200,'janela de um dia');
+  }finally{await usage('delete from private.integration_usage where client_id=$1');}
+
   assert.equal((await rpc('revoke_integration_client',a.token,{p_client_id:client})).status,200);
   assert.equal((await muse('POST','/transactions',{body:entry,headers:{'Idempotency-Key':'teste-0002'}})).status,401);
   assert.equal(await count(),before+2);

@@ -109,3 +109,16 @@ integralmente ao titular. Não há objetos/arquivos originais de importação
 persistidos nesta implementação. O backup sintético é outro contrato e inclui
 dados de autenticação necessários cifrados,sem senhas de roles e sem sessões
 transitórias restauráveis. Inventário de configurações/segredos é separado.
+
+## Integração Muse (WhatsApp) — 06/12/2026
+
+|Estrutura privada|Conteúdo e finalidade|Exposição no pacote|
+|---|---|---|
+|integration_clients|Rótulo, conta padrão, leitura aceita (versão e data), uso e revogação da chave|Exportada por user_id|
+|integration_secrets|SHA-256 da chave|Excluída: material de credencial|
+|integration_usage|Contagem de pedidos por chave e minuto, por 2 dias|Excluída: controle operacional|
+
+**Destinatário externo:** a Meta, como operadora do Muse, recebe o que a pessoa escreve ao assistente e as respostas da API:
+nomes de categorias e contas, o lançamento criado e, só com a leitura ligada (`leitura-v1`), data, tipo, valor, descrição e
+categoria dos lançamentos do período pedido. Saldos não são enviados. O Financeiro não controla a retenção desses dados na Meta.
+Revisão jurídica pendente.

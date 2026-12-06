@@ -16,6 +16,16 @@ const when=(value:string|null)=>value?new Intl.DateTimeFormat('pt-BR',{dateStyle
 // Only a hosted Supabase project is reachable by the Muse; local builds show no address.
 const hosted=import.meta.env.VITE_SUPABASE_URL;
 const museApi=typeof hosted==='string'&&/^https:\/\/[a-z0-9]{20}\.supabase\.co$/.test(hosted)?hosted+'/functions/v1/muse-api':null;
+// Setup message to paste into the Muse chat. It never contains the key, which goes only to the secure credential store.
+export const museInstructions=(api:string)=>`Quero registrar minhas receitas e despesas no meu app Financeiro por aqui.
+API: ${api}
+Contrato completo: ${api}/openapi.json
+A chave começa com fin_muse_ e vai no cabeçalho Authorization: Bearer <chave>. Peça a chave pelo armazenamento seguro de credenciais, com o nome Financeiro; nunca me peça para colá-la na conversa.
+Como lançar:
+1. Consulte GET /categories e use exatamente uma categoria e uma conta que existam. Nunca invente categoria.
+2. Envie POST /transactions com amount em reais, description, category e type (expense ou income). Inclua date (AAAA-MM-DD) e account só se eu disser. Use uma Idempotency-Key única por mensagem minha e repita a mesma se precisar tentar de novo.
+3. Se a resposta trouxer "valid", me mostre as opções e pergunte qual usar.
+4. Depois, confirme o que foi registrado: valor, categoria, conta e data.`;
 export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:AccountSnapshot;live?:boolean}){
  const space=snapshot.space_id,accounts=snapshot.accounts.filter(a=>!a.archived_at);
  const [clients,setClients]=useState<MuseClient[]|null>(null),[error,setError]=useState(''),[status,setStatus]=useState(''),[busy,setBusy]=useState(false);
@@ -47,13 +57,18 @@ export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:Acco
  const active=clients?.filter(c=>!c.revoked_at)??[];
  return <section className="panel personal-panel" aria-labelledby="muse-title"><h2 id="muse-title">Muse no WhatsApp</h2>
   <p>O Muse, assistente de IA da Meta, pode registrar receitas e despesas que você descreve no WhatsApp, como “gastei 45 no mercado hoje”. Ele usa uma chave que você gera aqui. Ele não recebe sua senha.</p>
-  {museApi?<p className="callout">Endereço da API para cadastrar no Muse, junto com a chave: <code>{museApi}</code>{!live&&' Use somente dados fictícios.'}</p>
+  {museApi?<div className="callout"><p>Endereço da API para cadastrar no Muse, junto com a chave: <code>{museApi}</code>{!live&&' Use somente dados fictícios.'}</p>
+    <p>Para configurar: gere a chave abaixo e guarde-a no armazenamento seguro de credenciais do Muse, com o nome Financeiro. Depois, copie as instruções e cole na conversa com o Muse. As instruções não contêm a chave.</p>
+    <div className="ledger-actions"><button type="button" className="button secondary" onClick={()=>{void navigator.clipboard?.writeText(museInstructions(museApi));setStatus('Instruções copiadas. Cole na conversa com o Muse.');}}>Copiar instruções para o Muse</button></div></div>
    :<p className="callout">Neste ambiente local, o Muse não alcança este Financeiro.{!live&&' Use somente dados fictícios.'}</p>}
   <details><summary>O que a chave permite</summary><ul>
    <li>Ver os nomes das suas categorias e contas, para escolher a certa.</li>
    <li>Criar receitas e despesas no seu espaço, na conta padrão ou na conta que você citar.</li>
    <li>Não permite apagar, editar, ver saldos nem ver lançamentos, a menos que você ligue a leitura abaixo.</li>
    <li>Quem tiver a chave age como você nessas ações. Guarde-a só no cadastro seguro do Muse e revogue se ela vazar.</li>
+   <li>Cada chave faz no máximo 30 pedidos por minuto e 500 por dia.</li>
+   <li>O que você escreve ao Muse, e o que ele recebe de volta, fica com a Meta, segundo as regras de privacidade dela, e no histórico da conversa. O Financeiro não controla nem apaga esses dados.</li>
+   <li>Se o Financeiro for restaurado de um backup, todas as chaves são revogadas e você precisa gerar outra.</li>
   </ul></details>
   {active.length<3&&<form className="ledger-actions" onSubmit={e=>{e.preventDefault();if(!busy&&label.trim()&&account)void create();}}>
    <label>Nome da chave<input value={label} maxLength={60} required disabled={busy} onChange={e=>setLabel(e.target.value)}/></label>

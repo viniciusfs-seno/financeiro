@@ -248,6 +248,14 @@ export async function rehearse(path,keyPath,overlayPath=null,denialProbes=[]){
    }
    revocations={provided:true,newly_revoked:changed.length,idempotent:true,gate_denied:gateDenied};
   }
+  // A backup may predate a key revocation. Fail closed: a restore revokes every integration key,
+  // and people generate new ones. Backups taken before the integration existed have no table.
+  const integrationKeysRevoked=query(`begin;do $$declare n int:=0;begin
+   if to_regclass('private.integration_clients') is not null then
+    execute 'with r as(update private.integration_clients set revoked_at=statement_timestamp() where revoked_at is null returning 1) select count(*) from r' into n;
+    if exists(select 1 from private.integration_clients where revoked_at is null) then raise exception 'M5_RESTORE_INTEGRATION_KEY_ACTIVE';end if;
+   end if;perform set_config('m5.integration_keys_revoked',n::text,true);end$$;
+   select to_json(current_setting('m5.integration_keys_revoked')::int);commit;`);
   for(const p of denialProbes){
    const sid=randomUUID(),invitation=p.kind==='invitation';
    if(p.kind==='export'){
@@ -276,7 +284,7 @@ export async function rehearse(path,keyPath,overlayPath=null,denialProbes=[]){
   }
   const result={isolated_restore:'passed',denial_probes:denialProbes.length,elapsed_ms:Date.now()-start,migrations:versions.length,
    application_tables:Object.keys(inv.expected.hashes).filter(k=>!k.startsWith('auth.')).length,persistent_auth_tables:Object.keys(inv.expected.hashes).filter(k=>k.startsWith('auth.')).length,revived_sessions:sessions,network:'none',published_ports:0,security_catalog:'identical',database_security:'identical',rls_foreign_accounts:0,anonymous_access:'denied',balances:'identical',journal_balanced:true,replay,
-   revocations,limitations:['local synthetic exercise','physical erasure disabled; separate audit required','no operational RPO/RTO claim','external objects and keys not provisioned']};
+   revocations,integration_keys_revoked:integrationKeysRevoked,limitations:['local synthetic exercise','physical erasure disabled; separate audit required','no operational RPO/RTO claim','external objects and keys not provisioned']};
   console.log(JSON.stringify(result));return result;
  }finally{
   if(created)cleanupRestore(name,label);
