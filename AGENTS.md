@@ -13,6 +13,13 @@ e frontend `piloto` no Pages, com PR Draft contra a branch do PR #29. Isso não 
 merge, nem gerar ou entregar chaves por conta própria; revisão de privacidade, limite de
 taxa e OP-02 seguem pendentes no documento.
 
+Decisões do proprietário na mesma data: categorias podem ser renomeadas e reativadas (com
+registro em `private.category_events`); contas novas começam com categorias sugeridas e as
+antigas têm o botão "Adicionar sugeridas"; lançamento parecido (mesmo tipo, valor e conta,
+data a ±1 dia) pede confirmação no app e no Muse; o Muse ganha duas permissões por chave,
+desligadas por padrão: criar categorias e corrigir ou desfazer só o que ele mesmo lançou.
+Gamificação e a revisão de termos e visual ficam em relatório, para o proprietário escolher.
+
 ## Referência vigente pós-M5 — 30/11/2026
 
 PR #27 incorporado em `ae98843` e PR #28 em `39af54b`. O CI pós-merge

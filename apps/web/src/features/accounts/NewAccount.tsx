@@ -103,7 +103,7 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreF
       event.preventDefault(); heading.current?.focus();
     }} onCloseAutoFocus={event => { event.preventDefault(); restoreFocus(); }}
       onPointerDownOutside={event => event.preventDefault()} onEscapeKeyDown={event => { if (locked) event.preventDefault(); }}>
-      <div className="composer-header"><span className="eyebrow">CONTAS · AMBIENTE LOCAL</span>
+      <div className="composer-header"><span className="eyebrow">CONTAS</span>
         <Dialog.Title asChild><h2 ref={heading} tabIndex={-1}>{title}</h2></Dialog.Title>
         <Dialog.Description>Uma conta para organizar o que você tem. Use somente informações fictícias.</Dialog.Description>
         <button className="icon-button account-privacy" aria-label={hidden ? 'Mostrar valores' : 'Ocultar valores'} aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? <EyeOff aria-hidden="true" /> : <Eye aria-hidden="true" />}</button>

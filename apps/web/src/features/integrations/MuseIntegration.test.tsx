@@ -16,10 +16,11 @@ function api({failFirstCreate=false}={}){
   if(method==='list_integration_clients')return {version:1,space_id:space,items:structuredClone(keys)};
   if(method==='create_integration_client'){
    if(failFirstCreate&&creates++===0)throw TypeError('offline');
-   keys.push({id:key,label:p.p_label,default_account_name:'Conta corrente',can_read_movements:false,created_at:'2026-12-06T12:00:00Z',last_used_at:null,revoked_at:null});
+   keys.push({id:key,label:p.p_label,default_account_name:'Conta corrente',can_read_movements:false,can_create_categories:false,can_correct_entries:false,created_at:'2026-12-06T12:00:00Z',last_used_at:null,revoked_at:null});
    return {version:1,client_id:key,token,replayed:false};
   }
   if(method==='set_integration_client_reading'){keys[0].can_read_movements=p.p_enabled;return {version:1};}
+  if(method==='set_integration_client_permissions'){keys[0].can_create_categories=p.p_create_categories;keys[0].can_correct_entries=p.p_correct_entries;return {version:1};}
   throw Error('Unexpected RPC '+method);
  });
  return rpc;
@@ -56,4 +57,17 @@ it('só liga a leitura depois de mostrar o que vai para a Meta e da confirmaçã
  expect(await screen.findByText('ligada')).toBeTruthy();
  const reading=rpc.mock.calls.filter(([m])=>m==='set_integration_client_reading');
  expect(reading).toHaveLength(1);expect(reading[0][1]).toMatchObject({p_client_id:key,p_enabled:true,p_terms_version:readingTerms});
+});
+
+it('liga as permissões extras uma a uma, desligadas por padrão',async()=>{
+ const rpc=api(),user=userEvent.setup();
+ render(<MuseIntegration rpc={rpc} snapshot={snapshot}/>);
+ await user.click(await screen.findByRole('button',{name:'Gerar chave para o Muse'}));
+ const create=await screen.findByRole('checkbox',{name:/Criar categorias/});
+ expect((create as HTMLInputElement).checked).toBe(false);
+ expect((screen.getByRole('checkbox',{name:/Corrigir ou desfazer/}) as HTMLInputElement).checked).toBe(false);
+ await user.click(create);
+ await screen.findByText('Permissão atualizada.');
+ const calls=rpc.mock.calls.filter(([m])=>m==='set_integration_client_permissions');
+ expect(calls).toHaveLength(1);expect(calls[0][1]).toMatchObject({p_client_id:key,p_create_categories:true,p_correct_entries:false});
 });

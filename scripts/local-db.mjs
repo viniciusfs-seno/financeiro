@@ -205,6 +205,11 @@ async function main() {
              (r.metadata?.name === 'list_integration_clients' && r.metadata?.arguments === '') ||
              (r.metadata?.name === 'revoke_integration_client' && r.metadata?.arguments === 'p_client_id uuid') ||
              (r.metadata?.name === 'set_integration_client_reading' && r.metadata?.arguments === 'p_client_id uuid, p_enabled boolean, p_terms_version text') ||
+             (r.metadata?.name === 'set_integration_client_permissions' && r.metadata?.arguments === 'p_client_id uuid, p_create_categories boolean, p_correct_entries boolean') ||
+             // Categories: owner edits of the caller's own space, covered by category SQL A/B tests.
+             (r.metadata?.name === 'rename_personal_category' && r.metadata?.arguments === 'p_category_id uuid, p_name text') ||
+             (r.metadata?.name === 'restore_personal_category' && r.metadata?.arguments === 'p_category_id uuid') ||
+             (r.metadata?.name === 'add_suggested_categories' && r.metadata?.arguments === '') ||
              // M4: exact self-only presentation RPCs, covered by real SQL/HTTP
              // A/B/anon, private ACL, rollback and concurrent-revision tests.
              (r.metadata?.name === 'get_personal_experience_preferences' && r.metadata?.arguments === '') ||

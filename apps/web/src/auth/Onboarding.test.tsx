@@ -43,5 +43,5 @@ it('orienta o saldo de abertura no piloto e preserva a revisão com saldo zero',
   await user.click(screen.getByRole('button', { name: 'Revisar primeiro uso' }));
   expect(submit).not.toHaveBeenCalled();
   await user.click(screen.getByRole('button', { name: 'Criar meu espaço' }));
-  expect(submit).toHaveBeenCalledWith(expect.objectContaining({ p_opening_amount_minor: '0' }));
+  expect(submit).toHaveBeenCalledWith(expect.objectContaining({ p_opening_amount_minor: '0' }), true);
 });

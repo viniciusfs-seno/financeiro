@@ -122,7 +122,7 @@ test('Muse bridge: key per person, same writer and idempotency, opt-in reading, 
   for(const role of ['anon','authenticated','service_role']){
     const {rows:[acl]}=await db.query(`select has_table_privilege($1,'private.integration_secrets','SELECT') s,
       has_table_privilege($1,'private.integration_clients','SELECT') c,
-      has_function_privilege($1,'public.integration_post_movement(text,text,text,text,date,text,text,text)','EXECUTE') p`,[role]);
+      has_function_privilege($1,'public.integration_post_movement(text,text,text,text,date,text,text,text,boolean)','EXECUTE') p`,[role]);
     assert.deepEqual(acl,{s:false,c:false,p:role==='service_role'});
   }
 
@@ -157,5 +157,95 @@ test('Muse bridge: key per person, same writer and idempotency, opt-in reading, 
   assert.equal((await rpc('revoke_integration_client',a.token,{p_client_id:client})).status,200);
   assert.equal((await muse('POST','/transactions',{body:entry,headers:{'Idempotency-Key':'teste-0002'}})).status,401);
   assert.equal(await count(),before+2);
+  await db.end();
+});
+
+test('Muse extras: permissions off by default, categories, duplicate confirmation and correcting only its own entries',async()=>{
+  const auth=await readLocalAuth(),db=await connect();
+  const call=async(path,token,body)=>{const response=await fetch(auth.url+path,{method:'POST',signal:AbortSignal.timeout(15000),
+    headers:{apikey:auth.publicKey,Authorization:'Bearer '+(token??auth.publicKey),'Content-Type':'application/json'},body:JSON.stringify(body??{})});
+    return {status:response.status,data:await response.json()};};
+  const rpc=(name,token,body)=>call('/rest/v1/rpc/'+name,token,body);
+  const people=[];
+  for(const name of ['A','B']){
+    const user=await createLocalTestUser(auth);
+    const token=(await call('/auth/v1/token?grant_type=password',null,{email:user.email,password:user.password})).data.access_token;
+    const done=await rpc('complete_personal_onboarding',token,{p_request_id:randomUUID(),p_space_name:'Muse extras '+name+' fictício',
+      p_timezone:'America/Sao_Paulo',p_account_name:'Conta corrente',p_opening_amount_minor:'0',p_opening_on:'2026-01-02'});
+    assert.equal(done.status,200);people.push({token,...done.data});
+  }
+  const [a,b]=people;
+  // Suggestions are added once, skip existing names and never touch another space.
+  const suggested=await rpc('add_suggested_categories',a.token,{});
+  assert.equal(suggested.status,200);assert(suggested.data.created.includes('Alimentação'));
+  assert.deepEqual((await rpc('add_suggested_categories',a.token,{})).data.created,[]);
+  // Rename and restore only through their functions, logged; another person cannot touch them.
+  const id=async name=>(await db.query('select id from public.categories where space_id=$1 and name=$2',[a.space_id,name])).rows[0].id;
+  const lazer=await id('Lazer');
+  assert.equal((await rpc('rename_personal_category',b.token,{p_category_id:lazer,p_name:'Invasão'})).status,400);
+  assert.equal((await rpc('rename_personal_category',a.token,{p_category_id:lazer,p_name:'mercado'})).status,409);
+  assert.equal((await rpc('rename_personal_category',a.token,{p_category_id:lazer,p_name:' Diversão '})).data.name,'Diversão');
+  assert.equal((await rpc('archive_personal_category',a.token,{p_request_id:randomUUID(),p_category_id:lazer})).status,200);
+  assert.equal((await rpc('rename_personal_category',a.token,{p_category_id:lazer,p_name:'Outro'})).status,400,'arquivada não muda de nome');
+  assert.equal((await rpc('restore_personal_category',a.token,{p_category_id:lazer})).data.changed,true);
+  assert.deepEqual((await db.query('select action,previous_name,new_name from private.category_events where category_id=$1 order by created_at',[lazer])).rows,
+    [{action:'rename',previous_name:'Lazer',new_name:'Diversão'},{action:'restore',previous_name:'Diversão',new_name:'Diversão'}]);
+  await assert.rejects(db.query('update public.categories set archived_at=now() where id=$1',[lazer]).then(()=>db.query('update public.categories set archived_at=null where id=$1',[lazer])),{code:'23514'});
+  const created=await rpc('create_integration_client',a.token,{p_request_id:randomUUID(),p_label:'Muse',p_default_account_id:a.first_asset_account_id});
+  const key=created.data.token,client=created.data.client_id;
+  const env={url:auth.url,serviceKey:auth.adminKey};
+  const muse=async(method,path,{body,headers={}}={})=>{
+    const response=await handleMuse(new globalThis.Request('https://financeiro.invalid/functions/v1/muse-api'+path,{method,
+      headers:{Authorization:'Bearer '+key,...(body!==undefined&&{'Content-Type':'application/json'}),...headers},
+      body:body===undefined?undefined:JSON.stringify(body)}),env);
+    return {status:response.status,data:await response.json()};
+  };
+  const count=async()=>Number((await db.query('select count(*) n from public.journal_entries where space_id=$1',[a.space_id])).rows[0].n);
+
+  const catalog=await muse('GET','/categories');
+  assert.deepEqual(catalog.data.permissions,{read_movements:false,create_categories:false,correct_entries:false});
+  assert.equal((await muse('POST','/categories',{body:{name:'Pets',type:'expense'}})).status,403);
+  const refused=await muse('POST','/transactions',{body:{amount:10,description:'Ração',category:'Pets',type:'expense'}});
+  assert.equal(refused.data.error,'category_invalid');assert.equal(refused.data.can_create_category,false);
+  assert.equal((await rpc('set_integration_client_permissions',b.token,{p_client_id:client,p_create_categories:true,p_correct_entries:true})).status,400);
+  assert.equal((await rpc('set_integration_client_permissions',a.token,{p_client_id:client,p_create_categories:true,p_correct_entries:true})).status,200);
+
+  const pets=await muse('POST','/categories',{body:{name:'Pets',type:'expense'}});
+  assert.equal(pets.status,201,JSON.stringify(pets.data));
+  assert.equal((await muse('POST','/categories',{body:{name:'pets',type:'expense'}})).data.status,'existing');
+  assert.equal((await muse('POST','/categories',{body:{name:' ',type:'expense'}})).status,400);
+
+  // Same type, amount and account within a day: asks first, records only after confirmation.
+  const entry={amount:30,description:'Ração',category:'Pets',type:'expense',date:'2026-12-01'};
+  const first=await muse('POST','/transactions',{body:entry,headers:{'Idempotency-Key':'extras-1'}});
+  assert.equal(first.status,201);const before=await count();
+  const dup=await muse('POST','/transactions',{body:{...entry,date:'2026-12-02'},headers:{'Idempotency-Key':'extras-2'}});
+  assert.equal(dup.status,409);assert.equal(dup.data.error,'possible_duplicate');
+  assert.deepEqual(dup.data.similar.map(i=>[i.id,i.amount]),[[first.data.id,30]]);assert.equal(await count(),before);
+  assert.equal((await muse('POST','/transactions',{body:{...entry,date:'2026-12-03'},headers:{'Idempotency-Key':'extras-3'}})).status,201,'dois dias depois não é parecido');
+  const confirmed=await muse('POST','/transactions',{body:{...entry,confirm_duplicate:true},headers:{'Idempotency-Key':'extras-4'}});
+  assert.equal(confirmed.status,201);
+  const similar=await rpc('find_similar_personal_movements',a.token,{p_kind:'expense',p_account_id:a.first_asset_account_id,p_amount_minor:'3000',p_effective_on:'2026-12-01'});
+  assert.deepEqual(similar.data.items.map(i=>i.id).sort(),[first.data.id,confirmed.data.id].sort());
+  assert.equal((await rpc('find_similar_personal_movements',b.token,{p_kind:'expense',p_account_id:a.first_asset_account_id,p_amount_minor:'3000',p_effective_on:'2026-12-01'})).data.items.length,0);
+
+  // Corrections go through the correction writer, only on entries this key created.
+  const own=await rpc('post_personal_movement',a.token,{p_request_id:randomUUID(),p_kind:'expense',p_account_id:a.first_asset_account_id,
+    p_destination_account_id:null,p_amount_minor:'500',p_effective_on:'2026-11-01',p_description:'Feito no app',p_category_id:null});
+  assert.equal(own.status,200,JSON.stringify(own.data));
+  assert.equal((await muse('PATCH','/transactions/'+own.data.entry_id,{body:{amount:6}})).status,404);
+  assert.equal((await muse('PATCH','/transactions/'+first.data.id,{body:{amount:30}})).status,400,'nada muda');
+  const fixed=await muse('PATCH','/transactions/'+first.data.id,{body:{amount:32.5,reason:'Valor errado'},headers:{'Idempotency-Key':'fix-1'}});
+  assert.equal(fixed.status,201,JSON.stringify(fixed.data));assert(fixed.data.replacement_id);
+  assert.equal((await muse('PATCH','/transactions/'+first.data.id,{body:{amount:32.5,reason:'Valor errado'},headers:{'Idempotency-Key':'fix-1'}})).status,200);
+  assert.equal((await muse('PATCH','/transactions/'+first.data.id,{body:{amount:40}})).status,409);
+  const facts=await rpc('list_personal_movements',a.token,{p_from:'2026-12-01',p_to:'2026-12-01'});
+  assert(facts.data.items.some(m=>m.id===fixed.data.replacement_id&&m.amount_minor==='3250'));
+  const undone=await muse('DELETE','/transactions/'+fixed.data.replacement_id);
+  assert.equal(undone.status,201,JSON.stringify(undone.data));assert.equal(undone.data.undone,true);assert.equal(undone.data.replacement_id,null);
+  assert.equal((await muse('DELETE','/transactions/'+fixed.data.replacement_id)).status,409);
+
+  assert.equal((await rpc('set_integration_client_permissions',a.token,{p_client_id:client,p_create_categories:false,p_correct_entries:false})).status,200);
+  assert.equal((await muse('DELETE','/transactions/'+confirmed.data.id)).status,403);
   await db.end();
 });

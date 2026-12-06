@@ -23,8 +23,11 @@ Base: `https://jnwtdsdaiericnqxhcdn.supabase.co/functions/v1/muse-api` (projeto 
 | --- | --- |
 | `GET /health` | `{"status":"ok"}`, sem chave. |
 | `GET /openapi.json` | Contrato OpenAPI 3.1, sem chave, com as regras de uso para o assistente. |
-| `GET /categories` | Categorias (`name`, `type`) e contas (`name`, `default`) da pessoa, além de `read_movements`. Não traz valores nem saldos. |
+| `GET /categories` | Categorias (`name`, `type`) e contas (`name`, `default`) da pessoa, além de `read_movements` e `permissions`. Não traz valores nem saldos. |
+| `POST /categories` | Cria uma categoria (`name`, `type`). Exige a permissão "Criar categorias". Nome igual, ignorando maiúsculas e acentos, devolve a existente (200); uma arquivada é reativada. |
 | `POST /transactions` | Cria uma receita ou despesa. |
+| `PATCH /transactions/{id}` | Corrige um lançamento criado por esta chave (`amount`, `description`, `category`, `date`, `account`, `reason`). Exige a permissão "Corrigir ou desfazer". |
+| `DELETE /transactions/{id}` | Desfaz um lançamento criado por esta chave (`reason` opcional). Mesma permissão. |
 | `GET /transactions?from=YYYY-MM-DD&to=YYYY-MM-DD` | Lista os lançamentos de até 93 dias, no máximo 100. Só funciona se a pessoa ligou a leitura para aquela chave. |
 
 Corpo de `POST /transactions`:
@@ -35,24 +38,37 @@ Corpo de `POST /transactions`:
 
 - `amount`: valor em reais, maior que zero, com até 2 casas decimais. Pode ser número ou texto com ponto. A conversão para centavos é exata, sem ponto flutuante.
 - `description`: texto de 1 a 200 caracteres.
-- `category`: precisa ser uma categoria ativa do mesmo tipo do lançamento. A comparação ignora maiúsculas e acentos. A API nunca cria categoria nova.
+- `category`: precisa ser uma categoria ativa do mesmo tipo do lançamento. A comparação ignora maiúsculas e acentos. A recusa traz `valid` e `can_create_category`; o lançamento nunca cria categoria sozinho.
 - `type`: `expense` ou `income`.
 - `date`: opcional. Se não vier, vale o dia de hoje no fuso do espaço. Datas futuras são recusadas.
 - `account`: opcional. Se não vier, vale a conta padrão da chave. Só aceita contas manuais ativas; cartões não entram.
 - Outros campos, como `payment_method`, são recusados com `field_unknown`. O Financeiro não tem esses campos.
+- `confirm_duplicate`: opcional. Veja "Lançamentos parecidos" abaixo.
 - `Idempotency-Key`: opcional, com até 200 caracteres. Repetir a mesma chave com os mesmos dados devolve 200 e o mesmo `id`. Repetir com dados diferentes devolve 409.
 
 Resposta 201: `id`, `type`, `amount`, `description`, `category`, `account`, `date`, `created_at`.
 
 | Status | `error` |
 | --- | --- |
-| 400 | `missing_field`, `field_unknown`, `type_invalid`, `description_invalid`, `category_invalid` (com `valid`), `account_invalid` (com `valid`), `date_invalid`, `range_invalid`, `body_invalid`, `idempotency_key_invalid` |
+| 400 | `name_invalid`, `reason_invalid`, `nothing_to_change`, `missing_field`, `field_unknown`, `type_invalid`, `description_invalid`, `category_invalid` (com `valid`), `account_invalid` (com `valid`), `date_invalid`, `range_invalid`, `body_invalid`, `idempotency_key_invalid` |
 | 401 | `unauthorized`: chave ausente, inválida ou revogada |
-| 403 | `access_denied` (piloto suspenso, pessoa revogada ou não admitida), `reading_disabled` |
-| 409 | `idempotency_conflict` |
+| 403 | `access_denied` (piloto suspenso, pessoa revogada ou não admitida), `reading_disabled`, `permission_denied` |
+| 404 | `not_found`: o lançamento não foi criado por esta chave |
+| 409 | `idempotency_conflict`, `possible_duplicate` (com `similar`), `already_corrected` |
 | 422 | `amount_invalid`, `date_future`, `invalid_input` |
 | 429 | `rate_limited`, com `Retry-After: 60` |
 | 500 | `internal_error`, com mensagem genérica |
+
+## Lançamentos parecidos
+
+Decisão do proprietário em 06/12/2026: um lançamento é parecido quando tem o mesmo tipo, o mesmo valor e a mesma conta de outro, com data a no máximo 1 dia de distância. Lançamentos já corrigidos não contam. Nesse caso, `POST /transactions` devolve 409 `possible_duplicate` com até 3 itens em `similar` e não grava nada. O Muse pergunta à pessoa e, se for outro lançamento, reenvia com `confirm_duplicate: true`. Repetir a mesma `Idempotency-Key` continua devolvendo o lançamento já gravado, sem perguntar. O app faz a mesma conferência na revisão do "Novo lançamento" (`find_similar_personal_movements`) e só libera o botão depois que a pessoa marca "É outro lançamento".
+
+## Permissões extras
+
+Duas permissões por chave, desligadas por padrão, em **Ajustes → Muse no WhatsApp**:
+
+- **Criar categorias:** `POST /categories`, pelo writer `create_personal_category`.
+- **Corrigir ou desfazer:** só lançamentos que a própria chave criou, registrados em `private.integration_movements`. Passa pelo writer `correct_personal_movement`: o original fica no histórico, compensado, e a correção vira um lançamento novo, também atribuído à chave.
 
 ## Limite de uso
 
@@ -71,6 +87,7 @@ A leitura vem desligada em toda chave nova. Para ligar, a pessoa abre a explica�
 ## Dados e privacidade
 
 - `private.integration_clients` guarda os metadados da chave e entra na exportação de dados pessoais.
+- `private.integration_movements` liga cada lançamento à chave que o criou e entra na exportação.
 - `private.integration_secrets` guarda só o hash. Fica fora da exportação, como as senhas provisórias, e nenhum papel de API lê essa tabela.
 - A chave nunca é registrada em log. A resposta que mostra a chave vai com `Cache-Control: no-store`.
 - A tela avisa que o que a pessoa escreve ao Muse, e o que ele recebe de volta, fica com a Meta e no histórico da conversa. A Meta está registrada como destinatária em `docs/S5_INVENTARIO_DADOS.md`.
@@ -86,12 +103,16 @@ A leitura vem desligada em toda chave nova. Para ligar, a pessoa abre a explica�
   - piloto ativo sem admissão;
   - revogação;
   - permissões;
-  - limite por minuto e por dia, e o contrato `/openapi.json`.
+  - limite por minuto e por dia, e o contrato `/openapi.json`;
+  - permissões extras desligadas por padrão, criação de categoria, lançamento parecido com confirmação, correção e desfazer só de lançamentos da própria chave;
+  - renomear, reativar e sugerir categorias.
 - `scripts/tests/m5-restore-live.test.mjs` confirma que uma chave ativa no backup volta revogada.
 - `apps/web/src/features/integrations/MuseIntegration.test.tsx` cobre:
   - a chave mostrada uma vez;
   - a nova tentativa com o mesmo pedido;
-  - a leitura que só liga depois da explicação e da confirmação.
+  - a leitura que só liga depois da explicação e da confirmação;
+  - as permissões extras.
+- `apps/web/src/features/ledger/NewMovement.test.tsx` cobre o aviso de lançamento parecido no app.
 
 ## Publicação
 

@@ -4,11 +4,11 @@ import {envelope,id,nullableText,record,text,type Rpc} from '../ledger/contracts
 
 // Version of the reading explanation below. Changing the text requires a new version here and in the database.
 export const readingTerms='leitura-v1';
-export interface MuseClient {id:string;label:string;default_account_name:string;can_read_movements:boolean;created_at:string;last_used_at:string|null;revoked_at:string|null}
+export interface MuseClient {id:string;label:string;default_account_name:string;can_read_movements:boolean;can_create_categories:boolean;can_correct_entries:boolean;created_at:string;last_used_at:string|null;revoked_at:string|null}
 export function readMuseClients(value:unknown,space:string):MuseClient[]{
  const v=envelope(value,space);if(!Array.isArray(v.items))throw Error('Resposta incompatível.');
- return v.items.map(item=>{const c=record(item);if(typeof c.can_read_movements!=='boolean')throw Error('Resposta incompatível.');
-  return {id:id(c.id),label:text(c.label),default_account_name:text(c.default_account_name),can_read_movements:c.can_read_movements,
+ return v.items.map(item=>{const c=record(item);if(typeof c.can_read_movements!=='boolean'||typeof c.can_create_categories!=='boolean'||typeof c.can_correct_entries!=='boolean')throw Error('Resposta incompatível.');
+  return {id:id(c.id),label:text(c.label),default_account_name:text(c.default_account_name),can_read_movements:c.can_read_movements,can_create_categories:c.can_create_categories,can_correct_entries:c.can_correct_entries,
    created_at:text(c.created_at),last_used_at:nullableText(c.last_used_at),revoked_at:nullableText(c.revoked_at)};});
 }
 const when=(value:string|null)=>value?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)):'nunca';
@@ -22,9 +22,9 @@ API: ${api}
 Contrato completo: ${api}/openapi.json
 A chave começa com fin_muse_ e vai no cabeçalho Authorization: Bearer <chave>. Peça a chave pelo armazenamento seguro de credenciais, com o nome Financeiro; nunca me peça para colá-la na conversa.
 Como lançar:
-1. Consulte GET /categories e use exatamente uma categoria e uma conta que existam. Nunca invente categoria.
+1. Consulte GET /categories e use exatamente uma categoria e uma conta que existam. Nunca invente categoria; se eu tiver permitido, pergunte se deve criar a que faltar.
 2. Envie POST /transactions com amount em reais, description, category e type (expense ou income). Inclua date (AAAA-MM-DD) e account só se eu disser. Use uma Idempotency-Key única por mensagem minha e repita a mesma se precisar tentar de novo.
-3. Se a resposta trouxer "valid", me mostre as opções e pergunte qual usar.
+3. Se a resposta trouxer "valid", me mostre as opções e pergunte qual usar. Se disser que parece repetido, me mostre o parecido e pergunte se é outro lançamento.
 4. Depois, confirme o que foi registrado: valor, categoria, conta e data.`;
 export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:AccountSnapshot;live?:boolean}){
  const space=snapshot.space_id,accounts=snapshot.accounts.filter(a=>!a.archived_at);
@@ -63,8 +63,8 @@ export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:Acco
    :<p className="callout">Neste ambiente local, o Muse não alcança este Financeiro.{!live&&' Use somente dados fictícios.'}</p>}
   <details><summary>O que a chave permite</summary><ul>
    <li>Ver os nomes das suas categorias e contas, para escolher a certa.</li>
-   <li>Criar receitas e despesas no seu espaço, na conta padrão ou na conta que você citar.</li>
-   <li>Não permite apagar, editar, ver saldos nem ver lançamentos, a menos que você ligue a leitura abaixo.</li>
+   <li>Criar receitas e despesas no seu espaço, na conta padrão ou na conta que você citar. Se parecer repetido, ele pergunta antes.</li>
+   <li>Não cria categorias, não corrige lançamentos e não vê lançamentos, a menos que você ligue essas opções abaixo. Nunca vê saldos.</li>
    <li>Quem tiver a chave age como você nessas ações. Guarde-a só no cadastro seguro do Muse e revogue se ela vazar.</li>
    <li>Cada chave faz no máximo 30 pedidos por minuto e 500 por dia.</li>
    <li>O que você escreve ao Muse, e o que ele recebe de volta, fica com a Meta, segundo as regras de privacidade dela, e no histórico da conversa. O Financeiro não controla nem apaga esses dados.</li>
@@ -83,6 +83,10 @@ export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:Acco
   {clients&&clients.length>0&&<ul className="muse-keys" aria-label="Chaves do Muse">{clients.map(c=><li key={c.id}>
    <p><strong>{c.label}</strong> · conta padrão {c.default_account_name} · criada em {when(c.created_at)} · último uso {when(c.last_used_at)}{c.revoked_at?` · revogada em ${when(c.revoked_at)}`:''}</p>
    {!c.revoked_at&&<>
+    <fieldset className="muse-permissions"><legend>O que esta chave também pode fazer</legend>
+     <label className="ledger-check"><input type="checkbox" checked={c.can_create_categories} disabled={busy} onChange={e=>void run(async()=>{await rpc('set_integration_client_permissions',{p_client_id:c.id,p_create_categories:e.target.checked,p_correct_entries:c.can_correct_entries},AbortSignal.timeout(15000));},'Permissão atualizada.')}/>Criar categorias quando você pedir. Ele pergunta antes e não cria nome repetido.</label>
+     <label className="ledger-check"><input type="checkbox" checked={c.can_correct_entries} disabled={busy} onChange={e=>void run(async()=>{await rpc('set_integration_client_permissions',{p_client_id:c.id,p_create_categories:c.can_create_categories,p_correct_entries:e.target.checked},AbortSignal.timeout(15000));},'Permissão atualizada.')}/>Corrigir ou desfazer só os lançamentos que ele mesmo criou. O original fica no histórico.</label>
+    </fieldset>
     <p>Leitura dos lançamentos: <strong>{c.can_read_movements?'ligada':'desligada'}</strong></p>
     <div className="ledger-actions">
      {c.can_read_movements
