@@ -198,6 +198,13 @@ async function main() {
              // Validates the caller's own live session and confirmed identity.
              // Records rotation only after Auth has changed the credential.
              (r.metadata?.name === 'complete_pilot_initial_password' && r.metadata?.arguments === '') ||
+             // Muse keys: owner-only management of the caller's own keys; the raw key is
+             // returned once and only its hash is stored. Covered by muse-integration A/B tests.
+             // The bridge RPCs stay service_role only and are not classified here.
+             (r.metadata?.name === 'create_integration_client' && r.metadata?.arguments === 'p_request_id uuid, p_label text, p_default_account_id uuid') ||
+             (r.metadata?.name === 'list_integration_clients' && r.metadata?.arguments === '') ||
+             (r.metadata?.name === 'revoke_integration_client' && r.metadata?.arguments === 'p_client_id uuid') ||
+             (r.metadata?.name === 'set_integration_client_reading' && r.metadata?.arguments === 'p_client_id uuid, p_enabled boolean, p_terms_version text') ||
              // M4: exact self-only presentation RPCs, covered by real SQL/HTTP
              // A/B/anon, private ACL, rollback and concurrent-revision tests.
              (r.metadata?.name === 'get_personal_experience_preferences' && r.metadata?.arguments === '') ||
