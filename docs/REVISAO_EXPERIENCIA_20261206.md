@@ -116,3 +116,31 @@ Tudo depende da preferência "apoio visual" que já existe em Ajustes, e some no
 ## Como escolher
 
 Responda com os números que quer, por exemplo "1B, 2, 3 (rápido e última conta), 5 (sequência e primeiros passos)". Cada item vira uma entrega separada, com testes.
+
+## 7. Importação assistida e polimento (07/12/2026)
+
+Escolhas do proprietário: importar **só arquivos** por enquanto (Open Finance fica para depois), importação assistida com idempotência e polimento visual forte.
+
+**Feito nesta entrega:**
+
+- **Reconhecimento do arquivo.** O extrato do Nubank em CSV (`Data,Valor,Identificador,Descrição`) e os OFX bancários são reconhecidos sozinhos. O mapeamento de colunas fica recolhido em "Ajustar leitura do arquivo". CSV desconhecido continua com o mapeamento manual.
+- **Prévia automática.** Depois de ler o arquivo, a prévia (que não grava nada) é consultada sozinha. As decisões ainda em "Revisar" vêm pré-preenchidas:
+  - identidade bancária forte já importada → "Já observado";
+  - "Pagamento de fatura" → "Ignorar", com o motivo explicado, para a despesa não contar duas vezes;
+  - o resto → receita ou despesa pelo sinal, com a categoria da regra.
+- **O que continua manual.** Linhas parecidas com lançamentos existentes (mesmo valor, ±3 dias) ficam em "Revisar": semelhança continua sem vínculo automático (contrato S3). Nada é confirmado sem o botão de confirmação.
+- **Idempotência.** É a mesma do S3: o identificador do Nubank é o mesmo no CSV e no OFX, então importar os dois ou meses sobrepostos não duplica.
+- **Fatura.** A fatura de cartão é reconhecida, mas recusada com um aviso: ela deve entrar pela área Cartões. Na fatura, o valor `"- 1.955,43"` (espaço depois do sinal) passou a ser lido.
+- **Visual.**
+  - Fontes mínimas de 13–14px, campos em 15px (16px no celular).
+  - Início em duas colunas: saldo e lançamento rápido.
+  - Abas de Contas a pagar com estado ativo.
+  - Formulários que ocupam a largura do cartão.
+  - Valores dos últimos registros com sinal e cor.
+  - Faixa do piloto mais leve.
+- **Piloto.** A instalação offline falhava porque o Pages redirecionava `/offline.html`. Corrigido com `public/_redirects`.
+
+**Pendente, à espera de decisão:** importação de **fatura** do cartão (Fase 2). Há duas perguntas:
+
+1. **Parcelas.** Os arquivos trazem "Parcela k/n" com valores diferentes por parcela, e muitas começaram antes do app. A proposta é importar cada parcela como compra daquela fatura, sem criar parcelamento.
+2. **Pagamento da primeira fatura.** O pagamento só cabe no cartão até o valor que o app conhece, e as compras anteriores ao app não estão lá. A proposta é registrar como pagamento do cartão o que couber e tratar o restante explicitamente.

@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import type { AccountSnapshot } from '../../auth/contracts';
 import type { Rpc } from '../ledger/contracts';
 import { useRecurrenceOperations } from '../recurrences/OperationHost';
@@ -22,5 +22,5 @@ export function PayablesHub({ rpc, snapshot }: { rpc: Rpc; snapshot: AccountSnap
 
 /** Tabs shared by every bills screen. */
 export function PayablesTabs() {
-  return <nav className="rec-tabs" aria-label="Contas a pagar"><Link to="/app/vencimentos">Próximas</Link><Link to="/app/recorrencias">Todo mês</Link><Link to="/app/avulsas">Uma vez</Link><Link to="/app/recorrencias/calendario">Calendário</Link></nav>;
+  return <nav className="rec-tabs" aria-label="Contas a pagar"><NavLink end to="/app/vencimentos">Próximas</NavLink><NavLink end to="/app/recorrencias">Todo mês</NavLink><NavLink end to="/app/avulsas">Uma vez</NavLink><NavLink end to="/app/recorrencias/calendario">Calendário</NavLink></nav>;
 }

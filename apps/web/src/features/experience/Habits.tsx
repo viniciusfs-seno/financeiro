@@ -33,12 +33,13 @@ export function Habits({ rpc, space }: { rpc: Rpc; space: string }) {
   return <section className="panel personal-panel habits" aria-labelledby="habits-title">
     <h2 id="habits-title">Seu ritmo</h2>
     <p className="habits-streak">{data.streak_days > 0
-      ? <><strong>{data.streak_days === 1 ? '1 dia' : `${data.streak_days} dias`} seguidos</strong> registrando.{!data.registered_today && ' Registre algo hoje para continuar.'}</>
+      ? <><strong>{data.streak_days === 1 ? '1 dia seguido' : `${data.streak_days} dias seguidos`}</strong> registrando.{!data.registered_today && ' Registre algo hoje para continuar.'}</>
       : 'Registre um gasto hoje para começar uma sequência.'}</p>
     {closing && <div className="habits-month"><h3>Mês passado registrado ✓</h3>
       <p>De {civilLabel(month.from)} a {civilLabel(month.to)}: entrou {formatMinor(month.income_minor)} e saiu {formatMinor(month.expense_minor)}, em {month.movements} lançamentos.</p>
       {month.top_expenses.length > 0 && <p>Maiores gastos: {month.top_expenses.map(t => `${t.category} (${formatMinor(t.amount_minor)})`).join(', ')}.</p>}</div>}
     {done < steps.length && <div className="habits-steps"><h3>Primeiros passos · {done + 1} de {steps.length + 1}</h3>
-      <ul><li>✓ Criar sua conta</li>{steps.map(([key, label, to]) => <li key={key}>{data.first_steps[key] ? `✓ ${label}` : <Link to={to}>{label}</Link>}</li>)}</ul></div>}
+      <progress max={steps.length + 1} value={done + 1} aria-label="Primeiros passos concluídos" />
+      <ul><li className="done">✓ Criar sua conta</li>{steps.map(([key, label, to]) => <li key={key} className={data.first_steps[key] ? 'done' : undefined}>{data.first_steps[key] ? `✓ ${label}` : <Link to={to}>{label}</Link>}</li>)}</ul></div>}
   </section>;
 }

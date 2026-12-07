@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import type { AccountSnapshot } from '../../auth/contracts';
 import { Money } from '../../components/ui';
 import { envelope, record, readCategories, type Category, type Params, type Rpc } from '../ledger/contracts';
-import { suggestCategory, type ClassificationRule, type CsvMapping, type ImportRow, type Statement } from '../../../../../packages/domain/src/imports.ts';
+import { detectStatementFormat, suggestCategory, type ClassificationRule, type CsvMapping, type DetectedStatement, type ImportRow, type Statement } from '../../../../../packages/domain/src/imports.ts';
 import { readFutureDateProblem, readImportReceipt } from './contracts';
 
 type Decision = { decision: string; entry_id: string | null; category_id: string | null; reason: string | null; distinct: boolean; rule_id?: string | null; rule_revision?: string | null };
@@ -42,7 +42,8 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
   const [filter,setFilter] = useState('all'), [selected,setSelected] = useState<Set<number>>(new Set()), [bulkReason,setBulkReason] = useState('');
   const worker = useRef<Worker | null>(null), file = useRef<HTMLInputElement>(null), pending = useRef(false);
   const request = useRef<{ id: string; data: Params } | null>(null), undoRequest = useRef<string | null>(null);
-  const alive = useRef(true);
+  const alive = useRef(true), assist = useRef(false);
+  const [detected,setDetected] = useState<DetectedStatement | null>(null);
   useOperationProtection(busy || review || (undoReady && !!undoTarget));
   async function call(method: string, params: Params) { return await rpc(method,params,AbortSignal.timeout(15000)); }
   async function history(before?: string) {
@@ -62,16 +63,22 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
     }catch{if(alive.current&&!abort.signal.aborted)setError('Não foi possível carregar categorias, regras e histórico. Reabra a importação para tentar novamente.');}})();
     return()=>{alive.current=false;abort.abort();worker.current?.terminate();worker.current=null;};
   },[rpc,snapshot.space_id]);
-  function clear() { worker.current?.terminate();worker.current=null;setParsed(null);setDecisions([]);setFutureProblems({});setPreview(null);setReview(false);setReimport(null);setBusy(false);setPage(0);request.current=null;if(file.current)file.current.value=''; }
+  async function pick() {
+    const selected=file.current?.files?.[0];setDetected(null);if(!selected)return;
+    const found=detectStatementFormat(new TextDecoder().decode(await selected.slice(0,8192).arrayBuffer()));
+    if(!alive.current)return;setDetected(found);setFormat(found.format);if(found.mapping)setMapping(found.mapping);
+  }
+  function clear() { worker.current?.terminate();worker.current=null;setParsed(null);setDecisions([]);setFutureProblems({});setPreview(null);setReview(false);setReimport(null);setBusy(false);setPage(0);setDetected(null);request.current=null;if(file.current)file.current.value=''; }
   async function parse() {
     const selected=file.current?.files?.[0]; if(!selected||!account){setError('Escolha uma conta ativa e um arquivo fictício.');return;}
     if(selected.size>2097152||!selected.size){setError('Use um arquivo de 1 byte a 2 MiB.');return;}
+    if(detected?.kind==='card'){setError('Este arquivo é uma fatura de cartão. Importe faturas pela área Cartões.');return;}
     if(pending.current)return;
     worker.current?.terminate();setBusy(true);setError('');setPreview(null);setFutureProblems({});setReview(false);setReceipt(null);setSelected(new Set());request.current=null;
     const current=new Worker(new URL('./parser.worker.ts',import.meta.url),{type:'module'});worker.current=current;
     current.onmessage=event=>{if(!alive.current||worker.current!==current)return;current.terminate();worker.current=null;setBusy(false);
       if(!event.data.ok){setError(event.data.error);setParsed(null);return;}
-      const result=event.data as {statement:Statement;fileDigest:string;sourceDigest:string|null};setParsed(result);setPage(0);
+      const result=event.data as {statement:Statement;fileDigest:string;sourceDigest:string|null};assist.current=true;setParsed(result);setPage(0);
       setDecisions(result.statement.rows.map(()=>({decision:'review',entry_id:null,category_id:null,reason:null,distinct:false})));
     };
     current.onerror=()=>{if(worker.current===current){current.terminate();worker.current=null;setBusy(false);setError('Não foi possível interpretar o arquivo.');}};
@@ -106,13 +113,26 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
       ?{decision:'review',entry_id:null,category_id:null,rule_id:null,rule_revision:null,reason:null,distinct:false}:decision));
     setPreview(null);setReview(false);request.current=null;return true;
   }
-  async function consult() {
+  useEffect(()=>{if(parsed&&assist.current&&!preview){assist.current=false;void consult(true);}});
+  async function consult(assisted=false) {
     // A failed read must not discard an uncertain confirmation's replay payload.
     if(pending.current||!parsed)return;const payload=data();pending.current=true;setBusy(true);setError('');
     try {const result=record(await call('preview_personal_import',{p_data:payload})) as unknown as Preview;
       if(result.version!==1||result.space_id!==snapshot.space_id||!Array.isArray(result.candidates)||!Array.isArray(result.identities)||!Array.isArray(result.previous))throw new Error('Prévia inválida');
-      if(alive.current){setPreview(result);setFutureProblems(previous=>excludedProblems(previous,payload));setReview(false);request.current=null;}}
+      if(alive.current){if(assisted)setDecisions(old=>old.map((d,i)=>d.decision==='review'?suggested(parsed.statement.rows[i],result,payload):d));setPreview(result);setFutureProblems(previous=>excludedProblems(previous,payload));setReview(false);request.current=null;}}
     catch(e){if(alive.current)setError(learnFuture(e,payload)?'O servidor recusou datas futuras. Exclua as linhas indicadas com motivo e consulte novamente.':message(e));}finally{pending.current=false;if(alive.current)setBusy(false);}
+  }
+  // Pre-fills only safe decisions; similar records stay for the person to decide (similarity is never proof).
+  function suggested(r:ImportRow,result:Preview,payload:Params):Decision{
+    const keep:Decision={decision:'review',entry_id:null,category_id:null,reason:null,distinct:false};
+    if(problemFor(r)||!r.date||r.amount===null||(payload.rows as {ordinal:number;decision:string}[]).some(p=>p.ordinal===r.ordinal&&p.decision==='exclude'))return keep;
+    const strong=r.externalId&&parsed?.sourceDigest?result.identities.find(c=>c.external_id===r.externalId):null;
+    if(strong)return strong.corrected?keep:{...keep,decision:'duplicate',entry_id:strong.entry_id};
+    if(/^pagamento de fatura/i.test(r.description))return {...keep,decision:'ignore',reason:'Pagamento de fatura do cartão: fica fora para a despesa não contar duas vezes.'};
+    const amount=r.amount.toString(),day=Date.parse(`${r.date}T00:00:00Z`);
+    if(result.candidates.some(c=>c.amount_minor===amount&&Math.abs(Date.parse(`${c.date}T00:00:00Z`)-day)<=3*86400000))return keep;
+    const nature=r.amount>0n?'income':'expense',rule=suggestCategory(r,rules,new Set(categories.map(c=>c.id)));
+    return {...keep,decision:nature,category_id:rule?.categoryId??null,rule_id:rule?.id??null,rule_revision:rule?.revision??null};
   }
   // The server scopes this snapshot to the batch's immutable destination account.
   // Compare civil dates at UTC midnight, without applying the browser timezone.
@@ -158,7 +178,8 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
     <p>Transferências, aberturas e pagamentos de fatura devem ser registrados em seus fluxos próprios e vinculados aqui. Não os classifique como receita ou despesa.</p>
     {error&&<p role="alert" className="form-error">{error}</p>}{busy&&<p role="status">Processando…</p>}
     {!parsed&&<fieldset disabled={busy}><legend>Arquivo e interpretação</legend><label>Conta financeira<select value={account} onChange={e=>setAccount(e.target.value)}>{snapshot.accounts.filter(a=>!a.archived_at).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-      <label>Formato<select value={format} onChange={e=>setFormat(e.target.value as 'csv'|'ofx')}><option value="csv">CSV</option><option value="ofx">OFX bancário</option></select></label>
+      <label>{live ? 'Arquivo do extrato' : 'Arquivo fictício'}<input ref={file} type="file" accept=".csv,.ofx,text/csv,application/x-ofx" onChange={()=>void pick()}/></label>{detected&&<p className="import-detected" role="status">{detected.kind==='unknown'?'Formato não reconhecido. Confira a leitura abaixo.':`Reconhecido: ${detected.label}.`}</p>}
+      <details className="import-settings" open={!detected?.mapping}><summary>Ajustar leitura do arquivo</summary><div className="import-settings-grid"><label>Formato<select value={format} onChange={e=>setFormat(e.target.value as 'csv'|'ofx')}><option value="csv">CSV</option><option value="ofx">OFX bancário</option></select></label>
       <label>Encoding<select value={encoding} onChange={e=>setEncoding(e.target.value as typeof encoding)}><option value="utf-8">UTF-8</option><option value="windows-1252">Windows-1252 (confirmar leitura)</option></select></label>
       {format==='csv'?<><label>Separador<select value={mapping.delimiter} onChange={e=>setMapping({...mapping,delimiter:e.target.value as CsvMapping['delimiter']})}><option value=";">Ponto e vírgula</option><option value=",">Vírgula</option><option value={'\t'}>Tabulação</option></select></label>
         <label>Data<select value={mapping.dateFormat} onChange={e=>setMapping({...mapping,dateFormat:e.target.value as 'br'|'iso'})}><option value="br">dd/mm/aaaa</option><option value="iso">aaaa-mm-dd</option></select></label>
@@ -166,13 +187,12 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
         <label>Linha do cabeçalho<input type="number" min="1" max="10000" value={mapping.header+1} onChange={e=>setMapping({...mapping,header:Number(e.target.value)-1})}/></label>
         <label>Valores em<select value={mapping.amount===undefined?'split':'single'} onChange={e=>setMapping({...mapping,amount:e.target.value==='single'?2:undefined,credit:e.target.value==='split'?2:undefined,debit:e.target.value==='split'?3:undefined})}><option value="single">Uma coluna assinada</option><option value="split">Crédito e débito separados</option></select></label>
         {(['date','description',...(mapping.amount===undefined?['credit','debit']:['amount']),'id'] as (keyof typeof columnLabels)[]).map(key=><label key={key}>Coluna {columnLabels[key]}<input type="number" min="1" max="64" value={mapping[key]===undefined?'':Number(mapping[key])+1} onChange={e=>setMapping({...mapping,[key]:e.target.value?Number(e.target.value)-1:undefined})}/></label>)}
-        <label><input type="checkbox" checked={mapping.invert} onChange={e=>setMapping({...mapping,invert:e.target.checked})}/>Inverter sinais explicitamente</label></>:<label>Número do extrato no arquivo<input type="number" min="1" value={statementIndex+1} onChange={e=>setStatementIndex(Number(e.target.value)-1)}/></label>}
-      <label>{live ? 'Arquivo do extrato' : 'Arquivo fictício'}<input ref={file} type="file" accept={format==='csv'?'.csv,text/csv':'.ofx,application/x-ofx'}/></label><button type="button" className="button primary" onClick={()=>void parse()}>Interpretar arquivo</button></fieldset>}
+        <label><input type="checkbox" checked={mapping.invert} onChange={e=>setMapping({...mapping,invert:e.target.checked})}/>Inverter sinais explicitamente</label></>:<label>Número do extrato no arquivo<input type="number" min="1" value={statementIndex+1} onChange={e=>setStatementIndex(Number(e.target.value)-1)}/></label>}</div></details><button type="button" className="button primary" onClick={()=>void parse()}>Interpretar arquivo</button></fieldset>}
     <button type="button" className="button secondary" onClick={()=>{if(!pending.current)clear();}}>Cancelar e limpar arquivo</button>
     {parsed&&<><p>{parsed.statement.rows.length} linhas · {parsed.statement.parser} · prévia sem gravação</p>{totals&&<section aria-label="Movimentação bruta interpretada"><p>Bruto das linhas interpretadas: entradas <Money minor={totals.income.toString()}/> · saídas <Money minor={totals.expense.toString()}/></p><p>Inclui ignoradas, excluídas e vínculos; não representa receita, despesa ou alteração de saldo.</p></section>}
       {selectedTotals&&<section aria-label="Novas receitas e despesas selecionadas"><p>Selecionadas para criar, sujeitas à validação do banco: receitas <Money minor={selectedTotals.income.toString()}/> · despesas <Money minor={selectedTotals.expense.toString()}/></p><p>Vínculos e já observadas não criam dinheiro. Transferências, aberturas e pagamentos devem ser vinculados nos fluxos próprios.</p></section>}
       <p>Período: {[...parsed.statement.rows.map(r=>r.date).filter(Boolean)].sort().at(0)??'Não identificado'} a {[...parsed.statement.rows.map(r=>r.date).filter(Boolean)].sort().at(-1)??'Não identificado'}</p>
-      <button type="button" disabled={busy} className="button secondary" onClick={()=>void consult()}>Consultar correspondências</button>
+      {preview&&<p className="import-summary" role="status"><strong>{decisions.filter(d=>['income','expense'].includes(d.decision)).length} novos lançamentos</strong> · {decisions.filter(d=>d.decision==='duplicate').length} já importados · {decisions.filter(d=>['ignore','exclude'].includes(d.decision)).length} fora do lote · {decisions.filter(d=>d.decision==='review').length} para você decidir</p>}<button type="button" disabled={busy} className="button secondary" onClick={()=>void consult()}>Consultar correspondências</button>
       {preview?.previous.map(p=><p key={p.batch_id}>Arquivo já observado: {p.undone?'lote desfeito':'lote ativo'} · {p.batch_id}{p.undone&&<label><input type="checkbox" checked={reimport===p.batch_id} onChange={e=>{setReimport(e.target.checked?p.batch_id:null);setReview(false);request.current=null;}}/>Reimportar após desfazer explicitamente</label>}</p>)}
       <label>Filtrar revisão<select value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}><option value="all">Todas as linhas</option><option value="review">Sem decisão</option><option value="errors">Com problemas</option><option value="probable">Com possíveis correspondências</option></select></label>
       <fieldset disabled={busy}><legend>Ações sobre linhas selecionadas</legend><p>{selected.size} selecionadas. Apenas linhas válidas e sem identidade forte ocupada receberão a natureza escolhida.</p>

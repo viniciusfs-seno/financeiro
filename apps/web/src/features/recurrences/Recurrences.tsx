@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { PayablesTabs } from '../central/PayablesHub';
+import { PayablesHub, PayablesTabs } from '../central/PayablesHub';
 import { addMonthsClamped, parseCivilDate, toCivilDate } from '@financeiro/domain';
 import { CalendarDays, Plus, Repeat2 } from 'lucide-react';
 import type { AccountSnapshot } from '../../auth/contracts';
@@ -29,7 +29,7 @@ export function Recurrences({rpc,snapshot,readOrigins,view}:Props){
  const [selected,setSelected]=useState<Series|null>(null),[occurrence,setOccurrence]=useState<Key|null>(null);
  function detail(item:CalendarItem){setOccurrence(item.key);}
  return <section className="recurrences" aria-label="Recorrências e vencimentos">
-  <PayablesTabs/>
+  <PayablesTabs/>{view==='due'&&<PayablesHub rpc={rpc} snapshot={snapshot}/>}
   <div hidden={!!selected||!!occurrence}>{view==='series'?<SeriesList rpc={rpc} snapshot={snapshot} select={setSelected}/>:<Calendar rpc={rpc} snapshot={snapshot} select={detail} central={view==='due'}/>}</div>
   {selected&&<div hidden={!!occurrence}><SeriesDetail rpc={rpc} snapshot={snapshot} seriesId={selected.id} onOccurrence={detail} close={()=>setSelected(null)}/></div>}
   {occurrence&&<OccurrenceDetail rpc={rpc} snapshot={snapshot} occurrenceKey={occurrence} readOrigins={readOrigins} close={()=>setOccurrence(null)}/>}

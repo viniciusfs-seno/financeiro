@@ -38,11 +38,11 @@ export function QuickEntry({ rpc, snapshot, review }: { rpc: Rpc; snapshot: Acco
   return <section className="panel personal-panel quick-entry" aria-labelledby="quick-entry-title">
     <h2 id="quick-entry-title">Lançamento rápido</h2>
     <form className="quick-entry-form" noValidate onSubmit={submit}>
-      <div className="quick-entry-kind" role="group" aria-label="Tipo">
-        {(['expense', 'income'] as const).map(k => <button key={k} type="button" className={`button ${kind === k ? 'primary' : 'secondary'}`} aria-pressed={kind === k} onClick={() => { setKind(k); setCat(''); }}>{k === 'expense' ? 'Gasto' : 'Entrada'}</button>)}
+      <div className="segmented quick-entry-kind" role="group" aria-label="Tipo">
+        {(['expense', 'income'] as const).map(k => <button key={k} type="button" aria-pressed={kind === k} onClick={() => { setKind(k); setCat(''); }}>{k === 'expense' ? 'Gasto' : 'Entrada'}</button>)}
       </div>
-      <label>Valor (R$)<input value={amount} onChange={e => setAmount(maskCents(e.target.value))} inputMode="numeric" autoComplete="off" placeholder="0,00" /></label>
-      <label>Descrição<input value={description} onChange={e => setDescription(e.target.value)} autoComplete="off" /></label>
+      <label className="quick-entry-amount">Valor (R$)<input value={amount} onChange={e => setAmount(maskCents(e.target.value))} inputMode="numeric" autoComplete="off" placeholder="0,00" /></label>
+      <label className="quick-entry-wide">Descrição<input value={description} onChange={e => setDescription(e.target.value)} autoComplete="off" /></label>
       <label>Categoria<select value={cat} onChange={e => setCat(e.target.value)}><option value="">Sem categoria</option>{categories.items.map(c => <option key={c.id} value={c.id}>{categoryName(c)}</option>)}</select></label>
       <label>Conta<select value={account} onChange={e => setChosen(e.target.value)}>{accounts.map(a => <option key={a.id} value={a.id}>{accountName(a, accounts)}</option>)}</select></label>
       {error && <p role="alert" className="form-error">{error}</p>}

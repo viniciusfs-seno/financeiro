@@ -268,8 +268,9 @@ test.describe('S3 auditoria de datas futuras',()=>{
   const first=profile==='csv'?2:1,second=first+1,future=first+2;
   await upload(page,contents,`datas-ficticias.${profile==='csv'?'csv':'ofx'}`);
   await expect(page.getByLabel(`Decisão da linha ${future}`)).toBeVisible();
+  // A consulta automática da importação assistida já recusa a data futura antes de qualquer escolha.
+  await expect(page.getByRole('alert').filter({hasText:'Data futura no fuso financeiro'})).toBeVisible();
   for(const ordinal of [first,second])await page.getByLabel(`Decisão da linha ${ordinal}`).selectOption('expense');
-  await page.getByLabel(`Decisão da linha ${future}`).selectOption('ignore');await page.getByLabel(`Motivo da linha ${future}`).fill('Ignorar não autoriza futuro');
   await consult(page);
   await expect(page.getByRole('alert').filter({hasText:'Data futura no fuso financeiro'})).toBeVisible();
   const choice=page.getByLabel(`Decisão da linha ${future}`);
@@ -501,7 +502,7 @@ test('S3 D1: OFX recusado no worker não chama importação nem altera lote, di�
   return {state,balance:(await api(user,'get_personal_account_snapshot',{})).total_balance_minor};
  }
  const before=await financialState();expect(before.state.import_batches).toEqual([]);expect(before.balance).toBe('100000');
- let importCalls=0;page.on('request',request=>{if(/\/rpc\/(?:preview_personal_import|confirm_personal_import|undo_personal_import)$/.test(request.url()))importCalls++;});
+ let importCalls=0,writeCalls=0;page.on('request',request=>{if(/\/rpc\/(?:preview_personal_import|confirm_personal_import|undo_personal_import)$/.test(request.url()))importCalls++;if(/\/rpc\/(?:confirm_personal_import|undo_personal_import)$/.test(request.url()))writeCalls++;});
  const fixture=readFileSync('packages/domain/tests/fixtures/s3-extrato-ficticio.ofx','utf8');
  const body=fixture.slice(fixture.indexOf('<OFX>')).trim();
  function profile(version:string,content:string){return ['102','160'].includes(version)
@@ -521,7 +522,8 @@ test('S3 D1: OFX recusado no worker não chama importação nem altera lote, di�
  expect(importCalls).toBe(0);expect(await financialState()).toEqual(before);
  await page.getByLabel('Número do extrato no arquivo').fill('2');await upload(page,profile('230',multi),'duas-contas-ficticias.ofx');
  await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();
- expect(importCalls).toBe(0);expect(await financialState()).toEqual(before);
+ // A importação assistida consulta a prévia sozinha; a prévia não grava nada.
+ await expect(page.getByText(/novos lançamentos/)).toBeVisible();expect(importCalls).toBe(1);expect(writeCalls).toBe(0);expect(await financialState()).toEqual(before);
 });
 
 test('S3 P2 abertura: vincular e desfazer saldo inicial não cria receita nem segunda abertura',async({page})=>{
