@@ -716,3 +716,36 @@ form[aria-label="Corte e horizonte de projeção"] { display:grid; grid-template
 .settings-grid { align-items:start; }
 ol:has(.shortcut-order) { padding-left:0; list-style:none; display:grid; gap:2px; }
 ol:has(.shortcut-order) > li { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid var(--border); }
+
+/* Início em grade: saldo e resumo à esquerda, lançamento rápido à direita; registros e ritmo abaixo. */
+.home-layout { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-areas:"balance quick" "summary quick" "recent ritmo" "recent opening" "cards cards"; gap:20px; align-items:start; }
+.home-layout > * { margin:0; }
+.home-layout > .personal-balance { grid-area:balance; padding:26px 28px; flex-direction:row; align-items:center; }
+.home-layout > .personal-balance strong { margin:8px 0 6px; }
+.home-layout > .personal-balance .balance-illustration { opacity:.35; }
+.home-layout > .quick-entry { grid-area:quick; align-self:stretch; }
+.home-layout > .ledger-summary { grid-area:summary; }
+.home-layout > .ledger-recent { grid-area:recent; }
+.home-layout > .habits { grid-area:ritmo; }
+.home-layout > .home-opening { grid-area:opening; }
+.home-layout > .cards-section { grid-area:cards; }
+.home-layout .ledger-period { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
+.home-layout .ledger-period > button { grid-column:1 / -1; justify-self:start; }
+.home-layout .ledger-summary-values strong { font-size:clamp(20px, 2vw, 26px); }
+.home-layout .ledger-summary .onboarding-note { font-size:.75rem; }
+.home-layout .habits-month p, .home-layout .habits li { font-size:.875rem; }
+@media (max-width: 1000px) {
+  .home-layout { grid-template-columns:minmax(0, 1fr); grid-template-areas:"balance" "quick" "summary" "recent" "ritmo" "opening" "cards"; }
+}
+
+/* Descrições longas de banco (Pix, boleto) em uma linha; o texto completo fica no título e no detalhe. */
+.movement-description strong, .ledger-recent .ledger-categories li strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; overflow-wrap:normal; }
+.ledger-recent .ledger-categories li > a { flex:1; }
+
+/* Cartões: resumo mais leve e barra de ações alinhada. */
+.cards-summary .personal-panel { padding:20px 22px; }
+.cards-summary .personal-panel h2 { margin:6px 0 8px; }
+.cards-summary .personal-panel p { font-size:.8125rem; margin:4px 0; }
+.cards-section > .account-toolbar { align-items:center; flex-wrap:wrap; margin-top:20px; }
+.cards-section > .account-toolbar > p { flex:1 1 280px; margin:0; color:var(--muted); }
+.cards-section > .personal-accounts { grid-template-columns:repeat(auto-fill, minmax(280px, 1fr)); }

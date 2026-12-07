@@ -61,6 +61,19 @@ scenario('prévia não grava; confirmação lança compras, estorno e pagamento 
  assert.deepEqual(await state(db,a),{liability:'0',cash:'70000'});
 });
 
+scenario('pagamento de fatura anterior ao app não quita o ciclo ainda aberto',async db=>{
+ const a=await person(db,'A');
+ // Closing day 10: on 15/10 the open invoice closes 10/11, so this payment is for a bill the app never saw.
+ await run(db,a,[line('2026-10-12|8000|A|1','purchase','8000','2026-10-12','Compra A'),line('2026-10-20|3000|B|1','purchase','3000','2026-10-20','Compra B'),
+  line('2026-10-15|5000|PAGAMENTO RECEBIDO|1','payment','5000','2026-10-15','Pagamento recebido')],true);
+ await run(db,a,[line('2026-11-11|2000|C|1','purchase','2000','2026-11-11','Compra C'),
+  line('2026-11-12|11000|PAGAMENTO RECEBIDO|1','payment','11000','2026-11-12','Pagamento recebido')],true);
+ assert.equal((await state(db,a)).liability,'2000','só a compra do ciclo aberto continua devida');
+ await db.query('reset role');
+ const prior=(await db.query(`select amount_minor::text from public.card_transactions where card_id=$1 and description like 'Compras anteriores ao app%'`,[a.card])).rows;
+ assert.deepEqual(prior,[{amount_minor:'5000'}]);
+});
+
 scenario('lançamento parecido pede confirmação; data futura, estorno sem compra e falta de conta ficam fora',async db=>{
  const a=await person(db,'A');
  await db.query('reset role');

@@ -167,3 +167,25 @@ Escolhas do proprietário: importar **só arquivos** por enquanto (Open Finance 
   - Reaproveitar a mesma idempotência das importações por arquivo.
 - **Restrição de uso.** Serviria só para os dados do próprio proprietário. Outras pessoas do piloto não poderiam usar.
 - **Recomendação.** Manter a importação por arquivo como caminho principal. Reavaliar o MeuPluggy só se exportar os arquivos todo mês virar um incômodo real. Antes de qualquer código, conferir os termos e preços oficiais da Pluggy, porque a avaliação acima vem de relatos de terceiros.
+- **Cada pessoa com o próprio MeuPluggy (pergunta de 07/12/2026).** Seria possível tecnicamente. Cada pessoa criaria a própria aplicação de desenvolvedor na Pluggy e colaria a chave em Ajustes. O site guardaria essa chave cifrada e sincronizaria por uma Edge Function. Custos dessa opção:
+  - guardar segredos de terceiros;
+  - a configuração exige uma vez por banco no MeuPluggy;
+  - um limite de 5 conexões gratuitas é citado só por terceiros.
+  Servir várias pessoas com uma chave só configura uso comercial, que é pago. Decisão do proprietário: ficar com as telas agora e confirmar os termos com a Pluggy antes de qualquer código.
+
+## 9. Teste com os arquivos reais do proprietário (07/12/2026)
+
+O teste foi feito no piloto, numa janela aberta pelo agente em que o próprio proprietário fez o login. A senha não passou pelo agente.
+
+- **Saldo inicial.** A conta tinha saldo inicial em 04/12, então importar novembro distorceria o saldo. Com a aprovação do proprietário, o saldo inicial foi corrigido pela tela de correção para 31/10. O valor foi derivado do OFX: saldo de 30/11 menos o líquido de novembro. O original ficou preservado.
+- **Extratos da conta.** Novembro gerou 73 lançamentos e dezembro (01–05) gerou 11. O "Pagamento de fatura" ficou fora automaticamente nos dois.
+- **Cartão.** O Nubank foi cadastrado com fechamento no dia 3 e vencimento no dia 10, conferidos pelas datas das faturas. Entraram as faturas de 10/12 (60 linhas) e 10/01 (19). Reimportar a de 10/12 em CSV deu "0 para importar".
+- **Defeito encontrado.** O pagamento de 03/11 quitava a fatura de 10/11, que o app não conhece. Mesmo assim, ele foi usado para quitar compras da fatura de 10/12, ainda aberta. Resultado: o cartão ficou com R$ 601 a menos devidos do que o real.
+  - Regra corrigida (migration `20261207130000`): o pagamento só quita faturas já fechadas na data dele. O teste SQL que reproduz o caso foi incluído.
+  - Os dados do proprietário foram consertados por correções do cartão; os originais ficaram preservados.
+  - Resultado: a fatura de 10/12 ficou quitada, e a de 10/01 ficou com R$ 1.056,27 a pagar, igual ao banco.
+- **Saldo final da conta.** O app fechou em R$ 14.285,81, que é o saldo de 30/11 do OFX menos as saídas de 01–05/12. O OFX informa R$ 14.311,52 em 05/12: diferença de R$ 25,71 que nenhuma linha do arquivo explica. Provavelmente é um lançamento pendente no banco.
+- **Limites que continuam.**
+  - As compras importadas entram sem categoria.
+  - Pagar antecipadamente a fatura aberta vira "Compras anteriores ao app" e exige correção manual.
+  - O banco às vezes cobra um centavo a mais que a fatura. Esse centavo vira um lançamento de R$ 0,01 em "Compras anteriores ao app".
