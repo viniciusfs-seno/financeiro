@@ -246,3 +246,39 @@ export function detectStatementFormat(head: string): DetectedStatement {
     return { kind: 'card', format: 'csv', label: 'Fatura do Nubank em CSV', mapping: { delimiter: ',', header: 0, date: 0, description: 1, amount: 2, decimal: ',', dateFormat: 'iso', invert: true } };
   return { kind: 'unknown', format: 'csv', label: 'CSV' };
 }
+
+// Card bill lines, signed like a bank statement: purchases are negative.
+export interface CardLine { key: string; kind: 'purchase' | 'payment' | 'refund' | 'other'; amount_minor: string; effective_on: ISODate; description: string; target?: string; }
+export function parseCardStatement(text: string): CardLine[] {
+  const detected = detectStatementFormat(text.slice(0, 8192));
+  if (detected.kind !== 'card') fail('Este arquivo não é uma fatura de cartão reconhecida.');
+  let rows: { date: ISODate; amount: bigint; description: string }[];
+  if (detected.format === 'csv') {
+    rows = parseCsv(text, detected.mapping!).rows.map(r => {
+      if (r.problem || r.date === null || r.amount === null) return fail(`Linha ${r.ordinal}: ${r.problem ?? 'incompleta'}`);
+      return { date: r.date, amount: r.amount, description: r.description };
+    });
+  } else {
+    rows = [...text.matchAll(/<STMTTRN>([\s\S]*?)(?=<\/STMTTRN>|<STMTTRN>|<\/BANKTRANLIST>)/gi)].map(([, block], i) => {
+      const field = (name: string) => new RegExp(`<${name}>([^<\r\n]*)`, 'i').exec(block)?.[1].trim() ?? '';
+      const raw = field('TRNAMT');
+      if (!raw) fail(`Lançamento ${i + 1}: valor ausente.`);
+      return { date: importDate(field('DTPOSTED'), 'ofx'), amount: parseImportMoney(raw, '.'), description: field('MEMO') || field('NAME') };
+    });
+  }
+  if (!rows.length) fail('Fatura sem lançamentos.');
+  if (rows.length > IMPORT_LIMITS.rows) fail('Mais de 500 lançamentos.');
+  const seen = new Map<string, number>();
+  return rows.map(({ date, amount, description }) => {
+    if (amount === 0n) fail('Lançamento com valor zero.');
+    const text = description.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 300) || 'Sem descrição';
+    const minor = (amount < 0n ? -amount : amount).toString();
+    // Same date, value and description in one bill are told apart by their order, as in S3.
+    const base = `${date}|${minor}|${normalizeImportDescription(text)}`;
+    const n = (seen.get(base) ?? 0) + 1; seen.set(base, n);
+    // Nubank writes: Estorno de "Loja" (motivo). Other banks may omit the quotes.
+    const refund = /^estorno de\s+(?:"([^"]+)"|(.+))/i.exec(text);
+    const kind = amount < 0n ? 'purchase' : /^pagamento recebido/i.test(text) ? 'payment' : refund ? 'refund' : 'other';
+    return { key: `${base}|${n}`, kind, amount_minor: minor, effective_on: date, description: text, ...(refund && kind === 'refund' ? { target: (refund[1] ?? refund[2]).trim() } : {}) };
+  });
+}

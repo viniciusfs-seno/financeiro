@@ -6,6 +6,7 @@ import { Money } from '../../components/ui';
 import { envelope, record, readCategories, type Category, type Params, type Rpc } from '../ledger/contracts';
 import { detectStatementFormat, suggestCategory, type ClassificationRule, type CsvMapping, type DetectedStatement, type ImportRow, type Statement } from '../../../../../packages/domain/src/imports.ts';
 import { readFutureDateProblem, readImportReceipt } from './contracts';
+import { CardImport } from './CardImport';
 
 type Decision = { decision: string; entry_id: string | null; category_id: string | null; reason: string | null; distinct: boolean; rule_id?: string | null; rule_revision?: string | null };
 type Preview = { version: number; space_id: string; candidates: Candidate[]; identities: Identity[]; previous: { batch_id: string; undone: boolean }[] };
@@ -43,7 +44,7 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
   const worker = useRef<Worker | null>(null), file = useRef<HTMLInputElement>(null), pending = useRef(false);
   const request = useRef<{ id: string; data: Params } | null>(null), undoRequest = useRef<string | null>(null);
   const alive = useRef(true), assist = useRef(false);
-  const [detected,setDetected] = useState<DetectedStatement | null>(null);
+  const [detected,setDetected] = useState<DetectedStatement | null>(null), [cardFile,setCardFile] = useState<File | null>(null);
   useOperationProtection(busy || review || (undoReady && !!undoTarget));
   async function call(method: string, params: Params) { return await rpc(method,params,AbortSignal.timeout(15000)); }
   async function history(before?: string) {
@@ -64,11 +65,11 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
     return()=>{alive.current=false;abort.abort();worker.current?.terminate();worker.current=null;};
   },[rpc,snapshot.space_id]);
   async function pick() {
-    const selected=file.current?.files?.[0];setDetected(null);if(!selected)return;
+    const selected=file.current?.files?.[0];setDetected(null);setCardFile(null);if(!selected)return;
     const found=detectStatementFormat(new TextDecoder().decode(await selected.slice(0,8192).arrayBuffer()));
-    if(!alive.current)return;setDetected(found);setFormat(found.format);if(found.mapping)setMapping(found.mapping);
+    if(!alive.current)return;setDetected(found);if(found.kind==='card')setCardFile(selected);setFormat(found.format);if(found.mapping)setMapping(found.mapping);
   }
-  function clear() { worker.current?.terminate();worker.current=null;setParsed(null);setDecisions([]);setFutureProblems({});setPreview(null);setReview(false);setReimport(null);setBusy(false);setPage(0);setDetected(null);request.current=null;if(file.current)file.current.value=''; }
+  function clear() { worker.current?.terminate();worker.current=null;setParsed(null);setDecisions([]);setFutureProblems({});setPreview(null);setReview(false);setReimport(null);setBusy(false);setPage(0);setDetected(null);setCardFile(null);request.current=null;if(file.current)file.current.value=''; }
   async function parse() {
     const selected=file.current?.files?.[0]; if(!selected||!account){setError('Escolha uma conta ativa e um arquivo fictício.');return;}
     if(selected.size>2097152||!selected.size){setError('Use um arquivo de 1 byte a 2 MiB.');return;}
@@ -177,9 +178,9 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
   return <section className="panel personal-panel imports"><h2>Importar extrato</h2><p>{live ? 'Selecione um extrato de conta em reais, no formato OFX ou CSV. Confira a prévia antes de confirmar. A prévia não grava movimentações nem altera o saldo.' : 'Somente arquivos fictícios OFX/CSV de conta bancária BRL. O arquivo é lido neste computador. Nenhum saldo muda antes da confirmação.'}</p>
     <p>Transferências, aberturas e pagamentos de fatura devem ser registrados em seus fluxos próprios e vinculados aqui. Não os classifique como receita ou despesa.</p>
     {error&&<p role="alert" className="form-error">{error}</p>}{busy&&<p role="status">Processando…</p>}
-    {!parsed&&<fieldset disabled={busy}><legend>Arquivo e interpretação</legend><label>Conta financeira<select value={account} onChange={e=>setAccount(e.target.value)}>{snapshot.accounts.filter(a=>!a.archived_at).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>
-      <label>{live ? 'Arquivo do extrato' : 'Arquivo fictício'}<input ref={file} type="file" accept=".csv,.ofx,text/csv,application/x-ofx" onChange={()=>void pick()}/></label>{detected&&<p className="import-detected" role="status">{detected.kind==='unknown'?'Formato não reconhecido. Confira a leitura abaixo.':`Reconhecido: ${detected.label}.`}</p>}
-      <details className="import-settings" open={!detected?.mapping}><summary>Ajustar leitura do arquivo</summary><div className="import-settings-grid"><label>Formato<select value={format} onChange={e=>setFormat(e.target.value as 'csv'|'ofx')}><option value="csv">CSV</option><option value="ofx">OFX bancário</option></select></label>
+    {!parsed&&<fieldset disabled={busy}><legend>Arquivo e interpretação</legend>{!cardFile&&<label>Conta financeira<select value={account} onChange={e=>setAccount(e.target.value)}>{snapshot.accounts.filter(a=>!a.archived_at).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}</select></label>}
+      <label>{live ? 'Arquivo do extrato' : 'Arquivo fictício'}<input ref={file} type="file" accept=".csv,.ofx,text/csv,application/x-ofx" onChange={()=>void pick()}/></label>{detected&&<p className="import-detected" role="status">{detected.kind==='unknown'?'Formato não reconhecido. Confira a leitura abaixo.':`Reconhecido: ${detected.label}.`}</p>}
+      {cardFile?<CardImport key={cardFile.name+cardFile.lastModified} rpc={rpc} snapshot={snapshot} file={cardFile} encoding={encoding} afterWrite={afterWrite}/>:<><details className="import-settings" open={!detected?.mapping}><summary>Ajustar leitura do arquivo</summary><div className="import-settings-grid"><label>Formato<select value={format} onChange={e=>setFormat(e.target.value as 'csv'|'ofx')}><option value="csv">CSV</option><option value="ofx">OFX bancário</option></select></label>
       <label>Encoding<select value={encoding} onChange={e=>setEncoding(e.target.value as typeof encoding)}><option value="utf-8">UTF-8</option><option value="windows-1252">Windows-1252 (confirmar leitura)</option></select></label>
       {format==='csv'?<><label>Separador<select value={mapping.delimiter} onChange={e=>setMapping({...mapping,delimiter:e.target.value as CsvMapping['delimiter']})}><option value=";">Ponto e vírgula</option><option value=",">Vírgula</option><option value={'\t'}>Tabulação</option></select></label>
         <label>Data<select value={mapping.dateFormat} onChange={e=>setMapping({...mapping,dateFormat:e.target.value as 'br'|'iso'})}><option value="br">dd/mm/aaaa</option><option value="iso">aaaa-mm-dd</option></select></label>
@@ -187,7 +188,7 @@ export function Imports({ rpc, snapshot, afterWrite, live = false }: { rpc: Rpc;
         <label>Linha do cabeçalho<input type="number" min="1" max="10000" value={mapping.header+1} onChange={e=>setMapping({...mapping,header:Number(e.target.value)-1})}/></label>
         <label>Valores em<select value={mapping.amount===undefined?'split':'single'} onChange={e=>setMapping({...mapping,amount:e.target.value==='single'?2:undefined,credit:e.target.value==='split'?2:undefined,debit:e.target.value==='split'?3:undefined})}><option value="single">Uma coluna assinada</option><option value="split">Crédito e débito separados</option></select></label>
         {(['date','description',...(mapping.amount===undefined?['credit','debit']:['amount']),'id'] as (keyof typeof columnLabels)[]).map(key=><label key={key}>Coluna {columnLabels[key]}<input type="number" min="1" max="64" value={mapping[key]===undefined?'':Number(mapping[key])+1} onChange={e=>setMapping({...mapping,[key]:e.target.value?Number(e.target.value)-1:undefined})}/></label>)}
-        <label><input type="checkbox" checked={mapping.invert} onChange={e=>setMapping({...mapping,invert:e.target.checked})}/>Inverter sinais explicitamente</label></>:<label>Número do extrato no arquivo<input type="number" min="1" value={statementIndex+1} onChange={e=>setStatementIndex(Number(e.target.value)-1)}/></label>}</div></details><button type="button" className="button primary" onClick={()=>void parse()}>Interpretar arquivo</button></fieldset>}
+        <label><input type="checkbox" checked={mapping.invert} onChange={e=>setMapping({...mapping,invert:e.target.checked})}/>Inverter sinais explicitamente</label></>:<label>Número do extrato no arquivo<input type="number" min="1" value={statementIndex+1} onChange={e=>setStatementIndex(Number(e.target.value)-1)}/></label>}</div></details><button type="button" className="button primary" onClick={()=>void parse()}>Interpretar arquivo</button></>}</fieldset>}
     <button type="button" className="button secondary" onClick={()=>{if(!pending.current)clear();}}>Cancelar e limpar arquivo</button>
     {parsed&&<><p>{parsed.statement.rows.length} linhas · {parsed.statement.parser} · prévia sem gravação</p>{totals&&<section aria-label="Movimentação bruta interpretada"><p>Bruto das linhas interpretadas: entradas <Money minor={totals.income.toString()}/> · saídas <Money minor={totals.expense.toString()}/></p><p>Inclui ignoradas, excluídas e vínculos; não representa receita, despesa ou alteração de saldo.</p></section>}
       {selectedTotals&&<section aria-label="Novas receitas e despesas selecionadas"><p>Selecionadas para criar, sujeitas à validação do banco: receitas <Money minor={selectedTotals.income.toString()}/> · despesas <Money minor={selectedTotals.expense.toString()}/></p><p>Vínculos e já observadas não criam dinheiro. Transferências, aberturas e pagamentos devem ser vinculados nos fluxos próprios.</p></section>}

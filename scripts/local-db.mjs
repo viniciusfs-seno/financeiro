@@ -213,6 +213,8 @@ async function main() {
              (r.metadata?.name === 'set_personal_category_icon' && r.metadata?.arguments === 'p_category_id uuid, p_icon text') ||
              // Habits: read-only counts of the caller's own space, covered by habits SQL A/B tests.
              (r.metadata?.name === 'get_personal_habits' && r.metadata?.arguments === '') ||
+             // Card bill import: own card only, posts through the S2 writer; covered by card-import SQL A/B/anon tests.
+             (r.metadata?.name === 'import_personal_card_statement' && r.metadata?.arguments === 'p_card_id uuid, p_account_id uuid, p_lines jsonb, p_confirm boolean') ||
              // M4: exact self-only presentation RPCs, covered by real SQL/HTTP
              // A/B/anon, private ACL, rollback and concurrent-revision tests.
              (r.metadata?.name === 'get_personal_experience_preferences' && r.metadata?.arguments === '') ||

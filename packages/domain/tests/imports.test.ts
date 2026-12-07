@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { decodeStatement, importDate, parseImportMoney, readCsv, parseCsv, parseOfx, suggestCategory, detectStatementFormat, type CsvMapping } from '../src/imports.ts';
+import { decodeStatement, importDate, parseImportMoney, readCsv, parseCsv, parseOfx, suggestCategory, detectStatementFormat, parseCardStatement, type CsvMapping } from '../src/imports.ts';
 
 const mapping: CsvMapping = { delimiter: ';', header: 0, date: 0, description: 1, amount: 2, decimal: ',', dateFormat: 'br', invert: false };
 
@@ -215,4 +215,20 @@ test('importação assistida: reconhece extrato e fatura do Nubank e mantém CSV
  assert.equal(detectStatementFormat('OFXHEADER:100\nDATA:OFXSGML\n<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS>').kind,'card');
  assert.equal(detectStatementFormat('OFXHEADER:100\nDATA:OFXSGML\n<OFX><BANKMSGSRSV1>').kind,'account');
  assert.deepEqual(detectStatementFormat('data;historico;valor\n'),{kind:'unknown',format:'csv',label:'CSV'});
+});
+
+test('fatura de cartão: CSV e OFX geram as mesmas chaves, tipos e alvo do estorno',()=>{
+ const csv='date,title,amount\n2026-11-03,Pagamento recebido,"- 1.955,43"\n2026-11-04,Mercado Fictício,"21,50"\n2026-11-04,Mercado Fictício,"21,50"\n'
+  +'2026-11-05,Loja Fictícia - Parcela 2/3,"46,63"\n2026-11-06,"IOF de ""Serviço Fictício""","0,77"\n2026-11-07,"Estorno de ""Mercado Fictício"" (Compra cancelada)","- 21,50"\n2026-11-08,Crédito fictício,"- 5,00"\n';
+ const tx=(d:string,a:string,m:string)=>`<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>${d}000000[-3:BRT]<TRNAMT>${a}<FITID>id-${d}-${a}<MEMO>${m}</STMTTRN>`;
+ const ofx='OFXHEADER:100\nDATA:OFXSGML\n<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><BANKTRANLIST>'
+  +tx('20261103','1955.43','Pagamento recebido')+tx('20261104','-21.50','Mercado Fictício')+tx('20261104','-21.50','Mercado Fictício')
+  +tx('20261105','-46.63','Loja Fictícia - Parcela 2/3')+tx('20261106','-0.77','IOF de "Serviço Fictício"')
+  +tx('20261107','21.50','Estorno de "Mercado Fictício" (Compra cancelada)')+tx('20261108','5.00','Crédito fictício')+'</BANKTRANLIST></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>';
+ const a=parseCardStatement(csv),b=parseCardStatement(ofx);
+ assert.deepEqual(b,a,'mesmo arquivo em CSV ou OFX não duplica');
+ assert.deepEqual(a.map(l=>[l.kind,l.amount_minor]),[['payment','195543'],['purchase','2150'],['purchase','2150'],['purchase','4663'],['purchase','77'],['refund','2150'],['other','500']]);
+ assert.notEqual(a[1].key,a[2].key,'compras iguais no mesmo dia são distintas pela ordem');
+ assert.equal(a[5].target,'Mercado Fictício');
+ assert.throws(()=>parseCardStatement('Data,Valor,Identificador,Descrição\n02/11/2026,15.80,x,Pix\n'),/não é uma fatura/);
 });

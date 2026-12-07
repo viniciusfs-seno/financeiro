@@ -144,3 +144,26 @@ Escolhas do proprietário: importar **só arquivos** por enquanto (Open Finance 
 
 1. **Parcelas.** Os arquivos trazem "Parcela k/n" com valores diferentes por parcela, e muitas começaram antes do app. A proposta é importar cada parcela como compra daquela fatura, sem criar parcelamento.
 2. **Pagamento da primeira fatura.** O pagamento só cabe no cartão até o valor que o app conhece, e as compras anteriores ao app não estão lá. A proposta é registrar como pagamento do cartão o que couber e tratar o restante explicitamente.
+
+**Atualização na mesma data:** o proprietário aprovou as duas propostas (parcela como compra da fatura; o que o pagamento não cobre vira "Compras anteriores ao app"). A importação de fatura foi implementada:
+
+- **Leitor.** `parseCardStatement` lê a fatura do Nubank em CSV e OFX. A chave de cada linha é data + valor + descrição normalizada + ordem entre iguais, e é a mesma nos dois formatos.
+- **Função no banco.** `import_personal_card_statement` faz a prévia e a confirmação numa única transação, sempre pelo writer S2 `mutate_personal_card`, que não foi alterado. O id de pedido de cada linha é derivado do cartão e da chave, então reimportar não duplica.
+- **Pagamento.** Quita primeiro as faturas que o app conhece. O que faltar vira a compra "Compras anteriores ao app (pagamento de fatura)", que é paga em seguida.
+- **Estorno.** Só entra se achar a compra com o mesmo nome. Sem a compra, fica fora.
+- **Casos que não entram sozinhos.** Data futura fica fora. Linha parecida com lançamento existente (mesmo tipo e valor, ±1 dia) só entra com "Lançar mesmo assim".
+
+## 8. Open Finance gratuito (avaliação, sem implementação)
+
+- **O que é.** O MeuPluggy é a opção gratuita da Pluggy para **projetos pessoais**. A pessoa conecta o próprio banco no MeuPluggy e lê os dados pela API da Pluggy, com atualização diária.
+- **Uso comercial.** É pago: relatos públicos citam a partir de R$ 2.500/mês.
+- **Limites relatados.**
+  - Uma autorização por banco.
+  - A atualização sob demanda pela API pode ser recusada para conexões do MeuPluggy.
+  - Há relatos de transações do Nubank que só aparecem logo depois da autorização.
+- **O que exigiria aqui.**
+  - Guardar credenciais da API da Pluggy no servidor, numa Edge Function, nunca no navegador.
+  - Uma rotina diária de leitura.
+  - Reaproveitar a mesma idempotência das importações por arquivo.
+- **Restrição de uso.** Serviria só para os dados do próprio proprietário. Outras pessoas do piloto não poderiam usar.
+- **Recomendação.** Manter a importação por arquivo como caminho principal. Reavaliar o MeuPluggy só se exportar os arquivos todo mês virar um incômodo real. Antes de qualquer código, conferir os termos e preços oficiais da Pluggy, porque a avaliação acima vem de relatos de terceiros.

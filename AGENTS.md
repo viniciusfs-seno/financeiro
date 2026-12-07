@@ -26,8 +26,10 @@ categoria, áreas do menu escolhidas nas preferências e gamificação leve só 
 visual ligado (padrão ligado), sem pontos nem punição.
 Em 07/12/2026: integração com bancos só por arquivo (Open Finance depois). Importação
 assistida da conta reconhece Nubank CSV/OFX e pré-preenche decisões na prévia; semelhança
-continua manual. Fatura de cartão (Fase 2) aguarda decisão sobre parcelas e primeiro
-pagamento (relatório, seção 7). Arquivos reais do proprietário nunca entram no repositório.
+continua manual. Fatura de cartão aprovada e feita: `import_personal_card_statement` posta
+só pelo writer S2 com request id derivado da linha; parcela vira compra da fatura e o que o
+pagamento não cobre vira "Compras anteriores ao app" (relatório, seções 7–8). Open Finance
+(MeuPluggy) só avaliado. Arquivos reais do proprietário nunca entram no repositório.
 
 ## Referência vigente pós-M5 — 30/11/2026
 

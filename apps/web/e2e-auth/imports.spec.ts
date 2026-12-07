@@ -568,3 +568,23 @@ test('S3 P2 datas próximas: janela por linha, data divergente explicada e cria�
  await near.getByRole('checkbox',{name:'Confirmo que esta é uma movimentação distinta dos candidatos'}).check();await confirm(page);
  expect(writes).toBe(1);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('71000');
 });
+
+test('Fatura do cartão: reconhece o arquivo, importa compras, estorno e pagamento e não duplica ao reimportar',async({page})=>{
+ const {user}=await setup(page);
+ const snap=await api(user,'get_personal_account_snapshot',{});
+ await api(user,'mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Cartão fictício',closing_day:10,due_day:17,preferred_account_id:snap.accounts[0].id}});
+ const bill='date,title,amount\n2026-10-02,Mercado Fictício,"100,00"\n2026-10-03,"Estorno de ""Mercado Fictício"" (Cancelado)","- 20,00"\n2026-10-20,Pagamento recebido,"- 300,00"\n';
+ const pickBill=async()=>{await page.getByLabel('Arquivo fictício',{exact:true}).setInputFiles({name:'fatura-ficticia.csv',mimeType:'text/csv',buffer:Buffer.from(bill)});
+  await expect(page.getByText('Reconhecido: Fatura do Nubank em CSV.')).toBeVisible();await page.getByRole('button',{name:'Conferir fatura',exact:true}).click();};
+ await pickBill();
+ await expect(page.getByText('3 para importar')).toBeVisible();
+ await page.getByRole('button',{name:'Importar 3 lançamentos',exact:true}).click();
+ await expect(page.getByText('3 lançamentos importados.')).toBeVisible();
+ // 80 known on the card; the 300 payment also covers 220 from before the app.
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('70000');
+ await page.getByRole('button',{name:'Cancelar e limpar arquivo',exact:true}).click();
+ await pickBill();
+ await expect(page.getByText('0 para importar')).toBeVisible();
+ await expect(page.getByText(/Já importada antes/)).toHaveCount(3);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('70000');
+});
