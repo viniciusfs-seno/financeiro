@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { CircleAlert, Wallet } from 'lucide-react';
 import { parseBRL, parseCivilDate } from '@financeiro/domain';
-import { formatMinor, civilLabel } from '../lib/money';
+import { formatMinor, civilLabel, maskCents } from '../lib/money';
 import { OnboardingInputError, todayInZone, type OnboardingRequest } from './contracts';
 import {useOperationProtection} from '../pwa/protection';
 
@@ -53,7 +53,7 @@ export function Onboarding({ submit, signOut, live=false }: { live?:boolean; sub
     </> : <form className="access-form" onSubmit={review} noValidate>
       <label>Nome do espaço<input value={space} onChange={e => setSpace(e.target.value)} autoComplete="off" /></label>
       <label>Nome da primeira conta<input value={account} onChange={e => setAccount(e.target.value)} autoComplete="off" /></label>
-      <div className="onboarding-fields"><label>Saldo inicial (R$)<input value={amount} onChange={e => setAmount(e.target.value)} inputMode="decimal" autoComplete="off" aria-describedby="opening-help" /></label><label>Data de abertura<input type="date" min="1900-01-01" max={todayInZone(timezone)} value={date} onChange={e => setDate(e.target.value)} /></label></div>
+      <div className="onboarding-fields"><label>Saldo inicial (R$)<input value={amount} onChange={e => setAmount(maskCents(e.target.value))} inputMode="decimal" autoComplete="off" aria-describedby="opening-help" /></label><label>Data de abertura<input type="date" min="1900-01-01" max={todayInZone(timezone)} value={date} onChange={e => setDate(e.target.value)} /></label></div>
       <label>Fuso horário<select value={timezone} onChange={e => setTimezone(e.target.value)}>{zones.map(zone => <option key={zone}>{zone}</option>)}</select></label>
       <p id="opening-help" className="onboarding-note">{live ? 'Informe quanto havia nessa conta na data escolhida. Se ela estava zerada, deixe R$ 0,00. Para registrar uma receita ou despesa, use Novo lançamento depois de configurar a conta.' : 'Informe o valor que a conta tinha nessa data, a partir de zero. Você revisará tudo antes de gravar.'}</p>
       <label className="ledger-check"><input type="checkbox" checked={suggestions} onChange={e => setSuggestions(e.target.checked)} />Começar com categorias sugeridas (Alimentação, Transporte, Salário…), que você pode renomear ou arquivar</label>

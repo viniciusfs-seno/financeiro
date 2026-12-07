@@ -4,14 +4,13 @@ import { expect, it, vi } from 'vitest';
 import { Onboarding } from './Onboarding';
 import { OnboardingInputError } from './contracts';
 
-it('valida negativos, conserva centavos e repete o mesmo pedido após incerteza', async () => {
+it('não aceita sinal negativo, conserva centavos e repete o mesmo pedido após incerteza', async () => {
   const submit = vi.fn().mockRejectedValue(new Error('Conexão indisponível'));
   const user = userEvent.setup();
   render(<Onboarding submit={submit} signOut={() => undefined} />);
   const amount = screen.getByLabelText('Saldo inicial (R$)');
   await user.clear(amount); await user.type(amount, '-1,00');
-  await user.click(screen.getByRole('button', { name: 'Revisar primeiro uso' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('zero ou positivo');
+  expect(amount).toHaveValue('1,00'); // the mask keeps digits only
   await user.clear(amount); await user.type(amount, '1.234,56');
   await user.click(screen.getByRole('button', { name: 'Revisar primeiro uso' }));
   expect(screen.getByText('R$ 1.234,56')).toBeVisible();

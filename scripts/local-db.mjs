@@ -210,6 +210,9 @@ async function main() {
              (r.metadata?.name === 'rename_personal_category' && r.metadata?.arguments === 'p_category_id uuid, p_name text') ||
              (r.metadata?.name === 'restore_personal_category' && r.metadata?.arguments === 'p_category_id uuid') ||
              (r.metadata?.name === 'add_suggested_categories' && r.metadata?.arguments === '') ||
+             (r.metadata?.name === 'set_personal_category_icon' && r.metadata?.arguments === 'p_category_id uuid, p_icon text') ||
+             // Habits: read-only counts of the caller's own space, covered by habits SQL A/B tests.
+             (r.metadata?.name === 'get_personal_habits' && r.metadata?.arguments === '') ||
              // M4: exact self-only presentation RPCs, covered by real SQL/HTTP
              // A/B/anon, private ACL, rollback and concurrent-revision tests.
              (r.metadata?.name === 'get_personal_experience_preferences' && r.metadata?.arguments === '') ||

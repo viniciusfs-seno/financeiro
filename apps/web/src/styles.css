@@ -647,3 +647,12 @@ body:has([role="dialog"]) .rec-quick { display:none; }
   .connected-shell .personal-panel { padding: 18px; }
   .section-symbol { width: 36px; height: 36px; }
 }
+
+/* Quick entry and habits on Início (06/12/2026). */
+.quick-entry-form { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); align-items:end; }
+.quick-entry-form label { display:grid; gap:4px; }
+.quick-entry-form .quick-entry-kind, .quick-entry-form .ledger-actions, .quick-entry-form .form-error { grid-column:1 / -1; }
+.quick-entry-kind { display:flex; gap:8px; }
+.habits ul { list-style:none; padding:0; margin:0; display:grid; gap:6px; }
+.habits h3 { font-size:1rem; margin:12px 0 4px; }
+.progress-milestone { font-weight:650; }

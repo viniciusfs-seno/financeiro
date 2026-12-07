@@ -23,7 +23,7 @@ test('M4 preferences catalog: two private RLS tables, closed ACL, exact public w
 }));
 test('M4 default read is pure: no preference row, receipt or synthetic financial entry',()=>scenario(async(db,f)=>{
  const before=(await db.query('select count(*)::int n from public.journal_entries where space_id=$1',[f.space])).rows[0].n;
- const a=await read(db,f),b=await read(db,f);assert.equal(a.revision,'0');assert.deepEqual(a.preferences,defaults);assert.deepEqual(a,b);
+ const a=await read(db,f),b=await read(db,f);assert.equal(a.revision,'0');assert.deepEqual(a.preferences,{...defaults,hidden_areas:[]});assert.deepEqual(a,b);
  assert.equal((await db.query('select count(*)::int n from private.user_experience_preferences where user_id=$1',[f.user])).rows[0].n,0);
  assert.equal((await db.query('select count(*)::int n from public.journal_entries where space_id=$1',[f.space])).rows[0].n,before);
 }));

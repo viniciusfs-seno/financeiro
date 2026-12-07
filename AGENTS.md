@@ -19,6 +19,11 @@ antigas têm o botão "Adicionar sugeridas"; lançamento parecido (mesmo tipo, v
 data a ±1 dia) pede confirmação no app e no Muse; o Muse ganha duas permissões por chave,
 desligadas por padrão: criar categorias e corrigir ou desfazer só o que ele mesmo lançou.
 Gamificação e a revisão de termos e visual ficam em relatório, para o proprietário escolher.
+Escolhas posteriores no mesmo dia (relatório `docs/REVISAO_EXPERIENCIA_20261206.md`): menu
+de sete áreas, termos simples, lançamento rápido no Início com conta sugerida pelo último
+lançamento (lida do banco, nada no navegador), vírgula automática nos valores, emoji por
+categoria, áreas do menu escolhidas nas preferências e gamificação leve só com o apoio
+visual ligado, sem pontos nem punição.
 
 ## Referência vigente pós-M5 — 30/11/2026
 

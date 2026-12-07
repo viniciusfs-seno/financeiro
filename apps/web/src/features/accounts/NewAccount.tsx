@@ -3,7 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { ArrowLeft, Check, Eye, EyeOff, Wallet, X } from 'lucide-react';
 import { Money } from '../../components/ui';
 import { usePreferences } from '../../components/preferences';
-import { civilLabel } from '../../lib/money';
+import { civilLabel, maskCents } from '../../lib/money';
 import type { AccountSnapshot } from '../../auth/contracts';
 import {useOperationProtection} from '../../pwa/protection';
 import { AccountConflictError, AccountFieldError, AccountInputError, prepareAccount, type AccountReceipt, type AccountRequest } from './contracts';
@@ -120,7 +120,7 @@ export function NewAccount({ snapshot, submit, refresh, close, signOut, restoreF
           {uncertain && <button className="text-button" disabled={busy} onClick={()=>void checkCurrentAccounts()}>Fechar e conferir contas</button>}</>}
       </> : <form className="access-form" noValidate onSubmit={review}>
         <label htmlFor="account-name">Nome da conta<input id="account-name" value={name} onChange={e => setName(e.target.value)} autoComplete="off" aria-invalid={fieldError === 'name'} aria-describedby={fieldError === 'name' ? 'account-error' : undefined} /></label>
-        <div className="onboarding-fields"><label htmlFor="account-amount">Saldo inicial (R$)<input id="account-amount" type={hidden ? 'password' : 'text'} inputMode="decimal" autoComplete="off" value={amount} onChange={e => setAmount(e.target.value)} aria-invalid={fieldError === 'amount'} aria-describedby={fieldError === 'amount' ? 'account-error account-opening-help' : 'account-opening-help'} /></label><label htmlFor="account-date">Data de abertura<input id="account-date" type="date" min="1900-01-01" max={snapshot.as_of} value={date} onChange={e => setDate(e.target.value)} aria-invalid={fieldError === 'date'} aria-describedby={fieldError === 'date' ? 'account-error' : undefined} /></label></div>
+        <div className="onboarding-fields"><label htmlFor="account-amount">Saldo inicial (R$)<input id="account-amount" type={hidden ? 'password' : 'text'} inputMode="decimal" autoComplete="off" value={amount} onChange={e => setAmount(maskCents(e.target.value))} aria-invalid={fieldError === 'amount'} aria-describedby={fieldError === 'amount' ? 'account-error account-opening-help' : 'account-opening-help'} /></label><label htmlFor="account-date">Data de abertura<input id="account-date" type="date" min="1900-01-01" max={snapshot.as_of} value={date} onChange={e => setDate(e.target.value)} aria-invalid={fieldError === 'date'} aria-describedby={fieldError === 'date' ? 'account-error' : undefined} /></label></div>
         <p id="account-opening-help" className="onboarding-note">Comece em zero ou informe o saldo que esta conta tinha na data escolhida. Referência consultada: {civilLabel(snapshot.as_of)}, no fuso {snapshot.timezone}. Você revisará antes de gravar.</p>
         <div className="access-actions"><button className="button primary" type="submit">Revisar conta</button><button className="button secondary" type="button" onClick={close}>Cancelar</button></div>
       </form>}

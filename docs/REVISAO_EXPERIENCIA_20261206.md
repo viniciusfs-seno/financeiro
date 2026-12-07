@@ -8,7 +8,7 @@
 - a tabela de termos do item 2;
 - o seletor de conta do item 6.
 
-Os itens 3 a 5 aguardam respostas do proprietário. Detalhes em cada seção.
+Os itens 1 a 5 foram respondidos pelo proprietário e feitos. O que entrou está na seção 0; o item 6 (visual) segue como sugestão.
 
 ## 0. Já corrigido nesta entrega
 
@@ -16,6 +16,11 @@ Os itens 3 a 5 aguardam respostas do proprietário. Detalhes em cada seção.
 - Categorias: sugestões prontas, renomear e reativar.
 - Aviso de lançamento parecido.
 - Permissões extras do Muse.
+- Menu com sete áreas; "Todo mês" e "Uma vez" viraram abas de "Contas a pagar"; termos simplificados (itens 1 e 2).
+- Lançamento rápido no Início: valor, descrição, categoria e conta, revisado no mesmo diálogo de sempre. A conta sugerida é a do último lançamento, lida do banco; nada fica guardado no navegador (item 3).
+- Valores sem vírgula: os campos de dinheiro do app formatam sozinhos com dois dígitos de centavos ("4510" vira "45,10"). Esses campos não aceitam sinal negativo.
+- Emoji opcional por categoria e escolha das áreas que aparecem no menu, salvos nas preferências no banco (item 4).
+- Com "Mostrar apoio visual" ligado em Ajustes: dias seguidos registrando, resumo do mês passado, primeiros passos e marcos de 25/50/75% das metas. Sem pontos, ranking ou punição; some no modo discreto (item 5).
 
 ## 1. Menos lugares para a mesma coisa
 

@@ -24,7 +24,7 @@ it('cancelar antes do envio não escreve e valor inválido associa erro ao campo
   const { user, close, submit } = setup();
   expect(screen.getByLabelText('Data de abertura')).toHaveValue(snapshot.as_of);
   expect(screen.getByLabelText('Data de abertura')).toHaveAttribute('max', snapshot.as_of);
-  await review(user, '-1,00');
+  await review(user, 'abc');
   await waitFor(() => expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveFocus());
   expect(screen.getByLabelText('Saldo inicial (R$)')).toHaveAttribute('aria-invalid', 'true');
   await user.click(screen.getByRole('button', { name: 'Cancelar' }));

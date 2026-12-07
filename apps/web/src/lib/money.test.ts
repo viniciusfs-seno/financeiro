@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatMinor } from './money';
+import { formatMinor , maskCents } from './money';
 import { getDemoSnapshot } from '../data/demo';
 
 describe('precisão da apresentação', () => {
@@ -19,4 +19,9 @@ describe('precisão da apresentação', () => {
     snapshot.accounts[0].balanceMinor = '0';
     expect(getDemoSnapshot().accounts[0].balanceMinor).toBe('86500');
   });
+});
+
+it('preenche os centavos primeiro e aceita colar valores formatados', () => {
+  expect(['', '4', '45', '451', '4510', '0', '00', '0,00', '100,00', '123456789', 'R$ 1.234,56', 'abc'].map(maskCents))
+    .toEqual(['', '0,04', '0,45', '4,51', '45,10', '0,00', '0,00', '0,00', '100,00', '1.234.567,89', '1.234,56', '']);
 });

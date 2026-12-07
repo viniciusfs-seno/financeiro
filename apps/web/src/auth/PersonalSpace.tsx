@@ -1,4 +1,4 @@
-import { lazy, Suspense, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { ArrowDownUp, ArrowUpRight, CalendarDays, CreditCard, Ellipsis, Eye, EyeOff, FileInput, LayoutDashboard, LogOut, Moon, Plus, ReceiptText, RefreshCw, Repeat2, Settings2, ShieldCheck, Sun, Tags, Target, Wallet, Waves } from 'lucide-react';
 import { usePreferences } from '../components/preferences';
@@ -24,16 +24,20 @@ import {hasProtectedOperation, useProtectedOperations} from '../pwa/protection';
 import {Privacy,type PrivacyAccess} from '../features/privacy/Privacy';
 import {MuseIntegration} from '../features/integrations/MuseIntegration';
 import {PayablesHub,PayablesTabs} from '../features/central/PayablesHub';
+import {QuickEntry} from '../features/ledger/QuickEntry';
+import {Habits} from '../features/experience/Habits';
+import type {Area} from '../features/experience/contracts';
+import type {Params} from '../features/ledger/contracts';
 const Planning=lazy(()=>import('../features/planning/Planning').then(m=>({default:m.Planning})));
 const Payables=lazy(()=>import('../features/central/Payables').then(m=>({default:m.Payables})));
 
-const destinations = [
+const destinations: { to: string; label: string; icon: typeof LayoutDashboard; area?: Area }[] = [
   { to: '/app', label: 'Início', icon: LayoutDashboard },
   { to: '/app/movimentacoes', label: 'Lançamentos', icon: ArrowDownUp },
-  { to: '/app/vencimentos', label: 'Contas a pagar', icon: CalendarDays },
-  { to: '/app/contas', label: 'Contas', icon: Wallet },
-  { to: '/app/cartoes', label: 'Cartões', icon: CreditCard },
-  { to: '/app/planejamento', label: 'Planejamento', icon: Target },
+  { to: '/app/vencimentos', label: 'Contas a pagar', icon: CalendarDays, area: 'payables' },
+  { to: '/app/contas', label: 'Contas', icon: Wallet, area: 'accounts' },
+  { to: '/app/cartoes', label: 'Cartões', icon: CreditCard, area: 'cards' },
+  { to: '/app/planejamento', label: 'Planejamento', icon: Target, area: 'planning' },
   { to: '/app/ajustes', label: 'Ajustes', icon: Settings2 },
 ];
 // Reached from "Contas a pagar", not from the menu.
@@ -57,7 +61,10 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
   // A context refresh unmounts PersonalSpace. Never discard a submitted M2
   // request while its outcome is unknown; use the existing non-unmounting read.
   function refresh(){if(operations.pending||hasProtectedOperation())return;refreshContext();}
-  const { hidden, setHidden, theme, setTheme } = usePreferences();
+  const { hidden, setHidden, theme, setTheme, experience } = usePreferences();
+  const [quick, setQuick] = useState<Params | null>(null);
+  // Hidden areas leave the menu only; their pages still open by address.
+  const menu = destinations.filter(d => !d.area || !experience.hidden_areas.includes(d.area));
   const { pathname } = useLocation(); const navigate = useNavigate();
   const newAccount = pathname === '/app/contas/nova', newMovement = pathname === '/app/novo-lancamento';
   const detailId = pathname.startsWith('/app/movimentacoes/') ? pathname.split('/')[3] : undefined;
@@ -78,8 +85,8 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
     }
     previous.current = pathname;
   }, [pathname, newAccount, newMovement, detailId]);
-  const navigation = (name: string) => <nav aria-label={name}>{destinations.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/app'} className={() => `nav-item ${active === to ? 'active' : ''}`}><Icon size={20} aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>;
-  const primaryMobile=[destinations[0],destinations[1],{to:'/app/novo-lancamento',label:'Lançar',icon:Plus},destinations[2]];
+  const navigation = (name: string) => <nav aria-label={name}>{menu.map(({ to, label, icon: Icon }) => <NavLink key={to} to={to} end={to === '/app'} className={() => `nav-item ${active === to ? 'active' : ''}`}><Icon size={20} aria-hidden="true" /><span>{label}</span></NavLink>)}</nav>;
+  const primaryMobile=[destinations[0],destinations[1],{to:'/app/novo-lancamento',label:'Lançar',icon:Plus},...menu.filter(d=>d.area==='payables')];
   const amount = (value: string) => hidden ? <span aria-label="Valor oculto">••••••</span> : formatMinor(value);
   return <div className="app-shell connected-shell"><a href="#main-content" className="skip-link">Pular para o conteúdo</a>
     <aside className="sidebar"><Link className="brand" to="/app"><span className="brand-symbol"><Waves aria-hidden="true" /></span>Financeiro</Link><div className="sidebar-nav">{navigation('Navegação principal')}</div></aside>
@@ -88,6 +95,8 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
       <main id="main-content" className="main-content" tabIndex={-1}>
         <div className="personal-heading"><h1 id="page-title" tabIndex={-1}>{SectionIcon && <span className="section-symbol"><SectionIcon size={19} aria-hidden="true" /></span>}{title ?? 'Este caminho ainda não existe'}</h1><div className="ledger-actions"><Link id="new-movement" className="button primary" to="/app/novo-lancamento"><Plus size={16} aria-hidden="true" />Novo lançamento</Link><button className="button secondary" disabled={operations.pending||protectedOperation} onClick={refresh}><RefreshCw size={16} aria-hidden="true" />Atualizar saldos</button></div></div>
         {pathname === '/app' && <><section className="personal-balance" aria-labelledby="personal-balance-title"><div><h2 id="personal-balance-title">Saldo das contas manuais</h2><strong className="money" data-testid="personal-total">{amount(snapshot.total_balance_minor)}</strong><p>Realizado até {civilLabel(snapshot.as_of)} · {snapshot.timezone}</p></div><div className="balance-illustration" aria-hidden="true"><Waves size={64} /></div></section>
+          <QuickEntry rpc={rpc} snapshot={snapshot} review={fields => { setQuick(fields); navigate('/app/novo-lancamento'); }} />
+          <Habits rpc={rpc} space={snapshot.space_id} />
           <Dashboard rpc={rpc} snapshot={snapshot} />
           <Cards rpc={rpc} snapshot={snapshot} signOut={signOut} afterWrite={refreshAccounts} compact />
           <details className="panel personal-panel"><summary>Seu primeiro passo está registrado.</summary>{snapshot.opening ? <><p>Saldo inicial de <strong>{amount(snapshot.opening.amount_minor)}</strong> em {civilLabel(snapshot.opening.effective_on)}. Patrimônio não é receita.</p><Link className="text-button" to={`/app/movimentacoes/${snapshot.opening.id}`}>Ver saldo inicial e correções</Link></> : <p>Conta criada sem lançamento de abertura, com saldo inicial zero.</p>}<Link className="button secondary" to="/app/contas">Ver minhas contas</Link></details></>}
@@ -120,7 +129,7 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
         }}>
           <summary className="nav-item"><Ellipsis size={20} aria-hidden="true"/><span>Mais áreas</span></summary>
           <nav aria-label="Outras áreas no celular">
-            {destinations.filter(d => !primaryMobile.some(p => p.to === d.to)).map(({to, label, icon: Icon}) =>
+            {menu.filter(d => !primaryMobile.some(p => p.to === d.to)).map(({to, label, icon: Icon}) =>
               <Link key={to} to={to} aria-current={pathname === to ? 'page' : undefined} onClick={event => {
                 if (pathname !== to || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
                 const details = moreAreas.current;
@@ -133,7 +142,7 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
     </div>
     <QuickActions rpc={rpc} snapshot={snapshot}/>
     {newAccount && <NewAccount snapshot={snapshot} submit={submitAccount} refresh={refreshAccounts} signOut={signOut} close={() => navigate('/app/contas')} checkAccounts={() => navigate('/app/contas')} restoreFocus={() => (document.getElementById('add-account') ?? document.getElementById('page-title'))?.focus()} />}
-    {newMovement && <NewMovement rpc={rpc} snapshot={snapshot} signOut={signOut} close={confirmed => { navigate('/app/movimentacoes'); if (!confirmed) refresh(); }} after={async result => {
+    {newMovement && <NewMovement rpc={rpc} snapshot={snapshot} signOut={signOut} initial={quick ?? undefined} close={confirmed => { navigate(quick ? '/app' : '/app/movimentacoes'); setQuick(null); if (!confirmed) refresh(); }} after={async result => {
       const data = envelope(await rpc('get_personal_movement', { p_entry_id: result.entry_id }, AbortSignal.timeout(15000)), snapshot.space_id);
       if (movement(data.item, snapshot.space_id).id !== result.entry_id) throw new Error('Comprovante incompatível'); await refreshAccounts();
     }} />}

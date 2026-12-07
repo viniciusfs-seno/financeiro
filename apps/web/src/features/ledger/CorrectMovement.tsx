@@ -3,7 +3,7 @@ import { parseBRL, parseCivilDate } from '@financeiro/domain';
 import type { AccountSnapshot } from '../../auth/contracts';
 import { usePreferences } from '../../components/preferences';
 import { Money } from '../../components/ui';
-import { civilLabel } from '../../lib/money';
+import { civilLabel, maskCents } from '../../lib/money';
 import { labels, readCategories, type Movement, type Params, type Rpc, accountName as pickerName } from './contracts';
 import { OperationDialog } from './OperationDialog';
 import { usePage } from './usePage';
@@ -42,7 +42,7 @@ export function CorrectMovement({ rpc, snapshot, item, close, after, signOut }: 
       <label htmlFor="correction-reason">Motivo da correção</label><textarea id="correction-reason" value={reason} onChange={e => setReason(e.target.value)} autoComplete="off" aria-invalid={!!error} aria-describedby={error ? 'correction-error' : undefined} />
       <label className="ledger-check"><input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)} />Registrar substituto na mesma operação</label>
       {replace && <><label>Tipo do substituto<select value={kind} disabled={item.kind === 'opening'} onChange={e => { setKind(e.target.value); setCategory(''); }}>{(item.kind === 'opening' ? ['opening'] : ['expense', 'income', 'transfer']).map(k => <option key={k} value={k}>{labels[k]}</option>)}</select></label>
-        <label>Valor correto (R$)<input type={hidden ? 'password' : 'text'} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} autoComplete="off" /></label><button type="button" className="text-button" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button>
+        <label>Valor correto (R$)<input type={hidden ? 'password' : 'text'} inputMode="decimal" value={amount} onChange={e => setAmount(maskCents(e.target.value))} autoComplete="off" /></label><button type="button" className="text-button" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button>
         <label>Conta do substituto<select value={account} disabled={item.kind === 'opening'} onChange={e => setAccount(e.target.value)}><option value="">Escolha uma conta</option>{(item.kind === 'opening' ? snapshot.accounts.filter(a => a.id === originalAsset) : active).map(a => <option key={a.id} value={a.id}>{pickerName(a, snapshot.accounts)}{a.archived_at ? ' · Arquivada: substituto indisponível' : ''}</option>)}</select></label>
         {kind === 'transfer' && <label>Destino do substituto<select value={destination} onChange={e => setDestination(e.target.value)}><option value="">Escolha um destino</option>{active.filter(a => a.id !== account).map(a => <option key={a.id} value={a.id}>{pickerName(a, active)}</option>)}</select></label>}
         <label>Data correta<input type="date" min="1900-01-01" max={snapshot.as_of} value={date} onChange={e => setDate(e.target.value)} /></label><label>Descrição do substituto<input value={description} onChange={e => setDescription(e.target.value)} autoComplete="off" /></label>

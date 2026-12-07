@@ -13,10 +13,12 @@ interface Props {
   after?: (result: Params) => Promise<void>;
   // Keeps the confirm button disabled, e.g. until the person acknowledges a possible duplicate.
   blocked?: boolean; preparing?: string;
+  // Opens straight at the review with these fields, e.g. from the quick entry.
+  initial?: Params;
   close: (confirmed: boolean) => void; signOut: () => void; restoreFocus: () => void;
 }
-export function OperationDialog({ title, rpc, space, method, operation, form, review, prepareReview, after, close, signOut, restoreFocus, blocked = false, preparing = 'Conferindo calendário e efeitos no banco…' }: Props) {
-  const [request, setRequest] = useState<Params | null>(null), [receipt, setReceipt] = useState<Params | null>(null);
+export function OperationDialog({ title, rpc, space, method, operation, form, review, prepareReview, after, close, signOut, restoreFocus, initial, blocked = false, preparing = 'Conferindo calendário e efeitos no banco…' }: Props) {
+  const [request, setRequest] = useState<Params | null>(() => initial ? { ...initial, p_request_id: crypto.randomUUID() } : null), [receipt, setReceipt] = useState<Params | null>(null);
   const [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false), [terminal, setTerminal] = useState(false);
   const [error, setError] = useState(''), [readFailed, setReadFailed] = useState(false), [dismiss, setDismiss] = useState(false);
   const [prepared, setPrepared] = useState<{ request: Params; node: ReactNode; error: boolean } | null>(null);
