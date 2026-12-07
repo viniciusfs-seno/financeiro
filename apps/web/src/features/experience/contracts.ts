@@ -7,7 +7,7 @@ export interface ExperiencePreferences {
   theme: 'system' | 'light' | 'dark'; discreet: boolean; motion: 'system' | 'reduced';
   density: 'comfortable' | 'compact'; motivation: boolean; shortcuts: Shortcut[]; hidden_areas: Area[];
 }
-export const defaultExperience: ExperiencePreferences = {theme: 'system', discreet: false, motion: 'system', density: 'comfortable', motivation: false, shortcuts: Object.keys(shortcutNames) as Shortcut[], hidden_areas: []};
+export const defaultExperience: ExperiencePreferences = {theme: 'system', discreet: false, motion: 'system', density: 'comfortable', motivation: true, shortcuts: Object.keys(shortcutNames) as Shortcut[], hidden_areas: []};
 export interface PreferenceSnapshot {version: 1; user_id: string; revision: string; preferences: ExperiencePreferences;}
 export function readExperience(raw: unknown, user?: string): PreferenceSnapshot {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('Preferências incompatíveis');

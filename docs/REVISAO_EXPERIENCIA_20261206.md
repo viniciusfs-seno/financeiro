@@ -20,7 +20,7 @@ Os itens 1 a 5 foram respondidos pelo proprietário e feitos. O que entrou está
 - Lançamento rápido no Início: valor, descrição, categoria e conta, revisado no mesmo diálogo de sempre. A conta sugerida é a do último lançamento, lida do banco; nada fica guardado no navegador (item 3).
 - Valores sem vírgula: os campos de dinheiro do app formatam sozinhos com dois dígitos de centavos ("4510" vira "45,10"). Esses campos não aceitam sinal negativo.
 - Emoji opcional por categoria e escolha das áreas que aparecem no menu, salvos nas preferências no banco (item 4).
-- Com "Mostrar apoio visual" ligado em Ajustes: dias seguidos registrando, resumo do mês passado, primeiros passos e marcos de 25/50/75% das metas. Sem pontos, ranking ou punição; some no modo discreto (item 5).
+- Com "Mostrar apoio visual" ligado em Ajustes (ligado por padrão para quem ainda não salvou preferências): dias seguidos registrando, resumo do mês passado, primeiros passos e marcos de 25/50/75% das metas. Sem pontos, ranking ou punição; some no modo discreto (item 5).
 
 ## 1. Menos lugares para a mesma coisa
 

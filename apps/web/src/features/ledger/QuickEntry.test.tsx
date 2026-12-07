@@ -39,7 +39,7 @@ it('hábitos aparecem só com o apoio visual ligado e somem ao ocultar valores',
     last_month: { from: '2026-11-01', to: '2026-11-30', movements: 4, income_minor: '500000', expense_minor: '39000', top_expenses: [{ category: 'Mercado', amount_minor: '20000' }] },
     first_steps: { custom_category: true, movement: true, payable: false, muse: false } };
   const rpc = vi.fn<Rpc>(async () => habits);
-  const off = render(<MemoryRouter><PreferencesProvider><Habits rpc={rpc} space={space} /></PreferencesProvider></MemoryRouter>);
+  const off = render(<MemoryRouter><PreferencesProvider initial={{ ...defaultExperience, motivation: false }}><Habits rpc={rpc} space={space} /></PreferencesProvider></MemoryRouter>);
   expect(rpc).not.toHaveBeenCalled(); off.unmount();
   const on = render(<MemoryRouter><PreferencesProvider initial={{ ...defaultExperience, motivation: true }}><Habits rpc={rpc} space={space} /></PreferencesProvider></MemoryRouter>);
   expect(await screen.findByText('3 dias seguidos')).toBeVisible();

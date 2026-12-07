@@ -23,7 +23,7 @@ Escolhas posteriores no mesmo dia (relatório `docs/REVISAO_EXPERIENCIA_20261206
 de sete áreas, termos simples, lançamento rápido no Início com conta sugerida pelo último
 lançamento (lida do banco, nada no navegador), vírgula automática nos valores, emoji por
 categoria, áreas do menu escolhidas nas preferências e gamificação leve só com o apoio
-visual ligado, sem pontos nem punição.
+visual ligado (padrão ligado), sem pontos nem punição.
 
 ## Referência vigente pós-M5 — 30/11/2026
 

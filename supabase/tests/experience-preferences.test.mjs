@@ -5,7 +5,7 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {connect} from '../../scripts/local-db.mjs';
 import {fixture,tx,auth} from './helpers/recurrence.mjs';
 
-const defaults={theme:'system',discreet:false,motion:'system',density:'comfortable',motivation:false,shortcuts:['central','movement','panorama','planning','calendar','recurrence','payable']};
+const defaults={theme:'system',discreet:false,motion:'system',density:'comfortable',motivation:true,shortcuts:['central','movement','panorama','planning','calendar','recurrence','payable']};
 const input=(revision='0',prefs=defaults,id=randomUUID())=>({request_id:id,expected_revision:revision,preferences:globalThis.structuredClone(prefs)});
 const invoke=(db,p)=>db.query('select public.set_personal_experience_preferences($1::jsonb) r',[JSON.stringify(p)]).then(r=>r.rows[0].r);
 const read=(db,f)=>tx(db,f.user,async()=>(await db.query('select public.get_personal_experience_preferences() r')).rows[0].r);

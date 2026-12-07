@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {randomUUID} from 'node:crypto';
 import {connect} from '../../scripts/local-db.mjs';
 import {readLocalAuth,createLocalTestUser} from '../../scripts/local-auth.mjs';
-const defaults={theme:'system',discreet:false,motion:'system',density:'comfortable',motivation:false,shortcuts:['central','movement','panorama','planning','calendar','recurrence','payable']};
+const defaults={theme:'system',discreet:false,motion:'system',density:'comfortable',motivation:true,shortcuts:['central','movement','panorama','planning','calendar','recurrence','payable']};
 async function setup(){const db=await connect();await db.end();const auth=await readLocalAuth();
  async function user(){const u=await createLocalTestUser(auth);const r=await fetch(auth.url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:auth.publicKey,'Content-Type':'application/json'},body:JSON.stringify({email:u.email,password:u.password})});if(!r.ok)throw Error('Synthetic Auth failed; response omitted');const token=(await r.json()).access_token;
   async function rpc(name,body={},override=token){const response=await fetch(auth.url+'/rest/v1/rpc/'+name,{method:'POST',headers:{apikey:auth.publicKey,Authorization:'Bearer '+override,'Content-Type':'application/json'},body:JSON.stringify(body)});return{status:response.status,ok:response.ok,data:await response.json()};}

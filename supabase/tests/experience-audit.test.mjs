@@ -5,7 +5,7 @@ import {randomUUID} from 'node:crypto';
 import {connect} from '../../scripts/local-db.mjs';
 import {fixture,bank,tx,auth} from './helpers/recurrence.mjs';
 
-const defaults={theme:'system',discreet:false,motion:'system',density:'comfortable',motivation:false,shortcuts:['central','movement','panorama','planning','calendar','recurrence','payable']};
+const defaults={theme:'system',discreet:false,motion:'system',density:'comfortable',motivation:true,shortcuts:['central','movement','panorama','planning','calendar','recurrence','payable']};
 const input=preferences=>({request_id:randomUUID(),expected_revision:'0',preferences});
 const invoke=(db,p)=>db.query('select public.set_personal_experience_preferences($1::jsonb) r',[JSON.stringify(p)]);
 test('M4 audit: populated financial base survives additive preference schema upgrade without read writes',async()=>{
@@ -21,7 +21,7 @@ test('M4 audit: populated financial base survives additive preference schema upg
    await db.query('drop function public.get_personal_experience_preferences(),public.set_personal_experience_preferences(jsonb);drop table private.user_experience_preference_receipts,private.user_experience_preferences;drop function private.m4_preferences(jsonb),private.m4_default_preferences()');
    assert.equal((await db.query("select to_regclass('private.user_experience_preferences') r")).rows[0].r,null);
    await db.query(readFileSync(new URL('../migrations/20261106230551_m4_user_experience_preferences.sql',import.meta.url),'utf8'));
-   await auth(db,f.user);const read=(await db.query('select public.get_personal_experience_preferences() r')).rows[0].r;assert.equal(read.revision,'0');assert.deepEqual(read.preferences,defaults);
+   await auth(db,f.user);const read=(await db.query('select public.get_personal_experience_preferences() r')).rows[0].r;assert.equal(read.revision,'0');assert.deepEqual(read.preferences,{...defaults,motivation:false});
    assert.deepEqual((await db.query('select public.get_personal_account_snapshot() r')).rows[0].r,before);
    await db.query('reset role');assert.equal((await db.query('select count(*)::int n from private.user_experience_preferences')).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from private.user_experience_preference_receipts')).rows[0].n,0);
    assert.equal((await db.query('select count(*)::int n from public.journal_entries where space_id=$1',[f.space])).rows[0].n,entries);
