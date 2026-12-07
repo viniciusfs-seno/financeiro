@@ -5,7 +5,7 @@ import {setTimeout as pause} from 'node:timers/promises';
 import {connect} from '../../scripts/local-db.mjs';
 import {fixture,tx,auth} from './helpers/recurrence.mjs';
 
-const defaults={theme:'system',discreet:false,motion:'system',density:'comfortable',motivation:false,shortcuts:['central','movement','panorama','planning','calendar','recurrence','payable']};
+const defaults={theme:'system',discreet:false,motion:'system',density:'comfortable',motivation:true,shortcuts:['central','movement','panorama','planning','calendar','recurrence','payable']};
 const input=(revision='0',prefs=defaults,id=randomUUID())=>({request_id:id,expected_revision:revision,preferences:globalThis.structuredClone(prefs)});
 const invoke=(db,p)=>db.query('select public.set_personal_experience_preferences($1::jsonb) r',[JSON.stringify(p)]).then(r=>r.rows[0].r);
 const read=(db,f)=>tx(db,f.user,async()=>(await db.query('select public.get_personal_experience_preferences() r')).rows[0].r);
@@ -23,7 +23,7 @@ test('M4 preferences catalog: two private RLS tables, closed ACL, exact public w
 }));
 test('M4 default read is pure: no preference row, receipt or synthetic financial entry',()=>scenario(async(db,f)=>{
  const before=(await db.query('select count(*)::int n from public.journal_entries where space_id=$1',[f.space])).rows[0].n;
- const a=await read(db,f),b=await read(db,f);assert.equal(a.revision,'0');assert.deepEqual(a.preferences,defaults);assert.deepEqual(a,b);
+ const a=await read(db,f),b=await read(db,f);assert.equal(a.revision,'0');assert.deepEqual(a.preferences,{...defaults,hidden_areas:[]});assert.deepEqual(a,b);
  assert.equal((await db.query('select count(*)::int n from private.user_experience_preferences where user_id=$1',[f.user])).rows[0].n,0);
  assert.equal((await db.query('select count(*)::int n from public.journal_entries where space_id=$1',[f.space])).rows[0].n,before);
 }));

@@ -71,7 +71,7 @@ test('homologação: acesso fechado, convite nominal, admissão e recuperação 
     await page.getByLabel('Saldo inicial (R$)').fill('0');
     await page.getByRole('button',{name:'Revisar primeiro uso'}).click();
     await page.getByRole('button',{name:'Criar meu espaço'}).click();
-    await expect(page.getByRole('heading',{name:'Panorama',exact:true})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Início',exact:true})).toBeVisible();
     await exit();
     await db.query('select private.m5_revoke_participant($1)', [user.id]);
 

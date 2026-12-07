@@ -2,7 +2,7 @@ import { parseCivilDate } from '@financeiro/domain';
 
 export type Params = Record<string, unknown>;
 export type Rpc = (method: string, params: Params, signal: AbortSignal) => Promise<unknown>;
-export interface Category { id: string; kind: 'income' | 'expense'; name: string; archived_at: string | null }
+export interface Category { id: string; kind: 'income' | 'expense'; name: string; archived_at: string | null; icon?: string | null }
 export interface Line { id: string; account_id: string; account_name: string; account_kind: string; archived_at: string | null; amount_minor: string }
 export interface Movement {
   id: string; space_id: string; kind: string; effective_on: string; description: string; origin: string;
@@ -25,7 +25,7 @@ export function envelope(value: unknown, space: string) { const v = record(value
 function cursor(value: unknown) { return value === null ? null : record(value); }
 export function category(value: unknown): Category {
   const v = record(value); if (v.kind !== 'income' && v.kind !== 'expense') throw invalid();
-  return { id: id(v.id), kind: v.kind, name: text(v.name), archived_at: nullableText(v.archived_at) };
+  return { id: id(v.id), kind: v.kind, name: text(v.name), archived_at: nullableText(v.archived_at), icon: typeof v.icon === 'string' ? v.icon : null };
 }
 export function movement(value: unknown, space: string): Movement {
   const v = record(value);
@@ -57,5 +57,9 @@ export function readCategories(value: unknown, space: string): Page<Category> {
   const items = v.items.map(category); if (new Set(items.map(i => i.id)).size !== items.length) throw invalid();
   return { items, next_cursor: cursor(v.next_cursor) };
 }
-export const labels: Record<string, string> = { opening: 'Abertura', income: 'Receita', expense: 'Despesa', transfer: 'Transferência', card_purchase: 'Compra no cartão', card_payment: 'Pagamento de fatura', reversal: 'Compensação', card_refund:'Estorno de cartão', card_reversal:'Compensação de cartão' };
-export function categoryLabel(m: Movement) { return m.classifiable ? (m.category_name ?? 'Não classificado') : ['opening', 'transfer', 'reversal'].includes(m.kind) ? 'Não se aplica' : 'Classificação indisponível nesta etapa'; }
+export const labels: Record<string, string> = { opening: 'Saldo inicial', income: 'Receita', expense: 'Despesa', transfer: 'Transferência', card_purchase: 'Compra no cartão', card_payment: 'Pagamento de fatura', reversal: 'Lançamento desfeito', card_refund:'Estorno de cartão', card_reversal:'Compensação de cartão' };
+export function categoryLabel(m: Movement) { return m.classifiable ? (m.category_name ?? 'Não classificado') : ['opening', 'transfer', 'reversal'].includes(m.kind) ? 'Sem categoria' : 'Sem categoria'; }
+/** Account name for pickers; the id suffix only tells apart accounts with the same name. */
+export const accountName = (a: { id: string; name: string }, all: { name: string }[]) => all.filter(x => x.name === a.name).length > 1 ? `${a.name} · ${a.id.slice(-8)}` : a.name;
+/** Category name with its emoji, when the person chose one. */
+export const categoryName = (c: { name: string; icon?: string | null }) => c.icon ? `${c.icon} ${c.name}` : c.name;

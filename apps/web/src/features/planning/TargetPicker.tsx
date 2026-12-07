@@ -12,7 +12,7 @@ export function PlanningTargetPicker({rpc,space,today,value,change,requireTarget
  const [kind,setKind]=useState(value?.kind==='recurrence'?'recurrence':value?.kind==='payable'?'payable':'none');
  return <fieldset><legend>Representar uma obrigação já existente</legend><label>Origem da intenção<select value={kind} onChange={e=>{setKind(e.target.value);change(null);requireTarget(e.target.value!=='none');}}><option value="none">Intenção independente, sem obrigação vinculada</option><option value="payable">Conta avulsa</option><option value="recurrence">Ocorrência recorrente ou assinatura</option></select></label>
   {kind!=='none'&&<TargetPage key={kind} rpc={rpc} space={space} today={today} kind={kind} value={value} change={change}/>}
-  <p>A referência substitui somente a intenção correspondente na projeção. Ela não confirma D, não paga e não associa evidência financeira. O servidor exige valor e condições compatíveis.</p>
+  <p>A referência substitui somente a intenção correspondente na projeção. Ela não confirma D, não paga e não vincula pagamento. O servidor exige valor e condições compatíveis.</p>
  </fieldset>;
 }
 function TargetPage({rpc,space,today,kind,value,change}:{rpc:Rpc;space:string;today:string;kind:string;value:Params|null;change:(v:Params|null)=>void}){

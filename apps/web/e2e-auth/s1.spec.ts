@@ -40,7 +40,7 @@ async function capture(page: Page, name: string) {
 }
 async function confirm(page: Page) {
   await page.getByRole('button', { name: 'Confirmar registro', exact: true }).dblclick();
-  await expect(page.getByRole('heading', { name: 'Registro confirmado.', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Pronto, salvo.', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Conferir registros', exact: true }).click();
 }
 async function fillMovement(page: Page, account: string, kind: string, amount: string, description: string, destination?: string) {
@@ -128,7 +128,7 @@ test('S1: compensação e substituto, correção sucessiva e saldos históricos 
   await page.getByLabel('Motivo da correção').fill('Cancelar substituto fictício');await page.getByRole('button', { name: 'Revisar correção' }).click();await confirm(page);
   expect((await rpc(f.user, 'get_personal_account_snapshot', {})).total_balance_minor).toBe('100000');
   const original = (await rpc(f.user, 'get_personal_movement', { p_entry_id: m.entry_id })).item;expect(original.amount_minor).toBe('3500');expect(original.corrections).toHaveLength(1);
-  await page.getByRole('link', { name: 'Compensação', exact: true }).last().click();await expect(page.getByRole('button', { name: 'Corrigir registro' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Lançamento desfeito', exact: true }).last().click();await expect(page.getByRole('button', { name: 'Corrigir registro' })).toHaveCount(0);
 });
 
 test('S1: resposta perdida exige replay, privacidade e nenhum rascunho persistido', async ({ page }) => {

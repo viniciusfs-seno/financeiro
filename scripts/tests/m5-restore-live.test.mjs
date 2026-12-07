@@ -13,6 +13,10 @@ test('M5 actual isolated restore replays old receipt and reapplies post-backup r
    await db.query('set local role authenticated');await db.query("select set_config('request.jwt.claim.sub',$1,true),set_config('request.jwt.claims',$2,true)",[f.user,JSON.stringify({sub:f.user,session_id:sid})]);
    await db.query('select public.accept_local_beta_invitation($1)',[token]);await db.query('commit');
   }catch(e){await db.query('rollback');throw e;}
+  // An active Muse key in the backup must not come back usable after the restore.
+  const key=(await db.query(`insert into private.integration_clients(user_id,space_id,request_id,label,default_account_id)
+   values($1,$2,gen_random_uuid(),'Muse fictício',$3) returning id`,[f.user,f.space,f.account])).rows[0].id;
+  await db.query('insert into private.integration_secrets values($1,$2)',[key,randomBytes(32)]);
   await bank(db,f);const backup=await capture();
   await db.query('select private.m5_revoke_participant($1)',[f.user]);
   const overlay=await recoveryOverlay(backup.backup,backup.key);
@@ -25,6 +29,7 @@ test('M5 actual isolated restore replays old receipt and reapplies post-backup r
   assert.equal(result.journal_balanced,true);
   assert.equal(result.revocations.idempotent,true);assert(result.revocations.newly_revoked>=1);assert.equal(result.revocations.gate_denied,true);
   assert.match(result.replay,/same receipt/);
+  assert(result.integration_keys_revoked>=1);
  }finally{await db.query('rollback');if(f)await db.query('select private.m5_revoke_participant($1)',[f.user]);await db.end();}
 });
 

@@ -1,7 +1,7 @@
 import {civil,id,invalid,record,text,type Params,type Rpc} from '../ledger/contracts';
 import {array,attendance,bool,canonical,context,minor,natural,oneOf,type Attendance,type Context} from '../recurrences/contracts';
 import type {OriginReader} from '../recurrences/origins';
-export const actionLabels={create:'Criar conta avulsa',revise:'Revisar condições',reschedule:'Reagendar vencimento',due:'Confirmar ou revisar devido',waive:'Dispensar obrigação',rebate:'Abater devido',reopen:'Reabrir dispensa',cancel:'Cancelar acompanhamento',restore:'Restabelecer acompanhamento',allocate:'Associar evidências',release:'Liberar associação',rebind:'Reassociar substituto',close_refund:'Encerrar por estorno integral',preferences:'Preferências de lembretes',reminder:'Reconhecer ou adiar lembrete'} as const;
+export const actionLabels={create:'Criar conta avulsa',revise:'Revisar condições',reschedule:'Reagendar vencimento',due:'Confirmar ou revisar devido',waive:'Dispensar obrigação',rebate:'Abater devido',reopen:'Reabrir dispensa',cancel:'Cancelar acompanhamento',restore:'Restabelecer acompanhamento',allocate:'Vincular pagamentos',release:'Liberar associação',rebind:'Reassociar substituto',close_refund:'Encerrar por estorno integral',preferences:'Preferências de lembretes',reminder:'Reconhecer ou adiar lembrete'} as const;
 export type CentralAction=keyof typeof actionLabels;
 export interface CentralIntent {action:CentralAction;id:string|null;data:Params;title:string;}
 export interface CentralTerms {name:string;direction:'expense';payment:{medium:'bank'|'card';account_id:string|null;card_id:string|null};category_id:string|null;forecast:{mode:'unknown'|'fixed'|'estimated';amount_minor:string|null};}

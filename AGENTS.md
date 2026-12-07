@@ -1,5 +1,36 @@
 # AGENTS.md — Financeiro (instruções do projeto para agentes de desenvolvimento)
 
+## Integração Muse (WhatsApp) — publicada no piloto, 06/12/2026
+
+O proprietário autorizou construir localmente, na branch `feat/muse-api-local` (a partir do
+PR #29), a API para o Muse: chave revogável por pessoa, Edge Function `muse-api`, tela em
+Ajustes, testes e documentação. Leitura de lançamentos fica desligada por padrão e só liga
+com aceite explícito versionado. Contrato,
+limites e pendências em [INTEGRACAO_MUSE](docs/INTEGRACAO_MUSE.md). Writers intactos.
+Em 06/12/2026 o proprietário autorizou publicar ("fazer o que precisar para publicar"):
+migration aplicada no projeto hospedado `financeiro-homologacao`, função `muse-api` ativa
+e frontend `piloto` no Pages, com PR Draft contra a branch do PR #29. Isso não autoriza
+merge, nem gerar ou entregar chaves por conta própria; revisão de privacidade, limite de
+taxa e OP-02 seguem pendentes no documento.
+
+Decisões do proprietário na mesma data: categorias podem ser renomeadas e reativadas (com
+registro em `private.category_events`); contas novas começam com categorias sugeridas e as
+antigas têm o botão "Adicionar sugeridas"; lançamento parecido (mesmo tipo, valor e conta,
+data a ±1 dia) pede confirmação no app e no Muse; o Muse ganha duas permissões por chave,
+desligadas por padrão: criar categorias e corrigir ou desfazer só o que ele mesmo lançou.
+Gamificação e a revisão de termos e visual ficam em relatório, para o proprietário escolher.
+Escolhas posteriores no mesmo dia (relatório `docs/REVISAO_EXPERIENCIA_20261206.md`): menu
+de sete áreas, termos simples, lançamento rápido no Início com conta sugerida pelo último
+lançamento (lida do banco, nada no navegador), vírgula automática nos valores, emoji por
+categoria, áreas do menu escolhidas nas preferências e gamificação leve só com o apoio
+visual ligado (padrão ligado), sem pontos nem punição.
+Em 07/12/2026: integração com bancos só por arquivo (Open Finance depois). Importação
+assistida da conta reconhece Nubank CSV/OFX e pré-preenche decisões na prévia; semelhança
+continua manual. Fatura de cartão aprovada e feita: `import_personal_card_statement` posta
+só pelo writer S2 com request id derivado da linha; parcela vira compra da fatura e o que o
+pagamento não cobre vira "Compras anteriores ao app" (relatório, seções 7–8). Open Finance
+(MeuPluggy) só avaliado. Arquivos reais do proprietário nunca entram no repositório.
+
 ## Referência vigente pós-M5 — 30/11/2026
 
 PR #27 incorporado em `ae98843` e PR #28 em `39af54b`. O CI pós-merge

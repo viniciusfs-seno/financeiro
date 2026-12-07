@@ -36,22 +36,22 @@ export function EvidencePicker({rpc,snapshot,occurrence,cards,readOrigins,previo
   }
   void load().catch(()=>{if(active){setSelection({});change([]);setLoaded({items:[],next:null,error:true,ready:true});}});return()=>{active=false;c.abort();};
  },[rpc,snapshot.space_id,occurrence.conditions.direction,cardMode,filter,cursor,readOrigins,previous,replacement,queryKey,change]);
- function update(next:Record<string,string>){setSelection(next);try{const values=Object.entries(next).map(([id,value])=>{const c=loaded.items.find(x=>x.id===id);if(!c)throw Error('Atualize a evidência selecionada.');return{origin:c.origin,amount_minor:amount(value),expected_origin_revision:c.control?.revision??'0',replaces_allocation_id:replacement?previous?.allocation_id??null:c.control?.current_allocation_id??null};});change(values);setError('');}catch(e){change([]);setError(e instanceof Error?e.message:'Revise os valores de associação.');}}
+ function update(next:Record<string,string>){setSelection(next);try{const values=Object.entries(next).map(([id,value])=>{const c=loaded.items.find(x=>x.id===id);if(!c)throw Error('Atualize o pagamento selecionado.');return{origin:c.origin,amount_minor:amount(value),expected_origin_revision:c.control?.revision??'0',replaces_allocation_id:replacement?previous?.allocation_id??null:c.control?.current_allocation_id??null};});change(values);setError('');}catch(e){change([]);setError(e instanceof Error?e.message:'Revise os valores de associação.');}}
  function search(){try{date(from);date(to);if(from>to)throw Error('O início deve preceder o fim.');setSelection({});change([]);setLoaded({items:[],next:null,error:false,ready:false});setCursor(null);setFilter({from,to,card});setAttempt(x=>x+1);setError('');}catch(e){setError(e instanceof Error?e.message:'Revise as datas.');}}
- return <fieldset className="rec-fields"><legend>{replacement?'Escolha explicitamente o substituto legítimo':'Escolha evidências financeiras existentes'}</legend>
+ return <fieldset className="rec-fields"><legend>{replacement?'Escolha explicitamente o substituto legítimo':'Escolha pagamentos já lançados'}</legend>
   {replacement&&!previous?<p>Escolha primeiro a associação anterior. Não selecionaremos descendentes automaticamente.</p>:<>
    <label>Registros desde<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>Registros até<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
    {cardMode&&<label>Cartão das compras<select value={card} onChange={e=>setCard(e.target.value)}><option value="">Escolha o cartão</option>{cards.map(c=><option key={c.id} value={c.id}>{c.settings.name}{c.settings.archived?' · Arquivado':''}</option>)}</select></label>}
-   <button type="button" className="button secondary" onClick={search}>Buscar evidências</button>
+   <button type="button" className="button secondary" onClick={search}>Buscar pagamentos</button>
    {!loaded.ready&&(!cardMode||filter.card)&&<p role="status">Consultando registros e revisões das origens…</p>}
-   {loaded.error&&<p role="alert">Não foi possível consultar evidências e revisões. Não presumiremos disponibilidade ou revisão zero. Atualize a busca.</p>}
+   {loaded.error&&<p role="alert">Não foi possível consultar pagamentos e revisões. Não presumiremos disponibilidade ou revisão zero. Atualize a busca.</p>}
    {loaded.ready&&!loaded.error&&!loaded.items.length&&<p>Nenhum candidato nesta página/período. Isso não comprova ausência de registros em outro período.</p>}
    {loaded.items.map(c=>{const owned=c.control?.current_allocation_id,own=occurrence.evidence.some(e=>e.allocation_id===owned);const blocked=c.corrected||c.on>snapshot.as_of||!!owned&&!own;
     return <article className="rec-candidate" key={c.id}><label className="ledger-check"><input type="checkbox" disabled={blocked} checked={c.id in selection} onChange={e=>{const next=replacement?{}:{...selection};if(e.target.checked)next[c.id]=brl(c.amount);else delete next[c.id];update(next);}}/>{c.description||'Registro sem descrição'} · {civilLabel(c.on)} · {c.resource}</label><p>Valor do fato: <Money minor={c.amount}/>{c.corrected?' · Original corrigido':owned&&!own?' · Origem ocupada em outro compromisso':own?' · Revisará a magnitude da associação existente':''}</p>
      {c.id in selection&&<AmountInput label={`Valor a associar de ${c.description||'registro'} (R$)`} value={selection[c.id]} onChange={v=>update({...selection,[c.id]:v})}/>}</article>;
    })}
-   {loaded.next&&<button type="button" className="button secondary" onClick={()=>setCursor(loaded.next)}>Carregar mais evidências</button>}
-   <p>São candidatos para conferência. A prévia do Financeiro valida efetividade, capacidade e ocupação N→1. Capacidade restante não se distribui automaticamente entre ocorrências.</p>
+   {loaded.next&&<button type="button" className="button secondary" onClick={()=>setCursor(loaded.next)}>Carregar mais pagamentos</button>}
+   <p>São candidatos para conferência. A prévia do Financeiro valida efetividade, capacidade e ocupação N→1. Capacidade restante não se distribui automaticamente entre contas.</p>
   </>}{error&&<p className="form-error" role="alert">{error}</p>}
  </fieldset>;
 }

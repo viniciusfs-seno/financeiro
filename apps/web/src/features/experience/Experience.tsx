@@ -1,7 +1,7 @@
 import {createContext, useContext, useEffect, useRef, useState, type ReactNode} from 'react';
 import {PreferencesProvider, usePreferences} from '../../components/preferences';
 import type {Rpc} from '../ledger/contracts';
-import {readExperience, sameExperience, shortcutNames, type ExperiencePreferences, type PreferenceSnapshot} from './contracts';
+import {readExperience, sameExperience, shortcutNames, type ExperiencePreferences, type PreferenceSnapshot, areaNames, type Area} from './contracts';
 import {useOperationProtection} from '../../pwa/protection';
 
 interface Persistence {rpc: Rpc; snapshot: PreferenceSnapshot; setSnapshot: (snapshot: PreferenceSnapshot) => void;}
@@ -64,8 +64,9 @@ export function ExperienceSettings() {
       <label><input type="checkbox" checked={experience.discreet} onChange={e => change('discreet',e.target.checked)}/>Ocultar valores</label>
       <label>Movimento<select value={experience.motion} onChange={e => change('motion',e.target.value as ExperiencePreferences['motion'])}><option value="system">Respeitar preferência do sistema</option><option value="reduced">Reduzir movimento</option></select></label>
       <label>Apresentação das informações<select value={experience.density} onChange={e => change('density',e.target.value as ExperiencePreferences['density'])}><option value="comfortable">Confortável</option><option value="compact">Compacta</option></select></label>
-      <label><input type="checkbox" checked={experience.motivation} onChange={e => change('motivation',e.target.checked)}/>Mostrar apoio visual opcional ao progresso</label><p>Ocultar esse apoio mantém todos os valores, riscos e revisões. Não há pontos, punições ou sequências.</p>
+      <label><input type="checkbox" checked={experience.motivation} onChange={e => change('motivation',e.target.checked)}/>Mostrar apoio visual opcional ao progresso</label><p>Mostra no Início os dias seguidos registrando, o resumo do mês passado, os primeiros passos e os marcos das metas. Conta o hábito de registrar, nunca os valores. Não há pontos, ranking ou punição, e tudo some no modo de ocultar valores.</p>
       <h3>Ordem das ações rápidas</h3><ol>{experience.shortcuts.map((key,index) => <li key={key}><span>{shortcutNames[key]}</span><span className="shortcut-order"><button className="text-button" type="button" disabled={index===0} aria-label={`Subir ${shortcutNames[key]}`} onClick={() => move(index,-1)}>Subir</button><button className="text-button" type="button" disabled={index===experience.shortcuts.length-1} aria-label={`Descer ${shortcutNames[key]}`} onClick={() => move(index,1)}>Descer</button></span></li>)}</ol>
+      <h3>Áreas no menu</h3><p>Desmarque o que você não usa. A área continua funcionando pelo endereço e volta quando você marcar de novo.</p>{(Object.keys(areaNames) as Area[]).map(key => <label key={key}><input type="checkbox" checked={!experience.hidden_areas.includes(key)} onChange={e => change('hidden_areas', e.target.checked ? experience.hidden_areas.filter(a => a !== key) : [...experience.hidden_areas, key])}/>{areaNames[key]}</label>)}
     </fieldset>
     {persistence && <div className="ledger-actions"><button className="button primary" disabled={busy || (!dirty && !uncertain)} onClick={() => void save()}>{uncertain ? 'Recuperar salvamento original' : 'Salvar preferências'}</button><button className="button secondary" disabled={busy || uncertain} onClick={() => void refresh()}>Atualizar preferências e revisar</button></div>}
     {busy && <p role="status">Aguardando confirmação das preferências…</p>}{status && <p role="status">{status}</p>}{problem && <p role="alert">{problem}</p>}

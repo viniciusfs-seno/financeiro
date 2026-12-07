@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { decodeStatement, importDate, parseImportMoney, readCsv, parseCsv, parseOfx, suggestCategory, type CsvMapping } from '../src/imports.ts';
+import { decodeStatement, importDate, parseImportMoney, readCsv, parseCsv, parseOfx, suggestCategory, detectStatementFormat, parseCardStatement, type CsvMapping } from '../src/imports.ts';
 
 const mapping: CsvMapping = { delimiter: ';', header: 0, date: 0, description: 1, amount: 2, decimal: ',', dateFormat: 'br', invert: false };
 
@@ -202,4 +202,33 @@ test('S3 fronteiras estáticas: descrição Unicode, data, valor e ordinal alinh
  for(const amount of ['9000000000000,01','0,00','NaN',''])assert.ok(parseCsv(csv('Valor inválido','02/01/2020',amount),mapping).rows[0].problem);
  const last=['Data;Descrição;Valor',...Array(9998).fill(''),'02/01/2020;Última linha;-0,01'].join('\n');
  assert.equal(parseCsv(last,mapping).rows[0].ordinal,10000);assert.throws(()=>parseCsv(last+'\n02/01/2020;Extra;-0,01',mapping));
+});
+
+test('importação assistida: reconhece extrato e fatura do Nubank e mantém CSV desconhecido manual',()=>{
+ const conta='﻿Data,Valor,Identificador,Descrição\n02/11/2026,15.80,0b6f0c0e-1111-4000-8000-000000000001,Transferência recebida pelo Pix - PESSOA FICTÍCIA\n03/11/2026,-1696.38,0b6f0c0e-1111-4000-8000-000000000002,Pagamento de fatura\n';
+ const detected=detectStatementFormat(conta);assert.equal(detected.kind,'account');assert.equal(detected.format,'csv');
+ const rows=parseCsv(conta.replace('﻿',''),detected.mapping!).rows;
+ assert.deepEqual(rows.map(r=>[r.date,r.amount,r.externalId]),[['2026-11-02',1580n,'0b6f0c0e-1111-4000-8000-000000000001'],['2026-11-03',-169638n,'0b6f0c0e-1111-4000-8000-000000000002']]);
+ const fatura='date,title,amount\n2026-12-02,Padaria Fictícia,"21,50"\n2026-12-03,Loja Fictícia - Parcela 2/3,"46,63"\n2026-12-03,Pagamento recebido,"- 1.955,43"\n';
+ const card=detectStatementFormat(fatura);assert.equal(card.kind,'card');
+ assert.deepEqual(parseCsv(fatura,card.mapping!).rows.map(r=>[r.date,r.amount,r.problem]),[['2026-12-02',-2150n,null],['2026-12-03',-4663n,null],['2026-12-03',195543n,null]]);
+ assert.equal(detectStatementFormat('OFXHEADER:100\nDATA:OFXSGML\n<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS>').kind,'card');
+ assert.equal(detectStatementFormat('OFXHEADER:100\nDATA:OFXSGML\n<OFX><BANKMSGSRSV1>').kind,'account');
+ assert.deepEqual(detectStatementFormat('data;historico;valor\n'),{kind:'unknown',format:'csv',label:'CSV'});
+});
+
+test('fatura de cartão: CSV e OFX geram as mesmas chaves, tipos e alvo do estorno',()=>{
+ const csv='date,title,amount\n2026-11-03,Pagamento recebido,"- 1.955,43"\n2026-11-04,Mercado Fictício,"21,50"\n2026-11-04,Mercado Fictício,"21,50"\n'
+  +'2026-11-05,Loja Fictícia - Parcela 2/3,"46,63"\n2026-11-06,"IOF de ""Serviço Fictício""","0,77"\n2026-11-07,"Estorno de ""Mercado Fictício"" (Compra cancelada)","- 21,50"\n2026-11-08,Crédito fictício,"- 5,00"\n';
+ const tx=(d:string,a:string,m:string)=>`<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>${d}000000[-3:BRT]<TRNAMT>${a}<FITID>id-${d}-${a}<MEMO>${m}</STMTTRN>`;
+ const ofx='OFXHEADER:100\nDATA:OFXSGML\n<OFX><CREDITCARDMSGSRSV1><CCSTMTTRNRS><CCSTMTRS><BANKTRANLIST>'
+  +tx('20261103','1955.43','Pagamento recebido')+tx('20261104','-21.50','Mercado Fictício')+tx('20261104','-21.50','Mercado Fictício')
+  +tx('20261105','-46.63','Loja Fictícia - Parcela 2/3')+tx('20261106','-0.77','IOF de "Serviço Fictício"')
+  +tx('20261107','21.50','Estorno de "Mercado Fictício" (Compra cancelada)')+tx('20261108','5.00','Crédito fictício')+'</BANKTRANLIST></CCSTMTRS></CCSTMTTRNRS></CREDITCARDMSGSRSV1></OFX>';
+ const a=parseCardStatement(csv),b=parseCardStatement(ofx);
+ assert.deepEqual(b,a,'mesmo arquivo em CSV ou OFX não duplica');
+ assert.deepEqual(a.map(l=>[l.kind,l.amount_minor]),[['payment','195543'],['purchase','2150'],['purchase','2150'],['purchase','4663'],['purchase','77'],['refund','2150'],['other','500']]);
+ assert.notEqual(a[1].key,a[2].key,'compras iguais no mesmo dia são distintas pela ordem');
+ assert.equal(a[5].target,'Mercado Fictício');
+ assert.throws(()=>parseCardStatement('Data,Valor,Identificador,Descrição\n02/11/2026,15.80,x,Pix\n'),/não é uma fatura/);
 });

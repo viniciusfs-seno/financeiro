@@ -9,7 +9,7 @@ import { usePage } from '../ledger/usePage';
 import { CardForm, type CardAction } from './CardForm';
 import { readCards, type Card, type CardsView, type CardTransaction } from './contracts';
 
-const labels = { purchase:'Compra',payment:'Pagamento',refund:'Estorno',reverse:'Compensação' };
+const labels = { purchase:'Compra',payment:'Pagamento',refund:'Estorno',reverse:'Desfeito' };
 export function Cards({ rpc, snapshot, signOut, afterWrite, compact = false }: {
   rpc: Rpc; snapshot: AccountSnapshot; signOut: () => void; afterWrite: () => Promise<unknown>; compact?: boolean;
 }) {
@@ -45,9 +45,9 @@ export function Cards({ rpc, snapshot, signOut, afterWrite, compact = false }: {
       <article className="panel personal-panel"><span className="eyebrow">COMPROMISSOS CONHECIDOS</span><h2><Money minor={view.card_obligations_minor} /></h2><p>Cartões ainda a pagar até {civilLabel(view.horizon)}, incluindo vencidos.</p><p>Créditos de cartões: <Money minor={view.card_credit_minor} /></p></article>
       <article className="panel personal-panel"><span className="eyebrow">CAIXA APÓS COMPROMISSOS</span><h2><Money minor={view.projected_cash_minor} /></h2><p>Caixa realizado hoje: <Money minor={view.cash_minor} />.</p><p>Contas realizadas menos cartões conhecidos até {civilLabel(view.horizon)}. Outras obrigações ainda não estão modeladas.</p></article></div>}
     {compact ? <Link className="button secondary" to="/app/cartoes">Ver cartões e calendário</Link> : <>
-      <div className="account-toolbar"><p>Agenda configurada no app, sem conexão bancária. Somente dados fictícios.</p><button className="button primary" onClick={() => setDialog({ action:'create' })}><Plus size={18} aria-hidden="true" />Adicionar cartão</button></div>
+      <div className="account-toolbar"><p>Agenda configurada no app, sem conexão com o banco.</p><Link className="button secondary" to="/app/importacoes">Importar fatura</Link><button className="button primary" onClick={() => setDialog({ action:'create' })}><Plus size={18} aria-hidden="true" />Adicionar cartão</button></div>
       <label className="card-horizon">Compromissos até<input type="date" min={view.today} value={horizon || view.horizon} onChange={e => { setHorizon(e.target.value);setBefore(null); }} /></label>
-      {!view.cards.length && <section className="panel personal-panel"><CreditCard aria-hidden="true" /><h2>O próximo ciclo começa com clareza.</h2><p>Adicione um cartão fictício sem dívida inicial para organizar compras e vencimentos.</p></section>}
+      {!view.cards.length && <section className="panel personal-panel"><CreditCard aria-hidden="true" /><h2>O próximo ciclo começa com clareza.</h2><p>Adicione um cartão sem dívida inicial para organizar compras e vencimentos, ou importe a fatura do banco.</p></section>}
       {!card && <div className="personal-accounts">{view.cards.map(c => <article className={`panel personal-panel credit-card-tile ${c.id === selectedId ? 'selected' : ''}`} key={c.id}>
         <span className="eyebrow">CARTÃO MANUAL{c.settings.archived ? ' · ARQUIVADO' : ''}</span><CreditCard className="card-symbol" aria-hidden="true" /><h2>{c.settings.name}</h2><p>Faturas a pagar <Money minor={amountDebt(c)} /></p><p>Crédito <Money minor={c.credit_minor} /></p>
         {c.settings.limit_minor && <p>Limite informativo <Money minor={c.settings.limit_minor} /> · restante informativo <Money minor={(BigInt(c.settings.limit_minor)-BigInt(c.net_minor)).toString()} /></p>}

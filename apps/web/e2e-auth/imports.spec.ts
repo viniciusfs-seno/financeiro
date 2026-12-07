@@ -76,7 +76,7 @@ async function setup(page:Page,width=1440,timezone='UTC'){
  const f=await api(user,'complete_personal_onboarding',{p_request_id:randomUUID(),p_space_name:'Importação fictícia',p_timezone:timezone,p_account_name:'Conta fictícia S3',p_opening_amount_minor:'100000',p_opening_on:'2020-01-02'});
  await page.setViewportSize({width,height:900});await page.goto('/entrar');await page.getByLabel('E-mail de teste').fill(user.email);await page.getByLabel('Senha local').fill(user.password);await page.getByRole('button',{name:'Entrar',exact:true}).click();
  await page.waitForURL('**/app');await expect(page.getByTestId('personal-total')).toHaveText('R$ 1.000,00');
- await navigateArea(page,'Movimentações');
+ await navigateArea(page,'Lançamentos');
  await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();await expect(page.getByRole('heading',{name:'Importar extrato',exact:true})).toBeVisible();
  return {user,f};
 }
@@ -268,8 +268,9 @@ test.describe('S3 auditoria de datas futuras',()=>{
   const first=profile==='csv'?2:1,second=first+1,future=first+2;
   await upload(page,contents,`datas-ficticias.${profile==='csv'?'csv':'ofx'}`);
   await expect(page.getByLabel(`Decisão da linha ${future}`)).toBeVisible();
+  // A consulta automática da importação assistida já recusa a data futura antes de qualquer escolha.
+  await expect(page.getByRole('alert').filter({hasText:'Data futura no fuso financeiro'})).toBeVisible();
   for(const ordinal of [first,second])await page.getByLabel(`Decisão da linha ${ordinal}`).selectOption('expense');
-  await page.getByLabel(`Decisão da linha ${future}`).selectOption('ignore');await page.getByLabel(`Motivo da linha ${future}`).fill('Ignorar não autoriza futuro');
   await consult(page);
   await expect(page.getByRole('alert').filter({hasText:'Data futura no fuso financeiro'})).toBeVisible();
   const choice=page.getByLabel(`Decisão da linha ${future}`);
@@ -405,7 +406,7 @@ test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=
  const {user}=await setup(page),observation=await observeRuleInput(page);
  try{
  const cat=await api(user,'create_personal_category',{p_request_id:randomUUID(),p_kind:'expense',p_name:'Academia fictícia'});
- await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Regras de categorias',exact:true}).click();
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Lançamentos',exact:true}).click();await page.getByRole('link',{name:'Regras de categorias',exact:true}).click();
  await observation.checkpoint('before-fill');
  await page.getByLabel('Texto da regra').fill('MP *ACADEMIA');
  await observation.checkpoint('after-fill');
@@ -414,7 +415,7 @@ test('S3: regra explícita sugere categoria sem alterar dinheiro',async({page})=
  await page.getByRole('combobox',{name:'Categoria sugerida',exact:true}).selectOption(cat.category_id);
  await observation.checkpoint('category-selected');await observation.dispose();
  await page.getByRole('button',{name:'Revisar regra',exact:true}).click();await page.getByRole('button',{name:'Confirmar regra',exact:true}).click();await expect(page.getByRole('button',{name:'Editar regra MP *ACADEMIA'})).toBeVisible();
- await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Movimentações',exact:true}).click();await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();
+ await page.getByRole('navigation',{name:'Navegação principal'}).getByRole('link',{name:'Lançamentos',exact:true}).click();await page.getByRole('link',{name:'Importar extrato e consultar lotes'}).click();
  await upload(page,'Data;Descrição;Valor\n02/01/2020;MP *ACADEMIA;-100,00');await expect(page.getByLabel('Decisão da linha 2')).toBeVisible();await page.getByLabel('Decisão da linha 2').selectOption('expense');
  await expect(page.getByText(/Sugestão: regra/)).toBeVisible();await page.getByRole('button',{name:'Aceitar sugestão da linha 2'}).click();await expect(page.getByLabel('Categoria da linha 2')).toHaveValue(cat.category_id);
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('100000');await consult(page);await confirm(page);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('90000');
@@ -501,7 +502,7 @@ test('S3 D1: OFX recusado no worker não chama importação nem altera lote, di�
   return {state,balance:(await api(user,'get_personal_account_snapshot',{})).total_balance_minor};
  }
  const before=await financialState();expect(before.state.import_batches).toEqual([]);expect(before.balance).toBe('100000');
- let importCalls=0;page.on('request',request=>{if(/\/rpc\/(?:preview_personal_import|confirm_personal_import|undo_personal_import)$/.test(request.url()))importCalls++;});
+ let importCalls=0,writeCalls=0;page.on('request',request=>{if(/\/rpc\/(?:preview_personal_import|confirm_personal_import|undo_personal_import)$/.test(request.url()))importCalls++;if(/\/rpc\/(?:confirm_personal_import|undo_personal_import)$/.test(request.url()))writeCalls++;});
  const fixture=readFileSync('packages/domain/tests/fixtures/s3-extrato-ficticio.ofx','utf8');
  const body=fixture.slice(fixture.indexOf('<OFX>')).trim();
  function profile(version:string,content:string){return ['102','160'].includes(version)
@@ -521,7 +522,8 @@ test('S3 D1: OFX recusado no worker não chama importação nem altera lote, di�
  expect(importCalls).toBe(0);expect(await financialState()).toEqual(before);
  await page.getByLabel('Número do extrato no arquivo').fill('2');await upload(page,profile('230',multi),'duas-contas-ficticias.ofx');
  await expect(page.getByLabel('Decisão da linha 1')).toBeVisible();
- expect(importCalls).toBe(0);expect(await financialState()).toEqual(before);
+ // A importação assistida consulta a prévia sozinha; a prévia não grava nada.
+ await expect(page.getByText(/novos lançamentos/)).toBeVisible();expect(importCalls).toBe(1);expect(writeCalls).toBe(0);expect(await financialState()).toEqual(before);
 });
 
 test('S3 P2 abertura: vincular e desfazer saldo inicial não cria receita nem segunda abertura',async({page})=>{
@@ -565,4 +567,24 @@ test('S3 P2 datas próximas: janela por linha, data divergente explicada e cria�
  expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('94000');
  await near.getByRole('checkbox',{name:'Confirmo que esta é uma movimentação distinta dos candidatos'}).check();await confirm(page);
  expect(writes).toBe(1);expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('71000');
+});
+
+test('Fatura do cartão: reconhece o arquivo, importa compras, estorno e pagamento e não duplica ao reimportar',async({page})=>{
+ const {user}=await setup(page);
+ const snap=await api(user,'get_personal_account_snapshot',{});
+ await api(user,'mutate_personal_card',{p_request_id:randomUUID(),p_card_id:null,p_expected_revision:'0',p_action:'create',p_data:{name:'Cartão fictício',closing_day:10,due_day:17,preferred_account_id:snap.accounts[0].id}});
+ const bill='date,title,amount\n2026-10-02,Mercado Fictício,"100,00"\n2026-10-03,"Estorno de ""Mercado Fictício"" (Cancelado)","- 20,00"\n2026-10-20,Pagamento recebido,"- 300,00"\n';
+ const pickBill=async()=>{await page.getByLabel('Arquivo fictício',{exact:true}).setInputFiles({name:'fatura-ficticia.csv',mimeType:'text/csv',buffer:Buffer.from(bill)});
+  await expect(page.getByText('Reconhecido: Fatura do Nubank em CSV.')).toBeVisible();await page.getByRole('button',{name:'Conferir fatura',exact:true}).click();};
+ await pickBill();
+ await expect(page.getByText('3 para importar')).toBeVisible();
+ await page.getByRole('button',{name:'Importar 3 lançamentos',exact:true}).click();
+ await expect(page.getByText('3 lançamentos importados.')).toBeVisible();
+ // 80 known on the card; the 300 payment also covers 220 from before the app.
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('70000');
+ await page.getByRole('button',{name:'Cancelar e limpar arquivo',exact:true}).click();
+ await pickBill();
+ await expect(page.getByText('0 para importar')).toBeVisible();
+ await expect(page.getByText(/Já importada antes/)).toHaveCount(3);
+ expect((await api(user,'get_personal_account_snapshot',{})).total_balance_minor).toBe('70000');
 });

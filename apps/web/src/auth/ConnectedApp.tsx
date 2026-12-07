@@ -131,7 +131,7 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
     void load();
     return () => { generation.current = current + 1; abort.abort(); };
   }, [client, revision]);
-  async function submit(request: OnboardingRequest) {
+  async function submit(request: OnboardingRequest, suggestions = false) {
     const current = generation.current;
     // Reconcile before retry: the response may have been lost after COMMIT.
     const before = await client.rpc('get_personal_onboarding_context');
@@ -147,6 +147,8 @@ function SessionSpace({ client, signOut, user }: { client: SupabaseClient; signO
         if (state === 'not_started' && result.error.code === '22023') throw new OnboardingInputError();
         if (state !== 'ready') throw new Error('Resultado pendente');
       } else readCompletion(result.data, request);
+      // Best effort after the space exists: the person can add them later in Categorias.
+      if (suggestions) await client.rpc('add_suggested_categories');
     }
     if (generation.current === current) { setLoad({ kind: 'loading' }); setRevision(r => r + 1); }
   }

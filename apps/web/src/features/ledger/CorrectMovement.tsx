@@ -3,8 +3,8 @@ import { parseBRL, parseCivilDate } from '@financeiro/domain';
 import type { AccountSnapshot } from '../../auth/contracts';
 import { usePreferences } from '../../components/preferences';
 import { Money } from '../../components/ui';
-import { civilLabel } from '../../lib/money';
-import { labels, readCategories, type Movement, type Params, type Rpc } from './contracts';
+import { civilLabel, maskCents } from '../../lib/money';
+import { labels, readCategories, type Movement, type Params, type Rpc, accountName as pickerName } from './contracts';
 import { OperationDialog } from './OperationDialog';
 import { usePage } from './usePage';
 
@@ -42,9 +42,9 @@ export function CorrectMovement({ rpc, snapshot, item, close, after, signOut }: 
       <label htmlFor="correction-reason">Motivo da correção</label><textarea id="correction-reason" value={reason} onChange={e => setReason(e.target.value)} autoComplete="off" aria-invalid={!!error} aria-describedby={error ? 'correction-error' : undefined} />
       <label className="ledger-check"><input type="checkbox" checked={replace} onChange={e => setReplace(e.target.checked)} />Registrar substituto na mesma operação</label>
       {replace && <><label>Tipo do substituto<select value={kind} disabled={item.kind === 'opening'} onChange={e => { setKind(e.target.value); setCategory(''); }}>{(item.kind === 'opening' ? ['opening'] : ['expense', 'income', 'transfer']).map(k => <option key={k} value={k}>{labels[k]}</option>)}</select></label>
-        <label>Valor correto (R$)<input type={hidden ? 'password' : 'text'} inputMode="decimal" value={amount} onChange={e => setAmount(e.target.value)} autoComplete="off" /></label><button type="button" className="text-button" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button>
-        <label>Conta do substituto<select value={account} disabled={item.kind === 'opening'} onChange={e => setAccount(e.target.value)}><option value="">Escolha uma conta</option>{(item.kind === 'opening' ? snapshot.accounts.filter(a => a.id === originalAsset) : active).map(a => <option key={a.id} value={a.id}>{a.name} · {a.id.slice(-8)}{a.archived_at ? ' · Arquivada: substituto indisponível' : ''}</option>)}</select></label>
-        {kind === 'transfer' && <label>Destino do substituto<select value={destination} onChange={e => setDestination(e.target.value)}><option value="">Escolha um destino</option>{active.filter(a => a.id !== account).map(a => <option key={a.id} value={a.id}>{a.name} · {a.id.slice(-8)}</option>)}</select></label>}
+        <label>Valor correto (R$)<input type={hidden ? 'password' : 'text'} inputMode="decimal" value={amount} onChange={e => setAmount(maskCents(e.target.value))} autoComplete="off" /></label><button type="button" className="text-button" aria-pressed={hidden} onClick={() => setHidden(!hidden)}>{hidden ? 'Mostrar valores' : 'Ocultar valores'}</button>
+        <label>Conta do substituto<select value={account} disabled={item.kind === 'opening'} onChange={e => setAccount(e.target.value)}><option value="">Escolha uma conta</option>{(item.kind === 'opening' ? snapshot.accounts.filter(a => a.id === originalAsset) : active).map(a => <option key={a.id} value={a.id}>{pickerName(a, snapshot.accounts)}{a.archived_at ? ' · Arquivada: substituto indisponível' : ''}</option>)}</select></label>
+        {kind === 'transfer' && <label>Destino do substituto<select value={destination} onChange={e => setDestination(e.target.value)}><option value="">Escolha um destino</option>{active.filter(a => a.id !== account).map(a => <option key={a.id} value={a.id}>{pickerName(a, active)}</option>)}</select></label>}
         <label>Data correta<input type="date" min="1900-01-01" max={snapshot.as_of} value={date} onChange={e => setDate(e.target.value)} /></label><label>Descrição do substituto<input value={description} onChange={e => setDescription(e.target.value)} autoComplete="off" /></label>
         {['income', 'expense'].includes(kind) && <><label>Categoria do substituto<select value={category} onChange={e => setCategory(e.target.value)}><option value="">Não classificado</option>{catalog.items.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></label>{catalog.next_cursor && <button type="button" className="text-button" disabled={catalog.loading} onClick={catalog.more}>Carregar mais categorias</button>}{catalog.error && <p role="alert">Categorias indisponíveis. <button type="button" className="text-button" onClick={catalog.reload}>Atualizar categorias</button></p>}</>}
       </>}{error && <p id="correction-error" role="alert" className="form-error">{error}</p>}<button className="button primary">Revisar correção</button>

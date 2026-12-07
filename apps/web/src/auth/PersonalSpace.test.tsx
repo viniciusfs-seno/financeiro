@@ -35,8 +35,8 @@ it('fecha Mais áreas ao mudar de rota e mantém o foco no novo título', async 
  const toggle = mobile.getByText('Mais áreas');
  await user.click(toggle);
  expect(mobile.getByRole('link', { name: 'Contas' })).toHaveAttribute('aria-current', 'page');
- await user.click(mobile.getByRole('link', { name: 'Panorama' }));
+ await user.click(mobile.getByRole('link', { name: 'Início' }));
  expect(toggle.closest('details')).not.toHaveAttribute('open');
- expect(screen.getByRole('heading', { name: 'Panorama', level: 1 })).toHaveFocus();
+ expect(screen.getByRole('heading', { name: 'Início', level: 1 })).toHaveFocus();
  await waitFor(() => expect(screen.getByText('Não foi possível consultar o período.')).toBeVisible());
 });

@@ -12,6 +12,8 @@ ressalvas. Gates B e C bloqueados. O estado atual registra a base e as provas.
   direitos, recuperação, segurança administrativa e critérios para a primeira participante.
 - [Homologação da primeira participante](S5_HOMOLOGACAO_PRIMEIRO_ACESSO.md):
   roteiro local com origem parada e critérios do ambiente HTTPS.
+- [Integração com o Muse (WhatsApp)](INTEGRACAO_MUSE.md): API local com chave por pessoa,
+  leitura opcional e o que falta antes de ligar o Muse.
 - [Critérios e homologação](S5_CRITERIOS_E_HOMOLOGACAO.md): provas técnicas e plano físico pendente.
 - [Diagnóstico pós-M5](POST_M5_WEBKIT_DIAGNOSTICO.md): fixture temporal corrigida e
   observabilidade C06; causa inconclusiva na [issue25 aberta](https://github.com/viniciusfs-seno/financeiro/issues/25).

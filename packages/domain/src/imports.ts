@@ -17,7 +17,8 @@ export function decodeStatement(bytes: Uint8Array, encoding: 'utf-8' | 'windows-
   catch { return fail('Encoding inválido. Confira UTF-8 ou selecione Windows-1252 explicitamente.'); }
 }
 export function parseImportMoney(raw: string, decimal: ',' | '.'): bigint {
-  const value = raw.trim().replace(/^([+-]?)R\$\s*/, '$1');
+  // Some banks write a space after the sign ("- 1.955,43").
+  const value = raw.trim().replace(/^([+-]?)\s*R\$\s*/, '$1').replace(/^([+-])\s+/, '$1');
   const pattern = decimal === ',' ? /^[+-]?(?:\d+|\d{1,3}(?:\.\d{3})+)(?:,\d{1,2})?$/ : /^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,2})?$/;
   if (!pattern.test(value)) fail('Valor inválido para o separador decimal selecionado.');
   const negative = value.startsWith('-');
@@ -231,4 +232,53 @@ export function suggestCategory(row: ImportRow, rules: readonly ClassificationRu
   return [...rules].filter(r => r.active && activeCategories.has(r.categoryId) && r.direction === (row.amount! > 0n ? 'income' : 'expense')
     && (r.operator === 'equals' ? description === normalizeImportDescription(r.pattern) : description.includes(normalizeImportDescription(r.pattern))))
     .sort((a, b) => a.priority - b.priority || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0] ?? null;
+}
+export interface DetectedStatement { kind: 'account' | 'card' | 'unknown'; format: 'csv' | 'ofx'; label: string; mapping?: CsvMapping; }
+// Known bank exports, read from the first lines only. Unknown CSVs keep the manual column mapping.
+export function detectStatementFormat(head: string): DetectedStatement {
+  const text = head.replace(/^\uFEFF/, '');
+  if (/<OFX>|^\s*OFXHEADER:|<\?OFX/i.test(text))
+    return /<(CREDITCARDMSGSRSV1|CCSTMTRS)>/i.test(text) ? { kind: 'card', format: 'ofx', label: 'Fatura de cartão em OFX' } : { kind: 'account', format: 'ofx', label: 'Extrato bancário em OFX' };
+  const first = text.split(/\r\n|\r|\n/, 1)[0].trim();
+  if (first === 'Data,Valor,Identificador,Descrição')
+    return { kind: 'account', format: 'csv', label: 'Extrato do Nubank em CSV', mapping: { delimiter: ',', header: 0, date: 0, amount: 1, id: 2, description: 3, decimal: '.', dateFormat: 'br', invert: false } };
+  if (first === 'date,title,amount')
+    return { kind: 'card', format: 'csv', label: 'Fatura do Nubank em CSV', mapping: { delimiter: ',', header: 0, date: 0, description: 1, amount: 2, decimal: ',', dateFormat: 'iso', invert: true } };
+  return { kind: 'unknown', format: 'csv', label: 'CSV' };
+}
+
+// Card bill lines, signed like a bank statement: purchases are negative.
+export interface CardLine { key: string; kind: 'purchase' | 'payment' | 'refund' | 'other'; amount_minor: string; effective_on: ISODate; description: string; target?: string; }
+export function parseCardStatement(text: string): CardLine[] {
+  const detected = detectStatementFormat(text.slice(0, 8192));
+  if (detected.kind !== 'card') fail('Este arquivo não é uma fatura de cartão reconhecida.');
+  let rows: { date: ISODate; amount: bigint; description: string }[];
+  if (detected.format === 'csv') {
+    rows = parseCsv(text, detected.mapping!).rows.map(r => {
+      if (r.problem || r.date === null || r.amount === null) return fail(`Linha ${r.ordinal}: ${r.problem ?? 'incompleta'}`);
+      return { date: r.date, amount: r.amount, description: r.description };
+    });
+  } else {
+    rows = [...text.matchAll(/<STMTTRN>([\s\S]*?)(?=<\/STMTTRN>|<STMTTRN>|<\/BANKTRANLIST>)/gi)].map(([, block], i) => {
+      const field = (name: string) => new RegExp(`<${name}>([^<\r\n]*)`, 'i').exec(block)?.[1].trim() ?? '';
+      const raw = field('TRNAMT');
+      if (!raw) fail(`Lançamento ${i + 1}: valor ausente.`);
+      return { date: importDate(field('DTPOSTED'), 'ofx'), amount: parseImportMoney(raw, '.'), description: field('MEMO') || field('NAME') };
+    });
+  }
+  if (!rows.length) fail('Fatura sem lançamentos.');
+  if (rows.length > IMPORT_LIMITS.rows) fail('Mais de 500 lançamentos.');
+  const seen = new Map<string, number>();
+  return rows.map(({ date, amount, description }) => {
+    if (amount === 0n) fail('Lançamento com valor zero.');
+    const text = description.normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 300) || 'Sem descrição';
+    const minor = (amount < 0n ? -amount : amount).toString();
+    // Same date, value and description in one bill are told apart by their order, as in S3.
+    const base = `${date}|${minor}|${normalizeImportDescription(text)}`;
+    const n = (seen.get(base) ?? 0) + 1; seen.set(base, n);
+    // Nubank writes: Estorno de "Loja" (motivo). Other banks may omit the quotes.
+    const refund = /^estorno de\s+(?:"([^"]+)"|(.+))/i.exec(text);
+    const kind = amount < 0n ? 'purchase' : /^pagamento recebido/i.test(text) ? 'payment' : refund ? 'refund' : 'other';
+    return { key: `${base}|${n}`, kind, amount_minor: minor, effective_on: date, description: text, ...(refund && kind === 'refund' ? { target: (refund[1] ?? refund[2]).trim() } : {}) };
+  });
 }
