@@ -9,9 +9,10 @@ const publicPaths = ['/manifest.webmanifest', '/offline.html', '/icons/icon-192.
 export function publicPwa(): Plugin {
   let root = '';
   let authenticationConfig: string[] = [];
+  let apiUrl: string | undefined;
   return {
     name: 'financeiro-public-pwa', apply: 'build',
-    configResolved(config) {root = config.root; authenticationConfig = [config.env.VITE_SUPABASE_PUBLISHABLE_KEY,config.env.VITE_SUPABASE_URL].filter((value): value is string => typeof value === 'string' && value.length > 0);},
+    configResolved(config) {root = config.root; apiUrl = config.env.VITE_SUPABASE_URL || undefined; authenticationConfig = [config.env.VITE_SUPABASE_PUBLISHABLE_KEY,config.env.VITE_SUPABASE_URL].filter((value): value is string => typeof value === 'string' && value.length > 0);},
     writeBundle(options, bundle) {
       const output = options.dir ?? resolve(root,'dist');
       const hash = createHash('sha256');
@@ -36,7 +37,7 @@ export function publicPwa(): Plugin {
         const bytes = readFileSync(resolve(output,path.slice(1)));
         return [path,createHash('sha256').update(bytes).digest('hex')];
       }));
-      writeFileSync(resolve(output,'_headers'),headersFile());
+      writeFileSync(resolve(output,'_headers'),headersFile(apiUrl));
       // Worker policy changes also require a fresh namespace, not only assets.
       hash.update(serviceWorkerSource('build-policy',paths,digests));
       writeFileSync(resolve(output,'service-worker.js'),serviceWorkerSource(hash.digest('hex').slice(0, 20), paths,digests));
