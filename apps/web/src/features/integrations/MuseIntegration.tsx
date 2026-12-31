@@ -4,12 +4,14 @@ import {envelope,id,nullableText,record,text,type Rpc} from '../ledger/contracts
 
 // Version of the reading explanation below. Changing the text requires a new version here and in the database.
 export const readingTerms='leitura-v1';
-export interface MuseClient {id:string;label:string;default_account_name:string;can_read_movements:boolean;can_create_categories:boolean;can_correct_entries:boolean;created_at:string;last_used_at:string|null;revoked_at:string|null}
+export interface MuseClient {id:string;label:string;default_account_name:string;can_read_movements:boolean;can_create_categories:boolean;can_correct_entries:boolean;created_at:string;last_used_at:string|null;revoked_at:string|null;expires_at:string|null}
 export function readMuseClients(value:unknown,space:string):MuseClient[]{
  const v=envelope(value,space);if(!Array.isArray(v.items))throw Error('Resposta incompatível.');
  return v.items.map(item=>{const c=record(item);if(typeof c.can_read_movements!=='boolean'||typeof c.can_create_categories!=='boolean'||typeof c.can_correct_entries!=='boolean')throw Error('Resposta incompatível.');
   return {id:id(c.id),label:text(c.label),default_account_name:text(c.default_account_name),can_read_movements:c.can_read_movements,can_create_categories:c.can_create_categories,can_correct_entries:c.can_correct_entries,
-   created_at:text(c.created_at),last_used_at:nullableText(c.last_used_at),revoked_at:nullableText(c.revoked_at)};});
+   created_at:text(c.created_at),last_used_at:nullableText(c.last_used_at),revoked_at:nullableText(c.revoked_at),
+   // Absent on a database without the expiry migration; null on keys created before it.
+   expires_at:c.expires_at===undefined?null:nullableText(c.expires_at)};});
 }
 const when=(value:string|null)=>value?new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'}).format(new Date(value)):'nunca';
 
@@ -67,6 +69,7 @@ export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:Acco
    <li>Não cria categorias, não corrige lançamentos e não vê lançamentos, a menos que você ligue essas opções abaixo. Nunca vê saldos.</li>
    <li>Quem tiver a chave age como você nessas ações. Guarde-a só no cadastro seguro do Muse e revogue se ela vazar.</li>
    <li>Cada chave faz no máximo 30 pedidos por minuto e 500 por dia.</li>
+   <li>Chaves novas valem 90 dias. Depois disso, gere outra e atualize no Muse. Trocar ou redefinir sua senha revoga todas as chaves.</li>
    <li>O que você escreve ao Muse, e o que ele recebe de volta, fica com a Meta, segundo as regras de privacidade dela, e no histórico da conversa. O Financeiro não controla nem apaga esses dados.</li>
    <li>Se o Financeiro for restaurado de um backup, todas as chaves são revogadas e você precisa gerar outra.</li>
   </ul></details>
@@ -81,7 +84,7 @@ export function MuseIntegration({rpc,snapshot,live=false}:{rpc:Rpc;snapshot:Acco
   {clients===null&&!error&&<p role="status">Consultando chaves…</p>}
   {clients&&clients.length===0&&<p>Nenhuma chave criada.</p>}
   {clients&&clients.length>0&&<ul className="muse-keys" aria-label="Chaves do Muse">{clients.map(c=><li key={c.id}>
-   <p><strong>{c.label}</strong> · conta padrão {c.default_account_name} · criada em {when(c.created_at)} · último uso {when(c.last_used_at)}{c.revoked_at?` · revogada em ${when(c.revoked_at)}`:''}</p>
+   <p><strong>{c.label}</strong> · conta padrão {c.default_account_name} · criada em {when(c.created_at)} · último uso {when(c.last_used_at)}{c.revoked_at?` · revogada em ${when(c.revoked_at)}`:c.expires_at?` · ${new Date(c.expires_at)>new Date()?'vale até':'vencida desde'} ${when(c.expires_at)}`:' · sem validade definida'}</p>
    {!c.revoked_at&&<>
     <fieldset className="muse-permissions"><legend>O que esta chave também pode fazer</legend>
      <label className="ledger-check"><input type="checkbox" checked={c.can_create_categories} disabled={busy} onChange={e=>void run(async()=>{await rpc('set_integration_client_permissions',{p_client_id:c.id,p_create_categories:e.target.checked,p_correct_entries:c.can_correct_entries},AbortSignal.timeout(15000));},'Permissão atualizada.')}/>Criar categorias quando você pedir. Ele pergunta antes e não cria nome repetido.</label>
