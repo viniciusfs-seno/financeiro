@@ -1,8 +1,10 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
 import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwind from '@tailwindcss/vite';
 import { publicPwa } from './pwa-build.ts';
+import { parseHeadersFile } from './security-headers.ts';
 
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -16,6 +18,7 @@ export default defineConfig(({mode}) => {
   return {
   plugins: [react(), tailwind(), publicPwa()],
   build: { target: 'es2022' },
+  preview: { headers: existsSync('dist/_headers') ? parseHeadersFile(readFileSync('dist/_headers', 'utf8')) : {} },
   test: {
     environment: 'jsdom', setupFiles: ['./src/test/setup.ts'], include: ['src/**/*.test.{ts,tsx}'],
     // Component journeys exercise several real user interactions on Windows/CI.

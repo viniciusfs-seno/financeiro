@@ -3,6 +3,7 @@ import {readFileSync,writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
 import type {Plugin} from 'vite';
 import {serviceWorkerSource} from './src/pwa/sw-source.ts';
+import {headersFile} from './security-headers.ts';
 
 const publicPaths = ['/manifest.webmanifest', '/offline.html', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/maskable-512.png'];
 export function publicPwa(): Plugin {
@@ -35,6 +36,7 @@ export function publicPwa(): Plugin {
         const bytes = readFileSync(resolve(output,path.slice(1)));
         return [path,createHash('sha256').update(bytes).digest('hex')];
       }));
+      writeFileSync(resolve(output,'_headers'),headersFile());
       // Worker policy changes also require a fresh namespace, not only assets.
       hash.update(serviceWorkerSource('build-policy',paths,digests));
       writeFileSync(resolve(output,'service-worker.js'),serviceWorkerSource(hash.digest('hex').slice(0, 20), paths,digests));
