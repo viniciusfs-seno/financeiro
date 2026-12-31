@@ -52,7 +52,7 @@ test('M4: versão aguardando não descarta COMMIT incerto nem muda UUID/payload 
   }return real(input,init);};
  });
  await page.getByRole('button',{name:'Confirmar decisão',exact:true}).click();await expect(page.getByRole('button',{name:'Recuperar pedido original',exact:true})).toBeVisible();expect((await f.rpc('get_personal_recurrence_series',{p_series_id:null,p_cursor:null,p_page_size:100})).items.length).toBe(1);
- const second=await context.newPage();await second.goto('/demo');expect(await second.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+ const second=await context.newPage();await second.goto('/entrar');expect(await second.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
  const workerPath='apps/web/dist/service-worker.js',original=readFileSync(workerPath);let navigations=0;page.on('framenavigated',frame=>{if(frame===page.mainFrame())navigations++;});
  try{
  writeFileSync(workerPath,original.toString().replace(/financeiro-public-[a-f0-9]+/,'financeiro-public-m4-synthetic-update'));

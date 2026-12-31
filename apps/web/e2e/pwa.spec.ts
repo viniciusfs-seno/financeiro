@@ -5,12 +5,12 @@ import {publicBuildServer} from './pwa-server';
 const manifestPath='apps/web/dist/manifest.webmanifest';
 const probePath='apps/web/dist/m4-private-probe.json';
 
-async function controlled(page:Page,origin=''){await page.goto(origin+'/demo');expect(await page.evaluate(()=>!!navigator.serviceWorker)).toBe(true);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.reload();await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);}
+async function controlled(page:Page,origin=''){await page.goto(origin+'/entrar');expect(await page.evaluate(()=>!!navigator.serviceWorker)).toBe(true);await page.evaluate(async()=>{await navigator.serviceWorker.ready;});await page.reload();await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);}
 test('M4 auditoria: resposta inesperada em URL pública não persiste no precache',async({page})=>{
  const path='apps/web/dist/offline.html',original=readFileSync(path);
  try{
   writeFileSync(path,'<!doctype html><title>synthetic-private-response</title><p>synthetic-private-response</p>');
-  await page.goto('/demo');
+  await page.goto('/entrar');
   const state=await page.evaluate(async()=>{
    const registration=await navigator.serviceWorker.register('/service-worker.js',{scope:'/'});
    const worker=registration.installing??registration.waiting??registration.active;
@@ -45,7 +45,7 @@ test('M4 PWA: abertura offline é genérica e reconexão não envia dinheiro',as
   await controlled(page,server.origin);let writes=0;page.on('request',r=>{if(r.method()==='POST'&&new URL(r.url()).pathname.startsWith('/rest/v1/rpc/'))writes++;});
   // Interrupt the actual origin: Chromium can keep SW fetches online while
   // context.setOffline affects only page targets. Do not mistake that for loss.
-  await server.stop();await page.goto(server.origin+'/app/planejamento');await expect(page.getByRole('heading',{name:'Não foi possível conectar'})).toBeVisible();await expect(page.getByText('Esta tela não contém seus registros.',{exact:false})).toBeVisible();await expect(page.getByText('Nenhum pedido será enviado automaticamente quando a conexão voltar.')).toBeVisible();await server.start();await page.goto(server.origin+'/demo');await expect(page.locator('.app-shell')).toBeVisible();expect(writes).toBe(0);
+  await server.stop();await page.goto(server.origin+'/app/planejamento');await expect(page.getByRole('heading',{name:'Não foi possível conectar'})).toBeVisible();await expect(page.getByText('Esta tela não contém seus registros.',{exact:false})).toBeVisible();await expect(page.getByText('Nenhum pedido será enviado automaticamente quando a conexão voltar.')).toBeVisible();await server.start();await page.goto(server.origin+'/entrar');await expect(page.locator('h1').first()).toBeVisible();await expect(page.getByRole('heading',{name:'Não foi possível conectar'})).toHaveCount(0);expect(writes).toBe(0);
  }finally{await server.stop();}
 });
 test('M4 auditoria: cache corrompido e parcial nunca servem conteúdo inesperado offline',async({page})=>{
@@ -58,12 +58,12 @@ test('M4 auditoria: cache corrompido e parcial nunca servem conteúdo inesperado
 });
 test('M4 auditoria: duas abas retêm versão antiga e ativação normal limpa somente caches próprios',async({page,context})=>{
  await controlled(page);const old=await page.evaluate(async()=>{await caches.open('other-app-public');return(await caches.keys()).find(k=>k.startsWith('financeiro-public-'))!;});
- const second=await context.newPage();await second.goto('/demo');const workerPath='apps/web/dist/service-worker.js',original=readFileSync(workerPath);
+ const second=await context.newPage();await second.goto('/entrar');const workerPath='apps/web/dist/service-worker.js',original=readFileSync(workerPath);
  try{
   writeFileSync(workerPath,original.toString().replace(/financeiro-public-[a-f0-9]+/,'financeiro-public-audit-two-tabs'));
   await page.evaluate(async()=>{await(await navigator.serviceWorker.getRegistration())!.update();});await expect.poll(()=>page.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);
   await page.close();expect(await second.evaluate(async()=>!!(await navigator.serviceWorker.getRegistration())?.waiting)).toBe(true);await second.close();
-  const reopened=await context.newPage();await reopened.goto('/demo');await expect.poll(()=>reopened.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return!!r?.active&&!r.waiting;})).toBe(true);
+  const reopened=await context.newPage();await reopened.goto('/entrar');await expect.poll(()=>reopened.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();return!!r?.active&&!r.waiting;})).toBe(true);
   const keys=await reopened.evaluate(()=>caches.keys());expect(keys).not.toContain(old);expect(keys).toContain('financeiro-public-audit-two-tabs');expect(keys).toContain('other-app-public');await reopened.close();
  }finally{writeFileSync(workerPath,original);if(!second.isClosed())await second.close();}
 });

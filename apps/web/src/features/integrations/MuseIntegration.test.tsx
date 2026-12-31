@@ -71,3 +71,11 @@ it('liga as permissões extras uma a uma, desligadas por padrão',async()=>{
  const calls=rpc.mock.calls.filter(([m])=>m==='set_integration_client_permissions');
  expect(calls).toHaveLength(1);expect(calls[0][1]).toMatchObject({p_client_id:key,p_create_categories:true,p_correct_entries:false});
 });
+
+it('mostra a validade de cada chave, inclusive as antigas sem prazo',async()=>{
+ const base={default_account_name:'Conta corrente',can_read_movements:false,can_create_categories:false,can_correct_entries:false,created_at:'2026-12-06T12:00:00Z',last_used_at:null,revoked_at:null};
+ const items=[{...base,id:key,label:'Nova',expires_at:'2999-01-01T12:00:00Z'},{...base,id:space,label:'Vencida',expires_at:'2020-01-01T12:00:00Z'},{...base,id:account,label:'Antiga',expires_at:null}];
+ render(<MuseIntegration rpc={async()=>({version:1,space_id:space,items})} snapshot={snapshot}/>);
+ const list=await screen.findByRole('list',{name:'Chaves do Muse'});
+ for(const text of [/vale até/,/vencida desde/,/sem validade definida/])expect(within(list).getByText(text)).toBeTruthy();
+});

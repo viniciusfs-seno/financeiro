@@ -1,6 +1,6 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowDownUp, ArrowUpRight, CalendarDays, CreditCard, Ellipsis, Eye, EyeOff, FileInput, LayoutDashboard, LogOut, Moon, Plus, ReceiptText, RefreshCw, Repeat2, Settings2, ShieldCheck, Sun, Tags, Target, Wallet, Waves } from 'lucide-react';
+import { ArrowDownUp, CalendarDays, CreditCard, Ellipsis, Eye, EyeOff, FileInput, LayoutDashboard, LogOut, Moon, Plus, ReceiptText, RefreshCw, Repeat2, Settings2, ShieldCheck, Sun, Tags, Target, Wallet, Waves } from 'lucide-react';
 import { usePreferences } from '../components/preferences';
 import { civilLabel, formatMinor } from '../lib/money';
 import type { AccountSnapshot } from './contracts';
@@ -116,7 +116,7 @@ function PersonalSpaceContent({ rpc, snapshot, signOut, refresh:refreshContext, 
         {pathname === '/app/ajustes/regras' && <ImportRules rpc={rpc} space={snapshot.space_id} />}
         {screen === '/app/movimentacoes' && !newMovement && !importing && <History rpc={rpc} snapshot={snapshot} detailId={detailId} closeDetail={() => navigate('/app/movimentacoes')} afterWrite={refreshAccounts} signOut={signOut} />}
         {!title && <section className="panel personal-panel"><p>Este caminho não existe.</p><Link className="button primary" to="/app">Voltar ao Início</Link></section>}
-      </main><footer className="workspace-footer"><Link className="access-back" to="/demo">Demonstração separada <ArrowUpRight size={15} aria-hidden="true" /></Link></footer>
+      </main>
     </div>
     <div className="bottom-navigation">
       <nav aria-label="Navegação no celular">

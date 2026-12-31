@@ -1,12 +1,10 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import {defaultExperience, type ExperiencePreferences} from '../features/experience/contracts';
 
-export type DemoState = 'ready' | 'loading' | 'empty' | 'error';
 type Theme = 'light' | 'dark';
 interface Preferences {
   theme: Theme; setTheme: (theme: Theme) => void;
   hidden: boolean; setHidden: (hidden: boolean) => void;
-  scenario: DemoState; setScenario: (state: DemoState) => void;
   experience: ExperiencePreferences;
   applyExperience: (value: ExperiencePreferences) => void;
 }
@@ -21,7 +19,6 @@ export function PreferencesProvider({ children, initial = defaultExperience }: {
   const applyExperience = useCallback((value: ExperiencePreferences) => setExperience(structuredClone(value)), []);
   const setTheme = useCallback((theme: Theme) => setExperience(value => ({...value, theme})), []);
   const setHidden = useCallback((discreet: boolean) => setExperience(value => ({...value, discreet})), []);
-  const [scenario, setScenario] = useState<DemoState>('ready');
   useEffect(() => {
     const dark = window.matchMedia?.('(prefers-color-scheme: dark)'), reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     const changedDark = () => setSystemDark(!!dark?.matches), changedMotion = () => setSystemReduced(!!reduced?.matches);
@@ -32,7 +29,7 @@ export function PreferencesProvider({ children, initial = defaultExperience }: {
   useEffect(() => () => {document.documentElement.dataset.theme = window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; document.documentElement.dataset.motion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'system'; document.documentElement.dataset.density = 'comfortable';}, []);
   useEffect(() => { document.documentElement.dataset.motion = experience.motion === 'reduced' || systemReduced ? 'reduced' : 'system'; document.documentElement.dataset.density = experience.density; }, [experience.motion, experience.density, systemReduced]);
   // Changes preview in memory. Authenticated users explicitly save through the M4 RPC.
-  return <Context.Provider value={{ theme, setTheme, hidden, setHidden, scenario, setScenario, experience, applyExperience }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ theme, setTheme, hidden, setHidden, experience, applyExperience }}>{children}</Context.Provider>;
 }
 export function usePreferences() {
   const preferences = useContext(Context);
