@@ -1,7 +1,7 @@
 import { lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import type { Session, SupabaseClient } from '@supabase/supabase-js';
-import { ArrowUpRight, CircleAlert, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, PauseCircle, Waves } from 'lucide-react';
+import { CircleAlert, Eye, EyeOff, KeyRound, LockKeyhole, LogIn, PauseCircle, Waves } from 'lucide-react';
 import { clearAuthStorage, createLocalClient, localConfig, rehearsalConfig, type LocalConfig } from './local-client';
 import { PilotInitialPassword, PilotInvitation, PilotRecovery } from './PilotAccess';
 import { OnboardingInputError, readCompletion, readContext, readSnapshot, type AccountSnapshot, type Context, type OnboardingRequest } from './contracts';
@@ -21,7 +21,6 @@ function AccessFrame({ children }: { children: React.ReactNode }) {
       <span className="local-pill">{config?.profile === 'piloto' ? 'Piloto privado' : config?.profile ? 'Homologação' : 'Desenvolvimento local'}</span>
     </header>
     {children}
-    <footer className="access-footer"><Link className="access-back" to="/demo">Explorar demonstração sem entrar <ArrowUpRight size={15} aria-hidden="true" /></Link></footer>
   </main>;
 }
 function Login({ client }: { client: SupabaseClient }) {
@@ -239,6 +238,6 @@ const config = profile ? rehearsalConfig(profile, import.meta.env.VITE_SUPABASE_
 export default function ConnectedApp() {
   const [generation, setGeneration] = useState(0);
   function reset() { clearAuthStorage(); setGeneration(g => g + 1); }
-  if (!config) return <AccessFrame><section className="panel access-state"><h1>Seu ambiente local ainda não está conectado</h1><p>Inicie o Supabase e execute <code>npm run web:local</code>. Nenhum projeto hospedado é utilizado.</p><Link to="/demo" className="button primary">Explorar demonstração</Link></section></AccessFrame>;
+  if (!config) return <AccessFrame><section className="panel access-state"><h1>Seu ambiente local ainda não está conectado</h1><p>Inicie o Supabase e execute <code>npm run web:local</code>. Nenhum projeto hospedado é utilizado.</p></section></AccessFrame>;
   return <AuthLifecycle key={generation} config={config} reset={reset} />;
 }

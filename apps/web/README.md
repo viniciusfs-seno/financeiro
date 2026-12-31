@@ -1,7 +1,7 @@
-# Financeiro web — demonstração e espaço pessoal local
+# Financeiro web — espaço pessoal local
 
 Interface React/TypeScript/Vite com Tailwind, temas claro/escuro e componentes
-Radix acessíveis. A demonstração funciona sem Supabase, credenciais, `.env` ou serviços externos.
+Radix acessíveis. O app publicado não tem rota de demonstração nem dados de amostra.
 Login/onboarding/leitura conectada exigem somente a stack descartável local;
 veja [AMBIENTE_LOCAL_S1_B.md](../../docs/AMBIENTE_LOCAL_S1_B.md).
 
@@ -25,10 +25,7 @@ npm ci --ignore-scripts
 npm run web:dev
 ```
 
-Abra `http://127.0.0.1:5173/demo`. Panorama, Movimentações, Contas e Ajustes usam
-somente a amostra fictícia identificada no banner. Em Ajustes é possível explorar
-carregamento, vazio e erro simulados. O novo lançamento permite preencher,
-revisar, confirmar ou cancelar uma **simulação**; não altera saldos/histórico.
+Abra `http://127.0.0.1:5173/entrar`.
 
 ## Verificação
 
@@ -48,18 +45,14 @@ com navegadores e bibliotecas já disponíveis; consulte o workflow vigente.
 O E2E inicia e encerra o preview do build em `127.0.0.1:4173`. Use uma porta livre;
 os testes não exigem o servidor de desenvolvimento nem banco.
 
-As capturas geradas ficam em `docs/evidencias/s1-a/`. As auditorias axe cobrem os
-estados exercitados, incluindo contraste; não substituem avaliação humana com
-leitor de tela ou teste em celulares físicos.
+As auditorias axe cobrem os estados exercitados, incluindo contraste; não
+substituem avaliação humana com leitor de tela ou teste em celulares físicos.
 
 ## Limites e organização
 
-- `data/demo.ts`: eventos sintéticos passam pelo domínio S0, saldos derivados e
-  contratos de apresentação com centavos transportados como strings inteiras.
 - `lib/money.ts`: formatação exata com `bigint`, inclusive somas maiores que o
   limite de um lançamento. Sem conversão monetária para ponto flutuante.
 - `components/`: apresentação, acessibilidade, privacidade e diálogos.
-- `pages/`: telas demonstrativas, sem cliente de API.
 - `features/`: jornadas conectadas de contas, ledger, cartões, importações,
   recorrências, Central, planejamento, preferências e privacidade, por RPCs
   autenticadas; o browser não é fonte de verdade financeira.
@@ -68,9 +61,7 @@ leitor de tela ou teste em celulares físicos.
   indisponibilidade genérica; não oferece dados financeiros atualizados.
 - `styles.css`: tokens semânticos, temas, responsividade, foco e movimento reduzido.
 
-Na demonstração, valores digitados, tema e privacidade existem apenas na memória
-da página. Não há persistência desses dados da amostra, Auth ou chamadas de API;
-recarregar restaura a amostra. O cache público da PWA é distinto desses dados.
+O cache público da PWA não contém dados da pessoa.
 Na aplicação conectada, Auth usa sessionStorage por aba; saldos e
 payloads de operações não são persistidos para uso offline. Preferências M4
 autenticadas são mantidas no servidor por usuário, com revisão e replay.

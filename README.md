@@ -24,7 +24,7 @@
 ```text
 financeiro/
 ├── AGENTS.md                    # Contexto/instruções do Codex
-├── apps/web/                   # React/Vite: demonstração e aplicação local separadas
+├── apps/web/                   # React/Vite: aplicação conectada ao Supabase local
 ├── packages/domain/            # Biblioteca financeira TypeScript + testes
 ├── supabase/migrations/        # Fundação + correções incrementais validadas localmente
 ├── supabase/tests/             # SQL, RLS, RPC, concorrência e Auth/API locais
@@ -57,9 +57,9 @@ npm test
 
 A verificação completa do domínio é `npm run check` (lint, tipagem e testes).
 As ferramentas são dependências locais com versões fixadas.
-Para explorar a interface demonstrativa, execute `npm run web:dev` e abra
-`http://127.0.0.1:5173/demo`. Nenhum banco ou configuração de credenciais é
-necessário. Veja os [comandos e limites do frontend](apps/web/README.md).
+O app não tem rota de demonstração: a amostra com dados fictícios é um build
+separado, sem Supabase, que não vai junto com o app publicado. Veja os
+[comandos e limites do frontend](apps/web/README.md).
 `npm run check:all` inclui a regressão do domínio, tipagem, testes, build web e
 E2E (instale antes os navegadores Playwright conforme o guia).
 
@@ -100,4 +100,4 @@ somente a publicação de um PR Draft documental está autorizada, sem merge.
 O [plano de homologação](docs/S5_CRITERIOS_E_HOMOLOGACAO.md) distingue automação
 sintética de validação humana em dispositivos reais. O orçamento geral por
 categoria/rollover e B13/B14/B15 continuam no backlog, separados desses bloqueios.
-`/demo/*` permanece independente; `/app/*` nunca usa fixtures como fallback.
+`/app/*` nunca usa fixtures como fallback.

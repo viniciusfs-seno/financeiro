@@ -43,7 +43,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || request.headers.has('authorization')) return;
-  if (request.mode === 'navigate' && /^(\\/(app|demo)(\\/|$)|\\/(entrar|comecar)?$)/.test(url.pathname)) {
+  if (request.mode === 'navigate' && /^(\\/app(\\/|$)|\\/(entrar|comecar)?$)/.test(url.pathname)) {
     event.respondWith(fetch(request).catch(async () => (await cached('/offline.html')) || new Response('Conexão indisponível. Nenhum registro está disponível offline.', {status:503, headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'}})));
     return;
   }
